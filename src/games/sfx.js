@@ -55,3 +55,5 @@ export const sfx = {
   level: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, 'triangle', 0.12, null, i * 0.09)),
   end: () => [784, 659, 523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.12, null, i * 0.12)),
 }
+// Acceso a los generadores para juegos con sonidos o música propios (respetan el silencio)
+export const synth = { tone, noise }
