@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { gameFor, STUDENT_GAMES } from '../games'
 import { fmtDay, fmtLeft } from '../util'
 import { ask, notify } from '../ui'
+import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
 export default function Today({ A, me }) {
@@ -83,7 +84,9 @@ export default function Today({ A, me }) {
         </div>
       )}
 
-      {pushAsk && (
+      <InstallBanner compact />
+
+      {pushAsk && !(isIOS() && !isStandalone()) && (
         <div className="panel push-ask">
           <span>🔔 ¿Te avisamos cuando salga el juego y si se te olvida jugar?</span>
           <button className="btn primary small" onClick={async () => { try { await enablePush(A); notify('¡Avisos activados! 🔔') } catch (e) { notify(e.message) } setPushAsk(false) }}>Activar</button>

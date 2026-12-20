@@ -416,3 +416,13 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
   .bb-tool { font-size: 24px; padding: 5px; }
   .bb-gifts span { font-size: 30px; }
 }
+
+/* ===== Instalar app ===== */
+.install { display: flex; flex-direction: column; gap: 10px; border: 2px solid #f4c04e; }
+.install-head { display: flex; gap: 12px; align-items: center; text-align: left; }
+.install-head img { width: 48px; height: 48px; border-radius: 12px; }
+.install-head small { display: block; opacity: .8; font-size: 13px; }
+.install-steps { margin: 0; padding-left: 22px; text-align: left; line-height: 1.45; font-size: 15px; }
+.install-steps li { margin: 4px 0; }
+.ios-share { display: inline-block; border: 2px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: 12px; line-height: 16px; }
+.link-btn { background: none; border: 0; color: inherit; opacity: .7; text-decoration: underline; font: inherit; font-size: 13px; }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { InstallBanner } from '../install'
 
 export default function Login({ onLogin }) {
   const [players, setPlayers] = useState([])
@@ -34,6 +35,7 @@ export default function Login({ onLogin }) {
       )}
       <h1>Team Piñita</h1>
       <p className="sub">Liga navideña · un minijuego al día · podio el 2 de enero</p>
+      <InstallBanner />
       <form onSubmit={submit} className="panel">
         <label>¿Quién eres?</label>
         <div className="who-grid">
