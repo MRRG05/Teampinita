@@ -4,6 +4,7 @@ import Punteria from './Punteria'
 import Palabras from './Palabras'
 import Mates from './Mates'
 import Atrapa from './Atrapa'
+import External from './External'
 
 export const GAMES = {
   reflejos: { name: 'Reflejos', icon: '⚡', C: Reflejos, unit: 'pts' },
@@ -12,4 +13,18 @@ export const GAMES = {
   palabras: { name: 'Palabras revueltas', icon: '🔤', C: Palabras, unit: 'pts' },
   mates: { name: 'Mates rápidas', icon: '➗', C: Mates, unit: 'pts' },
   atrapa: { name: 'Atrapa regalos', icon: '🛷', C: Atrapa, unit: 'pts' },
+}
+
+// Juegos cedidos por los alumnos de Miguel (se cargan en un iframe desde /alumnos)
+export const STUDENT_GAMES = {
+  'regalo-o-carbon': { name: '¡Regalo o Carbón!', icon: '🎁', file: 'regalo-o-carbon.html', how: 'Arrastra cada regalo al árbol y cada saco de carbón a la carbonera antes de que estallen. Si uno explota, se acaba la partida.' },
+  'regalo-express': { name: 'Regalo Express', icon: '🏹', file: 'regalo-express.html', how: 'Tirachinas de regalos: arrastra hacia atrás y suelta para colar los regalos por las chimeneas.' },
+  'santa-bros': { name: 'Santa Bros', icon: '🍄', file: 'santa-bros.html', how: 'Plataformas: llega lo más lejos posible. Mejor con el móvil en horizontal.' },
+  'defensa-polo-norte': { name: 'Defensa del Polo Norte', icon: '⛄', file: 'defensa-polo-norte.html', how: 'Coloca defensas y aguanta las oleadas de muñecos de nieve zombi.' },
+  'ventanilla-del-taller': { name: 'Ventanilla del Taller', icon: '🛂', file: 'ventanilla-del-taller.html', how: 'Eres el elfo de guardia: revisa a cada visitante y decide quién entra.' },
+}
+// componentes estables (si cambiaran en cada render, el iframe se recargaría)
+for (const g of Object.values(STUDENT_GAMES)) g.C = (props) => External({ ...props, game: g })
+export function gameFor(key, slot) {
+  return slot === 2 ? STUDENT_GAMES[key] : GAMES[key]
 }

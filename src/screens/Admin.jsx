@@ -18,11 +18,11 @@ export default function Admin({ A }) {
       <div className="panel">
         <h3>👀 Hoy en directo (solo tú lo ves)</h3>
         <table className="rank"><tbody>
-          {(o.today_results || []).filter(r => r.best != null || r.answered).map(r => (
-            <tr key={r.name}><td>{r.rank ?? '—'}</td><td>{r.name}</td><td className="num">{r.best ?? '—'}</td><td>{r.answered ? (r.correct ? '✅' : '❌') : ''}</td><td className="num"><b>{r.total}</b></td></tr>
+          {(o.today_results || []).filter(r => r.best != null || r.best2 != null || r.answered).map(r => (
+            <tr key={r.name}><td>{r.rank ?? '—'}</td><td>{r.name}</td><td className="num">{r.best ?? '—'}</td><td className="num">{r.best2 ?? ''}</td><td>{r.answered ? (r.correct ? '✅' : '❌') : ''}</td><td className="num"><b>{r.total}</b></td></tr>
           ))}
         </tbody></table>
-        {!(o.today_results || []).some(r => r.best != null || r.answered) && <p className="hint">Nadie ha jugado aún hoy.</p>}
+        {!(o.today_results || []).some(r => r.best != null || r.best2 != null || r.answered) && <p className="hint">Nadie ha jugado aún hoy.</p>}
       </div>
 
       <div className="panel">
@@ -31,7 +31,7 @@ export default function Admin({ A }) {
           <div key={d.day} className="admin-day">
             <div>
               <b>{fmtDay(d.day)}</b>{!d.counts && ' 🧪'}<br />
-              <small>{GAMES[d.game_key]?.icon} {d.title} {d.honoree ? `· ${d.honoree}` : '· sin dedicar'} {d.question ? '· ❓' : '· sin pregunta'}</small><br />
+              <small>{GAMES[d.game_key]?.icon} {d.title}{d.game2_key ? ` + 🎓 ${d.title2}` : ''} {d.honoree ? `· ${d.honoree}` : '· sin dedicar'} {d.question ? '· ❓' : '· sin pregunta'}</small><br />
               <small>Resultados: {new Date(d.reveal_at).toLocaleString('es-ES', { timeZone: 'Europe/Madrid' })}</small>
             </div>
             <div className="col">

@@ -362,3 +362,8 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .phase-banner small { font-size: 14px; letter-spacing: 4px; color: #ffe066; }
 .phase-banner span { font-size: 16px; font-weight: 600; opacity: .9; }
 @keyframes bannerIn { 0% { transform: scale(.6); opacity: 0; } 12% { transform: scale(1.05); opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.ext-wrap { position: relative; flex: 1; display: flex; background: #000; }
+.ext-frame { flex: 1; width: 100%; border: 0; background: #111; }
+.ext-quit { position: absolute; top: 8px; right: 8px; z-index: 5; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 18px; }
+.game-card.alumnos { border: 3px solid #f4c04e; }
+.alumnos-tag { display: inline-block; background: #f4c04e; color: #3a2400; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 99px; margin-bottom: 6px; }

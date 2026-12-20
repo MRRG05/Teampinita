@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { GAMES } from '../games'
+import { gameFor, STUDENT_GAMES } from '../games'
 import { fmtDay, fmtLeft } from '../util'
 import { ask, notify } from '../ui'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
@@ -37,18 +37,17 @@ export default function Today({ A, me }) {
   }
 
   const t = data.today
-  const G = GAMES[t.game_key]
+  const G = gameFor(t.game_key, 1)
+  const G2 = t.game2_key ? gameFor(t.game2_key, 2) : null
   const atts = data.my_attempts
-  const practiceUsed = atts.some(a => a.kind === 'practice')
-  const scored = atts.filter(a => a.kind === 'scored')
-  const best = scored.length ? Math.max(...scored.map(a => a.score || 0)) : null
   const revealIn = new Date(t.reveal_at).getTime() - now
   const theme = t.theme || {}
 
-  async function play(kind) {
-    if (kind === 'scored' && !(await ask(`Vas a gastar el intento ${scored.length + 1} de 2. Una vez empieces, cuenta aunque salgas. ¿Vamos?`, { ok: '¡Vamos!' }))) return
+  async function play(kind, slot = 1) {
+    const sc = atts.filter(a => a.kind === 'scored' && (a.slot || 1) === slot)
+    if (kind === 'scored' && !(await ask(`Vas a gastar el intento ${sc.length + 1} de 2 de este juego. Una vez empieces, cuenta aunque salgas. ¿Vamos?`, { ok: '¡Vamos!' }))) return
     setBusy(true)
-    try { const r = await A.start(kind); setPlaying({ ...r, kind }) }
+    try { const r = await A.start(kind, slot); setPlaying({ ...r, kind, slot }) }
     catch (e) { notify(e.message); load() } finally { setBusy(false) }
   }
 
@@ -59,10 +58,11 @@ export default function Today({ A, me }) {
   }
 
   if (playing) {
+    const PG = playing.slot === 2 ? G2 : G
     return (
       <div className="playing">
-        <div className="playing-bar">{playing.kind === 'practice' ? '🧪 Partida de prueba (no puntúa)' : `🎯 Intento ${playing.attempt_no} de 2`}</div>
-        <G.C seed={playing.seed} theme={theme} onFinish={finish} />
+        <div className="playing-bar">{PG.name} · {playing.kind === 'practice' ? '🧪 prueba (no puntúa)' : `🎯 intento ${playing.attempt_no} de 2`}</div>
+        <PG.C seed={playing.seed} theme={playing.slot === 2 ? {} : theme} onFinish={finish} />
       </div>
     )
   }
@@ -98,25 +98,8 @@ export default function Today({ A, me }) {
         <div className="reveal">Resultados en <b>{fmtLeft(revealIn)}</b></div>
       </div>
 
-      <div className="panel">
-        <h3>Tu partida de hoy</h3>
-        <div className="attempts">
-          {[1, 2].map(n => {
-            const a = scored.find(x => x.n === n)
-            return <div key={n} className={`attempt ${a ? 'used' : ''}`}>
-              <span>Intento {n}</span>
-              <b>{a ? (a.finished ? `${a.score} pts` : 'abandonado (0)') : '—'}</b>
-            </div>
-          })}
-        </div>
-        {best != null && <p className="best">Tu mejor marca de hoy: <b>{best}</b> pts</p>}
-        <div className="col">
-          {!practiceUsed && <button className="btn big" disabled={busy} onClick={() => play('practice')}>🧪 Partida de prueba (no puntúa)</button>}
-          {scored.length < 2
-            ? <button className="btn primary big" disabled={busy} onClick={() => play('scored')}>▶️ Jugar intento {scored.length + 1} de 2</button>
-            : <p className="done-msg">✅ Ya has jugado hoy. ¡Mañana más!</p>}
-        </div>
-      </div>
+      <GameCard slot={1} G={G} atts={atts} busy={busy} play={play} />
+      {G2 && <GameCard slot={2} G={G2} atts={atts} busy={busy} play={play} />}
 
       {t.question && (
         <div className="panel">
@@ -136,11 +119,41 @@ export default function Today({ A, me }) {
         <div className="status-grid">
           {data.status.map(s => (
             <div key={s.name} className={`st ${s.played ? 'ok' : ''}`}>
-              <span>{s.emoji}</span> {s.name} <span className="ticks">{s.played ? '🎮' : '💤'}{t.question ? (s.answered ? '✅' : '') : ''}</span>
+              <span>{s.emoji}</span> {s.name} <span className="ticks">{s.played ? '🎮' : '💤'}{G2 ? (s.played2 ? '🎁' : '💤') : ''}{t.question ? (s.answered ? '✅' : '') : ''}</span>
             </div>
           ))}
         </div>
         <p className="hint">Las puntuaciones de los demás se esconden hasta medianoche. 🤫</p>
+      </div>
+    </div>
+  )
+}
+
+function GameCard({ slot, G, atts, busy, play }) {
+  const mine = atts.filter(a => (a.slot || 1) === slot)
+  const practiceUsed = mine.some(a => a.kind === 'practice')
+  const scored = mine.filter(a => a.kind === 'scored')
+  const best = scored.length ? Math.max(...scored.map(a => a.score || 0)) : null
+  return (
+    <div className={`panel game-card ${slot === 2 ? 'alumnos' : ''}`}>
+      {slot === 2 && <span className="alumnos-tag">🎓 Juego extra · hecho por los alumnos de Miguel</span>}
+      <h3>{slot === 2 ? `${G.icon} ${G.name}` : 'Juego 1 · tu partida de hoy'}</h3>
+      {slot === 2 && G.how && <p className="hint" style={{ marginTop: 0 }}>{G.how}</p>}
+      <div className="attempts">
+        {[1, 2].map(n => {
+          const a = scored.find(x => x.n === n)
+          return <div key={n} className={`attempt ${a ? 'used' : ''}`}>
+            <span>Intento {n}</span>
+            <b>{a ? (a.finished ? `${a.score} pts` : 'abandonado (0)') : '—'}</b>
+          </div>
+        })}
+      </div>
+      {best != null && <p className="best">Tu mejor marca: <b>{best}</b> pts</p>}
+      <div className="col">
+        {!practiceUsed && <button className="btn big" disabled={busy} onClick={() => play('practice', slot)}>🧪 Partida de prueba (no puntúa)</button>}
+        {scored.length < 2
+          ? <button className="btn primary big" disabled={busy} onClick={() => play('scored', slot)}>▶️ Jugar intento {scored.length + 1} de 2</button>
+          : <p className="done-msg">✅ Ya has jugado a este. ¡Mañana más!</p>}
       </div>
     </div>
   )

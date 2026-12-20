@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { GAMES } from '../games'
+import { GAMES, STUDENT_GAMES } from '../games'
 import { fmtDay, MEDALS } from '../util'
 
 export default function History({ A }) {
@@ -18,18 +18,19 @@ export default function History({ A }) {
         return (
           <div className="panel" key={d.day}>
             <div className="hist-head" onClick={() => setOpen(isOpen ? -1 : k)}>
-              <div><div className="day-label">{fmtDay(d.day)}</div><b>{G?.icon} {d.title || G?.name}</b>{d.honoree && <small> · {d.honoree}</small>}</div>
+              <div><div className="day-label">{fmtDay(d.day)}</div><b>{G?.icon} {d.title || G?.name}</b>{d.game2_key && <b> + {STUDENT_GAMES[d.game2_key]?.icon} {d.title2}</b>}{d.honoree && <small> · {d.honoree}</small>}</div>
               <span>{isOpen ? '▲' : '▼'}</span>
             </div>
             {isOpen && <>
               <table className="rank">
-                <thead><tr><th>#</th><th></th><th className="num">Marca</th><th className="num">Pts</th></tr></thead>
+                <thead><tr><th>#</th><th></th><th className="num">{GAMES[d.game_key]?.icon}</th>{d.game2_key && <th className="num">{STUDENT_GAMES[d.game2_key]?.icon}</th>}<th className="num">Pts</th></tr></thead>
                 <tbody>
-                  {d.results.map(r => (
-                    <tr key={r.name} className={r.played ? '' : 'dim'}>
-                      <td>{r.played ? (r.rank <= 3 ? MEDALS[r.rank - 1] : r.rank) : '—'}</td>
+                  {d.results.map((r, k) => (
+                    <tr key={r.name} className={r.played || r.played2 ? '' : 'dim'}>
+                      <td>{r.total > 0 ? (k < 3 ? MEDALS[k] : k + 1) : '—'}</td>
                       <td>{r.emoji} {r.name} {r.answered && (r.correct ? '✅' : '❌')}</td>
-                      <td className="num">{r.played ? r.best : 'no jugó'}</td>
+                      <td className="num">{r.played ? <>{r.best}{r.rank <= 3 && <small> {MEDALS[r.rank - 1]}</small>}</> : '—'}</td>
+                      {d.game2_key && <td className="num">{r.played2 ? <>{r.best2}{r.rank2 <= 3 && <small> {MEDALS[r.rank2 - 1]}</small>}</> : '—'}</td>}
                       <td className="num"><b>{r.total}</b></td>
                     </tr>
                   ))}
