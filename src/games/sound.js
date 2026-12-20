@@ -1,14 +1,14 @@
+// Sonidos propios de Cuidar a Leo y música en bucle (el silencio general está en sfx.js).
 // Sonido sintetizado con Web Audio (sin archivos), al estilo de los juegos de los alumnos (Noche de Paz).
 // sound.unlock() en el primer toque; sound.sfx.<nombre>(); sound.music(notas) para un bucle suave.
 let AC = null, master = null, musicGain = null, noiseBuf = null, musicTimer = null
-let muted = false
-try { muted = localStorage.getItem('tp-mute') === '1' } catch {}
+import { isMuted } from './sfx'
 
 function unlock() {
   try {
     if (!AC) {
       AC = new (window.AudioContext || window.webkitAudioContext)()
-      master = AC.createGain(); master.gain.value = muted ? 0 : 0.7; master.connect(AC.destination)
+      master = AC.createGain(); master.gain.value = 0.7; master.connect(AC.destination)
       musicGain = AC.createGain(); musicGain.gain.value = 0.22; musicGain.connect(master)
     }
     if (AC.state === 'suspended') AC.resume().catch(() => {})
@@ -16,7 +16,7 @@ function unlock() {
 }
 
 function tone(f, d, type = 'sine', v = 0.15, f2 = null, delay = 0, out = null) {
-  if (!AC) return
+  if (!AC || isMuted()) return
   const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain()
   o.type = type; o.frequency.setValueAtTime(f, t)
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d)
@@ -24,7 +24,7 @@ function tone(f, d, type = 'sine', v = 0.15, f2 = null, delay = 0, out = null) {
   o.connect(g).connect(out || master); o.start(t); o.stop(t + d + 0.03)
 }
 function noise(d, v = 0.3, f0 = 3000, f1 = 300, ftype = 'lowpass', delay = 0) {
-  if (!AC) return
+  if (!AC || isMuted()) return
   if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const ch = noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1 }
   const t = AC.currentTime + delay, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain()
   s.buffer = noiseBuf; f.type = ftype; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + d)
@@ -73,13 +73,8 @@ function phrase(notes, bpm = 120, v = 0.14) {
   let t = 0
   for (const [f, b] of notes) { if (f) box(f, b * 60 / bpm * 1.3, v, t); t += b * 60 / bpm }
 }
-function setMuted(m) {
-  muted = m
-  try { localStorage.setItem('tp-mute', m ? '1' : '0') } catch {}
-  if (master) master.gain.setTargetAtTime(m ? 0 : 0.7, AC.currentTime, 0.05)
-}
 
-export const sound = { unlock, sfx, music, stopMusic, phrase, setMuted, isMuted: () => muted }
+export const sound = { unlock, sfx, music, stopMusic, phrase }
 
 // "Noche de paz" (F. X. Gruber, 1818; dominio público), en 6/8
 const G4 = 392, A4 = 440, B4 = 493.88, C5 = 523.25, D5 = 587.33, E4 = 329.63, F5 = 698.46, E5 = 659.25, C4 = 261.63

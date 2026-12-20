@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary, Burst } from './common'
+import { sfx } from './sfx'
 
 const DEFAULT = ['TURRON', 'REGALO', 'NIEVE', 'RENO', 'ESTRELLA', 'BELEN', 'POLVORON', 'CAMPANA', 'VILLANCICO', 'ABETO',
   'GUIRNALDA', 'MAZAPAN', 'TRINEO', 'DUENDE', 'CHIMENEA', 'CALCETIN', 'LOTERIA', 'UVAS', 'COTILLON', 'PANDERETA',
@@ -68,10 +69,10 @@ export default function Palabras({ seed, theme, onFinish }) {
         const s = S.current
         s.score += pts; s.per[rnd] += pts; s.solved[rnd] = [...s.solved[rnd], word]
         setScore(s.score); setSolved(s.solved[rnd]); setFlash('ok'); setBurst({ id: Date.now(), text: `+${pts}` })
-        navigator.vibrate?.(20)
+        sfx.good()
         setTimeout(() => { setFlash(''); next(false) }, 450)
       } else {
-        setFlash('bad'); navigator.vibrate?.([40, 30, 40]); setTimeout(() => { setFlash(''); setPicked([]) }, 450)
+        setFlash('bad'); sfx.bad(); setTimeout(() => { setFlash(''); setPicked([]) }, 450)
       }
     }
   }, [guess])

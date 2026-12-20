@@ -83,7 +83,6 @@ export default function Leo({ seed, theme, onFinish }) {
   const [, setTick] = useState(0)
   const [banner, setBanner] = useState(null)
   const [end, setEnd] = useState(null)
-  const [muted, setMuted] = useState(sound.isMuted())
   const S = useRef(null)
   useEffect(() => {
     const u = () => sound.unlock()
@@ -226,7 +225,7 @@ export default function Leo({ seed, theme, onFinish }) {
     : s.needs.length ? 'fussy' : 'calm'
   return (
     <Scene variant="night" className="lb-scene">
-      <HUD left={Math.max(0, TIME - now / 1000)} total={TIME} score={s.score} extra={<><span className={`pill ${s.rest < 40 ? 'hot' : ''}`}>💤 {Math.round(s.rest)}%</span><button className="pill lb-mute" onPointerDown={() => { sound.setMuted(!muted); setMuted(!muted) }}>{muted ? '🔇' : '🔊'}</button></>} />
+      <HUD left={Math.max(0, TIME - now / 1000)} total={TIME} score={s.score} extra={<><span className={`pill ${s.rest < 40 ? 'hot' : ''}`}>💤 {Math.round(s.rest)}%</span></>} />
       <div className="lb-field">
         <div className="lb-room">
           <div className="lb-window"><i /><b>🌙</b></div>

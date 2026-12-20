@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Scene, Summary, Burst } from './common'
+import { sfx } from './sfx'
 
 // Salvar a los renos del fuego (día de Antonio, el bombero). 150 s en 3 fases.
 //  ✋ Modo manos: toca los renos buenos para rescatarlos (+100, +50 si eres rápido). Los lobos disfrazados restan.
@@ -114,7 +115,7 @@ export default function Bombero({ seed, theme, onFinish }) {
       // elfos que llegan a su regalo
       s.elves = s.elves.filter(e => {
         if (now - e.born < e.dur) return true
-        if (s.gifts[e.gift] && !s.done) { s.gifts[e.gift] = false; s.burnt++; add(-150, giftX(e.gift), 84, '-150 🔥🎁'); navigator.vibrate?.([80, 40, 80]) ; if (s.fires.length < 8) s.fires.push({ id: s.id++, x: giftX(e.gift), y: 62, lvl: 2, grow: now + 3000, spread: 0 }) }
+        if (s.gifts[e.gift] && !s.done) { s.gifts[e.gift] = false; s.burnt++; add(-150, giftX(e.gift), 84, '-150 🔥🎁'); sfx.boom() ; if (s.fires.length < 8) s.fires.push({ id: s.id++, x: giftX(e.gift), y: 62, lvl: 2, grow: now + 3000, spread: 0 }) }
         return false
       })
       s.fx = s.fx.filter(f => now - f.at < 900)
@@ -137,21 +138,21 @@ export default function Bombero({ seed, theme, onFinish }) {
     s.deer = s.deer.filter(x => x.id !== d.id)
     if (d.good) {
       const bonus = Math.max(0, Math.round(50 - (s.now - d.born) / 30))
-      s.saved++; add(100 + bonus, d.x, d.y); navigator.vibrate?.(15)
-    } else { s.wolves++; add(-80, d.x, d.y, `-80 ¡era un ${d.e}!`); navigator.vibrate?.([60, 40, 60]) }
+      s.saved++; add(100 + bonus, d.x, d.y); sfx.good()
+    } else { s.wolves++; add(-80, d.x, d.y, `-80 ¡era un ${d.e}!`); sfx.bad() }
   }
   function tapFire(ev, f) {
     ev.stopPropagation()
     if (s.done) return
-    if (s.mode !== 'hose') { add(-30, f.x, f.y, '-30 ¡quema! 🚒'); navigator.vibrate?.([60, 40, 60]); return }
-    f.lvl--; f.grow = s.now + 4000; navigator.vibrate?.(10)
+    if (s.mode !== 'hose') { add(-30, f.x, f.y, '-30 ¡quema! 🚒'); sfx.bad(); return }
+    f.lvl--; f.grow = s.now + 4000; sfx.splash()
     if (f.lvl <= 0) { s.fires = s.fires.filter(x => x.id !== f.id); s.out++; add(60, f.x, f.y, '+60 💦') }
     else fx(f.x, f.y, '💦', '#7fd3ff')
   }
   function tapElf(ev, e, x) {
     ev.stopPropagation()
     if (s.done) return
-    s.elves = s.elves.filter(z => z.id !== e.id); s.caught++; add(150, x, 74, '+150 ¡pillado!'); navigator.vibrate?.(20)
+    s.elves = s.elves.filter(z => z.id !== e.id); s.caught++; add(150, x, 74, '+150 ¡pillado!'); sfx.star()
   }
   const setMode = (m) => { s.mode = m; setTick(x => x + 1) }
 

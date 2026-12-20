@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { sfx, isMuted, setMuted } from './sfx'
 
 export function useCountdown(seconds, running, onEnd) {
   const [left, setLeft] = useState(seconds)
@@ -43,6 +44,7 @@ export function HUD({ left, total, score, extra }) {
         {left != null && <span className={`pill ${left < 6 ? 'hot' : ''}`}>⏱️ {Math.ceil(left)}s</span>}
         {extra}
         <span className="pill gold">⭐ {Math.round(score)}</span>
+        <MuteBtn />
       </div>
       {left != null && total && <div className="tbar"><div style={{ width: `${(left / total) * 100}%` }} /></div>}
     </div>
@@ -54,7 +56,8 @@ export function Ready({ title, icon, variant = 'night', children, onGo }) {
   const [n, setN] = useState(null)
   useEffect(() => {
     if (n == null) return
-    if (n === 0) { onGo(); return }
+    if (n === 0) { sfx.start(); onGo(); return }
+    sfx.count()
     const t = setTimeout(() => setN(n - 1), 700)
     return () => clearTimeout(t)
   }, [n])
@@ -75,6 +78,7 @@ export function Ready({ title, icon, variant = 'night', children, onGo }) {
 // Resumen final; llama a onFinish tras unos segundos
 export function Summary({ rows, total, onDone, title = '¡Tiempo!' }) {
   const done = useRef(false)
+  useEffect(() => { sfx.end() }, [])
   useEffect(() => { const t = setTimeout(() => { if (!done.current) { done.current = true; onDone() } }, 3000); return () => clearTimeout(t) }, [])
   return (
     <div className="summary-wrap">
@@ -95,4 +99,10 @@ export function Burst({ x, y, color = '#ffe066', text }) {
       {text && <b style={{ color }}>{text}</b>}
     </div>
   )
+}
+
+// Botón de silencio (se recuerda entre partidas)
+export function MuteBtn() {
+  const [m, setM] = useState(isMuted())
+  return <button className="pill mute" onPointerDown={(e) => { e.stopPropagation(); setMuted(!m); setM(!m) }}>{m ? '🔇' : '🔊'}</button>
 }

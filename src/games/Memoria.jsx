@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary, Burst } from './common'
+import { sfx } from './sfx'
 
 const DEFAULT = ['🎅', '🎄', '🎁', '⛄', '🦌', '🔔', '⭐', '🍪', '🧦', '🕯️']
 // 3 niveles: 6, 8 y 10 parejas. El vistazo inicial se acorta y desaparece.
@@ -81,7 +82,7 @@ export default function Memoria({ seed, theme, onFinish }) {
           const rows = Math.ceil(deck.length / L.cols)
           const col = (o[1] % L.cols) * (100 / L.cols) + 50 / L.cols, row = Math.floor(o[1] / L.cols) * (100 / rows) + 50 / rows
           setBursts(b => [...b.slice(-3), { id: Date.now(), x: col, y: row, text: combo >= 1 ? `¡Combo x${combo + 1}!` : (theme.matchText || '¡Pareja!') }])
-          navigator.vibrate?.(20)
+          sfx.good()
         }, 280)
       } else {
         setMisses(m => m + 1); setCombo(0); setBad(o)

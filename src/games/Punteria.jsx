@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Scene, Summary, Burst } from './common'
+import { sfx } from './sfx'
 
 const WAVE_TIME = 45
 const COLORS = ['#e0283f', '#f4c04e', '#2f9ae0', '#9b4de0', '#2fbf71', '#ff7ab8']
@@ -70,13 +71,13 @@ export default function Punteria({ seed, theme, onFinish }) {
     if (end || hit[t.id] || stage !== 'play') return
     const s = S.current
     let pts, txt
-    if (t.bad) { pts = -150; s.streak = 0; s.coal++; txt = '−150'; navigator.vibrate?.([50, 30, 50]) }
+    if (t.bad) { pts = -150; s.streak = 0; s.coal++; txt = '−150'; sfx.bad() }
     else {
       const fresh = Math.max(0, 1 - (now - t.at) / t.life)
       s.streak++; s.hits++; s.best = Math.max(s.best, s.streak)
       pts = t.gold ? 300 : Math.round(60 + 90 * fresh) + Math.min(100, (s.streak - 1) * 10)
       if (t.gold) s.gold++
-      txt = t.gold ? '⭐ +300' : s.streak >= 3 ? `+${pts} 🔥${s.streak}` : `+${pts}`; navigator.vibrate?.(15)
+      txt = t.gold ? '⭐ +300' : s.streak >= 3 ? `+${pts} 🔥${s.streak}` : `+${pts}`; sfx.good()
     }
     const before = s.score
     s.score = Math.max(0, s.score + pts)

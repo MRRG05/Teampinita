@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary, Burst } from './common'
+import { sfx } from './sfx'
 
 const TIME = 50
 const ROUNDS = [
@@ -70,9 +71,9 @@ export default function Mates({ seed, theme, onFinish }) {
     if (ok) {
       const pts = 100 + 20 * Math.min(s.streak, 10)
       s.score += pts; s.ok[rnd]++; s.streak++; s.best = Math.max(s.best, s.streak)
-      setBurst({ id: Date.now(), x: i % 2 ? 75 : 25, y: i < 2 ? 25 : 75, text: `+${pts}` }); navigator.vibrate?.(15)
+      setBurst({ id: Date.now(), x: i % 2 ? 75 : 25, y: i < 2 ? 25 : 75, text: `+${pts}` }); sfx.good()
     } else {
-      s.score = Math.max(0, s.score - 60); s.ko++; s.streak = 0; navigator.vibrate?.([40, 30, 40])
+      s.score = Math.max(0, s.score - 60); s.ko++; s.streak = 0; sfx.bad()
     }
     s.per[rnd] += s.score - before
     setScore(s.score); setStreak(s.streak); setFlash({ i, ok })
