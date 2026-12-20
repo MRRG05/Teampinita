@@ -153,10 +153,10 @@ export default function Bombero({ seed, theme, onFinish }) {
 
   if (!started) return (
     <Ready title={theme.gameName || 'Salvar a los renos del fuego'} icon={hero} variant="night" onGo={() => setStarted(true)}>
-      <p><b>✋ Manos:</b> toca los {target} para rescatarlos (<b>+100</b>, más si eres rápido). Los {decoys.join(' ')} disfrazados restan <b>−80</b>.</p>
-      <p><b>🚒 Manguera de {heroName}:</b> cámbiate a la manguera y toca los 🔥 hasta apagarlos (<b>+60</b>). Si no los apagas, crecen, se extienden y te van quitando puntos.</p>
-      <p><b>🧝 Elfo pirómano:</b> viene a quemar los regalos del Team Piñita. ¡Tócalo antes de que llegue! (<b>+150</b>)</p>
-      <p><b>3 fases · 2:30 min.</b> Al final, +100 por cada 🎁 a salvo.</p>
+      <p><b>✋ Manos:</b> toca los {target} (<b>+100</b>). Los {decoys.join(' ')} restan.</p>
+      <p><b>🚒 Manguera de {heroName}:</b> apaga los 🔥 (<b>+60</b>). Si no, crecen, se extienden y restan.</p>
+      <p><b>🧝 Elfo pirómano:</b> tócalo antes de que queme los 🎁 del Team Piñita (<b>+150</b>).</p>
+      <p><b>3 fases · 2:30 min.</b> +100 por cada 🎁 a salvo.</p>
     </Ready>
   )
 

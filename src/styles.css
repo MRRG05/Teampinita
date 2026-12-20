@@ -399,3 +399,20 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .bb-deco { position: absolute; inset: 70px 0 120px; pointer-events: none; }
 .bb-deco span { position: absolute; transform: translate(-50%, -50%); font-size: 52px; opacity: .45; filter: saturate(.7) drop-shadow(0 6px 4px rgba(0,0,0,.3)); }
 .bb-scene .bb-field, .bb-scene .bb-tools { z-index: 2; }
+
+/* Pantallas de inicio: caben en móviles bajos (y si no, se desplazan) */
+.ready { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; justify-content: flex-start; }
+.ready > :first-child { margin-top: auto; }
+.ready > :last-child { margin-bottom: auto; flex-shrink: 0; }
+@media (max-height: 760px) {
+  .ready { padding: 12px 14px; gap: 6px; }
+  .ready-icon { font-size: 52px; }
+  .ready h2 { font-size: 23px; margin: 0; }
+  .ready .how { font-size: 14.5px; line-height: 1.35; padding: 10px 12px; }
+  .ready .how p { margin: 4px 0; }
+}
+@media (max-height: 640px) {
+  .bb-ent { font-size: 40px; }
+  .bb-tool { font-size: 24px; padding: 5px; }
+  .bb-gifts span { font-size: 30px; }
+}
