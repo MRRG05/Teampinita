@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary } from './common'
+import { sfx } from './sfx'
 
 const TIME = 135
 const PHASES = [
@@ -71,8 +72,8 @@ export default function Atrapa({ seed, theme, onFinish }) {
         if (!s.done && Math.abs(y - py) < 30 && Math.abs(x - shown) < 40) {
           it.taken = true
           let pts = it.kind === 'bad' ? -100 : it.kind === 'star' ? 120 : 50
-          if (it.kind === 'bad') { s.coal++; s.streak = 0; navigator.vibrate?.([50, 30, 50]) }
-          else { it.kind === 'star' ? s.stars++ : s.gifts++; s.streak++; if (s.streak % 5 === 0) pts += 50; navigator.vibrate?.(12) }
+          if (it.kind === 'bad') { s.coal++; s.streak = 0; sfx.bad() }
+          else { it.kind === 'star' ? s.stars++ : s.gifts++; s.streak++; if (s.streak % 5 === 0) pts += 50; sfx.good() }
           s.score = Math.max(0, s.score + pts)
           setScore(s.score); setStreak(s.streak)
           floats.push({ x, y: py - 34, txt: pts > 0 ? `+${pts}` : `${pts}`, at: now, good: pts > 0 })

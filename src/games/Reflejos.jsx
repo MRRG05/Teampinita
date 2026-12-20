@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready } from './common'
+import { sfx } from './sfx'
 
 // 4 fases × 6 rondas (~3 min). Puntos por ronda: hasta 1000, cuanto más rápido mejor.
 //  1 Calentamiento: toca en cuanto salga el objetivo (en cualquier sitio).
@@ -86,7 +87,7 @@ export default function Reflejos({ seed, theme, onFinish }) {
         later(() => { if (phaseRef.current === 'decoy') { setDecoy(null); setPhase('wait') } }, d.at + d.dur)
       })
       later(() => {
-        shownAt.current = performance.now(); setPhase('go'); navigator.vibrate?.(25)
+        shownAt.current = performance.now(); setPhase('go'); sfx.go()
         const limit = p.kind === 'moving' ? Math.max(...p.items.filter(it => it.target).map(it => it.dur + it.start)) : 2200
         later(() => { if (phaseRef.current === 'go') resolve({ fail: true, pts: 0, label: p.kind === 'moving' ? '¡Se escapó! 💨' : '¡Demasiado tarde!', color: '#ff9b9b' }) }, limit)
       }, p.delay)
@@ -119,7 +120,7 @@ export default function Reflejos({ seed, theme, onFinish }) {
   function tapScene() {
     const st = phaseRef.current
     if (st === 'wait' || st === 'decoy') {
-      navigator.vibrate?.([60, 40, 60])
+      sfx.bad()
       resolve({ fail: true, pts: 0, label: st === 'decoy' ? `¡Era un ${decoy?.e} señuelo!` : '¡Demasiado pronto!', color: '#ff9b9b' })
     } else if (st === 'go' && (P.kind === 'classic' || P.kind === 'decoys')) hitTarget()
   }
@@ -128,7 +129,7 @@ export default function Reflejos({ seed, theme, onFinish }) {
     e.stopPropagation()
     if (phaseRef.current !== 'go') return
     if (it.target) hitTarget()
-    else { navigator.vibrate?.([60, 40, 60]); resolve({ fail: true, pts: 0, label: `¡Ese era un ${it.e}!`, color: '#ff9b9b' }) }
+    else { sfx.bad(); resolve({ fail: true, pts: 0, label: `¡Ese era un ${it.e}!`, color: '#ff9b9b' }) }
   }
 
   if (!started) return (

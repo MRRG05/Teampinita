@@ -439,3 +439,4 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .mb-pharmacy .mface.back::before, .mb-pharmacy .mface.back::after { background: #fff; }
 .mb-pharmacy .mface.back::before { top: 26%; bottom: 26%; width: 12px; margin-left: -6px; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,.6); }
 .mb-pharmacy .mface.back::after { left: 22%; right: 22%; height: 12px; margin-top: -6px; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,.6); }
+.pill.mute { border: 0; color: inherit; font: inherit; padding: 6px 9px; }
