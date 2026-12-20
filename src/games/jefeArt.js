@@ -4,7 +4,7 @@
 const SKIN = '#f6cfae', HAIR = '#3a2417', INK = '#1a1414'
 
 // phase 0 = profe de informática (sudadera), 1 = opositor con plaza (traje), 2 = ingeniero biomédico (bata y corona)
-export function miguelSVG(phase = 0, mood = 'normal') {
+export function miguelSVG(phase = 0, mood = 'normal', crown = true) {
   const cape = [['#1d4ea3', '#7fb2ff'], ['#9c1b2c', '#ff8a8a'], ['#4b1f7a', '#ffcc33']][phase]
   const top = ['#2b3556', '#2a2c38', '#f4f7fb'][phase]
   const sleeve = ['#2b3556', '#2a2c38', '#e6ebf2'][phase]
@@ -36,7 +36,8 @@ export function miguelSVG(phase = 0, mood = 'normal') {
     `<g transform="rotate(12 160 118)"><rect x="144" y="96" width="34" height="42" rx="4" fill="#b8862b" stroke="#6e4c12" stroke-width="2.5"/><rect x="148" y="100" width="26" height="12" fill="#fff4d6"/><text x="161" y="110" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="9" fill="#9c1b2c">BOE</text><text x="161" y="128" text-anchor="middle" font-family="system-ui" font-weight="800" font-size="7" fill="#fff4d6">TEMARIO</text></g>`,
     `<g transform="rotate(-50 160 120)"><rect x="152" y="96" width="14" height="34" rx="3" fill="#e9f6ff" stroke="#7a8b9c" stroke-width="2"/><rect x="154" y="108" width="10" height="20" fill="#7fffd4" opacity=".8"/><rect x="157" y="84" width="4" height="12" fill="#7a8b9c"/><rect x="151" y="80" width="16" height="5" rx="2" fill="#7a8b9c"/><path d="M158.5 130 v16" stroke="#c0c8d2" stroke-width="2"/></g>`,
   ][phase]
-  const hat = phase < 2
+  const hat = !crown ? `<path d="M70 40 Q78 24 90 36 M104 34 Q116 20 124 38" stroke="${HAIR}" stroke-width="6" fill="none" stroke-linecap="round"/>`
+    : phase < 2
     ? `<path d="M46 56 Q58 6 118 6 Q160 8 176 44 Q160 34 150 48 Z" fill="#d62839"/>
        <path d="M128 8 Q160 6 176 44" stroke="#a51a2a" stroke-width="4" fill="none"/>
        <circle cx="176" cy="48" r="10" fill="#fff"/>
@@ -127,5 +128,5 @@ const toImg = (svg) => { const i = new Image(); i.src = 'data:image/svg+xml;char
 
 export function loadJefeArt() {
   const boss = [0, 1, 2].map((p) => ({ normal: toImg(miguelSVG(p, 'normal')), hurt: toImg(miguelSVG(p, 'hurt')), rage: toImg(miguelSVG(p, 'rage')) }))
-  return { boss, pina: toImg(pinaSVG()) }
+  return { boss, beaten: toImg(miguelSVG(2, 'hurt', false)), pina: toImg(pinaSVG()) }
 }
