@@ -357,3 +357,4 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .lvl-intro.abs { position: absolute; inset: 0; z-index: 3; }
 .orn.gold { filter: drop-shadow(0 0 14px #ffd23f); }
 .orn.gold .orn-ring circle { stroke: #ffd23f; }
+.board-q.long { font-size: 42px; }
