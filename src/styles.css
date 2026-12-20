@@ -193,7 +193,7 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .rx-snow { position: absolute; inset: -50% 0 0; pointer-events: none; background-image: radial-gradient(#fff 1.5px, transparent 2px), radial-gradient(#fff 1px, transparent 1.5px); background-size: 50px 50px, 80px 80px; background-position: 0 0, 25px 40px; animation: rxsnow 9s linear infinite; opacity: .7; }
 .rx-snow.s2 { background-size: 120px 120px, 70px 70px; animation-duration: 14s; opacity: .45; }
 @keyframes rxsnow { to { transform: translateY(33%); } }
-.rx-moon { position: absolute; top: 70px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: #fff8d6; box-shadow: 0 0 40px 10px rgba(255, 248, 214, .35); }
+.rx-moon { position: absolute; top: 96px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: #fff8d6; box-shadow: 0 0 40px 10px rgba(255, 248, 214, .35); }
 .ph-go .rx-moon { opacity: .3; }
 .rx-hills { position: absolute; bottom: 0; left: 0; width: 100%; height: 22%; }
 .rx-trees { position: absolute; bottom: 9%; left: 0; right: 0; display: flex; justify-content: space-around; font-size: 46px; pointer-events: none; }
@@ -333,3 +333,17 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .gift.bad { animation: shake .3s; filter: grayscale(.7) brightness(.7); }
 .gift.reveal { box-shadow: 0 0 0 4px #7dffb0; }
 .catch-canvas2 { flex: 1; width: 100%; min-height: 0; touch-action: none; }
+/* Reflejos fases */
+.rx-phase { font-weight: 900; font-size: 15px; display: flex; flex-direction: column; }
+.rx-phase small { font-weight: 600; opacity: .75; font-size: 12px; }
+.rx-dots { position: absolute; top: 54px; left: 8px; right: 8px; z-index: 3; display: flex; gap: 5px; }
+.rx-dots .rx-dot { flex: 1; }
+.rx-intro { display: flex; flex-direction: column; align-items: center; font-size: 40px; font-weight: 900; animation: pop .4s ease-out; text-shadow: 0 4px 0 rgba(0,0,0,.3); }
+.rx-intro small { font-size: 16px; letter-spacing: 4px; color: #ffe066; }
+.rx-intro span { font-size: 18px; font-weight: 600; opacity: .85; margin-top: 6px; }
+.rx-btn { position: absolute; transform: translate(-50%, -50%); border: 0; background: rgba(255,255,255,.08); border-radius: 50%; width: 84px; height: 84px; font-size: 54px; line-height: 1; padding: 0; z-index: 4; animation: rxin .15s ease-out; }
+.rx-btn.mover { left: 0; animation-name: none; animation-timing-function: linear; animation-fill-mode: both; }
+.rx-btn.mover.ltr { animation-name: moveR; }
+.rx-btn.mover.rtl { animation-name: moveL; }
+@keyframes moveR { from { left: -15%; } to { left: 115%; } }
+@keyframes moveL { from { left: 115%; } to { left: -15%; } }
