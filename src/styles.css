@@ -440,3 +440,67 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .mb-pharmacy .mface.back::before { top: 26%; bottom: 26%; width: 12px; margin-left: -6px; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,.6); }
 .mb-pharmacy .mface.back::after { left: 22%; right: 22%; height: 12px; margin-top: -6px; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,.6); }
 .pill.mute { border: 0; color: inherit; font: inherit; padding: 6px 9px; }
+
+/* ===== Palabras de amor (Michel y Camille) ===== */
+.amor { --serif: 'Playfair Display', Georgia, 'Times New Roman', serif; --script: 'Dancing Script', 'Snell Roundhand', 'Segoe Script', 'Brush Script MT', cursive; }
+.amor.amor-c0 { background: radial-gradient(circle at 50% 30%, #7a4a26 0%, #4a2a14 55%, #26140a 100%); }
+.amor.amor-c1 { background: linear-gradient(#0c1236 0%, #26246a 55%, #6a3a78 100%); }
+.amor.amor-c2 { background: linear-gradient(#ff9e5e 0%, #f0705e 45%, #8a3360 100%); }
+.amor-bd { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.amor-c0 .amor-bd { opacity: .28; }
+.amor-c2 .amor-bd { opacity: .55; }
+.amor-chibi { display: block; flex: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); }
+.amor-couple { display: flex; align-items: flex-end; gap: 2px; }
+.amor-heart { font-size: 34px; align-self: center; animation: amorBeat 1s ease-in-out infinite; }
+@keyframes amorBeat { 15% { transform: scale(1.25); } 30% { transform: scale(1); } 45% { transform: scale(1.18); } }
+.amor .ready h2, .ready .amor-couple + h2 { font-family: var(--serif); }
+.amor-intro { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; animation: pop .45s ease-out; padding: 0 10px; }
+.amor-intro-art { animation: bob 2s ease-in-out infinite; margin-bottom: 8px; transform-origin: bottom; }
+.amor-intro-art .amor-chibi, .amor-intro-art .amor-duo { transform: scale(1.7); margin: 34px 0 30px; }
+.amor-intro small { color: #ffe066; letter-spacing: 6px; font-weight: 800; font-size: 14px; }
+.amor-intro-name { font-family: var(--serif); font-style: italic; font-size: 34px; line-height: 1.1; text-shadow: 0 4px 0 rgba(0,0,0,.35); }
+.amor-intro span { opacity: .9; font-weight: 600; font-size: 16px; max-width: 320px; }
+.amor-main { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 0; padding-top: 2px; }
+.amor-host { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 420px; }
+.amor-duo { display: flex; align-items: flex-end; }
+.amor-duo .amor-chibi + .amor-chibi { margin-left: -12px; }
+.amor-bubble { position: relative; flex: 1; min-height: 62px; background: #fffaf0; color: #2a1a12; border-radius: 16px; padding: 8px 12px; display: flex; flex-direction: column; justify-content: center; box-shadow: 0 6px 14px rgba(0,0,0,.3); animation: pop .2s ease-out; }
+.amor-bubble::before { content: ''; position: absolute; left: -8px; top: 50%; margin-top: -8px; border: 8px solid transparent; border-right-color: #fffaf0; border-left: 0; }
+.amor-bubble small { color: #8a7466; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+.amor-bubble b { font-size: 16px; line-height: 1.25; }
+.amor-bubble .amor-es { font-size: 22px; }
+.amor-say { position: absolute; left: 50%; top: -14px; z-index: 5; white-space: nowrap; pointer-events: none; font-family: var(--serif); font-style: italic; font-weight: 800; font-size: 18px; padding: 3px 12px; border-radius: 999px; box-shadow: 0 4px 10px rgba(0,0,0,.35); animation: amorSay 1.4s ease-out forwards; }
+.amor-say.ok { background: #eafbea; color: #1f6b45; } .amor-say.bad { background: #ffe9ea; color: #b3172e; }
+@keyframes amorSay { 0% { transform: translate(-50%, 10px) scale(.6); opacity: 0; } 12% { transform: translate(-50%, 0) scale(1.05); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(-50%, -26px); opacity: 0; } }
+.amor-slots { gap: 5px; flex-wrap: nowrap; }
+.amor-slots .slot2 { cursor: pointer; }
+.amor-slots .slot2.lock { background: #ffe9a8; border-color: #f4c04e; }
+.amor-tiles .tile { width: 52px; height: 56px; font-size: 27px; }
+.amor-c1 .tile { color: #1b2a6b; background: linear-gradient(#ffffff, #e4e8f6); box-shadow: inset 0 -6px 0 -3px #c8102e, 0 5px 0 #26307a, 0 8px 14px rgba(0,0,0,.35); }
+.amor-c2 .tile { color: #18408f; background: radial-gradient(circle at 50% 50%, #fff 0 55%, #fdf6dc 56% 70%, #fff 71%); box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #2a5bbf, inset 0 0 0 7px #f2b632, 0 5px 0 #7b8db5, 0 8px 14px rgba(0,0,0,.3); }
+.amor-actions .btn { padding: 9px 13px; }
+.amor-carta { flex: 1; min-height: 0; width: 100%; max-width: 420px; display: flex; flex-direction: column; justify-content: flex-end; }
+.amor-carta-in { max-height: 100%; overflow: hidden; display: flex; flex-direction: column; background: linear-gradient(#fbf1d8, #f1ddb0); color: #4a2a14; border-radius: 6px 6px 14px 14px; padding: 8px 14px 10px; box-shadow: inset 0 0 18px rgba(140,90,30,.35), 0 6px 14px rgba(0,0,0,.35); font-family: var(--script); }
+.amor-carta-head { font-size: 20px; font-weight: 700; flex: none; }
+.amor-carta p { margin: 0; font-size: 19px; line-height: 1.25; min-height: 0; overflow: hidden; }
+.amor-w { animation: amorInk .6s ease-out; white-space: nowrap; }
+.amor-w.c0 { color: #8a2a1a; } .amor-w.c1 { color: #1f3a8a; } .amor-w.c2 { color: #2f6b35; }
+@keyframes amorInk { from { opacity: 0; filter: blur(3px); letter-spacing: 4px; } }
+.amor-empty { opacity: .5; }
+.amor-fly { position: absolute; z-index: 6; border: 0; background: radial-gradient(circle, rgba(255,240,170,.75), transparent 70%); width: 64px; height: 64px; margin-left: -32px; font-size: 38px; padding: 0; animation: moveR 5s linear forwards; filter: drop-shadow(0 0 8px #ffe066); }
+.amor-fly.l { animation-name: moveL; }
+.amor-final { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(0,0,0,.45); animation: ornIn .4s; }
+.amor-carta.big { flex: none; max-width: 360px; }
+.amor-carta.big .amor-carta-in { padding: 18px 20px; transform: rotate(-1.5deg); animation: pop .5s ease-out; max-height: 80vh; }
+.amor-carta.big .amor-carta-head { font-size: 26px; }
+.amor-carta.big p { font-size: 22px; }
+.amor-sign { text-align: right; font-size: 24px; font-weight: 700; margin-top: 8px; }
+@media (max-height: 640px) {
+  .amor-main { gap: 8px; }
+  .amor-tiles .tile { width: 48px; height: 50px; font-size: 24px; }
+  .amor-bubble { min-height: 54px; padding: 6px 10px; }
+  .amor-bubble b { font-size: 15px; }
+  .slot2 { height: 40px; }
+}
+.amor-carta.big .amor-carta-in { max-height: none; }
+.amor-carta.big p { overflow: visible; }
