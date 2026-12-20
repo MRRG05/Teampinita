@@ -473,7 +473,7 @@ export default function Arbol({ seed, theme, onFinish }) {
   const drag = s.drag?.moved ? s.drag : null
   const gl = s.garland
   return (
-    <Scene variant="cozy" className="dt-scene">
+    <Scene variant="cozy" className={`dt-scene ${s.st.star === 500 ? 'dt-win' : ''}`}>
       <HUD left={Math.max(0, TIME - now / 1000)} total={TIME} score={s.score}
         extra={s.combo > 2 ? <span className="pill fire">🔥 x{s.combo}</span> : <span className="pill">🎄 {s.placed.length}</span>} />
       <div className="dt-boss">
@@ -483,6 +483,15 @@ export default function Arbol({ seed, theme, onFinish }) {
         </>}
       </div>
       <div className="dt-field">
+        <div className="dt-room" aria-hidden="true">
+          <svg className="dt-wallg" viewBox="0 0 200 24" preserveAspectRatio="none">
+            <path d="M0 4 Q25 20 50 6 Q75 20 100 6 Q125 20 150 6 Q175 20 200 4" fill="none" stroke="#1f6b45" strokeWidth="4" />
+            {Array.from({ length: 15 }, (_, i) => { const x = 6 + i * 13.2, k = (x % 50) / 50, y = 6 + Math.sin(k * Math.PI) * 9; return <circle key={i} cx={x} cy={y + 3} r="2.3" fill={['#ffe066', '#ff5a6e', '#7fd3ff', '#7dffb0'][i % 4]} className="dt-wb" style={{ animationDelay: `${(i % 3) * .4}s` }} /> })}
+          </svg>
+          <div className="dt-frame"><img src="/logo.svg" alt="" /><small>Team Piñita</small></div>
+        </div>
+        <div className="dt-crowd l">{G.slice(0, Math.ceil(G.length / 2)).map((g, i) => <span key={g.k} className={sp?.g.k === g.k ? 'talk' : ''} style={{ '--i': i }}><Chica g={g} size={40} mood={sp?.g.k === g.k ? sp.mood : 'calm'} /></span>)}</div>
+        <div className="dt-crowd r">{G.slice(Math.ceil(G.length / 2)).map((g, i) => <span key={g.k} className={sp?.g.k === g.k ? 'talk' : ''} style={{ '--i': i }}><Chica g={g} size={40} mood={sp?.g.k === g.k ? sp.mood : 'calm'} /></span>)}</div>
         <div className="dt-tree" ref={treeRef}>
           <svg viewBox={`0 0 ${BOX_W} ${BOX_H}`} className="dt-tree-svg">
             <defs>
@@ -510,6 +519,7 @@ export default function Arbol({ seed, theme, onFinish }) {
                 </g>
               )
             })}
+            {[[38, 30], [62, 52], [30, 76], [70, 86], [50, 62], [44, 92]].map(([x, y], i) => <path key={i} className="dt-glint" style={{ animationDelay: `${i * .55}s` }} d={`M${x} ${y - 3} L${x + .7} ${y - .7} L${x + 3} ${y} L${x + .7} ${y + .7} L${x} ${y + 3} L${x - .7} ${y + .7} L${x - 3} ${y} L${x - .7} ${y - .7}Z`} fill="#fff" />)}
             {s.lit.map((g, gi) => (
               <g key={g.id}>
                 <polyline points={g.pts.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#0b2a18" strokeOpacity=".55" strokeWidth=".5" />
@@ -519,7 +529,7 @@ export default function Arbol({ seed, theme, onFinish }) {
             {gl && gl.next > 0 && <polyline points={gl.pts.slice(0, gl.next).map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke={gl.hue} strokeWidth="1" opacity=".8" />}
             {s.star?.placed ? null : <path d="M50 3 l2 4 h4 l-3 3 l1 4 l-4 -2 l-4 2 l1 -4 l-3 -3 h4z" fill="none" stroke="rgba(255,230,102,.35)" strokeDasharray="1.5 1.5" strokeWidth=".6" />}
           </svg>
-          {s.placed.map(o => <div key={o.id} className="dt-put" style={{ left: px(o.x), top: py(o.y) }}><Orn k={o.k} c={o.c} /></div>)}
+          {s.placed.map(o => <div key={o.id} className="dt-put" style={{ left: px(o.x), top: py(o.y), '--d': `${(o.id % 7) * -.4}s` }}><Orn k={o.k} c={o.c} /></div>)}
           {s.slots.map(sl => {
             const a = Math.min(1, (now - sl.born) / sl.ttl)
             return (
