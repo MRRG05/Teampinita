@@ -2,8 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary } from './common'
 
-const TIME = 45
-// Arrastra el trineo. Regalo +50, estrella +120, carbón −100 (y rompe la racha). Cada 5 seguidos sin carbón: +50 extra.
+const TIME = 135
+const PHASES = [
+  { at: 0, name: 'Nevada suave', desc: 'Para coger el ritmo' },
+  { at: 45000, name: 'Tormenta', desc: '¡Más rápido y más carbón!' },
+  { at: 90000, name: 'Lluvia de estrellas', desc: '¡Estrellas por todas partes!' },
+]
+// 3 fases seguidas de 45 s (más rápido cada vez). Arrastra el trineo. Regalo +50, estrella +120, carbón −100 (y rompe la racha). Cada 5 seguidos sin carbón: +50 extra.
 export default function Atrapa({ seed, theme, onFinish }) {
   const good = theme.emojis?.length ? theme.emojis.slice(0, 3) : ['🎁', '🎁', '🍬']
   const star = theme.target || '⭐'
@@ -14,6 +19,7 @@ export default function Atrapa({ seed, theme, onFinish }) {
   const [score, setScore] = useState(0)
   const [streak, setStreak] = useState(0)
   const [end, setEnd] = useState(null)
+  const [banner, setBanner] = useState(null)
   const S = useRef({ score: 0, streak: 0, gifts: 0, stars: 0, coal: 0, done: false })
   const left = useCountdown(TIME, started, () => {
     const s = S.current; s.done = true
@@ -32,9 +38,12 @@ export default function Atrapa({ seed, theme, onFinish }) {
     let t = 400
     while (t < TIME * 1000) {
       const r = rng.next()
-      const kind = r < 0.18 ? 'bad' : r < 0.26 ? 'star' : 'good'
-      items.push({ at: t, x: 0.08 + rng.next() * 0.84, kind, e: kind === 'bad' ? bad : kind === 'star' ? star : rng.pick(good), speed: 0.22 + rng.next() * 0.18 + t / 160000, wob: rng.next() * 6, taken: false })
-      t += 330 + rng.next() * 380 - Math.min(200, t / 300)
+      const ph = t < 45000 ? 0 : t < 90000 ? 1 : 2
+      const pBad = [0.16, 0.26, 0.2][ph], pStar = [0.08, 0.08, 0.22][ph]
+      const kind = r < pBad ? 'bad' : r < pBad + pStar ? 'star' : 'good'
+      const speed = [0.22, 0.32, 0.36][ph] + rng.next() * 0.16 + (t % 45000) / 300000
+      items.push({ at: t, x: 0.08 + rng.next() * 0.84, kind, e: kind === 'bad' ? bad : kind === 'star' ? star : rng.pick(good), speed, wob: rng.next() * 6, taken: false })
+      t += [560, 430, 380][ph] + rng.next() * 300
     }
     let px = W / 2, shown = W / 2, tilt = 0
     const move = (e) => { const r = cv.getBoundingClientRect(); px = Math.max(24, Math.min(W - 24, e.clientX - r.left)) }
@@ -95,20 +104,23 @@ export default function Atrapa({ seed, theme, onFinish }) {
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
-    return () => { cancelAnimationFrame(raf); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerdown', move) }
+    const bt = PHASES.map((p, i) => setTimeout(() => { setBanner({ ...p, i }); setTimeout(() => setBanner(null), 2200) }, p.at))
+    return () => { bt.forEach(clearTimeout); cancelAnimationFrame(raf); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerdown', move) }
   }, [started])
 
   if (!started) return (
     <Ready title="Atrapa regalos" icon={player} variant="night" onGo={() => setStarted(true)}>
       <p>Arrastra el dedo para mover el trineo y atrapa todo lo que cae del cielo.</p>
       <p>🎁 <b>+50</b> · {star} <b>+120</b> · {bad} <b>−100</b></p>
-      <p>Cada 5 seguidos sin carbón: <b>+50 extra</b> 🔥. Tienes {TIME} s.</p>
+      <p>Cada 5 seguidos sin carbón: <b>+50 extra</b> 🔥.</p>
+      <p><b>3 fases de 45 s</b> sin parar: nevada suave, tormenta y lluvia de estrellas.</p>
     </Ready>
   )
   return (
     <Scene variant="night">
       <HUD left={left} total={TIME} score={score} extra={streak >= 3 ? <span className="pill fire">🔥 x{streak}</span> : null} />
       <canvas ref={canvasRef} className="catch-canvas2" />
+      {banner && !end && <div className="phase-banner" key={banner.i}><small>FASE {banner.i + 1}/3</small>{banner.name}<span>{banner.desc}</span></div>}
       {end && <Summary rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}
     </Scene>
   )

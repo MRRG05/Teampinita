@@ -358,3 +358,7 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .orn.gold { filter: drop-shadow(0 0 14px #ffd23f); }
 .orn.gold .orn-ring circle { stroke: #ffd23f; }
 .board-q.long { font-size: 42px; }
+.phase-banner { position: absolute; left: 0; right: 0; top: 30%; z-index: 6; display: flex; flex-direction: column; align-items: center; pointer-events: none; font-size: 34px; font-weight: 900; text-shadow: 0 4px 0 rgba(0,0,0,.4); animation: bannerIn 2.2s ease-out forwards; }
+.phase-banner small { font-size: 14px; letter-spacing: 4px; color: #ffe066; }
+.phase-banner span { font-size: 16px; font-weight: 600; opacity: .9; }
+@keyframes bannerIn { 0% { transform: scale(.6); opacity: 0; } 12% { transform: scale(1.05); opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
