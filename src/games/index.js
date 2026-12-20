@@ -6,6 +6,7 @@ import Mates from './Mates'
 import Atrapa from './Atrapa'
 import Bombero from './Bombero'
 import Equipaje from './Equipaje'
+import Paritorio from './Paritorio'
 import External from './External'
 
 export const GAMES = {
@@ -17,6 +18,7 @@ export const GAMES = {
   atrapa: { name: 'Atrapa regalos', icon: '🛷', C: Atrapa, unit: 'pts' },
   bombero: { name: 'Salvar a los renos', icon: '🚒', C: Bombero, unit: 'pts' },
   equipaje: { name: 'Equipaje perdido', icon: '🧳', C: Equipaje, unit: 'pts' },
+  paritorio: { name: 'Paritorio exprés', icon: '👶', C: Paritorio, unit: 'pts' },
 }
 
 // Juegos cedidos por los alumnos de Miguel (se cargan en un iframe desde /alumnos)
