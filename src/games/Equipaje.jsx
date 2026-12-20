@@ -10,13 +10,20 @@ import { sfx } from './sfx'
 //  ☕ carrito de café: imán 6 s · 💺 cinturón abrochado: inmune 7 s
 //  ⛈️ nube −100 · ⚡ rayo −150 · 🐦 pájaro −60 (y rompen la racha). Cada 5 seguidos: +50.
 //  Al aterrizar, bonus de puntualidad según los golpes recibidos.
-const TIME = 150
-const PH = 50000
+const TIME = 165
+const PH = 55000
+const BOSS_AT = 40000 // en cada fase, los últimos 15 s son el combate contra Embolioman
 const PHASES = [
   { at: 0, name: 'Embarque en Barajas', desc: '¡Se ha abierto la bodega!' },
   { at: PH, name: 'Tormenta en Despeñaperros', desc: 'Nubes negras y rayos ⚡' },
   { at: PH * 2, name: 'Nochebuena en Sevilla', desc: 'Regalos, palomas… ¡y aterrizaje!' },
 ]
+const BOSSES = [
+  { hp: 28, bonus: 400, name: 'Embolioman', desc: '¡Viene a robar la Navidad! Tu avión dispara solo' },
+  { hp: 42, bonus: 500, name: 'Embolioman furioso', desc: 'Ahora lanza rayos… ¡esquiva!' },
+  { hp: 60, bonus: 800, name: 'Embolioman FINAL', desc: '¡Derríbalo y rescata a Piñita!' },
+]
+const inBossWindow = (t) => t % PH >= BOSS_AT
 const NAMES = ['Mabel', 'Cristina', 'Pablo', 'Antonio', 'Michel', 'Mario', 'Paula', 'Andrea', 'Alvarito', 'Carmen', 'Camille', 'Miguel', 'Claudia']
 const BAGS = ['#e0473f', '#2f7de1', '#2fae6b', '#8a52d6', '#f08a24', '#1fb3b3', '#d64f8f', '#556070']
 const SKY = [
@@ -47,6 +54,7 @@ function buildPlan(seed, names) {
     if (kind === 'storm') it.size = 0.9 + r.next() * 0.5 + ph * 0.15
     items.push(it)
     t += [600, 540, 430][ph] + r.next() * 320
+    if (inBossWindow(t)) t = (ph + 1) * PH + 1800
   }
   // rayos: avisan 1,1 s antes y caen 0,35 s (fase 2 a menudo, fase 3 de vez en cuando)
   const bolts = []
@@ -56,6 +64,7 @@ function buildPlan(seed, names) {
     bolts.push({ at: t, x: 0.12 + r.next() * 0.76 })
     if (ph === 1 && t > PH + 30000 && r.next() < 0.3) bolts.push({ at: t + 600, x: 0.12 + r.next() * 0.76 })
     t += (ph === 1 ? 3200 : 5600) + r.next() * 1800
+    if (inBossWindow(t)) t = (ph + 1) * PH + 3000
   }
   return { items, bolts }
 }
@@ -183,6 +192,62 @@ function drawPlane(ctx, x, y, bank, blink, shield, now) {
   }
   ctx.restore()
 }
+// Piñita, la mascota del Team Piñita (piña amarilla kawaii con gorro de Papá Noel)
+function drawPinita(ctx, x, y, s, now) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s)
+  ctx.fillStyle = '#2fae6b'
+  for (const a of [-0.5, 0, 0.5]) { ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, -24, 4, 11, 0, 0, 7); ctx.fill(); ctx.restore() }
+  const g = ctx.createRadialGradient(-5, -4, 2, 0, 0, 20); g.addColorStop(0, '#fff2a0'); g.addColorStop(0.6, '#ffd23f'); g.addColorStop(1, '#f0a500')
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 15, 18, 0, 0, 7); ctx.fill()
+  ctx.save(); ctx.clip()
+  ctx.strokeStyle = 'rgba(200,120,0,.45)'; ctx.lineWidth = 1.2; ctx.beginPath()
+  for (let k = -2; k <= 2; k++) { ctx.moveTo(k * 7 - 10, -18); ctx.lineTo(k * 7 + 10, 18); ctx.moveTo(k * 7 + 10, -18); ctx.lineTo(k * 7 - 10, 18) }
+  ctx.stroke(); ctx.restore()
+  // gorro
+  ctx.fillStyle = '#e0303f'; ctx.beginPath(); ctx.moveTo(-12, -12); ctx.quadraticCurveTo(2, -34, 16, -22); ctx.lineTo(10, -10); ctx.fill()
+  ctx.fillStyle = '#fff'; rr(ctx, -14, -15, 26, 6, 3); ctx.fill(); ctx.beginPath(); ctx.arc(17, -22, 3.5, 0, 7); ctx.fill()
+  // cara
+  ctx.fillStyle = '#3a2400'; ctx.beginPath(); ctx.arc(-5, 1, 2.2, 0, 7); ctx.arc(5, 1, 2.2, 0, 7); ctx.fill()
+  ctx.fillStyle = '#ff9fb0'; ctx.beginPath(); ctx.ellipse(-9, 6, 3, 1.8, 0, 0, 7); ctx.ellipse(9, 6, 3, 1.8, 0, 0, 7); ctx.fill()
+  ctx.strokeStyle = '#3a2400'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 5, 3, 0.2, Math.PI - 0.2); ctx.stroke()
+  ctx.restore()
+}
+// Embolioman: un émbolo gamberro con antifaz, capa y el gorro de Papá Noel robado. Lleva a Piñita en una jaula.
+function drawBoss(ctx, x, y, now, flash, dead, cage) {
+  ctx.save(); ctx.translate(x, y)
+  if (dead) ctx.rotate(Math.sin(now / 60) * 0.3)
+  // jaula con Piñita
+  if (cage) {
+    ctx.strokeStyle = '#8a6a1f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 30); ctx.lineTo(0, 42); ctx.stroke()
+    drawPinita(ctx, 0, 66, 0.72, now)
+    ctx.strokeStyle = '#d4a017'; ctx.lineWidth = 2.5
+    rr(ctx, -20, 42, 40, 44, 6); ctx.stroke()
+    ctx.beginPath(); for (let k = -10; k <= 10; k += 10) { ctx.moveTo(k, 42); ctx.lineTo(k, 86) } ctx.stroke()
+    ctx.font = '900 9px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText('¡SOCORRO!', 0, 96 + Math.sin(now / 150) * 2)
+  }
+  // capa
+  ctx.fillStyle = '#4b1a7a'; ctx.beginPath(); ctx.moveTo(-26, -14); ctx.quadraticCurveTo(-60 + Math.sin(now / 200) * 6, 30, -40, 40); ctx.lineTo(40, 40); ctx.quadraticCurveTo(60 - Math.sin(now / 200) * 6, 30, 26, -14); ctx.fill()
+  // cuerpo (gota/émbolo)
+  const g = ctx.createRadialGradient(-10, -12, 4, 0, 0, 40)
+  g.addColorStop(0, flash ? '#fff' : '#ff7a8a'); g.addColorStop(0.55, flash ? '#ffd0d6' : '#c8102e'); g.addColorStop(1, flash ? '#ffb0b8' : '#5e0014')
+  ctx.fillStyle = g; ctx.beginPath()
+  for (let a = 0; a <= 6.3; a += 0.3) { const r = 34 + Math.sin(a * 5 + now / 180) * 3; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.92) }
+  ctx.fill()
+  // brillo
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(-12, -16, 8, 5, -0.5, 0, 7); ctx.fill()
+  // antifaz
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.moveTo(-30, -8); ctx.quadraticCurveTo(0, -18, 30, -8); ctx.lineTo(28, 4); ctx.quadraticCurveTo(0, -4, -28, 4); ctx.fill()
+  ctx.fillStyle = '#fff'
+  if (dead) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); for (const ex of [-12, 12]) { ctx.moveTo(ex - 4, -7); ctx.lineTo(ex + 4, 1); ctx.moveTo(ex + 4, -7); ctx.lineTo(ex - 4, 1) } ctx.stroke() }
+  else { ctx.beginPath(); ctx.moveTo(-19, -6); ctx.lineTo(-6, -3); ctx.lineTo(-17, 0); ctx.fill(); ctx.beginPath(); ctx.moveTo(19, -6); ctx.lineTo(6, -3); ctx.lineTo(17, 0); ctx.fill() }
+  // sonrisa malvada
+  ctx.fillStyle = '#2a0008'; ctx.beginPath(); ctx.moveTo(-16, 10); ctx.quadraticCurveTo(0, dead ? 14 : 28, 16, 10); ctx.quadraticCurveTo(0, 16, -16, 10); ctx.fill()
+  if (!dead) { ctx.fillStyle = '#fff'; for (let k = -10; k <= 8; k += 6) { ctx.beginPath(); ctx.moveTo(k, 12); ctx.lineTo(k + 3, 17); ctx.lineTo(k + 6, 12); ctx.fill() } }
+  // gorro robado
+  ctx.fillStyle = '#e0303f'; ctx.beginPath(); ctx.moveTo(-22, -26); ctx.quadraticCurveTo(-4, -64, 30, -46); ctx.lineTo(20, -28); ctx.fill()
+  ctx.fillStyle = '#fff'; rr(ctx, -26, -32, 50, 9, 4); ctx.fill(); ctx.beginPath(); ctx.arc(31, -46, 5, 0, 7); ctx.fill()
+  ctx.restore()
+}
 function drawSkyline(ctx, W, base) {
   // Cuatro Torres de Madrid
   ctx.fillStyle = 'rgba(40,60,100,.55)'
@@ -211,14 +276,14 @@ export default function Equipaje({ seed, theme, onFinish }) {
   const [hud, setHud] = useState({ score: 0, streak: 0, magnet: 0, shield: 0 })
   const [end, setEnd] = useState(null)
   const [banner, setBanner] = useState(null)
-  const S = useRef({ score: 0, streak: 0, bags: 0, named: 0, esther: 0, gifts: 0, hits: 0, missed: 0, done: false })
+  const S = useRef({ score: 0, streak: 0, bags: 0, named: 0, esther: 0, gifts: 0, hits: 0, missed: 0, bosses: 0, freed: false, done: false })
   const left = useCountdown(TIME, started, () => {
     const s = S.current; s.done = true
     const bonus = s.hits === 0 ? 400 : s.hits <= 2 ? 250 : s.hits <= 5 ? 100 : 0
     s.score += bonus
     setEnd({
       total: s.score,
-      rows: [['🧳 Maletas recogidas', s.bags], ['🏷️ Con nombre', s.named], [`💗 Maletas de ${hero}`, s.esther], ['🎁 Regalos', s.gifts], ['⛈️ Golpes', s.hits], [`🛬 Puntualidad`, `+${bonus}`]],
+      rows: [['🧳 Maletas recogidas', s.bags], ['🏷️ Con nombre', s.named], [`💗 Maletas de ${hero}`, s.esther], ['🦹 Embolioman derrotado', `${s.bosses}/3`], ['🍍 Piñita rescatada', s.freed ? '¡Sí! 💛' : 'No 😢'], ['⛈️ Golpes', s.hits], [`🛬 Puntualidad`, `+${bonus}`]],
     })
   })
 
@@ -246,7 +311,9 @@ export default function Equipaje({ seed, theme, onFinish }) {
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up)
     const clouds = Array.from({ length: 9 }, (_, i) => ({ x: ((i * 0.37) % 1) * W, y: (i / 9) * (H + 160) - 80, s: 0.7 + (i % 3) * 0.35, v: 0.035 + (i % 3) * 0.02 }))
     const stars = Array.from({ length: 40 }, (_, i) => ({ x: ((i * 0.618) % 1) * W, y: ((i * 0.377) % 1) * H * 0.6 }))
-    const floats = [], parts = [], trail = []
+    const floats = [], parts = [], trail = [], shots = [], foes = []
+    const bosses = BOSSES.map(b => ({ hp: b.hp, x: W / 2, y: -100, next: 0, lastShot: 0, n: 0 }))
+    let freed = null
     const t0 = performance.now()
     let prev = 0, raf
     const pop = (x, y, txt, good, big) => floats.push({ x, y, txt, at: prev, good, big })
@@ -377,6 +444,87 @@ export default function Equipaje({ seed, theme, onFinish }) {
         else if (it.kind === 'gift') drawGift(ctx, x, y, it.color)
         else drawBag(ctx, x, y, it.kind === 'esther' ? '#ff4f9a' : it.kind === 'named' ? '#d4a017' : it.color, it.kind === 'named' ? it.name : it.kind === 'esther' ? hero : null, it.kind === 'bag' ? null : it.kind)
       }
+      // ---- Embolioman ----
+      const bw = ph * PH + BOSS_AT, B = bosses[ph]
+      if (now >= bw && !B.gone) {
+        const e = now - bw, cfg = BOSSES[ph]
+        if (!B.started) { B.started = true; B.next = now + 1800; setBanner({ name: cfg.name, desc: cfg.desc, boss: true, i: 10 + ph }); setTimeout(() => setBanner(null), 2400); sfx.boom() }
+        const fleeing = !B.dead && now >= (ph + 1) * PH - 1200
+        if (fleeing && !B.fled) { B.fled = true; pop(W / 2, H * 0.32, '¡Se escapa con Piñita! 😈', false, true); sfx.bad() }
+        const enter = Math.min(1, e / 1400)
+        if (!B.dead) {
+          const dash = ph === 2 ? Math.sin(e / 2300) * 0.25 : 0
+          B.x = W / 2 + Math.sin(e / (1300 - ph * 200)) * (W / 2 - 60) * (0.75 + dash)
+          B.y = fleeing ? H * 0.2 - (now - ((ph + 1) * PH - 1200)) * 0.4 : lerp(-90, H * 0.2, enter) + Math.sin(e / 400) * 8
+        } else if (ph < 2) B.y -= dt * 0.3
+        else B.y += dt * 0.25
+        // disparos del avión (solo contra el jefe)
+        if (!B.dead && !fleeing && enter >= 1 && now - B.lastShot > 150 && !s.done) {
+          B.lastShot = now; shots.push({ x: P.x, y: P.y - 40 }); if (Math.floor(now / 150) % 3 === 0) sfx.tap()
+        }
+        // ataques del jefe
+        if (!B.dead && !fleeing && enter >= 1 && now >= B.next) {
+          const aim = Math.atan2(P.y - B.y, P.x - B.x)
+          const sp = H / 3300 * (1 + ph * 0.15)
+          if (ph === 0) { foes.push({ x: B.x, y: B.y + 40, vx: 0, vy: sp }); B.next = now + 900 }
+          else if (ph === 1) {
+            for (const a of [-0.35, 0, 0.35]) foes.push({ x: B.x, y: B.y + 40, vx: Math.sin(a) * sp, vy: Math.cos(a) * sp })
+            if (++B.n % 3 === 0) bolts.push({ at: now, x: P.x / W })
+            B.next = now + 1150
+          } else {
+            if (++B.n % 2) for (const a of [-0.6, -0.3, 0, 0.3, 0.6]) foes.push({ x: B.x, y: B.y + 40, vx: Math.sin(a) * sp, vy: Math.cos(a) * sp })
+            else for (const d of [-0.12, 0, 0.12]) foes.push({ x: B.x, y: B.y + 40, vx: Math.cos(aim + d) * sp * 1.3, vy: Math.sin(aim + d) * sp * 1.3 })
+            if (B.n % 5 === 0) bolts.push({ at: now, x: P.x / W })
+            B.next = now + 850
+          }
+        }
+        // balas del avión
+        for (const b of shots) {
+          if (b.dead) continue
+          b.y -= dt * 0.9
+          if (b.y < -20) { b.dead = true; continue }
+          if (!B.dead && Math.abs(b.x - B.x) < 44 && Math.abs(b.y - B.y) < 40) {
+            b.dead = true; B.hp--; B.flash = now + 70; s.score += 10
+            parts.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2, at: now, col: '#ffe066' })
+            if (B.hp <= 0) {
+              B.dead = true; s.bosses++; s.score += cfg.bonus; burst(B.x, B.y, '#ff4d6d', 30); burst(B.x, B.y, '#ffe066', 20); sfx.boom(); setTimeout(() => sfx.level(), 300)
+              pop(B.x, B.y, `+${cfg.bonus} ¡Embolioman KO!`, true, true)
+              if (ph < 2) pop(B.x, B.y + 40, '«¡Volveré!» 😤', false)
+              if (ph === 2) { s.freed = true; s.score += 1000; freed = { x: B.x, y: B.y + 62, at: now }; pop(W / 2, H * 0.45, '+1000 ¡Piñita rescatada! 💛', true, true) }
+              // botín: lluvia de maletas con nombre
+              const left = (ph + 1) * PH - now
+              for (let k = 0; k < 6 && left > 2500; k++) items.push({ at: now + 300 + k * 350, kind: k === 5 ? 'esther' : 'named', name: names[(k * 5 + ph * 3) % names.length], x: 0.15 + ((k * 0.37) % 0.7), k: 0.42, wob: k, color: '#d4a017', taken: false })
+            }
+            sync()
+          }
+        }
+        // proyectiles del jefe
+        for (const f of foes) {
+          if (f.dead) continue
+          f.x += f.vx * dt; f.y += f.vy * dt
+          if (f.y > H + 20 || f.x < -20 || f.x > W + 20) { f.dead = true; continue }
+          if (!s.done && Math.hypot(f.x - P.x, f.y - P.y) < 22) { f.dead = true; hit(-80, P.x, P.y - 40, '💥'); continue }
+          const pul = 1 + Math.sin(now / 80) * 0.15
+          ctx.fillStyle = '#7a0019'; ctx.beginPath(); ctx.arc(f.x, f.y, 10 * pul, 0, 7); ctx.fill()
+          ctx.fillStyle = '#ff4d6d'; ctx.beginPath(); ctx.arc(f.x - 2, f.y - 2, 6 * pul, 0, 7); ctx.fill()
+        }
+        ctx.fillStyle = '#fff6a8'
+        for (const b of shots) if (!b.dead) { ctx.fillRect(b.x - 2, b.y - 8, 4, 14) }
+        if (B.y < H + 120 && B.y > -140) drawBoss(ctx, B.x, B.y, now, B.flash > now, B.dead, !(ph === 2 && B.dead))
+        if (!B.dead && !fleeing) {
+          const bwid = Math.min(220, W - 120)
+          ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(ctx, W / 2 - bwid / 2 - 4, 8, bwid + 8, 22, 11); ctx.fill()
+          ctx.fillStyle = '#ff4d6d'; rr(ctx, W / 2 - bwid / 2, 12, bwid * Math.max(0, B.hp / cfg.hp), 14, 7); ctx.fill()
+          ctx.font = '900 11px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText('EMBOLIOMAN', W / 2, 20)
+        }
+        if (now >= (ph + 1) * PH - 1 || B.y < -160 || B.y > H + 140) { B.gone = true; shots.length = 0; foes.length = 0 }
+      }
+      if (freed) {
+        const a = Math.min(1, (now - freed.at) / 1500)
+        const fx2 = lerp(freed.x, P.x, a), fy2 = lerp(freed.y, P.y - 70, a)
+        drawPinita(ctx, fx2, fy2 + Math.sin(now / 200) * 4, 0.9, now)
+        if (a >= 1) { freed.x = P.x; freed.y = P.y - 70; freed.at = now - 1500 }
+      }
       // avión
       drawPlane(ctx, P.x, P.y, P.bank, P.inv > now && Math.floor(now / 90) % 2 === 0, P.shield > now, now)
       if (P.magnet > now) { ctx.strokeStyle = `rgba(255,179,107,${0.25 + Math.sin(now / 100) * 0.15})`; ctx.lineWidth = 2; ctx.setLineDash([6, 8]); ctx.beginPath(); ctx.arc(P.x, P.y, 150, 0, 7); ctx.stroke(); ctx.setLineDash([]) }
@@ -416,12 +564,12 @@ export default function Equipaje({ seed, theme, onFinish }) {
       <div className="eq-pass">
         <span>✈️ TP2412</span><b>MAD ✈ SVQ</b><span>{hero}</span>
       </div>
-      <p>¡Se ha abierto la bodega! Las maletas del Team Piñita caen en paracaídas. Arrastra el dedo <b>por cualquier sitio</b> para pilotar.</p>
+      <p>¡Se ha abierto la bodega! Recoge las maletas del Team Piñita arrastrando el dedo <b>por cualquier sitio</b>.</p>
       <div className="eq-legend">
         <span>🧳 <b>+50</b></span><span>🏷️ nombre <b>+150</b></span><span>💗 {hero} <b>+300</b></span>
-        <span>☕ imán</span><span>💺 escudo</span><span>⛈️ <b>−100</b></span><span>⚡ <b>−150</b></span><span>🐦 <b>−60</b></span>
+        <span>☕ imán</span><span>💺 escudo</span><span>⛈️ <b>−100</b></span><span>⚡ <b>−150</b></span><span>🐦 <b>−60</b></span><span>⏱️ <b>3 fases · 2:45</b></span>
       </div>
-      <p><b>3 fases · 2:30 min.</b> Bonus de puntualidad si aterrizas sin golpes.</p>
+      <p>🦹 Al final de cada fase llega <b>Embolioman</b> con <b>Piñita</b> 🍍 secuestrada. Tu avión dispara solo: ¡derríbalo!</p>
     </Ready>
   )
   return (
@@ -430,7 +578,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
         ? <span className={`pill ${hud.streak >= 3 ? 'fire' : ''}`}>{hud.streak >= 3 && `🔥x${hud.streak}`}{hud.magnet && '☕'}{hud.shield && '💺'}</span>
         : null} />
       <canvas ref={canvasRef} className="catch-canvas2 eq-canvas" />
-      {banner && !end && <div className="phase-banner" key={banner.i}><small>FASE {banner.i + 1}/3 · TP2412</small>{banner.name}<span>{banner.desc}</span></div>}
+      {banner && !end && <div className={`phase-banner ${banner.boss ? 'eq-boss' : ''}`} key={banner.i}><small>{banner.boss ? '⚠️ ¡JEFE! ⚠️' : `FASE ${banner.i + 1}/3 · TP2412`}</small>{banner.name}<span>{banner.desc}</span></div>}
       {end && <Summary title="🛬 ¡Aterrizamos en Sevilla!" rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}
     </Scene>
   )

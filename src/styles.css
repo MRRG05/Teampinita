@@ -522,3 +522,5 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .p4 .pod-block { height: 44px; background: linear-gradient(#9fd8ff, #4a90c8); font-size: 20px; }
 .p5 .pod-block { height: 34px; background: linear-gradient(#c7b3ff, #7a5fc8); font-size: 20px; }
 .p4 .pod-emoji, .p5 .pod-emoji { font-size: 22px; }
+.phase-banner.eq-boss { color: #ffdde2; text-shadow: 0 0 18px rgba(255,60,90,.9), 0 4px 0 rgba(0,0,0,.5); }
+.phase-banner.eq-boss small { color: #ff4d6d; }
