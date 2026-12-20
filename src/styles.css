@@ -370,3 +370,32 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .rotate-hint { display: none; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(244,192,78,.95); color: #3a2400; font-weight: 800; font-size: 13px; padding: 7px 14px; border-radius: 99px; pointer-events: none; animation: blink 2s steps(2) 3; white-space: nowrap; }
 @media (orientation: portrait) { .rotate-hint { display: block; } }
 @media (orientation: landscape) and (max-height: 500px) { .playing-bar { padding: 3px; font-size: 12px; } }
+
+/* ===== Bombero (renos y fuego) ===== */
+.bb-field { position: relative; flex: 1; min-height: 0; touch-action: none; }
+.bb-ent { position: absolute; transform: translate(-50%, -50%); border: 0; background: none; padding: 6px; font-size: 46px; line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: none; }
+.bb-deer { animation: bbIn .25s ease-out; filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); }
+.bb-deer.leaving { animation: bbLeave .6s ease-in forwards; }
+@keyframes bbIn { from { transform: translate(-50%, -20%) scale(.3); opacity: 0; } }
+@keyframes bbLeave { to { transform: translate(-50%, -50%) scale(.6); opacity: .1; } }
+.bb-fire { animation: bbFlick .35s ease-in-out infinite alternate; filter: drop-shadow(0 0 12px rgba(255,120,30,.9)); }
+.bb-fire.l1 { font-size: 34px; }
+.bb-fire.l2 { font-size: 50px; }
+.bb-fire.l3 { font-size: 68px; filter: drop-shadow(0 0 22px rgba(255,80,20,1)); }
+@keyframes bbFlick { to { transform: translate(-50%, -54%) scale(1.08, .94); } }
+.bb-elf { font-size: 44px; z-index: 4; animation: bbWalk .3s ease-in-out infinite alternate; }
+.bb-elf i { font-style: normal; font-size: 22px; position: absolute; top: -4px; right: -4px; }
+@keyframes bbWalk { to { margin-top: -6px; } }
+.bb-gifts { position: absolute; left: 0; right: 0; bottom: 2%; height: 18%; pointer-events: none; }
+.bb-gifts span { position: absolute; bottom: 22px; transform: translateX(-50%); font-size: 36px; filter: drop-shadow(0 4px 4px rgba(0,0,0,.4)); }
+.bb-gifts span.burnt { opacity: .5; filter: grayscale(1); }
+.bb-gifts small { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #3a2400; opacity: .75; }
+.bb-tools { display: flex; gap: 10px; padding-top: 8px; }
+.bb-tool { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; border-radius: 18px; border: 2px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff; font-size: 30px; font-weight: 800; touch-action: none; }
+.bb-tool span { font-size: 13px; }
+.bb-tool.on { background: #2f9a63; border-color: #7dffb0; box-shadow: 0 0 18px rgba(125,255,176,.5); }
+.bb-tool.hose.on { background: #c8202f; border-color: #ffb0b0; box-shadow: 0 0 18px rgba(255,90,90,.6); }
+.bb-hose .bb-field { cursor: crosshair; }
+.bb-deco { position: absolute; inset: 70px 0 120px; pointer-events: none; }
+.bb-deco span { position: absolute; transform: translate(-50%, -50%); font-size: 52px; opacity: .45; filter: saturate(.7) drop-shadow(0 6px 4px rgba(0,0,0,.3)); }
+.bb-scene .bb-field, .bb-scene .bb-tools { z-index: 2; }
