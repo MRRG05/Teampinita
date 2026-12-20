@@ -354,3 +354,6 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .memory-grid2.n20 .mcard { aspect-ratio: 4/5; }
 .memory-grid2.n20 .mface.front { font-size: 34px; }
 .memory-grid2.n12 .mcard { aspect-ratio: 3/4; }
+.lvl-intro.abs { position: absolute; inset: 0; z-index: 3; }
+.orn.gold { filter: drop-shadow(0 0 14px #ffd23f); }
+.orn.gold .orn-ring circle { stroke: #ffd23f; }
