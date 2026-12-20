@@ -452,6 +452,9 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .amor-chibi { display: block; flex: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); }
 .amor-couple { display: flex; align-items: flex-end; gap: 2px; }
 .amor-heart { font-size: 34px; align-self: center; animation: amorBeat 1s ease-in-out infinite; }
+.amor-badge { position: relative; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
+.amor-badge .amor-chibi { width: 66%; height: auto; margin: 0 -9% -10%; }
+.amor-badge .amor-heart { position: absolute; top: 6%; left: 50%; margin-left: -.5em; font-size: 18px; line-height: 1; }
 @keyframes amorBeat { 15% { transform: scale(1.25); } 30% { transform: scale(1); } 45% { transform: scale(1.18); } }
 .amor .ready h2, .ready .amor-couple + h2 { font-family: var(--serif); }
 .amor-intro { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; animation: pop .45s ease-out; padding: 0 10px; }

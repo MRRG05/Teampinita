@@ -235,7 +235,7 @@ export default function Amor({ seed, theme, onFinish }) {
 
   if (!started) return (
     <Ready title={theme.gameName || 'Palabras de amor'} variant="night" onGo={() => setStarted(true)}
-      icon={<div className="amor-couple"><Michel size={84} /><span className="amor-heart">💌</span><Camille size={84} /></div>}>
+      icon={<div className="amor-badge"><Michel size={60} /><Camille size={60} /><span className="amor-heart">❤️</span></div>}>
       <p>{him} le está escribiendo a {her} la carta de amor más bonita de la historia… pero <b>se le han revuelto las palabras</b>.</p>
       <p><b>3 capítulos de {TIME} s</b>: 📜 historia, 🇫🇷 francés y 💃 Sevilla. Lee la pista y toca las letras en orden.</p>
       <p>Encadena aciertos para la <b>racha 🔥 (hasta ×2)</b>. 💡 pone una letra pero resta. ¡Toca lo que cruza volando!</p>
