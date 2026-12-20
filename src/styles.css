@@ -426,3 +426,16 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .install-steps li { margin: 4px 0; }
 .ios-share { display: inline-block; border: 2px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: 12px; line-height: 16px; }
 .link-btn { background: none; border: 0; color: inherit; opacity: .7; text-decoration: underline; font: inherit; font-size: 13px; }
+
+/* Memoria: la cara de atrás no debe verse nunca con la carta girada (algunos móviles ignoraban backface-visibility) */
+.mface.back span { z-index: auto; }
+.mcard .mface.back, .mcard .mface.front { transition: visibility 0s .16s; }
+.mcard.flip .mface.back { visibility: hidden; }
+.mcard:not(.flip) .mface.front { visibility: hidden; }
+/* Las bombillas ya no tapan el tiempo: van abajo */
+.sc-garland { top: auto; bottom: 4px; font-size: 18px; opacity: .55; z-index: 1; }
+/* Reverso de farmacia (botica de Mabel) */
+.mb-pharmacy .mface.back { background: repeating-linear-gradient(45deg, #1d9a5b 0 10px, #15834c 10px 20px); border-color: #fff; }
+.mb-pharmacy .mface.back::before, .mb-pharmacy .mface.back::after { background: #fff; }
+.mb-pharmacy .mface.back::before { top: 26%; bottom: 26%; width: 12px; margin-left: -6px; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,.6); }
+.mb-pharmacy .mface.back::after { left: 22%; right: 22%; height: 12px; margin-top: -6px; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,.6); }

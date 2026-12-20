@@ -18,7 +18,11 @@ export default function Memoria({ seed, theme, onFinish }) {
     const base = theme.emojis && theme.emojis.length >= 6 ? theme.emojis : []
     const all = [...base, ...DEFAULT.filter(e => !base.includes(e))].slice(0, 10)
     const rng = makeRng(seed)
-    pool.current = LEVELS.map((L, i) => { const em = rng.shuffle(all).slice(0, L.pairs); return rng.shuffle([...em, ...em]) })
+    pool.current = LEVELS.map((L, i) => {
+      const own = theme.levels?.[i]?.emojis
+      const src = own && own.length >= L.pairs ? own : all
+      const em = rng.shuffle(src).slice(0, L.pairs); return rng.shuffle([...em, ...em])
+    })
   }
   const [started, setStarted] = useState(false)
   const [lvl, setLvl] = useState(0)
@@ -35,6 +39,7 @@ export default function Memoria({ seed, theme, onFinish }) {
   const lock = useRef(true)
   const settled = useRef(false)
   const L = LEVELS[lvl]
+  const lname = theme.levels?.[lvl]?.name
   const deck = pool.current[lvl]
   const running = started && !intro && !end
   const left = useCountdown(L.time, running, () => levelDone(false))
@@ -75,7 +80,7 @@ export default function Memoria({ seed, theme, onFinish }) {
           setDone(d => [...d, ...o]); setOpen([]); lock.current = false
           const rows = Math.ceil(deck.length / L.cols)
           const col = (o[1] % L.cols) * (100 / L.cols) + 50 / L.cols, row = Math.floor(o[1] / L.cols) * (100 / rows) + 50 / rows
-          setBursts(b => [...b.slice(-3), { id: Date.now(), x: col, y: row, text: combo >= 1 ? `¡Combo x${combo + 1}!` : '¡Pareja!' }])
+          setBursts(b => [...b.slice(-3), { id: Date.now(), x: col, y: row, text: combo >= 1 ? `¡Combo x${combo + 1}!` : (theme.matchText || '¡Pareja!') }])
           navigator.vibrate?.(20)
         }, 280)
       } else {
@@ -86,17 +91,19 @@ export default function Memoria({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title="Memoria navideña" icon="🧠" variant="cozy" onGo={() => setStarted(true)}>
-      <p><b>3 niveles</b>: 6, 8 y 10 parejas.</p>
+    <Ready title={theme.gameName || 'Memoria navideña'} icon={theme.hero || '🧠'} variant="cozy" onGo={() => setStarted(true)}>
+      {theme.levels
+        ? <p><b>3 niveles</b>: {theme.levels.map((l, i) => <span key={i}>{i ? ', ' : ''}<b>{l.name}</b> ({LEVELS[i].pairs})</span>)}.</p>
+        : <p><b>3 niveles</b>: 6, 8 y 10 parejas.</p>}
       <p>En los dos primeros verás las cartas un momento al empezar. En el último… ¡nada!</p>
       <p>Completar un nivel da +1000 y bonus por tiempo. Cada fallo resta 40. Si se acaba el tiempo, se acaba la partida.</p>
     </Ready>
   )
   return (
-    <Scene variant="cozy">
+    <Scene variant="cozy" className={theme.cardBack ? `mb-${theme.cardBack}` : ''}>
       <HUD left={intro ? L.time : left} total={L.time} score={banked + (results.length > lvl ? 0 : pairs * 150)} extra={<span className="pill">N{lvl + 1} · 🧩{pairs}/{L.pairs} · ❌{misses}</span>} />
       {intro && !end ? (
-        <div className="lvl-intro"><small>NIVEL {lvl + 1}</small>{L.pairs} parejas<span>{L.peek ? `Vistazo de ${L.peek / 1000} s` : 'Sin vistazo 😈'} · {L.time} s</span></div>
+        <div className="lvl-intro"><small>NIVEL {lvl + 1}{lname ? ` · ${L.pairs} parejas` : ''}</small>{lname || `${L.pairs} parejas`}<span>{L.peek ? `Vistazo de ${L.peek / 1000} s` : 'Sin vistazo 😈'} · {L.time} s</span></div>
       ) : (
         <div className="mem-wrap" style={{ visibility: end ? 'hidden' : 'visible' }}>
           <div className={`memory-grid2 n${deck.length}`}>
@@ -104,7 +111,7 @@ export default function Memoria({ seed, theme, onFinish }) {
               const shown = peek || open.includes(i) || done.includes(i)
               return (
                 <button key={lvl + '-' + i} className={`mcard ${shown ? 'flip' : ''} ${done.includes(i) ? 'done' : ''} ${bad.includes(i) ? 'bad' : ''}`} onClick={() => flip(i)}>
-                  <span className="mface back"><span>🎀</span></span>
+                  <span className="mface back"><span>{theme.back ?? '🎀'}</span></span>
                   <span className="mface front">{e}</span>
                 </button>
               )
