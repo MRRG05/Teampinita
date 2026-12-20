@@ -417,6 +417,51 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
   .bb-gifts span { font-size: 30px; }
 }
 
+/* ===== Cuidar a Leo ===== */
+.scene.lb-scene { background: radial-gradient(circle at 50% 45%, #4b3f86 0%, #2a2560 45%, #141436 100%); }
+.lb-field { position: relative; flex: 1; min-height: 0; touch-action: none; z-index: 2; }
+.lb-parents { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; opacity: .9; }
+.lb-parents span { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.lb-parents b { font-size: 20px; }
+.lb-rest { flex: 1; height: 8px; border-radius: 99px; background: rgba(255,255,255,.15); overflow: hidden; }
+.lb-rest div { height: 100%; background: linear-gradient(90deg, #7dd3fc, #c4b5fd); transition: width .3s; }
+.lb-crib { position: absolute; left: 50%; top: 64%; width: min(56%, 240px); transform: translate(-50%, -50%); aspect-ratio: 1.15; }
+.lb-babywrap { position: absolute; left: 14%; right: 14%; top: 0; bottom: 4%; }
+.lb-babywrap.shake { animation: lbShake .18s linear infinite; }
+.lb-baby { width: 100%; height: 100%; filter: drop-shadow(0 8px 10px rgba(0,0,0,.35)); }
+.lb-bars { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34%; filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); }
+.lb-scene .sc-moon { display: none; }
+.lb-tear { animation: lbTear .6s ease-in infinite; }
+.lb-tear.t2 { animation-delay: .3s; }
+.lb-zzz { position: absolute; right: 4%; top: 0; font-size: 30px; animation: lbZzz 1.2s ease-out infinite; }
+.lb-need { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; animation: bbIn .25s ease-out; z-index: 3; }
+.lb-ring { width: 68px; height: 68px; border-radius: 50%; padding: 5px; background: conic-gradient(#7dffb0 var(--p), rgba(255,255,255,.15) 0); }
+.lb-need.urgent .lb-ring { background: conic-gradient(#ff6b6b var(--p), rgba(255,255,255,.15) 0); animation: rxpulse .5s infinite; }
+.lb-ring span { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 50%; background: #fff; font-size: 34px; }
+.lb-need small { margin-top: 3px; background: rgba(0,0,0,.55); padding: 2px 8px; border-radius: 99px; font-weight: 800; font-size: 12px; white-space: nowrap; }
+.lb-visitor { position: absolute; bottom: 4%; transform: translateX(-50%); border: 0; background: none; padding: 6px; font-size: 46px; line-height: 1; z-index: 4; touch-action: none; -webkit-tap-highlight-color: transparent; animation: bbWalk .3s ease-in-out infinite alternate; filter: drop-shadow(0 6px 6px rgba(0,0,0,.4)); }
+.lb-visitor i { font-style: normal; font-size: 20px; position: absolute; top: -6px; right: -6px; }
+.lb-card { position: absolute; left: 50%; top: 9%; transform: translateX(-50%); width: min(92%, 340px); z-index: 4; background: #fff; color: #222; border-radius: 18px; padding: 8px 10px 10px; box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: bbIn .25s ease-out; border: 3px solid #c8102e; }
+.lb-card-pic { display: flex; align-items: center; gap: 10px; font-size: 40px; line-height: 1; }
+.lb-card-pic small { font-size: 14px; font-weight: 800; color: #012169; }
+.lb-card-opts { display: flex; gap: 6px; margin-top: 6px; }
+.lb-card-opts button { flex: 1; padding: 9px 2px; border-radius: 12px; border: 0; background: #012169; color: #fff; font-weight: 900; font-size: 15px; touch-action: none; }
+.lb-card-t { height: 4px; margin-top: 7px; border-radius: 99px; background: #eee; overflow: hidden; }
+.lb-card-t div { height: 100%; background: #c8102e; }
+.lb-tools { display: flex; gap: 6px; padding-top: 8px; position: relative; z-index: 2; }
+.lb-tool { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; border-radius: 16px; border: 2px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff; font-size: 30px; font-weight: 800; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.lb-tool:active { background: #2f9a63; border-color: #7dffb0; transform: scale(.95); }
+.lb-tool span { font-size: 11px; }
+@keyframes lbShake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-3px) rotate(-2deg) } 75% { transform: translateX(3px) rotate(2deg) } }
+@keyframes lbTear { from { transform: translateY(0); opacity: 1 } to { transform: translateY(14px); opacity: 0 } }
+@keyframes lbZzz { from { transform: translate(0,0) scale(.7); opacity: 1 } to { transform: translate(12px,-22px) scale(1.1); opacity: 0 } }
+@media (max-height: 640px) {
+  .lb-ring { width: 56px; height: 56px; }
+  .lb-ring span { font-size: 28px; }
+  .lb-tool { font-size: 24px; padding: 5px 2px; }
+  .lb-visitor { font-size: 40px; }
+}
+
 /* ===== Instalar app ===== */
 .install { display: flex; flex-direction: column; gap: 10px; border: 2px solid #f4c04e; }
 .install-head { display: flex; gap: 12px; align-items: center; text-align: left; }
