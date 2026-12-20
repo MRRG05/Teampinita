@@ -1,0 +1,335 @@
+// Dibujos en canvas para "Persigue la plaza" (sin fotos: chibis por rasgos).
+// Todo se dibuja en coordenadas del mundo: (x, y) = pies del personaje, y crece hacia abajo.
+const SKIN = '#f6d2b0', SKIN_D = '#e8b892'
+const TAU = Math.PI * 2
+
+export function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r)
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath()
+}
+const circle = (ctx, x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill() }
+const ell = (ctx, x, y, rx, ry, c, rot = 0) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, TAU); ctx.fill() }
+const line = (ctx, x1, y1, x2, y2, c, w) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke() }
+
+const LOOK = {
+  claudia: { hair: '#6b3d22', top: '#ff6f61', top2: '#fff', legs: '#2f3a5c', shoe: '#7a2236' },
+  michel: { hair: '#2e1b10', top: '#7a5233', top2: '#f4efe6', legs: '#3b3b48', shoe: '#2a1a10' },
+  pablo: { hair: '#4a3426', top: '#3c4b6e', top2: '#2a3552', legs: '#2c2c36', shoe: '#111' },
+  miguel: { hair: '#1f1612', top: '#16a394', top2: '#0e7a6f', legs: '#26324a', shoe: '#eee' },
+}
+
+// Personaje chibi. st: { run, air, hurt, mood: 'laugh'|'ok'|'ouch'|'cool', t }
+export function drawChar(ctx, who, x, y, t, st = {}) {
+  const L = LOOK[who]
+  ctx.save(); ctx.translate(x, y)
+  if (st.scale) ctx.scale(st.scale, st.scale)
+  const bob = st.run && !st.air ? Math.abs(Math.sin(t * 14)) * 2 : 0
+  ctx.translate(0, -bob)
+  // piernas
+  const p = t * 14
+  const legA = st.air ? 0.6 : st.run ? Math.sin(p) * 0.75 : 0
+  for (const [s, a] of [[-1, legA], [1, st.air ? -0.5 : -legA]]) {
+    const hx = s * 4, fx = hx + Math.sin(a) * 10, fy = -11 + Math.cos(a) * 10
+    line(ctx, hx, -11, fx, fy, L.legs, 5.5)
+    ell(ctx, fx + 1.5, fy, 4.2, 2.6, L.shoe)
+  }
+  // brazos (detrás)
+  const armA = st.air ? -2.2 : st.run ? -Math.sin(p) * 0.9 : 0.25
+  const arm = (s, a) => { const sx = s * 8.5, sy = -22, hx = sx + Math.sin(a) * 9 * s, hy = sy + Math.cos(a) * 9; line(ctx, sx, sy, hx, hy, L.top, 4.5); circle(ctx, hx, hy, 2.6, SKIN) }
+  arm(-1, armA)
+  // torso
+  ctx.fillStyle = L.top; rr(ctx, -10, -26, 20, 17, 6); ctx.fill()
+  if (who === 'claudia') { ctx.fillStyle = L.top2; ctx.beginPath(); ctx.moveTo(-4, -26); ctx.lineTo(0, -19); ctx.lineTo(4, -26); ctx.fill(); circle(ctx, 5.5, -20, 1.6, '#3fae5a') }
+  if (who === 'michel') { ctx.fillStyle = L.top2; ctx.beginPath(); ctx.moveTo(-4, -26); ctx.lineTo(0, -18); ctx.lineTo(4, -26); ctx.fill(); ctx.fillStyle = '#b3172e'; ctx.beginPath(); ctx.moveTo(-1, -24); ctx.lineTo(0, -15); ctx.lineTo(1, -24); ctx.fill() }
+  if (who === 'pablo') { ctx.fillStyle = '#8fe3a8'; ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('</>', 0, -16) }
+  if (who === 'miguel') { ctx.fillStyle = '#ffe066'; ctx.font = 'bold 5px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('PROFE', 0, -17) }
+  arm(1, -armA)
+  // cabeza
+  const hy = -38
+  if (who === 'claudia') { // melena larga por detrás
+    ctx.fillStyle = L.hair; ctx.beginPath(); ctx.moveTo(-15, hy - 2); ctx.quadraticCurveTo(-19, hy + 16, -13, hy + 22); ctx.lineTo(13, hy + 22); ctx.quadraticCurveTo(19, hy + 16, 15, hy - 2); ctx.closePath(); ctx.fill()
+    if (st.run) { ctx.beginPath(); ctx.moveTo(-14, hy + 4); ctx.quadraticCurveTo(-24, hy + 10 + Math.sin(t * 14) * 3, -26, hy + 18); ctx.quadraticCurveTo(-18, hy + 16, -12, hy + 14); ctx.fill() }
+  }
+  circle(ctx, 0, hy, 15, SKIN)
+  ell(ctx, -14.5, hy + 2, 3, 4, SKIN_D); ell(ctx, 14.5, hy + 2, 3, 4, SKIN_D)
+  // pelo de delante
+  ctx.fillStyle = L.hair; ctx.beginPath()
+  if (who === 'claudia') { ctx.moveTo(-16, hy + 2); ctx.quadraticCurveTo(-16, hy - 17, 0, hy - 17); ctx.quadraticCurveTo(16, hy - 17, 16, hy + 2); ctx.quadraticCurveTo(8, hy - 10, -2, hy - 7); ctx.quadraticCurveTo(-10, hy - 6, -16, hy + 2) }
+  else if (who === 'michel') { ctx.moveTo(-15.5, hy + 1); ctx.quadraticCurveTo(-17, hy - 16, 0, hy - 16); ctx.quadraticCurveTo(16, hy - 16, 16, hy - 1); ctx.quadraticCurveTo(10, hy - 9, 3, hy - 8); ctx.quadraticCurveTo(-4, hy - 5, -9, hy - 8); ctx.quadraticCurveTo(-13, hy - 5, -15.5, hy + 1) }
+  else if (who === 'pablo') { ctx.moveTo(-15, hy); ctx.quadraticCurveTo(-15, hy - 16, 0, hy - 16); ctx.quadraticCurveTo(15, hy - 16, 15, hy - 1); ctx.quadraticCurveTo(9, hy - 9, 0, hy - 8); ctx.quadraticCurveTo(-9, hy - 9, -15, hy) }
+  else { ctx.moveTo(-15, hy - 1); for (let i = 0; i <= 6; i++) { const a = Math.PI + (i / 6) * Math.PI; ctx.lineTo(Math.cos(a) * 17, hy - 3 + Math.sin(a) * 16) ; ctx.lineTo(Math.cos(a + 0.26) * 13, hy - 3 + Math.sin(a + 0.26) * 12) } ctx.lineTo(15, hy - 1); ctx.quadraticCurveTo(0, hy - 9, -15, hy - 1) }
+  ctx.fill()
+  // ojos
+  const mood = st.hurt ? 'ouch' : st.mood || 'ok'
+  ctx.strokeStyle = '#1d120b'; ctx.lineWidth = 2; ctx.lineCap = 'round'
+  if (mood === 'laugh') { ctx.beginPath(); ctx.arc(-6, hy + 1, 3, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); ctx.beginPath(); ctx.arc(6, hy + 1, 3, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke() }
+  else if (mood === 'ouch') { line(ctx, -8, hy - 2, -4, hy + 2, '#1d120b', 2); line(ctx, -8, hy + 2, -4, hy - 2, '#1d120b', 2); line(ctx, 4, hy - 2, 8, hy + 2, '#1d120b', 2); line(ctx, 4, hy + 2, 8, hy - 2, '#1d120b', 2) }
+  else { ell(ctx, -6, hy, 2.4, 3, '#1d120b'); ell(ctx, 6, hy, 2.4, 3, '#1d120b'); circle(ctx, -5.2, hy - 1.2, 0.9, '#fff'); circle(ctx, 6.8, hy - 1.2, 0.9, '#fff') }
+  ell(ctx, -10, hy + 6, 3, 1.8, 'rgba(245,140,140,.55)'); ell(ctx, 10, hy + 6, 3, 1.8, 'rgba(245,140,140,.55)')
+  if (who === 'pablo') { ctx.strokeStyle = '#222'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(-6, hy, 5, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(6, hy, 5, 0, TAU); ctx.stroke(); line(ctx, -1, hy, 1, hy, '#222', 1.3) }
+  if (who === 'miguel' && mood === 'cool') { ctx.fillStyle = '#111'; rr(ctx, -11, hy - 3, 9, 5, 2); ctx.fill(); rr(ctx, 2, hy - 3, 9, 5, 2); ctx.fill(); line(ctx, -2, hy - 1, 2, hy - 1, '#111', 1.5) }
+  // boca
+  ctx.strokeStyle = '#7a2e1e'; ctx.lineWidth = 1.8
+  if (mood === 'laugh' || (who === 'claudia' && mood !== 'ouch')) { ctx.fillStyle = '#8a2a2a'; ctx.beginPath(); ctx.moveTo(-4.5, hy + 6); ctx.quadraticCurveTo(0, hy + 13, 4.5, hy + 6); ctx.closePath(); ctx.fill(); ell(ctx, 0, hy + 9.6, 2.2, 1.2, '#ff8a9a') }
+  else if (mood === 'ouch') { ell(ctx, 0, hy + 8, 2.4, 3, '#8a2a2a') }
+  else { ctx.beginPath(); ctx.arc(0, hy + 5, 4, 0.3, Math.PI - 0.3); ctx.stroke() }
+  if (who === 'michel') { // el bigote
+    ctx.fillStyle = '#24140a'; ctx.beginPath(); ctx.moveTo(0, hy + 6)
+    ctx.bezierCurveTo(-3, hy + 3.5, -8, hy + 3.5, -10, hy + 6.5); ctx.bezierCurveTo(-12, hy + 8.5, -14, hy + 7, -13, hy + 4.5)
+    ctx.bezierCurveTo(-11, hy + 6, -8, hy + 2, 0, hy + 3.6); ctx.bezierCurveTo(8, hy + 2, 11, hy + 6, 13, hy + 4.5)
+    ctx.bezierCurveTo(14, hy + 7, 12, hy + 8.5, 10, hy + 6.5); ctx.bezierCurveTo(8, hy + 3.5, 3, hy + 3.5, 0, hy + 6); ctx.fill()
+  }
+  if (who === 'pablo') { // su cigarro
+    ctx.save(); ctx.translate(4, hy + 8); ctx.rotate(-0.25); ctx.fillStyle = '#fff'; ctx.fillRect(0, -1.2, 9, 2.4); ctx.fillStyle = '#e0a35a'; ctx.fillRect(0, -1.2, 2.5, 2.4); circle(ctx, 9.5, 0, 1.4, '#ff6a2a'); ctx.restore()
+    for (let i = 0; i < 3; i++) { const k = ((t * 0.7 + i / 3) % 1); circle(ctx, 16 + k * 6 + Math.sin(k * 8 + i) * 2, hy + 4 - k * 22, 2 + k * 4, `rgba(225,232,240,${0.7 * (1 - k)})`) }
+  }
+  if (who === 'miguel') { // corona de "el amo"
+    ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(-8, hy - 14); ctx.lineTo(-9, hy - 23); ctx.lineTo(-4, hy - 18); ctx.lineTo(0, hy - 25); ctx.lineTo(4, hy - 18); ctx.lineTo(9, hy - 23); ctx.lineTo(8, hy - 14); ctx.closePath(); ctx.fill()
+    circle(ctx, 0, hy - 17, 1.5, '#ff3b5c')
+  }
+  ctx.restore()
+}
+
+// La plaza: un pergamino dorado con alitas, cara de pilla y sello rojo
+export function drawPlaza(ctx, x, y, t, s = 1, happy = false) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s)
+  const f = Math.sin(t * 18)
+  // alas
+  ctx.fillStyle = '#fff'
+  for (const side of [-1, 1]) {
+    ctx.save(); ctx.translate(side * 10, -6); ctx.rotate(side * (0.5 + f * 0.45))
+    ctx.beginPath(); ctx.ellipse(side * 9, -6, 11, 6, side * 0.3, 0, TAU); ctx.fill()
+    ctx.strokeStyle = '#d9e4f2'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(side * 3, -5); ctx.lineTo(side * 15, -8); ctx.stroke()
+    ctx.restore()
+  }
+  ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 14
+  ctx.fillStyle = '#fff1c4'; rr(ctx, -15, -11, 30, 22, 3); ctx.fill(); ctx.shadowBlur = 0
+  ell(ctx, -15, 0, 3.5, 11.5, '#e8c77a'); ell(ctx, 15, 0, 3.5, 11.5, '#e8c77a')
+  ctx.fillStyle = '#7a5a1a'; ctx.font = 'bold 6.5px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('PLAZA', 0, -6)
+  ell(ctx, -5, 2, 1.6, 2, '#2a1a10'); ell(ctx, 5, 2, 1.6, 2, '#2a1a10')
+  ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 4.5, 3, 0.2, Math.PI - 0.2); ctx.stroke()
+  if (!happy) ell(ctx, 1, 7.4, 1.6, 1.8, '#ff6b8a')
+  ell(ctx, -9, 5, 2.2, 1.3, 'rgba(255,120,120,.5)'); ell(ctx, 9, 5, 2.2, 1.3, 'rgba(255,120,120,.5)')
+  ctx.fillStyle = '#d7263d'; ctx.beginPath(); ctx.moveTo(8, 8); ctx.lineTo(6, 17); ctx.lineTo(9, 15); ctx.lineTo(12, 17); ctx.lineTo(11, 8); ctx.fill()
+  circle(ctx, 10, 8, 4, '#d7263d'); circle(ctx, 10, 8, 2, '#ff6b6b')
+  ctx.restore()
+}
+
+// Enemigos
+export function drawEnemy(ctx, e, t) {
+  const x = e.x + e.w / 2, y = e.y + e.h
+  ctx.save(); ctx.translate(x, y)
+  if (e.dead) ctx.scale(1.3, 0.35)
+  const step = Math.sin(t * 12 + e.x) * 3
+  if (e.k === 'elfo' || e.k === 'padrino') { // opositor rival vestido de elfo mafioso
+    const big = e.k === 'padrino', k = big ? 1.25 : 1
+    ctx.scale(k, k)
+    const suit = big ? '#f1ede4' : '#1d1d26', stripe = big ? '#d8d2c4' : '#3a3a4c'
+    ell(ctx, -5 + step * 0.5, -1.5, 4.5, 2.6, '#111'); ell(ctx, 5 - step * 0.5, -1.5, 4.5, 2.6, '#111')
+    ctx.fillStyle = suit; rr(ctx, -9, -17, 18, 15, 5); ctx.fill()
+    ctx.strokeStyle = stripe; ctx.lineWidth = 0.8; for (let i = -6; i <= 6; i += 3) { ctx.beginPath(); ctx.moveTo(i, -16); ctx.lineTo(i, -3); ctx.stroke() }
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-3, -17); ctx.lineTo(0, -11); ctx.lineTo(3, -17); ctx.fill()
+    ctx.fillStyle = '#c81d2e'; ctx.fillRect(-0.8, -16, 1.6, 7)
+    if (!big) { ctx.fillStyle = '#e94b4b'; rr(ctx, 6, -14, 8, 10, 1.5); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = 'bold 3.6px system-ui'; ctx.textAlign = 'center'; ctx.fillText('TEMA', 10, -8.5) }
+    // cabeza con orejas de elfo
+    ctx.fillStyle = SKIN; ctx.beginPath(); ctx.moveTo(-9, -26); ctx.lineTo(-17, -32); ctx.lineTo(-10, -23); ctx.fill(); ctx.beginPath(); ctx.moveTo(9, -26); ctx.lineTo(17, -32); ctx.lineTo(10, -23); ctx.fill()
+    circle(ctx, 0, -25, 10, SKIN)
+    // gafas de sol y palillo
+    ctx.fillStyle = '#111'; rr(ctx, -8, -28, 7, 4.5, 2); ctx.fill(); rr(ctx, 1, -28, 7, 4.5, 2); ctx.fill(); line(ctx, -1, -26.5, 1, -26.5, '#111', 1.2)
+    line(ctx, -3, -20.5, 2, -21.5, '#7a2e1e', 1.5)
+    line(ctx, 2, -21, 8, -23, '#d9b77a', 1.1)
+    if (big) { ctx.fillStyle = '#3a2a1a'; ctx.beginPath(); ctx.moveTo(-6, -22); ctx.quadraticCurveTo(0, -25, 6, -22); ctx.quadraticCurveTo(0, -23, -6, -22); ctx.fill() }
+    // sombrero borsalino con cinta verde de elfo y cascabel
+    if (!e.dead) {
+      ctx.fillStyle = big ? '#e9e4d8' : '#16161c'; rr(ctx, -13, -33, 26, 3.5, 1.5); ctx.fill(); rr(ctx, -8, -42, 16, 10, 4); ctx.fill()
+      ctx.fillStyle = '#2fa84f'; ctx.fillRect(-8, -35.5, 16, 3)
+      circle(ctx, 9, -34, 1.8, '#ffd23f')
+    }
+  } else if (e.k === 'chuleta') { // chuleta (avión de papel) que lanza el Padrino
+    ctx.translate(0, -4); ctx.rotate(Math.atan2(e.vy, e.vx))
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-8, -6); ctx.lineTo(-4, 0); ctx.lineTo(-8, 6); ctx.closePath(); ctx.fill()
+    ctx.strokeStyle = '#9aa'; ctx.lineWidth = 0.8; ctx.stroke(); line(ctx, -5, -1, 4, 0, '#36c', 0.8)
+  } else { // volador: BOJA o una fecha de historia con alas de murciélago
+    const f = Math.sin(t * 16 + e.ph)
+    ctx.fillStyle = e.c || '#3a2d5a'
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 9, -12); ctx.quadraticCurveTo(s * 20, -22 - f * 8, s * 26, -10 - f * 10); ctx.quadraticCurveTo(s * 20, -10, s * 18, -6); ctx.quadraticCurveTo(s * 14, -9, s * 9, -6); ctx.fill() }
+    ctx.fillStyle = e.paper || '#f6ecd2'; rr(ctx, -12, -19, 24, 16, 3); ctx.fill()
+    ctx.fillStyle = e.ink || '#7a1a1a'; ctx.font = `bold ${e.label.length > 3 ? 8 : 9}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e.label, 0, -13)
+    circle(ctx, -4, -6.5, 1.3, '#222'); circle(ctx, 4, -6.5, 1.3, '#222')
+  }
+  ctx.restore()
+}
+
+const BOOKC = ['#ff5a6e', '#4aa8ff', '#ffb400', '#3fcf7a', '#b06bff']
+export function drawBook(ctx, x, y, t, c) {
+  const b = Math.sin(t * 5 + x * 0.05) * 2.5
+  ctx.save(); ctx.translate(x, y + b)
+  ctx.fillStyle = 'rgba(0,0,0,.15)'; rr(ctx, -6, -7, 13, 16, 2); ctx.fill()
+  ctx.fillStyle = BOOKC[c % 5]; rr(ctx, -7, -8, 13, 16, 2); ctx.fill()
+  ctx.fillStyle = '#fff'; ctx.fillRect(4, -7, 2, 14)
+  ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(-4, -4, 6, 1.6); ctx.fillRect(-4, -1, 4, 1.6)
+  if ((t * 2 + x * 0.01) % 1 < 0.25) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-8, -10); ctx.lineTo(-7, -7); ctx.lineTo(-4, -6); ctx.lineTo(-7, -5); ctx.lineTo(-8, -2); ctx.lineTo(-9, -5); ctx.lineTo(-12, -6); ctx.lineTo(-9, -7); ctx.fill() }
+  ctx.restore()
+}
+export function drawCoffee(ctx, x, y, t) {
+  ctx.save(); ctx.translate(x, y + Math.sin(t * 5) * 2)
+  ctx.fillStyle = '#fff'; rr(ctx, -8, -8, 14, 15, 3); ctx.fill()
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(7, -1, 4, -1.4, 1.4); ctx.stroke()
+  ctx.fillStyle = '#c0392b'; ctx.fillRect(-8, -3, 14, 4)
+  for (let i = 0; i < 2; i++) { const k = (t * 1.2 + i / 2) % 1; circle(ctx, -3 + i * 5 + Math.sin(k * 7) * 2, -11 - k * 12, 2 + k * 2, `rgba(255,255,255,${0.8 * (1 - k)})`) }
+  ctx.restore()
+}
+
+// Bloques y suelo
+export function drawSolid(ctx, s, t, ph) {
+  const T = 32
+  if (s.k === 'ground') {
+    const top = ['#f2c14e', '#cbb89a', '#f4f8ff'][s.ph], body = ['#c98a3c', '#8a7358', '#5b4a6e'][s.ph], tile = ['#b5762f', '#7a644b', '#4d3e5f'][s.ph]
+    ctx.fillStyle = body; ctx.fillRect(s.x, s.y, s.w, 260)
+    ctx.fillStyle = tile
+    for (let x = s.x; x < s.x + s.w; x += T) for (let r = 0; r < 4; r++) ctx.fillRect(x + (r % 2 ? T / 2 : 0) + 2, s.y + 16 + r * 18, T - 6, 12)
+    ctx.fillStyle = top; ctx.fillRect(s.x, s.y, s.w, 9)
+    if (s.ph === 2) { ctx.fillStyle = '#fff'; for (let x = s.x; x < s.x + s.w; x += 12) { ctx.beginPath(); ctx.arc(x + 6, s.y + 9, 5, 0, Math.PI); ctx.fill() } }
+    if (s.ph === 0) { ctx.fillStyle = '#e0a93a'; for (let x = s.x + 8; x < s.x + s.w; x += 16) ctx.fillRect(x, s.y + 3, 6, 2) }
+    if (s.ph === 1) { ctx.fillStyle = '#b3a283'; for (let x = s.x; x < s.x + s.w; x += 24) ctx.fillRect(x, s.y, 1.5, 9) }
+  } else if (s.k === 'stack') { // pila de apuntes
+    for (let y = s.y, i = 0; y < s.y + s.h; y += 8, i++) {
+      const c = BOOKC[(i + Math.floor(s.x / 32)) % 5], off = (i % 3) - 1
+      ctx.fillStyle = c; rr(ctx, s.x + off * 2, y, s.w, 7.5, 2); ctx.fill()
+      ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(s.x + off * 2 + 4, y + 2.5, s.w - 8, 1.5)
+    }
+  } else if (s.k === 'plat') {
+    ctx.fillStyle = ['#9b5d2e', '#a99c86', '#6a5a8a'][s.ph]; rr(ctx, s.x, s.y, s.w, 12, 4); ctx.fill()
+    ctx.fillStyle = ['#c98a4e', '#d8cdb6', '#e9f0ff'][s.ph]; rr(ctx, s.x, s.y, s.w, 4.5, 3); ctx.fill()
+  } else if (s.k === 'q' || s.k === 'brick') {
+    const b = s.bump > 0 ? -Math.sin((1 - s.bump / 0.18) * Math.PI) * 7 : 0
+    ctx.save(); ctx.translate(0, b)
+    if (s.k === 'q' && !s.used) {
+      const glow = 0.75 + Math.sin(t * 5) * 0.25
+      ctx.fillStyle = '#c47a00'; rr(ctx, s.x, s.y, s.w, s.h, 5); ctx.fill()
+      ctx.fillStyle = `rgba(255,${200 + glow * 30},60,1)`; rr(ctx, s.x + 2, s.y + 2, s.w - 4, s.h - 5, 4); ctx.fill()
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', s.x + s.w / 2, s.y + s.h / 2 + 1)
+    } else if (s.k === 'q') {
+      ctx.fillStyle = '#8a7a6a'; rr(ctx, s.x, s.y, s.w, s.h, 5); ctx.fill(); ctx.fillStyle = '#a99886'; rr(ctx, s.x + 3, s.y + 3, s.w - 6, s.h - 7, 3); ctx.fill()
+    } else {
+      ctx.fillStyle = '#7a3e22'; ctx.fillRect(s.x, s.y, s.w, s.h)
+      ctx.fillStyle = '#b45a32'
+      for (let r = 0; r < 4; r++) for (let c = -1; c < 2; c++) ctx.fillRect(s.x + c * 16 + (r % 2 ? 8 : 0) + 1, s.y + r * 8 + 1, 14, 6)
+    }
+    ctx.restore()
+  }
+}
+
+// ---------- fondos (coordenadas de pantalla) ----------
+const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s) }
+function layer(ctx, W, camX, f, w, fn) {
+  const off = camX * f, i0 = Math.floor(off / w) - 1
+  for (let i = i0; i < i0 + W / w + 3; i++) fn(i * w - off, i)
+}
+function giralda(ctx, x, b, s, c) {
+  ctx.fillStyle = c
+  ctx.fillRect(x - 14 * s, b - 150 * s, 28 * s, 150 * s)
+  ctx.fillRect(x - 11 * s, b - 182 * s, 22 * s, 32 * s)
+  ctx.fillRect(x - 8 * s, b - 200 * s, 16 * s, 18 * s)
+  ctx.beginPath(); ctx.moveTo(x - 8 * s, b - 200 * s); ctx.quadraticCurveTo(x, b - 222 * s, x + 8 * s, b - 200 * s); ctx.fill()
+  ctx.fillRect(x - 1 * s, b - 236 * s, 2 * s, 18 * s)
+}
+function torreOro(ctx, x, b, s, c) {
+  ctx.fillStyle = c
+  ctx.fillRect(x - 26 * s, b - 70 * s, 52 * s, 70 * s)
+  ctx.fillRect(x - 17 * s, b - 104 * s, 34 * s, 34 * s)
+  ctx.fillRect(x - 9 * s, b - 124 * s, 18 * s, 20 * s)
+  ctx.beginPath(); ctx.moveTo(x - 9 * s, b - 124 * s); ctx.quadraticCurveTo(x, b - 142 * s, x + 9 * s, b - 124 * s); ctx.fill()
+  for (let k = -2; k <= 2; k++) ctx.fillRect(x + k * 10 * s - 3 * s, b - 76 * s, 6 * s, 6 * s)
+}
+export function drawBg(ctx, W, H, ph, camX, t, gy, sc, stars) {
+  const g = ctx.createLinearGradient(0, 0, 0, gy)
+  const skies = [['#5b8fd6', '#ffb36b', '#ff8a7a'], ['#2b1d4f', '#8a3f78', '#e07a6a'], ['#050b22', '#14204d', '#2c3b7a']][ph]
+  g.addColorStop(0, skies[0]); g.addColorStop(0.65, skies[1]); g.addColorStop(1, skies[2])
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+  const base = gy + 4
+  if (ph === 0) {
+    circle(ctx, W * 0.78, gy * 0.42, 26 * sc, 'rgba(255,240,190,.9)')
+    layer(ctx, W, camX, 0.12, 700 * sc, (x, i) => giralda(ctx, x + 300 * sc, base, sc * 0.9, '#c77a6a'))
+    layer(ctx, W, camX, 0.35, 90 * sc, (x, i) => {
+      const h = (50 + hash(i) * 50) * sc
+      ctx.fillStyle = '#fbf3e4'; ctx.fillRect(x, base - h, 84 * sc, h)
+      ctx.fillStyle = '#d8743f'; ctx.fillRect(x - 3 * sc, base - h - 6 * sc, 90 * sc, 7 * sc)
+      ctx.fillStyle = '#e9b949'
+      for (let r = 0; r < h / (22 * sc) - 1; r++) for (let c = 0; c < 3; c++) ctx.fillRect(x + (10 + c * 26) * sc, base - h + (12 + r * 22) * sc, 12 * sc, 12 * sc)
+    })
+    layer(ctx, W, camX, 0.6, 140 * sc, (x, i) => {
+      ctx.fillStyle = '#6b4a2a'; ctx.fillRect(x + 30 * sc, base - 30 * sc, 6 * sc, 30 * sc)
+      circle(ctx, x + 33 * sc, base - 40 * sc, 20 * sc, '#3f8f4a')
+      for (let k = 0; k < 5; k++) circle(ctx, x + (22 + hash(i * 9 + k) * 24) * sc, base - (30 + hash(i * 7 + k) * 22) * sc, 2.6 * sc, '#ff9a1f')
+    })
+  } else if (ph === 1) {
+    for (const s of stars) { ctx.globalAlpha = s.a * 0.5; ctx.fillStyle = '#fff'; ctx.fillRect(s.x * W, s.y * gy * 0.5, s.s, s.s) } ctx.globalAlpha = 1
+    layer(ctx, W, camX, 0.08, 600 * sc, (x) => { ctx.fillStyle = '#6a3d6a'; ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x + 110 * sc, base - 120 * sc); ctx.lineTo(x + 220 * sc, base); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + 170 * sc, base); ctx.lineTo(x + 240 * sc, base - 75 * sc); ctx.lineTo(x + 310 * sc, base); ctx.fill() })
+    layer(ctx, W, camX, 0.3, 64 * sc, (x) => { // acueducto
+      ctx.fillStyle = '#a0705a'; ctx.fillRect(x, base - 120 * sc, 64 * sc, 18 * sc); ctx.fillRect(x, base - 102 * sc, 12 * sc, 102 * sc)
+      ctx.fillRect(x, base - 102 * sc, 64 * sc, 8 * sc)
+    })
+    layer(ctx, W, camX, 0.55, 170 * sc, (x, i) => { // columnas rotas
+      const h = (60 + hash(i) * 50) * sc
+      ctx.fillStyle = '#e6d8bd'; ctx.fillRect(x + 20 * sc, base - h, 22 * sc, h); ctx.fillRect(x + 14 * sc, base - 10 * sc, 34 * sc, 10 * sc)
+      ctx.fillStyle = '#cbbb9c'; for (let k = 0; k < 3; k++) ctx.fillRect(x + (24 + k * 6) * sc, base - h, 2 * sc, h - 10 * sc)
+      if (hash(i * 3) > 0.5) ctx.fillRect(x + 12 * sc, base - h - 8 * sc, 38 * sc, 8 * sc)
+    })
+  } else {
+    for (const s of stars) { ctx.globalAlpha = s.a * (0.6 + 0.4 * Math.sin(t * 2 + s.x * 30)); ctx.fillStyle = '#fff'; ctx.fillRect(s.x * W, s.y * gy, s.s, s.s) } ctx.globalAlpha = 1
+    circle(ctx, W * 0.2, gy * 0.3, 18 * sc, '#fff6d0')
+    layer(ctx, W, camX, 0.12, 640 * sc, (x) => torreOro(ctx, x + 260 * sc, base, sc, '#1d2550'))
+    layer(ctx, W, camX, 0.35, 90 * sc, (x, i) => {
+      const h = (55 + hash(i) * 45) * sc
+      ctx.fillStyle = '#232a58'; ctx.fillRect(x, base - h, 84 * sc, h)
+      for (let r = 0; r < h / (22 * sc) - 1; r++) for (let c = 0; c < 3; c++) { ctx.fillStyle = hash(i * 31 + r * 7 + c) > 0.45 ? '#ffd27a' : '#151a3a'; ctx.fillRect(x + (10 + c * 26) * sc, base - h + (12 + r * 22) * sc, 11 * sc, 11 * sc) }
+    })
+    layer(ctx, W, camX, 0.6, 180 * sc, (x, i) => { // guirnaldas de luces
+      ctx.strokeStyle = '#0d1230'; ctx.lineWidth = 3 * sc; ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x, base - 120 * sc); ctx.stroke()
+      ctx.lineWidth = 1.2 * sc; ctx.beginPath(); ctx.moveTo(x, base - 115 * sc); ctx.quadraticCurveTo(x + 90 * sc, base - 70 * sc, x + 180 * sc, base - 115 * sc); ctx.stroke()
+      for (let k = 1; k < 9; k++) { const u = k / 9, px = x + 180 * sc * u, py = base - 115 * sc + (1 - Math.pow(2 * u - 1, 2)) * 22 * sc; circle(ctx, px, py + 3 * sc, 3 * sc, ['#ff5a6e', '#ffe066', '#7dffb0', '#7fd3ff'][(k + i + Math.floor(t * 3)) % 4]) }
+    })
+  }
+}
+
+// Meta de cada nivel: el "castillo" donde se esconde la plaza
+export function drawCastle(ctx, x, lvl, t, open) {
+  const name = ['JUNTA', 'TRIBUNAL', 'LA PLAZA'][lvl]
+  const wall = ['#f6efe0', '#e3d3b5', '#f7e9b0'][lvl], dark = ['#d9c9a8', '#bba88a', '#e0c66a'][lvl]
+  ctx.save(); ctx.translate(x, 0)
+  ctx.fillStyle = wall; ctx.fillRect(0, -128, 160, 128)
+  for (let i = 0; i < 8; i++) ctx.fillRect(i * 20 + 2, -140, 14, 12)
+  ctx.fillRect(50, -190, 60, 62); for (let i = 0; i < 4; i++) ctx.fillRect(50 + i * 16 + 1, -202, 10, 12)
+  ctx.fillStyle = dark; for (let r = 0; r < 6; r++) for (let c = 0; c < 8; c++) ctx.fillRect(c * 20 + (r % 2 ? 10 : 0), -126 + r * 21, 18, 1.5)
+  ctx.fillStyle = '#1c1530'; ctx.beginPath(); ctx.moveTo(58, 0); ctx.lineTo(58, -44); ctx.arc(80, -44, 22, Math.PI, 0); ctx.lineTo(102, 0); ctx.fill()
+  if (open) { ctx.fillStyle = 'rgba(255,220,120,.85)'; ctx.beginPath(); ctx.moveTo(58, 0); ctx.lineTo(58, -44); ctx.arc(80, -44, 22, Math.PI, 0); ctx.lineTo(102, 0); ctx.fill() }
+  ctx.fillStyle = '#2b4a8a'; rr(ctx, 14, -112, 132, 22, 5); ctx.fill()
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(name, 80, -100)
+  ctx.fillStyle = '#ffe9a8'; ctx.fillRect(66, -176, 28, 26)
+  ctx.strokeStyle = '#7a5a2a'; ctx.lineWidth = 2; ctx.strokeRect(66, -176, 28, 26); line(ctx, 80, -176, 80, -150, '#7a5a2a', 2)
+  line(ctx, 80, -202, 80, -236, '#555', 2.5)
+  const fl = Math.sin(t * 6) * 3
+  ctx.fillStyle = lvl === 1 ? '#2fa84f' : '#d7263d'; ctx.beginPath(); ctx.moveTo(80, -236); ctx.quadraticCurveTo(96, -232 + fl, 108, -230); ctx.lineTo(80, -220); ctx.fill()
+  if (lvl !== 1) { ctx.fillStyle = '#ffd23f'; ctx.fillRect(80, -231, 22, 4) }
+  ctx.restore()
+}
+export function drawPole(ctx, x, flagY, t) {
+  line(ctx, x, 0, x, -290, '#d8dde6', 4)
+  circle(ctx, x, -294, 6, '#ffd23f')
+  ctx.fillStyle = '#3fcf7a'; ctx.beginPath(); ctx.moveTo(x - 2, flagY); ctx.lineTo(x - 46, flagY + 14 + Math.sin(t * 7) * 2); ctx.lineTo(x - 2, flagY + 28); ctx.fill()
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 8px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('APTO', x - 17, flagY + 14)
+  ctx.fillStyle = '#7a8899'; ctx.fillRect(x - 12, -8, 24, 8)
+}
+
+// Imagen del pergamino para la portada (data URL, para no usar SVG en línea)
+let ICON = null
+export function plazaIcon() {
+  if (ICON) return ICON
+  try {
+    const c = document.createElement('canvas'); c.width = 200; c.height = 200
+    const ctx = c.getContext('2d'); drawPlaza(ctx, 100, 104, 0.3, 4.2)
+    ICON = c.toDataURL()
+  } catch { ICON = '' }
+  return ICON
+}
