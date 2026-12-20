@@ -72,7 +72,8 @@ export default function Reflejos({ seed, theme, onFinish }) {
   const clear = () => { timers.current.forEach(clearTimeout); timers.current = [] }
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms))
   const P = plan.current[Math.min(round, ROUNDS - 1)]
-  const ph = PHASES[P.phase]
+  const phBase = PHASES[P.phase]
+  const ph = phBase.key === 'find' && target !== '🦌' ? { ...phBase, name: `Encuentra el ${target}` } : phBase
 
   useEffect(() => {
     if (!started || round >= ROUNDS) return
@@ -131,9 +132,9 @@ export default function Reflejos({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title={`${target} Reflejos de Reno`} onGo={() => setStarted(true)}>
+    <Ready title={`${target} ${theme.gameName || (target === '🦌' ? 'Reflejos de Reno' : 'Reflejos')}`} onGo={() => setStarted(true)}>
       <p><b>4 fases · {ROUNDS} rondas</b>, cada vez más difícil:</p>
-      <p>1️⃣ Toca en cuanto salga <b style={{ fontSize: 24 }}>{target}</b><br />2️⃣ ¡Cuidado con los señuelos {decoys.slice(0, 3).join(' ')}!<br />3️⃣ Encuentra el {target} entre muchos<br />4️⃣ Atrápalo cuando cruza la pantalla</p>
+      <p>1️⃣ Toca en cuanto salga <b style={{ fontSize: 24 }}>{target}</b><br />2️⃣ ¡Cuidado con los señuelos {decoys.slice(0, 3).join(' ')}!<br />3️⃣ Encuentra el {target} entre muchos<br />4️⃣ Atrápalo cuando cruce la pantalla</p>
       <p>Hasta 1000 puntos por ronda.</p>
     </Ready>
   )
@@ -188,7 +189,7 @@ export default function Reflejos({ seed, theme, onFinish }) {
         <div className="rx-center">
           <div className="rx-sum">
             <h3>Resultado</h3>
-            {PHASES.map((p, i) => <div key={i} className="rx-sum-row"><span>{i + 1}. {p.name}</span><span>{history.slice(i * PER, i * PER + PER).filter(h => !h.fail).length}/{PER}</span><b>{phaseScores[i]}</b></div>)}
+            {PHASES.map((p, i) => <div key={i} className="rx-sum-row"><span>{i + 1}. {p.key === 'find' ? 'Encuentra' : p.name}</span><span>{history.slice(i * PER, i * PER + PER).filter(h => !h.fail).length}/{PER}</span><b>{phaseScores[i]}</b></div>)}
             <div className="rx-sum-total">Total <b>{total}</b></div>
           </div>
         </div>

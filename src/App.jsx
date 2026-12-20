@@ -27,7 +27,9 @@ function Demo({ k }) {
     <div className="login"><h1>{Math.round(score)} puntos</h1><p className="sub">Modo demo: no se guarda nada.</p>
       <button className="btn primary big" onClick={() => { setScore(null); setSeed(Math.floor(Math.random() * 1e9)) }}>Otra vez</button></div>
   )
-  return <div className="playing"><div className="playing-bar">🧪 Demo · {G.name}</div><G.C key={seed} seed={seed} theme={{}} onFinish={setScore} /></div>
+  let theme = {}
+  try { theme = JSON.parse(new URLSearchParams(location.search).get('theme') || '{}') } catch {}
+  return <div className="playing"><div className="playing-bar">🧪 Demo · {G.name}</div><G.C key={seed} seed={seed} theme={theme} onFinish={setScore} /></div>
 }
 
 export default function App() {
