@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Scene, Summary, Burst } from './common'
 import { BABY, CRIB, PARENTS, MOBILE } from './leoArt'
+import { sound, NOCHE_DE_PAZ } from './sound'
 
 // Cuidar a Leo (juego especial para Mario y Paula, los futuros papis). 150 s en 3 fases.
 //  Leo pide cosas (bocadillos con su necesidad): elige la herramienta correcta abajo.
@@ -35,8 +36,8 @@ const TOOLS = [
 ]
 const SLOTS = [{ x: 15, y: 50 }, { x: 85, y: 50 }]
 const VISITORS = [
-  { e: '👵', name: 'la abuela' }, { e: '👴', name: 'el abuelo' }, { e: '🐶', name: 'el perro' },
-  { e: '🥁', name: 'el vecino del tambor' }, { e: '🎺', name: 'la charanga' }, { e: '🙋‍♀️', name: 'la vecina cotilla' },
+  { e: '👵', name: 'la abuela', snd: 'knock' }, { e: '👴', name: 'el abuelo', snd: 'knock' }, { e: '🐶', name: 'el perro', snd: 'bark' },
+  { e: '🥁', name: 'el vecino del tambor', snd: 'drum' }, { e: '🎺', name: 'la charanga', snd: 'trumpet' }, { e: '🙋‍♀️', name: 'la vecina cotilla', snd: 'knock' },
 ]
 const WORDS = [
   ['🐶', 'DOG'], ['🐱', 'CAT'], ['🦆', 'DUCK'], ['⚽', 'BALL'], ['🥛', 'MILK'], ['🌙', 'MOON'], ['⭐', 'STAR'],
@@ -82,7 +83,13 @@ export default function Leo({ seed, theme, onFinish }) {
   const [, setTick] = useState(0)
   const [banner, setBanner] = useState(null)
   const [end, setEnd] = useState(null)
+  const [muted, setMuted] = useState(sound.isMuted())
   const S = useRef(null)
+  useEffect(() => {
+    const u = () => sound.unlock()
+    window.addEventListener('pointerdown', u, true)
+    return () => { window.removeEventListener('pointerdown', u, true); sound.stopMusic() }
+  }, [])
   if (!S.current) {
     S.current = {
       plan: buildPlan(seed), t0: 0, now: 0, score: 0, done: false, rest: 100,
@@ -110,7 +117,8 @@ export default function Leo({ seed, theme, onFinish }) {
   useEffect(() => {
     if (!started) return
     s.t0 = performance.now()
-    const bt = PHASES.map((p, i) => setTimeout(() => { setBanner({ ...p, i }); setTimeout(() => setBanner(null), 2200) }, p.at))
+    sound.unlock(); sound.music(NOCHE_DE_PAZ, 100)
+    const bt = PHASES.map((p, i) => setTimeout(() => { setBanner({ ...p, i }); if (i) sound.sfx.whoosh(); setTimeout(() => setBanner(null), 2200) }, p.at))
     const id = setInterval(() => {
       const now = performance.now() - s.t0
       s.now = now
@@ -127,16 +135,16 @@ export default function Leo({ seed, theme, onFinish }) {
       s.needs = s.needs.filter(n => {
         if (now - n.born < n.patience) return true
         const p = SLOTS[n.slot]
-        s.cries++; tire(10); add(-60, p.x, p.y, '-60 😭'); s.upsetUntil = now + 1500
+        s.cries++; tire(10); add(-60, p.x, p.y, '-60 😭'); s.upsetUntil = now + 1500; sound.sfx.cry()
         navigator.vibrate?.([80, 40, 80])
         return false
       })
       // visitas
-      while (s.vi < P.visitors.length && P.visitors[s.vi].at <= now) s.visitors.push({ ...P.visitors[s.vi++], id: s.id++, born: now })
+      while (s.vi < P.visitors.length && P.visitors[s.vi].at <= now) { const v = P.visitors[s.vi++]; s.visitors.push({ ...v, id: s.id++, born: now }); sound.sfx[v.v.snd]() }
       s.visitors = s.visitors.filter(v => {
         if (now - v.born < v.dur) return true
         if (s.done) return false
-        s.woke++; tire(8); add(-80, 50, 70, `-80 ${v.v.e} ¡despierto!`); s.upsetUntil = now + 1500
+        s.woke++; tire(8); add(-80, 50, 70, `-80 ${v.v.e} ¡despierto!`); s.upsetUntil = now + 1500; sound.sfx.cry()
         navigator.vibrate?.([80, 40, 80])
         if (!s.needs.some(n => n.kind === 'llanto')) {
           if (!spawnNeed('llanto', 5000)) { const o = s.needs.shift(); if (o) { s.needs.push({ id: s.id++, kind: 'llanto', slot: o.slot, born: now, patience: 5000, left: 2 }) } }
@@ -155,7 +163,7 @@ export default function Leo({ seed, theme, onFinish }) {
           total: s.score,
           rows: [['🍼 Necesidades cubiertas', s.ok], ['😭 Llantos', s.cries], ['🙅 Herramienta equivocada', s.wrong], ['🛡️ Visitas frenadas', `${s.stopped}/${s.stopped + s.woke}`], ['🇬🇧 Palabras en inglés', s.words], [`💤 Descanso de los papis (+${bonus})`, `${Math.round(s.rest)}%`]],
         })
-        clearInterval(id)
+        clearInterval(id); sound.stopMusic(); sound.sfx.bells()
       }
       setTick(x => x + 1)
     }, 50)
@@ -166,33 +174,36 @@ export default function Leo({ seed, theme, onFinish }) {
     if (s.done) return
     const match = s.needs.filter(n => NEEDS[n.kind].tool === k).sort((a, b) => a.born - b.born)[0]
     if (!match) {
-      s.wrong++; tire(3); add(-30, 50, 58, '-30 ¡eso no!'); s.upsetUntil = s.now + 900
+      s.wrong++; tire(3); add(-30, 50, 58, '-30 ¡eso no!'); s.upsetUntil = s.now + 900; sound.sfx.wrong()
       navigator.vibrate?.([60, 40, 60]); setTick(x => x + 1); return
     }
     const p = SLOTS[match.slot]
     match.left--
     navigator.vibrate?.(12)
+    if (k === 'palmas') sound.sfx.pat()
+    if (k === 'nana') sound.phrase(match.left > 1 ? NOCHE_DE_PAZ.slice(0, 4) : NOCHE_DE_PAZ.slice(4, 8), 150)
     if (match.left > 0) { fx(p.x, p.y, k === 'palmas' ? '👋 ¡pom!' : '🎶 shh…', '#c8f0ff'); setTick(x => x + 1); return }
     s.needs = s.needs.filter(n => n.id !== match.id)
     const bonus = Math.max(0, Math.round(50 * (1 - (s.now - match.born) / match.patience)))
     s.ok++
     add(100 + bonus, p.x, p.y, match.kind === 'gases' ? `+${100 + bonus} ¡burp!` : undefined)
     if (match.kind === 'sueno' || match.kind === 'llanto') s.sleepUntil = s.now + 1800
-    else s.calmUntil = s.now + 1200
+    else { s.calmUntil = s.now + 1200; sound.sfx.giggle() }
+    if (match.kind === 'gases') sound.sfx.burp(); else sound.sfx.ok()
     setTick(x => x + 1)
   }
   function stopVisitor(ev, v, x) {
     ev.stopPropagation()
     if (s.done) return
     s.visitors = s.visitors.filter(z => z.id !== v.id)
-    s.stopped++; add(120, x, 80, '+120 ¡Alto! 🫡'); navigator.vibrate?.(20)
+    s.stopped++; add(120, x, 80, '+120 ¡Alto! 🫡'); sound.sfx.whistle(); navigator.vibrate?.(20)
     setTick(t => t + 1)
   }
   function answer(w) {
     const c = s.card
     if (!c || s.done) return
-    if (w === c.answer) { s.words++; add(80, 50, 12, `+80 ${baby}: "${w}!"`); s.card = null; s.calmUntil = s.now + 1200 }
-    else { add(-30, 50, 12, '-30 Try again!'); c.opts = c.opts.filter(o => o !== w) }
+    if (w === c.answer) { s.words++; add(80, 50, 12, `+80 ${baby}: "${w}!"`); s.card = null; s.calmUntil = s.now + 1200; sound.sfx.bells() }
+    else { add(-30, 50, 12, '-30 Try again!'); sound.sfx.wrong(); c.opts = c.opts.filter(o => o !== w) }
     navigator.vibrate?.(12)
     setTick(t => t + 1)
   }
@@ -215,7 +226,7 @@ export default function Leo({ seed, theme, onFinish }) {
     : s.needs.length ? 'fussy' : 'calm'
   return (
     <Scene variant="night" className="lb-scene">
-      <HUD left={Math.max(0, TIME - now / 1000)} total={TIME} score={s.score} extra={<span className={`pill ${s.rest < 40 ? 'hot' : ''}`}>💤 {Math.round(s.rest)}%</span>} />
+      <HUD left={Math.max(0, TIME - now / 1000)} total={TIME} score={s.score} extra={<><span className={`pill ${s.rest < 40 ? 'hot' : ''}`}>💤 {Math.round(s.rest)}%</span><button className="pill lb-mute" onPointerDown={() => { sound.setMuted(!muted); setMuted(!muted) }}>{muted ? '🔇' : '🔊'}</button></>} />
       <div className="lb-field">
         <div className="lb-room">
           <div className="lb-window"><i /><b>🌙</b></div>
