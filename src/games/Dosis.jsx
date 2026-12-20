@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Summary } from './common'
-import { sfx, isMuted } from './sfx'
+import { sfx } from './sfx'
 import { patientSrc, andreaSrc, backdropSrc } from './dosisArt'
+import { audio, beep, snore, scratch, click, makeRadio, STATIONS, GOOD } from './dosisMusic'
 import './dosis.css'
 
 // Dosis perfecta (juego de Andrea, anestesista en Barcelona). 150 s en 3 fases.
@@ -13,6 +14,10 @@ import './dosis.css'
 //     mueve) y dosis dobles (sedante + analgésico).
 //  3) ¡Operamos a Papá Noel! (105-150 s): mantén pulsado para subir la dosis y suelta para que baje.
 //     Mantén la aguja en la zona (que se mueve) para que avance la operación.
+// A la vez, la música del quirófano (dicen que los anestesistas están más pendientes de la música que de nada):
+// de vez en cuando el cirujano pide otra emisora, se cuela reggaetón o se corta la música. Toca la radio hasta
+// poner la que toca antes de que se acabe el tiempo (+60…140). Si no, −50 y el cirujano se pone nervioso 8 s
+// (aguja más rápida en fases 1-2, zona más estrecha en la 3).
 // Racha de aciertos: x1.5 (3), x2 (6), x2.5 (10), x3 (15).
 const TIME = 150
 const P2 = 55000, P3 = 105000
@@ -60,25 +65,16 @@ const LINES = {
   opUnder: ['¡Que se despierta! ¡Pulsa!', '¡Más dosis!'],
   opOver: ['¡Suelta, suelta! 🐻', '¡Que se nos duerme del todo!'],
   opDone: ['¡Operación con éxito! 🎉', '¡Salvado para Navidad! 🎄'],
+  musicOk: ['¡Temazo! 🎶', 'Así sí se opera 🕺', 'Esto ya es otra cosa 🎶'],
+  musicKo: ['¡Sin música no trabajo! 😤', 'El cirujano se ha mosqueado…'],
 }
-
-// Pitidos propios (monitor y ronquido) respetando el silencio común
-let AC = null
-function ac() {
-  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume().catch(() => {}) } catch { AC = null }
-  return AC
+const ASKS = {
+  villancicos: '🩺 «¡Que es Navidad! Villancicos»',
+  rumba: '🩺 «Rumba catalana, que estamos en Barcelona»',
+  sevillanas: '🩺 «¡Unas sevillanas, que hay gente de Sevilla!»',
+  disney: '🩺 «Pon Disney, que me relaja»',
 }
-function tone(f, d, type = 'sine', v = 0.06, f2 = null) {
-  if (isMuted() || !AC) return
-  try {
-    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain()
-    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d)
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d)
-    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.03)
-  } catch {}
-}
-const beep = (hi) => tone(hi ? 1180 : 980, 0.08, 'sine', 0.05)
-const snore = () => { tone(110, 0.45, 'sawtooth', 0.07, 70); setTimeout(() => tone(90, 0.5, 'sawtooth', 0.06, 140), 500) }
+const MUSIC_TIME = 6500
 
 // ---------- medidor ----------
 function drawGauge(ctx, W, H, g) {
@@ -151,6 +147,8 @@ export default function Dosis({ seed, theme, onFinish }) {
   const [holding, setHolding] = useState(false)
   const [ph, setPh] = useState(0)
   const [end, setEnd] = useState(null)
+  const [radio, setRadio] = useState({ cur: 'villancicos', req: null, flash: null, angry: false })
+  const radioBarRef = useRef(null)
 
   useEffect(() => {
     if (!started) return
@@ -162,7 +160,7 @@ export default function Dosis({ seed, theme, onFinish }) {
     const r = makeRng(seed)
     const order = () => r.shuffle(Object.keys(PATIENTS))
     let queue = order()
-    const S = { score: 0, streak: 0, mult: 1, perfect: 0, good: 0, under: 0, over: 0, lost: 0, ops: 0, done: false, served: 0 }
+    const S = { score: 0, streak: 0, mult: 1, perfect: 0, good: 0, under: 0, over: 0, lost: 0, ops: 0, done: false, served: 0, songs: 0, asks: 0 }
     const t0 = performance.now()
     let last = t0, phase = 0
     // estado del paciente actual
@@ -170,7 +168,34 @@ export default function Dosis({ seed, theme, onFinish }) {
     let u = r.next() * 2 // fase de la aguja (onda triangular)
     let needle = 0.5, v = 0, hold = false
     let op = null // { i, prog, c, w, seeds }
-    let saidAt = 0, lastMood = '', beatAt = 0
+    let saidAt = 0, lastMood = '', beatAt = 0, holdId = null
+    // radio del quirófano
+    const rr = makeRng(seed + 99), player = makeRadio()
+    const R = { cur: 'villancicos', req: null, at: 0, nextAt: 9000, angryUntil: 0 }
+    player.start()
+    const syncRadio = (extra = {}) => setRadio((x) => ({ ...x, cur: R.cur, req: R.req, angry: performance.now() - t0 < R.angryUntil, ...extra }))
+    function musicEvent(now) {
+      const x = R.nextAt === 9000 ? 0 : rr.next()
+      const prev = R.cur
+      if (x < 0.45) { R.req = rr.pick(GOOD.filter((k) => k !== prev)); sfx.go(); setAndrea((a) => ({ ...a, say: ASKS[R.req], n: a.n + 1 })) }
+      else if (x < 0.75) { R.cur = 'reggaeton'; R.req = prev; scratch(); setAndrea((a) => ({ ...a, mood: 'oops', say: `¡Se ha colado reggaetón! Vuelve a ${STATIONS[prev].e}`, n: a.n + 1 })) }
+      else { R.cur = 'off'; R.req = prev; scratch(); setAndrea((a) => ({ ...a, mood: 'oops', say: `¡Se ha cortado la música! Pon ${STATIONS[prev].e}`, n: a.n + 1 })) }
+      saidAt = performance.now() + 1500
+      R.at = now; player.set(R.cur); syncRadio()
+    }
+    function musicDone(now, ok) {
+      let flash
+      if (ok) {
+        const pts = Math.round(60 + 80 * Math.max(0, 1 - (now - R.at) / MUSIC_TIME))
+        S.score += pts; S.songs++; sfx.good(); say('musicOk', 'happy'); flash = { txt: `+${pts} 🎶`, id: now }
+      } else {
+        S.score = Math.max(0, S.score - 50); sfx.bad(); say('musicKo', 'angry'); flash = { txt: '−50 😤', id: now, bad: true }
+        R.cur = R.req; player.set(R.cur); R.angryUntil = now + 8000
+        setTimeout(() => syncRadio(), 8100)
+      }
+      push(); S.asks++; R.req = null; R.nextAt = now + 9000 + rr.next() * 5000
+      syncRadio({ flash })
+    }
     const ecg = Array.from({ length: 90 }, () => 0)
     let ecgT = 0, ecgPhase = 0
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)]
@@ -238,13 +263,20 @@ export default function Dosis({ seed, theme, onFinish }) {
       setPat({ k: o.k, name: o.name, line: o.line, hint: null, mood: 'sleep', anim: 'in', id: now, op: 0 })
     }
 
-    input.current.down = () => {
-      ac()
+    input.current.down = (id) => {
+      audio()
       const now = performance.now() - t0
       if (phase < 2) inject(now)
-      else { hold = true; setHolding(true) }
+      else { hold = true; holdId = id; setHolding(true) }
     }
-    input.current.up = () => { hold = false; setHolding(false) }
+    input.current.up = (id) => { if (id != null && holdId != null && id !== holdId) return; hold = false; holdId = null; setHolding(false) }
+    input.current.radio = () => {
+      if (S.done) return
+      audio(); click()
+      const now = performance.now() - t0
+      R.cur = GOOD[(GOOD.indexOf(R.cur) + 1) % GOOD.length]; player.set(R.cur)
+      if (R.req && R.cur === R.req) musicDone(now, true); else syncRadio()
+    }
 
     let raf, lastSec = TIME, lastProg = -1, lastPush = 0
     const loop = (tt) => {
@@ -256,10 +288,18 @@ export default function Dosis({ seed, theme, onFinish }) {
         phase = np; setPh(np)
         if (np === 2) { P = null; startOp(now, 0); say('opIn', 'idle') }
       }
+      // música
+      if (!R.req && now >= R.nextAt && now < TIME * 1000 - MUSIC_TIME - 500) musicEvent(now)
+      if (R.req) {
+        const fr = 1 - (now - R.at) / MUSIC_TIME
+        if (radioBarRef.current) radioBarRef.current.style.width = `${Math.max(0, fr) * 100}%`
+        if (fr <= 0) musicDone(now, false)
+      }
+      const angry = now < R.angryUntil
       const g = { p: needle }
       if (phase < 2) {
         if (!P) nextPatient(now)
-        const speed = phase === 0 ? Math.min(0.85, 0.58 + S.served * 0.02) : Math.min(1.25, 0.88 + (S.served - 10) * 0.02)
+        const speed = (phase === 0 ? Math.min(0.85, 0.58 + S.served * 0.02) : Math.min(1.25, 0.88 + (S.served - 10) * 0.02)) * (angry ? 1.25 : 1)
         if (P.state === 'enter' && now - P.at > 450) { P.state = 'wait'; P.born = now }
         if (P.state === 'wait') {
           u += dt * speed * 2
@@ -284,19 +324,20 @@ export default function Dosis({ seed, theme, onFinish }) {
         const tS = now / 1000
         const c = 0.5 + 0.3 * Math.sin(tS * 0.55 * op.sp + op.a[0]) * Math.cos(tS * 0.31 * op.sp + op.a[1]) + 0.1 * Math.sin(tS * 1.3 * op.sp + op.a[2])
         op.c = Math.min(0.85, Math.max(0.15, c))
+        const ow = op.w * (angry ? 0.8 : 1)
         if (op.state === 'run') {
           v += (hold ? 1.7 : -1.3) * dt; v *= 1 - 1.2 * dt; v = Math.max(-0.65, Math.min(0.65, v))
           needle += v * dt
           if (needle < 0) { needle = 0; v = Math.max(0, v) * -0.2 } if (needle > 1) { needle = 1; v = Math.min(0, v) * -0.2 }
           const d = Math.abs(needle - op.c)
           let mood = 'sleep', zone = 'in'
-          if (d <= op.w) {
-            op.prog += dt / OP_NEED; S.score += (d < op.w * 0.35 ? 70 : 45) * dt
-          } else if (d > op.w * 1.7) {
+          if (d <= ow) {
+            op.prog += dt / OP_NEED; S.score += (d < ow * 0.35 ? 70 : 45) * dt
+          } else if (d > ow * 1.7) {
             S.score = Math.max(0, S.score - 20 * dt); zone = needle < op.c ? 'under' : 'over'; mood = zone === 'under' ? 'hurt' : 'snore'
           } else zone = 'near'
           if (mood !== lastMood) { lastMood = mood; setPat((p) => ({ ...p, mood })) }
-          if (performance.now() - saidAt > 2200) {
+          if (performance.now() - saidAt > 2200 && !R.req) {
             if (zone === 'under') say('opUnder', 'angry'); else if (zone === 'over') say('opOver', 'oops'); else if (zone === 'in' && performance.now() - saidAt > 4000) say('opIn', 'happy')
           }
           const pr = Math.floor(op.prog * 100)
@@ -309,43 +350,43 @@ export default function Dosis({ seed, theme, onFinish }) {
         } else if (op.state === 'done' && now - op.at > 1400) {
           setPat((p) => ({ ...p, anim: 'out' })); op.state = 'leave'; op.at = now
         } else if (op.state === 'leave' && now - op.at > 420) { startOp(now, op.i + 1); lastMood = '' }
-        g.p = needle; g.zone = { c: op.c, w: op.w }
+        g.p = needle; g.zone = { c: op.c, w: ow }
         // electrocardiograma: más dosis = corazón más lento
         const hr = Math.round(115 - needle * 70)
         ecgT += dt; ecgPhase += dt * hr / 60
-        if (ecgPhase >= 1) { ecgPhase -= 1; beatAt = now; beep(needle < op.c - op.w) }
+        if (ecgPhase >= 1) { ecgPhase -= 1; beatAt = now; beep(needle < op.c - ow) }
         const k = (now - beatAt) / 1000
         const val = k < 0.04 ? k / 0.04 * 0.2 : k < 0.07 ? 1 : k < 0.1 ? -0.5 : k < 0.14 ? 0 : k < 0.3 ? Math.sin((k - 0.14) / 0.16 * Math.PI) * 0.22 : 0
         if (ecgT > 0.016) { ecgT = 0; ecg.shift(); ecg.push(val) }
-        g.ecg = { pts: ecg, hr, col: Math.abs(needle - op.c) <= op.w ? '#7dffb0' : Math.abs(needle - op.c) > op.w * 1.7 ? '#ff6b6b' : '#ffe066' }
+        g.ecg = { pts: ecg, hr, col: Math.abs(needle - op.c) <= ow ? '#7dffb0' : Math.abs(needle - op.c) > ow * 1.7 ? '#ff6b6b' : '#ffe066' }
         g.hint = hold ? null : 'MANTÉN PULSADO ⬆️'
       }
       drawGauge(ctx, W, H, g)
       if (secLeft <= 0 && !S.done) {
-        S.done = true
-        setEnd({ total: Math.round(S.score), rows: [['✨ Dosis perfectas', S.perfect], ['😴 Bien dormidos', S.good], ['😳 Se enteraron', S.under], ['🐻 Hibernando', S.over], ['🏃 Se escaparon', S.lost], ['🎅 Operaciones con éxito', S.ops]] })
+        S.done = true; player.stop()
+        setEnd({ total: Math.round(S.score), rows: [['✨ Dosis perfectas', S.perfect], ['😴 Bien dormidos', S.good], ['😳 Se enteraron', S.under], ['🐻 Hibernando', S.over], ['🏃 Se escaparon', S.lost], ['🎅 Operaciones con éxito', S.ops], ['🎶 Canciones a tiempo', `${S.songs}/${S.asks}`]] })
         return
       }
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
     const bt = PHASES.map((p, i) => setTimeout(() => { setBanner({ ...p, i }); if (i) sfx.level(); setTimeout(() => setBanner(null), 2200) }, p.at))
-    return () => { cancelAnimationFrame(raf); bt.forEach(clearTimeout); window.removeEventListener('resize', fit) }
+    return () => { cancelAnimationFrame(raf); bt.forEach(clearTimeout); window.removeEventListener('resize', fit); player.stop() }
   }, [started])
 
   if (!started) return (
     <Ready title={theme.gameName || 'Dosis perfecta'} icon={<img src={andreaSrc('happy')} alt="" className="dp-ready-img" />} variant="night" onGo={() => setStarted(true)}>
-      <p>Nochebuena en un hospital de Barcelona y {hero}, nuestra anestesista, está de guardia. <b>Toca cuando la aguja 💉 esté en verde</b> para dormir a cada paciente.</p>
-      <p>Poca dosis: <b>se entera</b> 😳. Mucha: <b>hiberna hasta Reyes</b> 🐻. En el centro dorado: <b>¡perfecta!</b> Encadena aciertos para multiplicar (hasta <b>x3</b>).</p>
-      <p>Luego llegan pacientes nerviosos y dosis dobles… y al final <b>operamos a Papá Noel</b>: mantén pulsado para subir la dosis.</p>
-      <p><b>3 fases · 2:30 min.</b></p>
+      <p>Nochebuena en un hospital de Barcelona y {hero}, nuestra anestesista, está de guardia. <b>Toca cuando la aguja 💉 esté en verde</b>: poca dosis y <b>se entera</b> 😳, mucha y <b>hiberna hasta Reyes</b> 🐻.</p>
+      <p>🎶 La <b>música del quirófano</b> es sagrada: cuando el cirujano pida otra (o se cuele reggaetón), <b>toca la radio 📻</b> hasta poner la que toca.</p>
+      <p>Al final, <b>operamos a Papá Noel</b>: mantén pulsado para subir la dosis. <b>3 fases · 2:30 min.</b></p>
     </Ready>
   )
-  const down = (e) => { if (e.target.closest('.mute')) return; e.preventDefault(); input.current.down() }
-  const up = () => input.current.up()
+  const down = (e) => { if (e.target.closest('.mute, .dp-radio')) return; e.preventDefault(); input.current.down(e.pointerId) }
+  const up = (e) => input.current.up(e.pointerId)
+  const st = STATIONS[radio.cur]
   return (
-    <div className={`dp-wrap ph${ph}`} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}>
-      <div className="dp-hud"><HUD left={left} total={TIME} score={hud.score} extra={hud.mult > 1 ? <span className="pill fire">🔥 x{hud.mult}</span> : null} /></div>
+    <div className={`dp-wrap ph${ph}`} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={(e) => { if (e.pointerType === 'mouse') up(e) }}>
+      <div className="dp-hud"><HUD left={left} total={TIME} score={hud.score} extra={<>{hud.mult > 1 && <span className="pill fire">🔥 x{hud.mult}</span>}{radio.angry && <span className="pill hot">😤</span>}</>} /></div>
       <div className="dp-stage">
         <img className="dp-bg" src={backdropSrc()} alt="" draggable={false} />
         {pat && <div className="dp-card" key={'c' + pat.id}>
@@ -363,6 +404,14 @@ export default function Dosis({ seed, theme, onFinish }) {
           <img src={patientSrc(pat.k, pat.mood)} alt="" draggable={false} />
           {(pat.mood === 'sleep' || pat.mood === 'snore') && <div className={`dp-zzz ${pat.mood}`}><i>z</i><i>z</i><i>Z</i></div>}
         </div>}
+        <button className={`dp-radio ${radio.req ? 'want' : ''} ${radio.cur}`} onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); input.current.radio?.() }}>
+          <span className="dp-radio-top"><b>{st.e}</b>{radio.cur !== 'off' && <span className="dp-eq"><i /><i /><i /><i /></span>}</span>
+          {radio.req
+            ? <span className="dp-radio-ask">Pon → <b>{STATIONS[radio.req].e}</b></span>
+            : <span className="dp-radio-name">{st.name}</span>}
+          {radio.req && <span className="dp-radio-bar"><i ref={radioBarRef} /></span>}
+          {radio.flash && <em key={radio.flash.id} className={radio.flash.bad ? 'bad' : ''}>{radio.flash.txt}</em>}
+        </button>
       </div>
       <div className="dp-gauge">
         <canvas ref={gaugeRef} />

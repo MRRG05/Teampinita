@@ -51,9 +51,37 @@
 .ph2 .dp-btn { background: linear-gradient(180deg, #35b0a3, #1f7f75); box-shadow: 0 5px 0 #145a53, 0 8px 18px rgba(0,0,0,.35); }
 .ph2 .dp-btn.on { box-shadow: 0 2px 0 #145a53, 0 0 22px rgba(125,255,176,.6); }
 @media (max-height: 600px) {
+  .dp-radio { top: 104px; width: 74px; padding: 4px 5px 5px; }
+  .dp-radio-top b { font-size: 20px; }
+  .dp-bed { height: 50%; }
   .dp-card { top: 46px; padding: 4px 8px 5px; }
   .dp-card small { font-size: 11.5px; margin-bottom: 3px; }
   .dp-btn { height: 46px; font-size: 18px; margin-top: 4px; }
   .dp-bubble { font-size: 13px; }
 }
 .dp-wrap .phase-banner { background: rgba(6,20,26,.72); padding: 10px 8px; text-align: center; }
+/* radio del quirófano */
+.dp-radio { position: absolute; top: 118px; right: 8px; z-index: 5; width: 84px; padding: 5px 6px 6px; border-radius: 14px; border: 2px solid #c98a4a; background: linear-gradient(180deg, #8a5a32, #5a3820); color: #fff; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 0 4px 0 #3a2414, 0 6px 14px rgba(0,0,0,.4); touch-action: none; -webkit-tap-highlight-color: transparent; }
+.dp-radio:active { transform: translateY(2px); box-shadow: 0 2px 0 #3a2414; }
+.dp-radio::before { content: '📻'; position: absolute; left: -10px; top: -10px; font-size: 18px; }
+.dp-radio-top { display: flex; align-items: center; gap: 6px; }
+.dp-radio-top b { font-size: 24px; line-height: 1; }
+.dp-radio-name { font-size: 10px; font-weight: 800; line-height: 1.1; text-align: center; opacity: .9; }
+.dp-radio-ask { font-size: 12px; font-weight: 900; color: #ffe066; white-space: nowrap; }
+.dp-radio-ask b { font-size: 20px; vertical-align: middle; }
+.dp-radio-bar { width: 100%; height: 5px; border-radius: 99px; background: rgba(0,0,0,.35); overflow: hidden; }
+.dp-radio-bar i { display: block; height: 100%; width: 100%; background: #ffe066; }
+.dp-radio.want { border-color: #ff5a6e; animation: dpWant .5s ease-in-out infinite alternate; }
+@keyframes dpWant { to { box-shadow: 0 4px 0 #3a2414, 0 0 0 4px rgba(255,90,110,.55), 0 0 18px rgba(255,90,110,.8); transform: rotate(-3deg); } }
+.dp-radio.reggaeton { background: linear-gradient(180deg, #b0208a, #5a1050); }
+.dp-radio.off { background: linear-gradient(180deg, #4a4a52, #2a2a30); }
+.dp-eq { display: flex; align-items: flex-end; gap: 2px; height: 16px; }
+.dp-eq i { width: 4px; height: 100%; background: #7dffb0; border-radius: 2px; transform-origin: 50% 100%; animation: dpEq .45s ease-in-out infinite alternate; }
+.dp-eq i:nth-child(2) { animation-delay: .15s; background: #ffe066; }
+.dp-eq i:nth-child(3) { animation-delay: .3s; background: #ff9de2; }
+.dp-eq i:nth-child(4) { animation-delay: .07s; background: #7fd3ff; }
+.reggaeton .dp-eq i { animation-duration: .18s; }
+@keyframes dpEq { from { transform: scaleY(.2); } }
+.dp-radio em { position: absolute; left: 50%; top: 100%; font-style: normal; font-weight: 900; font-size: 18px; color: #7dffb0; white-space: nowrap; text-shadow: 0 2px 0 rgba(0,0,0,.5); pointer-events: none; animation: dpFlash 1.1s ease-out forwards; }
+.dp-radio em.bad { color: #ff7b7b; }
+@keyframes dpFlash { from { transform: translate(-50%, 0) scale(1.3); } to { transform: translate(-50%, 20px); opacity: 0; } }
