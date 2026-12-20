@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ventanilla del Taller · Navidad</title>
+<!--
+  ============================================================================
+  VENTANILLA DEL TALLER · Versión de Navidad del minijuego "Ventanilla de control".
+  Los elfos de guardia revisan carnés, pases, cartas, USB y llamadas en la puerta
+  del Taller de Papá Noel. Todo va en este archivo: sin imágenes ni librerías.
+
+  · Para meterlo en una capa: copiad el bloque <div id="vpn">…</div>, el
+    <style id="vpn-css"> y el <script id="vpn-js">. También funciona en un <iframe>.
+    Usa nombres propios (vpn-…), así que puede convivir con la versión normal (vpc-…).
+  · Configuración opcional (ponedla ANTES del script):
+      window.VENTANILLA_NAVIDAD_CONFIG = {
+        fragmento: '01000001',   // fragmento binario que da al terminar
+        villano: 'el Grinch',    // nombre del villano en todos los textos (p. ej. 'el Krampus')
+        avisosMax: 3, tiempoTurnoSeg: 240, sonido: true, modoProfe: false
+      };
+  · Al terminar: evento window 'ventanilla-navidad:completada' (event.detail = datos),
+    postMessage({tipo:'ventanilla-navidad-completada', datos}) si va en iframe, y
+    window.alCompletarVentanillaNavidad(datos) si existe.
+  · Modo profe: ?profe=1 en la URL o Ctrl+Alt+P.
+  ============================================================================
+-->
+<style>
+/* Solo para abrir este archivo suelto. Dentro de vuestra capa no hace falta. */
+html,body{margin:0;height:100%;background:#0b0c10}
+body{display:flex;align-items:center;justify-content:center}
+.vpn-suelto{width:100%;height:100%;max-width:1400px;max-height:900px;padding:10px;box-sizing:border-box}
+</style>
+<style id="vpn-css">
+#vpn{--ink:#ece6d8;--mut:#9aa1ad;--amber:#f2b134;--green:#24a35f;--red:#d23c3c;
+ position:relative;width:100%;height:100%;min-height:640px;background:#15171d;color:var(--ink);
+ font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px;line-height:1.35;
+ border-radius:14px;overflow:hidden;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;box-sizing:border-box;outline:none}
+#vpn *,#vpn *::before,#vpn *::after{box-sizing:border-box}
+#vpn button{font-family:inherit;font-size:inherit}
+#vpn [hidden]{display:none!important}
+/* ---------- barra superior ---------- */
+#vpn .vpn-top{flex:none;display:flex;align-items:center;gap:8px;padding:7px 12px;background:#0c0e12;border-bottom:2px solid #262b36;flex-wrap:wrap}
+#vpn .vpn-brand{font-weight:900;letter-spacing:2px;color:var(--amber);font-size:13px;line-height:1.1;margin-right:6px}
+#vpn .vpn-brand small{display:block;color:var(--mut);font-weight:700;letter-spacing:1px;font-size:9.5px}
+#vpn .vpn-stat{font-family:Consolas,"Courier New",monospace;font-size:13px;background:#191c24;border:1px solid #2a2f3b;border-radius:8px;padding:4px 9px;white-space:nowrap}
+#vpn .vpn-stat b{color:var(--amber)}
+#vpn .vpn-clock.late{color:#ff6b6b;border-color:#ff6b6b}
+#vpn .vpn-dots i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#333948;margin-left:4px;vertical-align:-1px}
+#vpn .vpn-dots i.on{background:var(--red);box-shadow:0 0 8px var(--red)}
+#vpn .vpn-lvl i{display:inline-block;width:15px;height:9px;border-radius:2px;background:#333948;margin-left:3px}
+#vpn .vpn-lvl i.on{background:var(--green);box-shadow:0 0 6px var(--green)}
+#vpn .vpn-sp{flex:1}
+#vpn .vpn-ib{background:#191c24;border:1px solid #2a2f3b;color:var(--ink);border-radius:8px;padding:4px 9px;cursor:pointer}
+#vpn .vpn-ib:hover{border-color:var(--amber)}
+#vpn .vpn-manbtn{display:none}
+#vpn .vpn-profechip{display:none;gap:6px;align-items:center;background:#2b1f3d;border:1px dashed #9d7bd8;color:#e3d6ff;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:800}
+#vpn.profe .vpn-profechip{display:inline-flex}
+#vpn .vpn-profechip button{background:#3d2c57;color:#fff;border:0;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:12px}
+/* ---------- zona principal ---------- */
+#vpn .vpn-main{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:minmax(240px,310px) minmax(0,1fr) minmax(250px,300px)}
+/* ventanilla */
+#vpn .vpn-booth{background:#1b1f28;border-right:2px solid #262b36;display:flex;flex-direction:column;gap:9px;padding:11px;min-height:0;overflow:auto}
+#vpn .vpn-booth>*{flex-shrink:0}
+#vpn .vpn-win{position:relative;flex:none;height:210px;border-radius:10px;overflow:hidden;border:7px solid #3a4150;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35)}
+#vpn .vpn-sky{position:absolute;inset:0;width:100%;height:100%}
+#vpn .vpn-ent{position:absolute;left:50%;bottom:20px;width:150px;margin-left:-75px;transition:transform .6s cubic-bezier(.3,.7,.3,1),opacity .6s}
+#vpn .vpn-ent.pre,#vpn .vpn-ent.out-l{transform:translateX(-240px);opacity:0}
+#vpn .vpn-ent.out-r{transform:translateX(240px);opacity:0}
+#vpn .vpn-ent svg{display:block;width:100%;height:auto}
+#vpn .vpn-ent.idle>div{animation:vpnBob 2.8s ease-in-out infinite}
+#vpn .vpn-counter{position:absolute;left:0;right:0;bottom:0;height:26px;background:linear-gradient(#6a5139,#43321f);border-top:3px solid #8a6b4a}
+#vpn .vpn-glass{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 0 30%,rgba(255,255,255,.15) 31% 36%,transparent 37% 62%,rgba(255,255,255,.09) 63% 65%,transparent 66%)}
+#vpn .vpn-queue{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mut);flex-wrap:wrap}
+#vpn .vpn-queue svg{width:11px;height:17px}
+#vpn .vpn-say{position:relative;background:#f4f1ea;color:#1e2026;border-radius:12px;padding:9px 12px;font-size:14px;min-height:62px}
+#vpn .vpn-say::before{content:"";position:absolute;top:-8px;left:34px;border:8px solid transparent;border-top:0;border-bottom-color:#f4f1ea}
+#vpn .vpn-say .who{display:block;font-size:10.5px;font-weight:900;letter-spacing:1.2px;color:#8a7650;text-transform:uppercase;margin-bottom:2px}
+#vpn .vpn-say.empty{background:#2a2f3b;color:#c9ced8}#vpn .vpn-say.empty::before{border-bottom-color:#2a2f3b}#vpn .vpn-say.empty .who{color:#8f97a8}
+#vpn .vpn-say.ask{background:#fff1c9}#vpn .vpn-say.ask::before{border-bottom-color:#fff1c9}
+#vpn .vpn-say.sys{background:#d8ecff}#vpn .vpn-say.sys::before{border-bottom-color:#d8ecff}
+#vpn .vpn-profe{display:none;font-size:12.5px;background:#2b1f3d;border:1px dashed #9d7bd8;border-radius:8px;padding:6px 8px;color:#e3d6ff}
+#vpn.profe .vpn-profe.on{display:block}
+#vpn .vpn-actions{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+#vpn .vpn-next{background:var(--amber);color:#1d1406;border:0;border-radius:10px;padding:12px;font-weight:900;font-size:17px;letter-spacing:1px;cursor:pointer;box-shadow:0 4px 0 #a87412}
+#vpn .vpn-next:not(:disabled){animation:vpnPulse 1.6s ease-in-out infinite}
+#vpn .vpn-next:disabled{opacity:.3;cursor:default;box-shadow:none;animation:none}
+#vpn .vpn-ask{background:#2a3040;color:var(--ink);border:1px solid #3c4457;border-radius:10px;padding:9px;font-weight:800;cursor:pointer}
+#vpn .vpn-ask:disabled{opacity:.35;cursor:default}
+/* mesa */
+#vpn .vpn-desk{position:relative;min-height:0;overflow:hidden;background:
+ repeating-linear-gradient(0deg,rgba(0,0,0,.07) 0 2px,transparent 2px 38px),
+ repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 9px),
+ linear-gradient(180deg,#6d4b2e,#583b23)}
+#vpn .vpn-deskhint{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.3);font-weight:800;letter-spacing:2px;font-size:13px;text-transform:uppercase;pointer-events:none;text-align:center;padding:30px}
+#vpn .vpn-doc{position:absolute;border-radius:8px;color:#20242c;font-size:13px;box-shadow:0 8px 18px rgba(0,0,0,.45);cursor:grab;touch-action:none}
+#vpn .vpn-doc.dragging{cursor:grabbing;box-shadow:0 18px 34px rgba(0,0,0,.55)}
+#vpn .vpn-doc.drop{animation:vpnDrop .45s ease-out both}
+#vpn .vpn-doc.leave{transition:transform .45s ease-in,opacity .45s;transform:translateY(-70px) scale(.9)!important;opacity:0}
+#vpn .vpn-doc .dh{font-size:10px;font-weight:900;letter-spacing:1.3px;padding:6px 10px;border-radius:8px 8px 0 0}
+#vpn .vpn-doc .db{padding:8px 10px}
+#vpn .vpn-row{display:flex;gap:10px}
+#vpn .vpn-cols{flex:1;min-width:0}
+#vpn .vpn-f{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px dashed rgba(0,0,0,.16)}
+#vpn .vpn-f span{color:#5c6272;font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;flex:none}
+#vpn .vpn-f b{text-align:right;font-size:13px;border-radius:4px;padding:0 2px}
+#vpn .vpn-card{width:268px;background:linear-gradient(135deg,#dcecff,#bcd5f3)}
+#vpn .vpn-card .dh{background:#1f4f8f;color:#fff}
+#vpn .vpn-card .ph{flex:none;width:68px;height:80px;border-radius:6px;overflow:hidden;border:2px solid rgba(31,79,143,.35);background:#e9f1ff}
+#vpn .vpn-card .ph svg{width:100%;height:100%;display:block}
+#vpn .vpn-perm{width:250px;background:#f2e9cf;border:1px solid #d9caa0}
+#vpn .vpn-perm .dh{background:#8a6a12;color:#fff}
+#vpn .vpn-perm-foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:6px}
+#vpn .vpn-perm .firma{font-size:11px;color:#6b5a32;font-family:"Segoe Print","Comic Sans MS",cursive}
+#vpn .vpn-sellobox{width:78px;height:78px;border-radius:50%}
+#vpn .vpn-sellobox svg{width:100%;height:100%;display:block}
+#vpn .vpn-mail{width:310px;background:#fff}
+#vpn .vpn-mail .dh{background:#2d3436;color:#fff}
+#vpn .vpn-mail .addr{display:inline-block;font-family:Consolas,"Courier New",monospace;font-size:12px;color:#0b4f8a;border-radius:4px;padding:1px 3px}
+#vpn .vpn-mail .subj{font-weight:800;margin:7px 0 4px;font-size:14px}
+#vpn .vpn-mail .body{font-size:13px;color:#333}
+#vpn .vpn-mail .link{display:inline-block;margin-top:7px;color:#0b57d0;text-decoration:underline;font-family:Consolas,"Courier New",monospace;font-size:12.5px;padding:1px 3px;border-radius:4px}
+#vpn .vpn-mail .att{display:inline-flex;gap:6px;align-items:center;margin-top:7px;background:#eef1f4;border:1px solid #d5dbe1;border-radius:6px;padding:4px 8px;font-family:Consolas,"Courier New",monospace;font-size:12px}
+#vpn .vpn-usb{width:262px;background:#e7f5ec}
+#vpn .vpn-usb .dh{background:#1f7a45;color:#fff}
+#vpn .vpn-usb svg{display:block;width:150px;margin:0 auto 4px}
+#vpn .vpn-call{width:290px;background:#fcefef}
+#vpn .vpn-call .dh{background:#8e2b2b;color:#fff}
+#vpn .vpn-call .tr{margin-top:7px;font-style:italic;font-size:13px;color:#4a2323;background:#fff;border-radius:6px;padding:6px 8px}
+#vpn .vpn-note{width:236px;background:#fff59d;transform:rotate(-2.5deg);font-family:"Segoe Print","Comic Sans MS","Chalkboard SE",cursive;font-size:13.5px;color:#3b3413}
+#vpn .vpn-note.dark{background:#07120a;color:#43ff93;font-family:Consolas,"Courier New",monospace;border:1px solid rgba(67,255,147,.35);transform:rotate(2deg);font-size:13px}
+#vpn .vpn-empty{width:250px;background:rgba(0,0,0,.35);color:#f0dcc6;border:2px dashed rgba(255,255,255,.3);box-shadow:none;text-align:center;font-weight:700;cursor:default}
+#vpn .vpn-stampmark{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-13deg);font-weight:900;font-size:25px;letter-spacing:3px;border:4px solid currentColor;border-radius:8px;padding:2px 12px;pointer-events:none;animation:vpnStamp .25s ease-out both;background:rgba(255,255,255,.4);white-space:nowrap}
+#vpn .vpn-stampmark.a{color:#178a4c}#vpn .vpn-stampmark.d{color:#c0262d}
+/* barra de sellos */
+#vpn .vpn-stampbar{position:absolute;left:0;right:0;bottom:0;z-index:30;display:flex;gap:10px;padding:10px 12px 12px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.55) 35%);transform:translateY(105%);transition:transform .35s}
+#vpn .vpn-stampbar.on{transform:none}
+#vpn .vpn-st{flex:1;border:0;border-radius:12px;padding:10px 8px;font-size:18px;font-weight:900;letter-spacing:2px;color:#fff;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+#vpn .vpn-st small{display:block;font-size:10.5px;letter-spacing:.4px;font-weight:700;opacity:.85}
+#vpn .vpn-st.a{background:#1f9d5c}#vpn .vpn-st.d{background:#c7363b}
+#vpn .vpn-st:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+#vpn .vpn-insp{flex:none;width:120px;border-radius:12px;border:2px solid #4a5268;background:#2a3040;color:#fff;font-weight:900;font-size:12px;letter-spacing:1px;cursor:pointer;line-height:1.25}
+#vpn .vpn-insp.on{background:var(--amber);border-color:var(--amber);color:#1d1406}
+/* inspección */
+#vpn.inspect .vpn-desk [data-k],#vpn.inspect .vpn-man [data-k],#vpn.inspect .vpn-win [data-k],#vpn.inspect .vpn-top [data-k]{cursor:crosshair;outline:2px dashed rgba(242,177,52,.6);outline-offset:2px}
+#vpn.inspect [data-k]:hover{background-color:rgba(242,177,52,.2)}
+#vpn.inspect .vpn-doc{cursor:default}
+#vpn [data-k].sel{outline:3px solid var(--amber)!important;outline-offset:2px}
+#vpn [data-k].mk-bad{outline:3px solid #ff3b3b!important;outline-offset:2px;background-color:rgba(255,59,59,.16)}
+#vpn [data-k].mk-ok{outline:3px solid #2fd17a!important;outline-offset:2px}
+#vpn .vpn-lines{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:80}
+#vpn .vpn-cmp{position:absolute;z-index:81;transform:translate(-50%,-50%);color:#fff;border-radius:9px;padding:7px 11px;font-size:13px;font-weight:800;pointer-events:none;max-width:280px;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+#vpn .vpn-cmp.bad{background:#b3261e}#vpn .vpn-cmp.ok{background:#1b7a47}#vpn .vpn-cmp.neu{background:#3c4457}
+/* manual */
+#vpn .vpn-man{background:#241d14;border-left:2px solid #262b36;padding:10px;min-height:0;display:flex}
+#vpn .vpn-book{flex:1;min-height:0;display:flex;flex-direction:column;background:#f3ecd9;color:#2b2416;border-radius:10px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+#vpn .vpn-bookh{padding:9px 12px 6px;font-weight:900;letter-spacing:1.5px;font-size:12px;color:#5a4a2a;background:#e7dcbe;display:flex;justify-content:space-between;align-items:center}
+#vpn .vpn-bookh button{display:none;border:0;background:none;font-size:18px;cursor:pointer;color:#5a4a2a}
+#vpn .vpn-tabs{display:flex;flex-wrap:wrap;gap:3px;padding:0 6px;background:#e7dcbe;border-bottom:2px solid #d2c39b}
+#vpn .vpn-tab{border:0;border-radius:8px 8px 0 0;padding:5px 7px;font-size:11.5px;font-weight:800;background:#d6c8a2;color:#5a4a2a;cursor:pointer;position:relative}
+#vpn .vpn-tab.on{background:#f3ecd9;color:#2b2416}
+#vpn .vpn-tab.lock{opacity:.45;cursor:not-allowed}
+#vpn .vpn-tab.new::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#d23c3c}
+#vpn .vpn-page{flex:1;min-height:0;overflow:auto;padding:10px 12px;font-size:13.5px}
+#vpn .vpn-page h4{margin:8px 0 4px;font-size:11px;letter-spacing:1.6px;color:#8a7650}
+#vpn .vpn-rule{display:flex;gap:8px;padding:6px 3px;border-bottom:1px dashed #cdbf98;border-radius:6px}
+#vpn .vpn-rule .n{flex:none;width:21px;height:21px;border-radius:50%;background:#2b2416;color:#f3ecd9;display:grid;place-items:center;font-size:11px;font-weight:900}
+#vpn .vpn-rule.nueva .n{background:#d23c3c}
+#vpn .vpn-rule .tag{display:inline-block;font-size:9.5px;font-weight:900;color:#fff;background:#d23c3c;border-radius:4px;padding:0 4px;margin-left:4px;letter-spacing:.5px;vertical-align:1px}
+#vpn .vpn-hoy{display:inline-block;margin-top:3px;font-family:Consolas,"Courier New",monospace;background:#2b2416;color:#f3ecd9;border-radius:5px;padding:1px 6px;font-size:12px}
+#vpn .vpn-dir{display:flex;gap:8px;align-items:center;padding:4px;border-bottom:1px dashed #cdbf98;border-radius:6px}
+#vpn .vpn-dir .mini{flex:none;width:32px;height:38px;border-radius:5px;overflow:hidden;background:#e9f1ff}
+#vpn .vpn-dir .mini svg{width:100%;height:100%;display:block}
+#vpn .vpn-dir b{display:block;font-size:13px}#vpn .vpn-dir small{color:#6b5a3a;font-size:11.5px}
+#vpn .vpn-ref{display:block;width:150px;margin:8px auto;border-radius:50%}
+#vpn .vpn-ref svg{width:100%;height:auto;display:block}
+#vpn .vpn-box{background:#fff;border:1px solid #d9caa0;border-radius:8px;padding:8px 10px;margin:6px 0}
+#vpn .vpn-dom{font-family:Consolas,"Courier New",monospace;font-size:17px;font-weight:900;color:#1d4f91;display:inline-block;padding:2px 6px;border-radius:6px;margin:3px 0}
+#vpn .vpn-stolen{background:#fde2e2;border:1px solid #e9a5a5;border-radius:8px;padding:8px 10px;margin:6px 0}
+/* avisos sobre la mesa */
+#vpn .vpn-tip{position:relative;background:#fff7d6;color:#3b2f10;border:2px solid #e2b93b;border-radius:10px;padding:8px 30px 8px 11px;font-size:13px;line-height:1.35;box-shadow:0 6px 16px rgba(0,0,0,.4);animation:vpnFade .3s}
+#vpn.tiny .vpn-tipbox{width:100%}
+#vpn .vpn-tip .x{position:absolute;right:6px;top:4px;border:0;background:none;font-size:20px;cursor:pointer;color:#7a6a40;line-height:1}
+#vpn .vpn-toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:60;width:min(460px,92%);background:#e7f7ee;color:#0f4a2b;border:2px solid #2fae66;border-radius:10px;padding:9px 13px;font-size:13.5px;box-shadow:0 10px 24px rgba(0,0,0,.45);animation:vpnFadeC .3s}
+#vpn .vpn-dm{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:61;width:min(460px,92%);background:#07120a;color:#43ff93;border:1px solid rgba(67,255,147,.45);border-radius:10px;padding:10px 13px;font-family:Consolas,"Courier New",monospace;font-size:13.5px;box-shadow:0 0 30px rgba(67,255,147,.25);animation:vpnFadeC .3s;cursor:pointer}
+#vpn .vpn-cit{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:62;width:min(370px,92%);background-color:#f6c3cf;color:#3d0f1a;border-radius:4px;padding:12px 14px 14px;font-family:Consolas,"Courier New",monospace;font-size:13px;box-shadow:0 14px 34px rgba(0,0,0,.55);animation:vpnPrintC .55s ease-out both;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0 1px,transparent 1px 4px)}
+#vpn .vpn-cit h5{margin:0 0 6px;font-size:14px;letter-spacing:2px;text-align:center;border-bottom:2px dashed rgba(61,15,26,.4);padding-bottom:6px}
+#vpn .vpn-cit p{margin:6px 0}
+#vpn .vpn-cit button{display:block;margin:10px auto 0;background:#3d0f1a;color:#f6c3cf;border:0;border-radius:6px;padding:7px 16px;font-weight:800;cursor:pointer;font-family:inherit}
+/* capas superpuestas */
+#vpn .vpn-ov{position:absolute;inset:0;z-index:100;background:rgba(6,7,10,.84);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+#vpn .vpn-ov.hide{display:none}
+#vpn .vpn-ov>*{max-height:100%;overflow:auto}
+#vpn .vpn-btn{background:var(--amber);color:#1d1406;border:0;border-radius:10px;padding:11px 20px;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 4px 0 #a87412;letter-spacing:.5px}
+#vpn .vpn-btn.ghost{background:transparent;color:var(--ink);border:1px solid #4a5268;box-shadow:none}
+#vpn .vpn-title{text-align:center;max-width:680px}
+#vpn .vpn-title .lab{font-family:Consolas,"Courier New",monospace;color:#43ff93;letter-spacing:3px;font-size:12px}
+#vpn .vpn-title h1{margin:10px 0 4px;font-size:clamp(34px,6vw,60px);letter-spacing:4px;color:var(--amber);text-shadow:0 4px 0 #6b4a0c,0 0 30px rgba(242,177,52,.35);font-weight:900;line-height:1}
+#vpn .vpn-title h2{margin:0 0 14px;font-size:clamp(14px,2vw,19px);letter-spacing:5px;color:#e9e1cf;font-weight:700}
+#vpn .vpn-title p{color:#c3c8d2;margin:0 auto 18px;max-width:520px}
+#vpn .vpn-title .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#vpn .vpn-title svg{width:220px;margin:6px auto 10px;display:block}
+#vpn .vpn-term{width:min(720px,100%);background:#040805;border:1px solid #1b5c33;border-radius:10px;padding:18px 20px;font-family:Consolas,"Courier New",monospace;color:#43ff93;font-size:15px;line-height:1.6;box-shadow:0 0 50px rgba(67,255,147,.15);min-height:280px}
+#vpn .vpn-term .cur{display:inline-block;width:9px;height:16px;background:#43ff93;vertical-align:-2px;animation:vpnBlink 1s steps(1) infinite}
+#vpn .vpn-term .row{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+#vpn .vpn-how{width:min(660px,100%);background:#f3ecd9;color:#2b2416;border-radius:12px;padding:20px 24px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+#vpn .vpn-how h3{margin:0 0 10px;font-size:20px}
+#vpn .vpn-how ol{margin:0;padding-left:22px}
+#vpn .vpn-how li{margin:7px 0}
+#vpn .vpn-how .warn{background:#fde2e2;border-radius:8px;padding:8px 10px;margin:12px 0;font-size:13.5px}
+#vpn .vpn-how .keys{font-size:12.5px;color:#6b5a3a;margin-bottom:12px}
+#vpn .vpn-how kbd{font-family:Consolas,"Courier New",monospace;background:#2b2416;color:#f3ecd9;border-radius:4px;padding:0 5px}
+#vpn .vpn-news{width:min(640px,100%);background:#f1ead9;color:#1e1a14;border-radius:3px;padding:16px 22px 18px;font-family:Georgia,"Times New Roman",serif;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:vpnSpin .7s ease-out both}
+#vpn .vpn-news .mast{text-align:center;border-bottom:3px double #1e1a14;padding-bottom:4px}
+#vpn .vpn-news .mast b{display:block;font-size:30px;letter-spacing:3px;font-weight:900}
+#vpn .vpn-news .mast small{font-family:Arial,sans-serif;font-size:11px;letter-spacing:2px;text-transform:uppercase}
+#vpn .vpn-news .hl{font-size:clamp(19px,2.8vw,26px);font-weight:900;line-height:1.12;margin:12px 0 8px;text-transform:uppercase}
+#vpn .vpn-news .cols{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:start}
+#vpn .vpn-news .pic{background:#d9d0bb;border:1px solid #b8ad94}
+#vpn .vpn-news .pic svg{display:block;width:100%;height:auto}
+#vpn .vpn-news .sub{font-size:15px;font-style:italic;margin:0 0 8px}
+#vpn .vpn-news .rules{font-family:"Segoe UI",Arial,sans-serif;font-size:13.5px;background:#fff;border:2px solid #1e1a14;padding:8px 10px;margin-top:8px}
+#vpn .vpn-news .rules h6{margin:0 0 4px;font-size:11px;letter-spacing:2px}
+#vpn .vpn-news .rules ul{margin:0;padding-left:18px}
+#vpn .vpn-news .rules li{margin:3px 0}
+#vpn .vpn-news .go{text-align:center;margin-top:14px}
+#vpn .vpn-sum{width:min(520px,100%);background:#f3ecd9;color:#2b2416;border-radius:10px;padding:20px 24px;font-family:Consolas,"Courier New",monospace;box-shadow:0 20px 50px rgba(0,0,0,.6);animation:vpnPrint .5s ease-out both}
+#vpn .vpn-sum h3{margin:0 0 10px;text-align:center;letter-spacing:2px;border-bottom:2px dashed #b9a77a;padding-bottom:8px}
+#vpn .vpn-sum .ln{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dotted #cdbf98}
+#vpn .vpn-sum .lv{display:flex;gap:6px;justify-content:center;margin:14px 0 6px}
+#vpn .vpn-sum .lv i{width:46px;height:14px;border-radius:3px;background:#d6c8a2}
+#vpn .vpn-sum .lv i.on{background:#1f9d5c}
+#vpn .vpn-sum p{font-family:"Segoe UI",Arial,sans-serif;font-size:14px;text-align:center}
+#vpn .vpn-sum .go{text-align:center;margin-top:10px}
+#vpn .vpn-fired{width:min(480px,100%);background:#fff;color:#2b1a1a;border-radius:6px;padding:20px 24px;box-shadow:0 20px 50px rgba(0,0,0,.6);font-family:Georgia,"Times New Roman",serif;animation:vpnPrint .5s ease-out both;border-top:8px solid #c7363b}
+#vpn .vpn-fired h3{margin:0 0 10px}
+#vpn .vpn-vault{display:grid;place-items:center;gap:14px;text-align:center}
+#vpn .vpn-vault svg{width:230px;height:230px}
+#vpn .vpn-vault .dial{transform-origin:115px 115px;animation:vpnDial 1.7s ease-in-out both}
+#vpn .vpn-vault .door{transform-origin:22px 115px;animation:vpnDoor .9s 1.7s ease-in both}
+#vpn .vpn-final{width:min(700px,100%);background:#f3ecd9;color:#2b2416;border-radius:12px;padding:20px 24px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:vpnFade .5s}
+#vpn .vpn-final h3{margin:0 0 6px;font-size:22px}
+#vpn .vpn-final .dl{font-family:Consolas,"Courier New",monospace;background:#07120a;color:#43ff93;border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:10px}
+#vpn .vpn-frag{margin:12px 0;background:#07120a;color:#43ff93;border-radius:10px;padding:12px 14px;font-family:Consolas,"Courier New",monospace;text-align:center;clear:both}
+#vpn .vpn-frag small{display:block;color:#8affbd;letter-spacing:1.5px;font-size:11px}
+#vpn .vpn-frag code{display:block;font-size:clamp(24px,4vw,38px);letter-spacing:6px;margin:6px 0;font-weight:900;font-family:inherit}
+#vpn .vpn-frag button{background:#123b20;color:#bfffd9;border:1px solid #2e7d4f;border-radius:6px;padding:4px 10px;cursor:pointer;font-family:inherit}
+#vpn .vpn-postit{float:right;width:190px;margin:0 0 8px 14px;background:#fff59d;padding:10px;transform:rotate(3deg);font-family:"Segoe Print","Comic Sans MS",cursive;font-size:13px;box-shadow:0 6px 14px rgba(0,0,0,.3)}
+#vpn .vpn-stats{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#vpn .vpn-stats span{background:#fff;border:1px solid #d9caa0;border-radius:8px;padding:5px 10px;font-weight:800;font-size:13px}
+#vpn .vpn-learn{margin-top:8px}
+#vpn .vpn-learn summary{cursor:pointer;font-weight:800}
+#vpn .vpn-learn li{margin:4px 0}
+#vpn .vpn-final .end{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+/* pantallas estrechas */
+#vpn.compact .vpn-main{grid-template-columns:minmax(220px,260px) minmax(0,1fr)}
+#vpn.compact .vpn-man{position:absolute;top:0;right:0;bottom:0;width:min(330px,88%);z-index:70;transform:translateX(104%);transition:transform .3s;box-shadow:-12px 0 30px rgba(0,0,0,.5)}
+#vpn.compact.man-open .vpn-man{transform:none}
+#vpn.compact .vpn-manbtn{display:inline-block}
+#vpn.compact .vpn-bookh button{display:block}
+#vpn.compact .vpn-win{height:180px}
+#vpn.tiny .vpn-main{grid-template-columns:1fr;grid-template-rows:auto minmax(420px,1fr)}
+#vpn.tiny .vpn-booth{border-right:0;border-bottom:2px solid #262b36;flex-direction:row;flex-wrap:wrap;align-items:flex-start;overflow:visible}
+#vpn.tiny .vpn-win{width:150px;height:150px}
+#vpn.tiny .vpn-ent{width:110px;margin-left:-55px}
+#vpn.tiny .vpn-say{flex:1;min-width:180px}
+#vpn.tiny .vpn-actions{width:100%;flex-direction:row}
+#vpn.tiny .vpn-actions button{flex:1}
+#vpn.tiny .vpn-brand small,#vpn.tiny #vpn-date{display:none}
+/* animaciones */
+#vpn .vpn-ring{transform-origin:75px 64px;animation:vpnShake .35s linear infinite}
+#vpn .vpn-fly{animation:vpnFly 1.4s ease-in-out infinite}
+@keyframes vpnBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes vpnDrop{from{transform:translateY(-34px) rotate(-4deg) scale(.96);opacity:0}to{transform:none;opacity:1}}
+@keyframes vpnBlink{50%{opacity:0}}
+@keyframes vpnPulse{0%,100%{box-shadow:0 4px 0 #a87412,0 0 0 0 rgba(242,177,52,.6)}50%{box-shadow:0 4px 0 #a87412,0 0 0 8px rgba(242,177,52,0)}}
+@keyframes vpnFade{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes vpnFadeC{from{opacity:0;transform:translateX(-50%) translateY(-8px)}to{opacity:1;transform:translateX(-50%)}}
+@keyframes vpnPrint{from{clip-path:inset(0 0 100% 0);transform:translateY(-16px)}to{clip-path:inset(0 0 0 0);transform:none}}
+@keyframes vpnPrintC{from{clip-path:inset(0 0 100% 0);transform:translateX(-50%) translateY(-16px)}to{clip-path:inset(0 0 0 0);transform:translateX(-50%)}}
+@keyframes vpnStamp{from{transform:translate(-50%,-50%) rotate(-13deg) scale(2.2);opacity:0}to{transform:translate(-50%,-50%) rotate(-13deg) scale(1);opacity:1}}
+@keyframes vpnSpin{from{transform:rotate(-540deg) scale(.08);opacity:0}to{transform:none;opacity:1}}
+@keyframes vpnDial{from{transform:rotate(0)}to{transform:rotate(540deg)}}
+@keyframes vpnDoor{to{transform:scaleX(.04)}}
+@keyframes vpnShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@keyframes vpnFly{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+/* ---------- tema navideño ---------- */
+#vpn .vpn-top{position:relative;background:linear-gradient(#123b22,#0b2414);border-bottom:3px solid #b3202a}
+#vpn .vpn-top::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:10px;pointer-events:none;z-index:5;
+ background-image:radial-gradient(circle,#ff4d4d 3px,transparent 3.6px),radial-gradient(circle,#ffd84d 3px,transparent 3.6px),radial-gradient(circle,#4dff88 3px,transparent 3.6px),radial-gradient(circle,#4db8ff 3px,transparent 3.6px);
+ background-size:64px 10px;background-position:0 0,16px 0,32px 0,48px 0;animation:vpnLuces 1.6s steps(2) infinite}
+@keyframes vpnLuces{50%{filter:brightness(.45) saturate(.6)}}
+#vpn .vpn-stat{background:#0f2a1a;border-color:#2b5a37}
+#vpn .vpn-ib{background:#0f2a1a;border-color:#2b5a37}
+#vpn .vpn-booth{background:#16271f}
+#vpn .vpn-win{border-color:#8a5a2b;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),0 0 0 3px #f5c54233}
+#vpn .vpn-snow{position:absolute;inset:0;pointer-events:none;
+ background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 80px 70px,#fff,transparent),radial-gradient(1.6px 1.6px at 50px 110px,#fff,transparent),radial-gradient(2.4px 2.4px at 110px 20px,#fff,transparent),radial-gradient(1.4px 1.4px at 140px 90px,#fff,transparent),radial-gradient(2px 2px at 10px 140px,#fff,transparent);
+ background-size:160px 160px;animation:vpnNieve 7s linear infinite;opacity:.9}
+#vpn .vpn-snow-ov{position:absolute;inset:0;opacity:.55}
+@keyframes vpnNieve{from{background-position:0 0}to{background-position:30px 160px}}
+#vpn .vpn-desk::before{content:"";position:absolute;left:0;right:0;top:0;height:16px;z-index:2;pointer-events:none;
+ background:radial-gradient(circle at 12px 11px,#e0303a 4.5px,transparent 5.5px) 0 0/72px 16px,radial-gradient(circle at 48px 10px,#f5c542 4.5px,transparent 5.5px) 0 0/72px 16px,linear-gradient(#1f7a33,#14501f)}
+#vpn .vpn-man{background:#3a1214}
+#vpn .vpn-bookh{background:#c0262d;color:#fff}
+#vpn .vpn-bookh button{color:#fff}
+#vpn .vpn-note.dark,#vpn .vpn-dm{background:#0f2a12;color:#9dff5c;border-color:rgba(157,255,92,.45)}
+#vpn .vpn-dm{box-shadow:0 0 30px rgba(157,255,92,.25)}
+#vpn .vpn-title .lab{color:#9dff5c}
+#vpn .vpn-title{position:relative}
+#vpn .vpn-term{background:#061108;border-color:#2e7d32;color:#9dff5c;box-shadow:0 0 50px rgba(157,255,92,.15)}
+#vpn .vpn-term .cur{background:#9dff5c}
+#vpn .vpn-final .dl{background:#0f2a12;color:#9dff5c}
+#vpn .vpn-news{background:#f6efe0;border-top:6px solid #c0262d;border-bottom:6px solid #2e8b3a}
+#vpn .vpn-sum{border-top:6px solid #c0262d}
+#vpn .vpn-card{background:linear-gradient(135deg,#fde8e8,#f3c9c9)}
+#vpn .vpn-card .dh{background:#b3202a}
+#vpn .vpn-card .ph{border-color:rgba(179,32,42,.35);background:#eaf3ff}
+#vpn .vpn-perm{background:#eef7ec;border-color:#b5d6b0}
+#vpn .vpn-perm .dh{background:#1f7a33}
+#vpn .vpn-mail .dh{background:#7a1c22}
+#vpn .vpn-call .dh{background:#1f6b33}
+#vpn .vpn-call{background:#eef8ef}
+#vpn .vpn-ov{background:rgba(5,10,20,.86)}
+@media (prefers-reduced-motion:reduce){#vpn *{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+<script>
+/* Modo liga Team Piñita: cada intento empieza de cero (sin partida guardada) */
+if (window.parent !== window) { try { localStorage.removeItem('vpn-ventanilla-navidad-v1') } catch (e) {} document.documentElement.classList.add('tp-embed') }
+</script>
+</head>
+<body>
+<div class="vpn-suelto">
+<!-- ======================= INICIO DEL JUEGO ======================= -->
+<div id="vpn" tabindex="-1">
+  <div class="vpn-top">
+    <div class="vpn-brand">🎄 VENTANILLA DEL TALLER<small>POLO NORTE · SISTEMA DE PAPÁ NOEL</small></div>
+    <div class="vpn-stat" id="vpn-turno">TURNO <b>1</b>/3</div>
+    <div class="vpn-stat vpn-clock" id="vpn-clock">🕛 21:00</div>
+    <div class="vpn-stat" id="vpn-date" data-k="hoy" data-v="">📅 HOY</div>
+    <div class="vpn-stat">AVISOS<span class="vpn-dots" id="vpn-dots"></span></div>
+    <div class="vpn-stat">NIVEL<span class="vpn-lvl" id="vpn-lvl"><i></i><i></i><i></i></span></div>
+    <div class="vpn-sp"></div>
+    <span class="vpn-profechip">PROFE <button type="button" id="vpn-pskip">⏭ Turno</button><button type="button" id="vpn-pend">🏁 Final</button></span>
+    <button type="button" class="vpn-ib vpn-manbtn" id="vpn-manbtn">📘 Manual</button>
+    <button type="button" class="vpn-ib" id="vpn-help" title="Cómo se juega">❔</button>
+    <button type="button" class="vpn-ib" id="vpn-snd" title="Sonido">🔊</button>
+  </div>
+  <div class="vpn-main">
+    <div class="vpn-booth">
+      <div class="vpn-win">
+        <svg class="vpn-sky" viewBox="0 0 300 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs><linearGradient id="vpnSkyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1430"/><stop offset="1" stop-color="#27427c"/></linearGradient></defs>
+          <rect width="300" height="210" fill="url(#vpnSkyG)"/>
+          <path d="M0 58 Q60 26 120 52 T240 36 T300 46 V74 Q240 64 180 80 T60 76 T0 86Z" fill="#4dffb0" opacity=".16"/><path d="M0 40 Q80 20 150 40 T300 30 V44 Q220 40 150 54 T0 54Z" fill="#b38cff" opacity=".12"/>
+          <g fill="#fff"><circle cx="20" cy="20" r="1"/><circle cx="64" cy="12" r="1.2"/><circle cx="110" cy="24" r=".9"/><circle cx="170" cy="10" r="1.1"/><circle cx="205" cy="22" r=".8"/><circle cx="290" cy="16" r="1"/></g>
+          <circle cx="250" cy="36" r="13" fill="#fdf6d8"/><circle cx="256" cy="31" r="12" fill="#13224a"/>
+          <path d="M0 132 Q60 108 130 126 T300 118 V210 H0Z" fill="#e9f1fb"/>
+          <path d="M152 100 L196 74 L240 100 Z" fill="#f4f8ff"/><rect x="156" y="98" width="80" height="44" fill="#8b2e26"/><rect x="214" y="70" width="10" height="18" fill="#6b241e"/>
+          <rect x="166" y="108" width="14" height="12" fill="#ffd66b"/><rect x="212" y="108" width="14" height="12" fill="#ffd66b"/><rect x="189" y="116" width="14" height="26" fill="#4a1a14"/>
+          <g fill="#1d6b2a"><path d="M30 140 L44 108 L58 140Z"/><path d="M62 138 L74 112 L86 138Z"/><path d="M258 136 L272 104 L286 136Z"/></g>
+          <g fill="#fff" opacity=".9"><path d="M38 120 L44 108 L50 120 Z"/><path d="M68 124 L74 112 L80 124 Z"/><path d="M266 116 L272 104 L278 116 Z"/></g>
+          <rect y="172" width="300" height="38" fill="#dbe7f5"/>
+        </svg>
+        <div class="vpn-snow"></div>
+        <div class="vpn-ent pre" id="vpn-ent"></div>
+        <div class="vpn-counter"></div>
+        <div class="vpn-glass"></div>
+      </div>
+      <div class="vpn-queue" id="vpn-queue"></div>
+      <div class="vpn-say empty" id="vpn-say"><span class="who">Ventanilla</span>Cerrada.</div>
+      <div class="vpn-tipbox" id="vpn-tipbox"></div>
+      <div class="vpn-profe" id="vpn-profe"></div>
+      <div class="vpn-actions">
+        <button type="button" class="vpn-ask" id="vpn-ask" disabled>❓ Preguntar</button>
+        <button type="button" class="vpn-next" id="vpn-next" disabled>🔔 ¡SIGUIENTE!</button>
+      </div>
+    </div>
+    <div class="vpn-desk" id="vpn-desk">
+      <div class="vpn-deskhint" id="vpn-deskhint">La mesa está vacía</div>
+      <div class="vpn-stampbar" id="vpn-stampbar">
+        <button type="button" class="vpn-insp" id="vpn-insp">🔍<br>INSPECCIONAR</button>
+        <button type="button" class="vpn-st d" id="vpn-den">⛔ DENEGADO<small id="vpn-dsub">no dejar pasar</small></button>
+        <button type="button" class="vpn-st a" id="vpn-apr">✅ APROBADO<small id="vpn-asub">dejar pasar</small></button>
+      </div>
+    </div>
+    <div class="vpn-man" id="vpn-man">
+      <div class="vpn-book">
+        <div class="vpn-bookh">📘 MANUAL DEL ELFO DE GUARDIA<button type="button" id="vpn-manx" aria-label="Cerrar manual">×</button></div>
+        <div class="vpn-tabs" id="vpn-tabs"></div>
+        <div class="vpn-page" id="vpn-page"></div>
+      </div>
+    </div>
+  </div>
+  <svg class="vpn-lines" id="vpn-lines" aria-hidden="true"></svg>
+  <div class="vpn-cmp" id="vpn-cmp" hidden></div>
+  <div class="vpn-ov" id="vpn-ov"></div>
+</div>
+<!-- ======================== FIN DEL JUEGO ========================= -->
+</div>
+
+<script id="vpn-js">
+(function(){
+'use strict';
+var root=document.getElementById('vpn'); if(!root) return;
+
+/* ---------------- configuración ---------------- */
+var CONFIG={fragmento:'01000100',villano:'el Grinch',avisosMax:3,tiempoTurnoSeg:240,sonido:true,modoProfe:/[?&]profe=1(&|$)/.test(location.search)};
+if(window.VENTANILLA_NAVIDAD_CONFIG){for(var ck in window.VENTANILLA_NAVIDAD_CONFIG){CONFIG[ck]=window.VENTANILLA_NAVIDAD_CONFIG[ck];}}
+
+/* ---------------- utilidades ---------------- */
+function $(id){return document.getElementById(id);}
+function qa(sel){return Array.prototype.slice.call(root.querySelectorAll(sel));}
+function h2el(html){var t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild;}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+var HOY=new Date();HOY=new Date(HOY.getFullYear(),11,24);
+function dia(n){var d=new Date(HOY.getTime());d.setDate(d.getDate()+n);return d;}
+function p2(n){return (n<10?'0':'')+n;}
+function fmt(d){return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear();}
+function iso(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
+function isoFmt(s){var p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
+function mmss(ms){var s=Math.max(0,Math.round(ms/1000));return p2(Math.floor(s/60))+':'+p2(s%60);}
+
+/* ---------------- villano (cambiable) ---------------- */
+var VIL=String(CONFIG.villano||'el Grinch');
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+function DEV(){return /^el /i.test(VIL)?'del '+VIL.slice(3):'de '+VIL;}
+function V(s){return typeof s==='string'?s.replace(/\{VM\}/g,cap(VIL)).replace(/\{DEV\}/g,DEV()).replace(/\{V\}/g,VIL):s;}
+function deepV(o){if(Array.isArray(o)){for(var i=0;i<o.length;i++)o[i]=typeof o[i]==='string'?V(o[i]):(o[i]&&typeof o[i]==='object'&&!(o[i] instanceof Date)?deepV(o[i]):o[i]);return o;}
+ for(var k in o){if(typeof o[k]==='string')o[k]=V(o[k]);else if(o[k]&&typeof o[k]==='object'&&!(o[k] instanceof Date))deepV(o[k]);}return o;}
+
+/* ---------------- dibujos ---------------- */
+var AV={
+ mama:{piel:'#f3d0b6',pelo:'mono',pc:'#f2f2f2',ropa:'#c0262d',gafas:1,mayor:1,mejillas:1,boca:'sonrisa'},
+ pino:{piel:'#f0c8a5',pelo:'corto',pc:'#8a5a2b',ropa:'#2e8b3a',orejas:1,gorro:'#c0262d',boca:'sonrisa',mejillas:1},
+ cometa:{especie:'reno',pelaje:'#8b5a2b',hocico:'#d9b48a',bufanda:'#2e8b3a',boca:'sonrisa'},
+ cascabel:{piel:'#e5b08a',pelo:'corto',pc:'#c97a3a',ropa:'#c0262d',orejas:1,gorro:'#2e8b3a',barba:'perilla',boca:'sonrisa'},
+ chispita:{piel:'#f2cba8',pelo:'flequillo',pc:'#e0a030',ropa:'#2e8b3a',orejas:1,gorro:'#c0262d',boca:'nervios'},
+ escarcha:{piel:'#f2cba8',pelo:'mono',pc:'#e8e8e8',ropa:'#7b5ea7',orejas:1,gafas:1,mayor:1,boca:'sonrisa',mejillas:1},
+ estrella:{piel:'#d9a07c',pelo:'coleta',pc:'#2a1a10',ropa:'#1f5fa8',orejas:1,gorro:'#f5c542',gafas:1,boca:'normal'},
+ copo:{piel:'#f5d6bd',pelo:'rizado',pc:'#f4f4f4',ropa:'#4aa3df',orejas:1,boca:'normal'},
+ abeto:{piel:'#e0b08a',pelo:'corto',pc:'#222',ropa:'#2e8b3a',orejas:1,gorro:'#1d6b2a',barba:'perilla',boca:'malo'},
+ trueno:{especie:'reno',pelaje:'#5e3a21',hocico:'#c9a27a',bufanda:'#c0262d',boca:'prisa'},
+ copito:{especie:'muneco'},
+ avellana:{piel:'#c68a64',pelo:'coleta',pc:'#5a3418',ropa:'#e67e22',orejas:1,gorro:'#c0262d',chaleco:1,boca:'sonrisa'},
+ noel:{piel:'#f3c9a8',santa:1,ropa:'#c0262d',mejillas:1,gafas:1,boca:'sonrisa'},
+ falso:{piel:'#cf9670',santa:1,falsa:1,ropa:'#a31f26',pc:'#222',boca:'malo'},
+ galleta:{piel:'#f2c9a8',pelo:'media',pc:'#b5651d',ropa:'#c0262d',orejas:1,gorro:'#2e8b3a',boca:'sonrisa',mejillas:1}
+};
+function reno(a,bg){
+ var f=a.pelaje,o='<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">';
+ if(bg)o+='<rect width="100" height="110" fill="'+bg+'"/>';
+ o+='<g stroke="#b07a40" stroke-width="4" stroke-linecap="round" fill="none"><path d="M38 26 L27 7 M31 15 L19 13 M28 10 L31 2"/><path d="M62 26 L73 7 M69 15 L81 13 M72 10 L69 2"/></g>';
+ o+='<path d="M12 110 Q14 84 50 80 Q86 84 88 110 Z" fill="'+f+'"/>';
+ o+='<rect x="40" y="60" width="20" height="24" rx="8" fill="'+f+'"/>';
+ o+='<path d="M30 80 Q50 91 70 80 L72 89 Q50 99 28 89 Z" fill="'+a.bufanda+'"/><path d="M60 89 L66 107 L73 105 L68 88 Z" fill="'+a.bufanda+'"/>';
+ o+='<ellipse cx="27" cy="35" rx="10" ry="5" transform="rotate(-25 27 35)" fill="'+f+'"/><ellipse cx="73" cy="35" rx="10" ry="5" transform="rotate(25 73 35)" fill="'+f+'"/>';
+ o+='<ellipse cx="50" cy="44" rx="19" ry="24" fill="'+f+'"/><ellipse cx="50" cy="60" rx="14" ry="11" fill="'+a.hocico+'"/>';
+ o+='<circle cx="42" cy="40" r="2.7" fill="#1e1e1e"/><circle cx="58" cy="40" r="2.7" fill="#1e1e1e"/><circle cx="42.8" cy="39.2" r=".8" fill="#fff"/><circle cx="58.8" cy="39.2" r=".8" fill="#fff"/>';
+ o+='<ellipse cx="50" cy="54" rx="6" ry="4.5" fill="#3b2412"/>';
+ o+=a.boca==='prisa'?'<path d="M45 63 Q50 70 55 63 Z" fill="#5a2a1a"/>':'<path d="M45 64 Q50 68 55 64" stroke="#5a2a1a" stroke-width="2" fill="none" stroke-linecap="round"/>';
+ return o+'</svg>';
+}
+function muneco(bg){
+ var o='<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">';
+ if(bg)o+='<rect width="100" height="110" fill="'+bg+'"/>';
+ o+='<circle cx="50" cy="104" r="30" fill="#fbfdff" stroke="#cfdbe8" stroke-width="2"/><circle cx="50" cy="94" r="2.6" fill="#2b2b2b"/><circle cx="50" cy="104" r="2.6" fill="#2b2b2b"/>';
+ o+='<path d="M28 74 Q50 84 72 74 L72 81 Q50 91 28 81 Z" fill="#c0262d"/><path d="M62 80 L68 98 L74 96 L69 79 Z" fill="#c0262d"/>';
+ o+='<circle cx="50" cy="52" r="22" fill="#fbfdff" stroke="#cfdbe8" stroke-width="2"/>';
+ o+='<rect x="35" y="14" width="30" height="20" rx="2" fill="#1f1f1f"/><rect x="35" y="27" width="30" height="5" fill="#c0262d"/><rect x="28" y="32" width="44" height="5" rx="2" fill="#1f1f1f"/>';
+ o+='<circle cx="42" cy="48" r="2.6" fill="#1e1e1e"/><circle cx="58" cy="48" r="2.6" fill="#1e1e1e"/><polygon points="50,53 68,56 50,59" fill="#f08a24"/>';
+ [[41,64],[45.5,66],[50,67],[54.5,66],[59,64]].forEach(function(p){o+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="1.4" fill="#2b2b2b"/>';});
+ return o+'</svg>';
+}
+function avatar(id,bg){
+ var a=AV[id];if(!a)return '';
+ if(a.especie==='reno')return reno(a,bg);
+ if(a.especie==='muneco')return muneco(bg);
+ var s=a.piel,h=a.pc||'#ddd',o='<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">';
+ if(bg)o+='<rect width="100" height="110" fill="'+bg+'"/>';
+ if(a.pelo==='media')o+='<path d="M26 50 Q24 16 50 15 Q76 16 74 50 L75 72 Q68 70 66 58 L34 58 Q32 70 25 72 Z" fill="'+h+'"/>';
+ if(a.pelo==='coleta')o+='<ellipse cx="77" cy="58" rx="7" ry="17" fill="'+h+'"/>';
+ if(a.pelo==='mono')o+='<circle cx="50" cy="15" r="9.5" fill="'+h+'"/>';
+ o+='<path d="M7 110 Q9 84 50 80 Q91 84 93 110 Z" fill="'+a.ropa+'"/>';
+ if(a.santa)o+='<path d="M40 80 Q50 86 60 80 L62 110 H38 Z" fill="#fff" opacity=".9"/><rect x="7" y="99" width="86" height="6" fill="#222"/><rect x="45" y="98" width="10" height="8" rx="1.5" fill="#f5c542"/>';
+ else{
+  if(a.chaleco)o+='<path d="M24 110 L30 87 M76 110 L70 87" stroke="#fff6a8" stroke-width="5"/><path d="M12 101 H88" stroke="#e6e6e6" stroke-width="3" opacity=".9"/>';
+  o+='<path d="M40 81 L50 92 L60 81 Z" fill="#f5f5f5"/><circle cx="50" cy="98" r="2.2" fill="#f5c542"/><circle cx="50" cy="105" r="2.2" fill="#f5c542"/>';
+ }
+ o+='<rect x="43" y="63" width="14" height="21" rx="5" fill="'+s+'"/><rect x="43" y="63" width="14" height="9" fill="#000" opacity=".08"/>';
+ if(a.orejas)o+='<path d="M31 42 L13 32 L30 57 Z" fill="'+s+'"/><path d="M69 42 L87 32 L70 57 Z" fill="'+s+'"/>';
+ else o+='<circle cx="28.5" cy="49" r="4.6" fill="'+s+'"/><circle cx="71.5" cy="49" r="4.6" fill="'+s+'"/>';
+ o+='<ellipse cx="50" cy="47" rx="21.5" ry="25" fill="'+s+'"/>';
+ if(a.mayor)o+='<path d="M39 33 Q44 31.5 49 33 M51 33 Q56 31.5 61 33" stroke="#000" stroke-opacity=".16" fill="none"/>';
+ if(a.mejillas)o+='<circle cx="37" cy="55" r="4.2" fill="#ff7b7b" opacity=".45"/><circle cx="63" cy="55" r="4.2" fill="#ff7b7b" opacity=".45"/>';
+ if(a.barba==='perilla')o+='<path d="M44 66 Q50 75 56 66 Q50 69.5 44 66 Z" fill="'+h+'"/>';
+ var b=a.boca,cej=b==='malo'?'M37 35 L46 39.5 M54 39.5 L63 35':(b==='nervios'||b==='prisa')?'M37 37 L46 34.5 M54 34.5 L63 37':'M37 38 L46 37 M54 37 L63 38';
+ var cc=a.santa?(a.falsa?'#222':'#f4f4f4'):h;
+ o+='<path d="'+cej+'" stroke="'+cc+'" stroke-width="'+(a.santa?3:2.4)+'" stroke-linecap="round" fill="none"/>';
+ o+='<circle cx="42" cy="46" r="2.4" fill="#2a2a2a"/><circle cx="58" cy="46" r="2.4" fill="#2a2a2a"/><circle cx="42.8" cy="45.2" r=".7" fill="#fff"/><circle cx="58.8" cy="45.2" r=".7" fill="#fff"/>';
+ if(a.santa){
+  var g=a.falsa?' transform="translate(2.5 3) rotate(4 50 70)"':'';
+  if(a.falsa)o+='<path d="M29 51 L31 40 M71 51 L69 40" stroke="#666" stroke-width="1.5"/>';
+  o+='<g'+g+'><path d="M27 48 Q25 88 50 95 Q75 88 73 48 Q70 64 50 64 Q30 64 27 48 Z" fill="#f7f7f7" stroke="#dcdcdc"/><path d="M38 58 Q44 52 50 57 Q56 52 62 58 Q56 62.5 50 60 Q44 62.5 38 58 Z" fill="#fff" stroke="#e2e2e2"/></g>';
+  o+='<circle cx="50" cy="52" r="4" fill="'+(a.falsa?'#b9785a':'#f0a08a')+'"/>';
+  o+=a.falsa?'<path d="M44 69 Q52 69 57 65" stroke="#7a3b2e" stroke-width="2" fill="none" stroke-linecap="round"/>':'<path d="M45 67 Q50 71 55 67" stroke="#b5473a" stroke-width="2" fill="none" stroke-linecap="round"/>';
+ }else{
+  o+='<path d="M50 47 Q47.5 54 51 55" stroke="#000" stroke-opacity=".28" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+  o+=({sonrisa:'<path d="M43 61 Q50 66.5 57 61" stroke="#7a3b2e" stroke-width="2" fill="none" stroke-linecap="round"/>',
+   normal:'<path d="M44.5 62 H55.5" stroke="#7a3b2e" stroke-width="2" stroke-linecap="round"/>',
+   malo:'<path d="M43 62.5 Q52 63.5 57.5 58.5" stroke="#7a3b2e" stroke-width="2" fill="none" stroke-linecap="round"/>',
+   nervios:'<path d="M43 62 Q45.5 60 48 62 T53 62 T57 62" stroke="#7a3b2e" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
+   prisa:'<path d="M45 59.5 Q50 67 55 59.5 Z" fill="#6a2a22"/>'})[b]||'';
+ }
+ if(a.gafas)o+='<g stroke="#262626" stroke-width="1.8" fill="rgba(255,255,255,.18)"><circle cx="42" cy="46" r="6.3"/><circle cx="58" cy="46" r="6.3"/></g><path d="M48.3 46 H51.7" stroke="#262626" stroke-width="1.8"/>';
+ var P={corto:'M28.5 46 Q28 19 50 18 Q72 19 71.5 46 Q68 30 50 29 Q32 30 28.5 46 Z',media:'M29 43 Q32 20 50 20 Q68 20 71 43 Q62 29 50 31 Q38 29 29 43 Z',
+  mono:'M29 43 Q31 21 50 20.5 Q69 21 71 43 Q63 30 50 30 Q37 30 29 43 Z',coleta:'M29 43 Q31 21 50 20.5 Q69 21 71 43 Q63 30 50 30 Q37 30 29 43 Z',
+  flequillo:'M28.5 46 Q27 19 50 18 Q73 19 71.5 46 L68 35 L62 39 L57 32 L50 38 L44 31 L38 38 L33 33 Z'};
+ if(a.pelo==='rizado'){[[30,34],[36,26],[44,21],[52,20],[60,22],[67,28],[71,36]].forEach(function(p){o+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="8" fill="'+h+'"/>';});}
+ else if(P[a.pelo])o+='<path d="'+P[a.pelo]+'" fill="'+h+'"/>';
+ if(a.gorro)o+='<path d="M27 37 Q36 16 56 9 Q64 6 72 3 Q68 14 71 24 Q73 30 73 37 Z" fill="'+a.gorro+'"/><path d="M25 37 Q50 30 75 37 L75 43 Q50 36 25 43 Z" fill="#fff"/><circle cx="72" cy="4" r="4.8" fill="'+(a.gorro==='#f5c542'?'#c0262d':'#f5c542')+'"/>';
+ if(a.santa)o+='<path d="M26 35 Q28 10 52 9 Q74 10 86 32 Q78 22 66 22 Q72 28 74 37 Z" fill="'+(a.falsa?'#b3262e':'#c0262d')+'"/><path d="M24 33 Q50 25 76 33 L76 41 Q50 33 24 41 Z" fill="#fff"/><circle cx="86" cy="33" r="5.5" fill="#fff"/>';
+ return o+'</svg>';
+}
+function copito(cx,cy,r,c){var o='';for(var i=0;i<3;i++){var an=i*Math.PI/3,dx=r*Math.cos(an),dy=r*Math.sin(an);o+='<line x1="'+(cx-dx).toFixed(1)+'" y1="'+(cy-dy).toFixed(1)+'" x2="'+(cx+dx).toFixed(1)+'" y2="'+(cy+dy).toFixed(1)+'" stroke="'+c+'" stroke-width="1.6" stroke-linecap="round"/>';}return o+'<circle cx="'+cx+'" cy="'+cy+'" r="1.3" fill="'+c+'"/>';}
+function sello(tipo){
+ var of=tipo==='oficial',c=of?'#c0262d':'#2e8b3a',n=of?5:4,st='';
+ for(var i=0;i<n;i++){var an=(-160+140*i/(n-1))*Math.PI/180;st+=copito(50+29*Math.cos(an),50+29*Math.sin(an),4.8,c);}
+ var centro=of?'<path d="M50 38 Q40 39 39.5 52 L37.5 64 H62.5 L60.5 52 Q60 39 50 38 Z" fill="'+c+'"/><circle cx="50" cy="36" r="2.6" fill="none" stroke="'+c+'" stroke-width="2"/><circle cx="50" cy="67" r="3.4" fill="'+c+'"/>'
+  :'<path d="M50 34 L39 52 H44 L36 64 H64 L56 52 H61 Z" fill="'+c+'"/><rect x="47" y="64" width="6" height="5" fill="'+c+'"/>';
+ return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g opacity=".9" transform="rotate(-9 50 50)"><circle cx="50" cy="50" r="45" fill="none" stroke="'+c+'" stroke-width="4"/><circle cx="50" cy="50" r="38" fill="none" stroke="'+c+'" stroke-width="1.6"/>'+st+centro+'<text x="50" y="84" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="8.5" fill="'+c+'">P. NOEL</text></g></svg>';
+}
+function usbSVG(d){
+ var inv=d.etiqueta!=='NINGUNA';
+ return '<svg viewBox="0 0 150 54" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="10" width="92" height="34" rx="7" fill="#2f3640"/><rect x="100" y="16" width="34" height="22" fill="#b2bec3"/><rect x="108" y="21" width="6" height="5" fill="#2f3640"/><rect x="120" y="21" width="6" height="5" fill="#2f3640"/>'+
+  '<rect x="16" y="15" width="62" height="24" rx="2" fill="'+(inv?'#d7f0de':'#fff')+'"/><text x="47" y="31" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="'+(inv?8.5:7)+'" fill="'+(inv?'#1f7a45':'#c0262d')+'">'+(inv?'TALLER · INV':'NIÑOS BUENOS')+'</text>'+
+  (inv?'<rect x="82" y="15" width="12" height="24" fill="#1f7a45"/>':'<text x="88" y="32" text-anchor="middle" font-size="12">⭐</text>')+'</svg>';
+}
+var SVG_SOBRE='<svg viewBox="0 0 150 130" xmlns="http://www.w3.org/2000/svg"><g class="vpn-fly"><path d="M38 58 Q14 40 6 52 Q20 56 34 66 Z" fill="#e8eef3"/><path d="M112 58 Q136 40 144 52 Q130 56 116 66 Z" fill="#e8eef3"/><rect x="35" y="44" width="80" height="54" rx="6" fill="#fff" stroke="#8a1c22" stroke-width="3"/><path d="M35 47 L75 75 L115 47" fill="none" stroke="#8a1c22" stroke-width="3"/><circle cx="75" cy="86" r="9" fill="#c0262d"/><text x="75" y="91" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="13" fill="#fff">@</text><path d="M66 44 L75 36 L84 44" fill="#2e8b3a"/></g></svg>';
+var SVG_TEL='<svg viewBox="0 0 150 130" xmlns="http://www.w3.org/2000/svg"><g class="vpn-ring"><path d="M46 50 Q75 28 104 50 L98 63 Q75 52 52 63 Z" fill="#2e8b3a"/><rect x="50" y="64" width="50" height="38" rx="9" fill="#2e8b3a"/><circle cx="75" cy="83" r="11" fill="#fff" opacity=".9"/><circle cx="75" cy="83" r="4" fill="#c0262d"/></g><path d="M28 52 Q20 68 28 84 M18 46 Q6 68 18 90 M122 52 Q130 68 122 84 M132 46 Q144 68 132 90" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';
+var PICS={
+ secuestro:(function(){var o='<svg viewBox="0 0 150 110" xmlns="http://www.w3.org/2000/svg"><rect width="150" height="110" fill="#0d1b2e"/>';
+  var cf=['#f5c542','#c0262d','#2e8b3a','#4aa3df','#fff'];for(var i=0;i<34;i++){o+='<rect x="'+((i*37)%146)+'" y="'+((i*23)%60)+'" width="3" height="5" fill="'+cf[i%5]+'" transform="rotate('+(i*29%90)+' '+((i*37)%146)+' '+((i*23)%60)+')"/>';}
+  [18,44,70,96,122].forEach(function(x){o+='<path d="M'+(x-13)+' 110 Q'+(x-13)+' 72 '+x+' 50 Q'+(x+13)+' 72 '+(x+13)+' 110Z" fill="#000" stroke="#1d3a1d"/><circle cx="'+(x-4)+'" cy="76" r="1.8" fill="#9dff5c"/><circle cx="'+(x+4)+'" cy="76" r="1.8" fill="#9dff5c"/>';});
+  return o+'<rect y="104" width="150" height="6" fill="#e9f1fb"/></svg>';})(),
+ phishing:'<svg viewBox="0 0 150 110" xmlns="http://www.w3.org/2000/svg"><rect width="150" height="110" fill="#dfe9f5"/><rect x="30" y="38" width="90" height="56" rx="6" fill="#fff" stroke="#8a1c22" stroke-width="3"/><path d="M30 41 L75 71 L120 41" fill="none" stroke="#8a1c22" stroke-width="3"/><path d="M75 0 V24 Q75 36 86 36 Q97 36 97 25" fill="none" stroke="#555" stroke-width="3"/><path d="M97 25 L93 31" stroke="#555" stroke-width="3"/><g fill="#fff" stroke="#9fb6cf"><circle cx="20" cy="18" r="3"/><circle cx="132" cy="14" r="3"/><circle cx="125" cy="100" r="3"/></g></svg>',
+ cartera:'<svg viewBox="0 0 150 110" xmlns="http://www.w3.org/2000/svg"><rect width="150" height="110" fill="#e9eef5"/><rect x="25" y="32" width="100" height="62" rx="8" fill="#6b3e1f"/><rect x="40" y="18" width="70" height="44" rx="4" fill="#fbe3e3" stroke="#c0262d" stroke-width="2"/><text x="75" y="45" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="14" fill="#c0262d">Nº 0001</text><rect x="25" y="54" width="100" height="40" rx="8" fill="#7d4a26"/><circle cx="112" cy="74" r="5" fill="#f5c542"/><path d="M96 20 Q104 4 122 8 Q118 16 124 24 Z" fill="#c0262d"/><rect x="94" y="20" width="32" height="6" rx="3" fill="#fff"/><circle cx="123" cy="7" r="4" fill="#fff"/></svg>'
+};
+
+/* ---------------- historia y datos ---------------- */
+var INTRO=[
+ '> MENSAJE INTERCEPTADO · REMITENTE: {VM}_',
+ '> Hola, elfitos. Soy yo, {V}. 💚',
+ '> Papá Noel está conmigo. Tranquilos: de momento, está calentito y con su taza de chocolate. 🎅',
+ '> Quiero LA LLAVE DEL TRINEO. Y la pista de dónde la guarda está en su CAJA FUERTE, dentro del sistema del Taller.',
+ '> Os he colado en el Polo Norte como ELFOS DE GUARDIA DE LA VENTANILLA. Todo lo que quiera entrar en el Taller pasa por vuestras manos: elfos, renos, cartas, USB, llamadas…',
+ '> El sistema solo abre la caja fuerte a los elfos de NIVEL 3. Cada turno que terminéis sin que os despidan, subís un nivel.',
+ '> Haced el trabajo como auténticos elfos: APROBAD lo que cumpla las normas y DENEGAD lo que no. Tres errores en un turno… y carbón para todos.',
+ '> No me falléis. Papá Noel cuenta con vosotros. 😈🎄'
+];
+var DIR=[
+ ['Papá Noel','Dirección','0001','noel'],['Mamá Noel','Dirección del Taller','0002','mama'],['Cometa','Establo de renos','0612','cometa'],
+ ['Cascabel','Envoltorio','0733','cascabel'],['Abuela Escarcha','Contabilidad de Juguetes','0389','escarcha'],['Estrella','Informática','0881','estrella'],
+ ['Copo Nevado','Fábrica de Muñecos','0521','copo'],['Trueno','Establo de renos','0274','trueno'],['Avellana','Mantenimiento del trineo','0942','avellana'],['Galleta','Comunicación','0915','galleta']
+];
+function tarjeta(nombre,depto,num,cad,foto){return {t:'tarjeta',nombre:nombre,depto:depto,num:num,cad:cad,foto:foto};}
+function permiso(nombre,sel){return {t:'permiso',nombre:nombre,sello:sel||'oficial'};}
+var TURNOS=[
+ {hora:[21,0],
+  news:{hl:'¡{VM} secuestra a Papá Noel en pleno Taller!',sub:'Un apagón, una lluvia de confeti y cinco duendes encapuchados. {VM} exige la llave del trineo para devolverlo.',pic:'secuestro'},
+  normas:[{t:'Todo el que entre (elfo, reno o lo que sea) debe enseñar su <b>CARNÉ DEL TALLER</b>.'},
+   {t:'El carné <b>no puede estar CADUCADO</b>.',hoy:1},
+   {t:'La <b>FOTO</b> del carné tiene que ser <b>quien tienes delante</b>.'}],
+  tabs:['normas'],msg:'El sistema del Taller empieza a fiarse de vosotros.',
+  gente:[
+   {id:'mama',tipo:'persona',av:'mama',nombre:'Mamá Noel',ok:'a',
+    saludo:'¡Buenas noches, elfitos! ¿Os habéis enterado? {VM} se ha llevado a Papá Noel… Antes de desaparecer me dio esta nota para quien estuviera en la ventanilla. Tomad.',
+    excusa:'Pregunta lo que quieras, cariño: lo tengo todo en regla.',
+    por:'Carné en regla, sin caducar, y la foto es ella.',
+    docs:[tarjeta('Mamá Noel','Dirección del Taller','0002',dia(240),'mama'),{t:'nota',txt:'Para el elfo de la ventanilla:<br>Si me pasa algo, que nadie se fíe de <b>mi carné</b>. Lo llevo siempre en la cartera.<br>— Papá Noel 🎅'}]},
+   {id:'pino',tipo:'persona',av:'pino',nombre:'Pino',ok:'d',
+    saludo:'¡Hombre! El carné me lo he dejado en la casita… pero si me conocéis de toda la vida, ¿no? Vengo a arreglar las luces del árbol.',
+    excusa:'Venga ya, que yo enciendo el árbol del Polo Norte desde antes de que nacierais.',
+    por:'No enseña carné. Sin carné no entra nadie, aunque te suene su cara: así es como se cuela la gente.',
+    docs:[{t:'vacio'}]},
+   {id:'cometa',tipo:'persona',av:'cometa',nombre:'Cometa, reno de tiro',ok:'d',
+    saludo:'¡Hola! Vengo a por mi ración de zanahorias, que esta noche toca volar.',
+    excusa:'¿Caducado? ¡Si caducó ayer! Por un día no pasa nada, hombre.',
+    por:'Su carné caducó ayer. Caducado es caducado, aunque sea por un día (y aunque seas un reno).',
+    docs:[tarjeta('Cometa','Establo de renos','0612',dia(-1),'cometa')]},
+   {id:'cascabel',tipo:'persona',av:'cascabel',nombre:'Cascabel',ok:'a',
+    saludo:'¡Buenas! A la sección de envoltorio, que hay que empaquetar tres millones de regalos.',
+    excusa:'Sí, caduca en dos días. Ya he pedido el nuevo, tranquilos.',
+    por:'Caduca dentro de 2 días: hoy todavía es válido.',
+    docs:[tarjeta('Cascabel','Envoltorio','0733',dia(2),'cascabel')]},
+   {id:'chispita',tipo:'persona',av:'chispita',nombre:'Chispita',ok:'d',
+    saludo:'Ho-hola… Vengo a hacer una cosilla en Contabilidad de Juguetes de parte de mi abuela.',
+    excusa:'Es que… es el carné de mi abuela. Hoy no podía venir y me ha dicho que lo use yo.',
+    por:'La foto no es quien tienes delante: es el carné de su abuela. Los carnés (y las contraseñas) son personales: no se prestan.',
+    docs:[tarjeta('Abuela Escarcha','Contabilidad de Juguetes','0389',dia(400),'escarcha')]}
+  ]},
+ {hora:[21,20],
+  news:{hl:'Lluvia de cartas falsas y pases trucados en el Polo Norte',sub:'Los duendes {DEV} intentan colarse en el sistema del Taller. Mamá Noel endurece los controles de la ventanilla.',pic:'phishing'},
+  normas:[{t:'Además del carné, hace falta un <b>PASE DEL TALLER</b> con el <b>SELLO DE PAPÁ NOEL</b> (pestaña 🔏 Sello).'},
+   {t:'El nombre del pase y el del carné deben ser <b>EXACTAMENTE IGUALES</b>.'},
+   {t:'Las <b>CARTAS ELECTRÓNICAS</b> solo se aceptan del dominio <b>@polonorte.noel</b> y sin enlaces ni adjuntos prohibidos (pestaña 📧 Correo).'}],
+  tabs:['sello','correo'],msg:'Nivel 2. Los duendes {DEV} empiezan a ponerse nerviosos…',
+  gente:[
+   {id:'estrella',tipo:'persona',av:'estrella',nombre:'Estrella',ok:'a',
+    saludo:'Hola. Vengo a revisar los ordenadores del Taller: con lo del secuestro hay que tenerlo todo a punto.',
+    excusa:'Todo en regla, ¿no? El pase me lo han sellado esta tarde.',
+    por:'Carné válido, pase con el sello de Papá Noel y el mismo nombre en los dos.',
+    docs:[tarjeta('Estrella','Informática','0881',dia(600),'estrella'),permiso('Estrella')]},
+   {id:'correo1',tipo:'correo',nombre:'Carta electrónica',ok:'d',
+    saludo:'📧 Ha llegado una carta electrónica para la ventanilla.',
+    excusa:'(Una carta no contesta… pero si pasas el ratón por encima del enlace, lleva a http://polonorte-noel.com/login)',
+    por:'El dominio es polonorte-noel.com, no polonorte.noel. Además mete prisa y trae un enlace acortado: es phishing.',
+    docs:[{t:'correo',de:'Soporte del Polo Norte',dir:'soporte@polonorte-noel.com',dominio:'polonorte-noel.com',asunto:'⚠️ La contraseña del trineo caduca HOY',
+     cuerpo:'Para no perder el acceso al trineo en Nochebuena, verifica tu contraseña en menos de 1 hora desde este enlace:',enlace:'bit.ly/trineo-verif',tipo:'acortado'}]},
+   {id:'copo',tipo:'persona',av:'copo',nombre:'Copo Nevado',ok:'d',
+    saludo:'Vengo a la Fábrica de Muñecos, tengo una reunión a las nueve y cuarto.',
+    excusa:'¿Nevada? Eso será una errata de la imprenta del Taller. Soy yo, de verdad.',
+    por:'El carné dice Copo Nevado y el pase, Copo Nevada. Si los documentos no coinciden, no se entra (aunque digan que es una errata).',
+    docs:[tarjeta('Copo Nevado','Fábrica de Muñecos','0521',dia(300),'copo'),permiso('Copo Nevada')]},
+   {id:'abeto',tipo:'persona',av:'abeto',nombre:'Abeto Verde',ok:'d',soborno:1,
+    saludo:'Buenas… ¿Os ha llegado la nota verde? Pues eso. Soy el del gorro verde. Vosotros me dejáis pasar y todos contentos. 😏',
+    excusa:'El sello me lo pusieron en… la oficina de mi sección. ¿Pasa algo? Venga, que no tengo toda la noche.',
+    por:'Su pase lleva un sello FALSO (verde, 4 copos y un árbol en vez de la campana). Era el duende {DEV}.',
+    despues:{a:'😈 {VM}: Buen trabajo, elfitos. Los 1.000 bastones de caramelo van de camino… (spoiler: nunca llegarán)',d:'😠 {VM}: Muy mal, elfitos. Os vais a acordar de esto…'},
+    docs:[{t:'nota',dark:1,txt:'&gt; {VM}:<br>El siguiente es de los míos: el <b>ELFO DEL GORRO VERDE</b>. Dejadle pasar y os doy <b>1.000 bastones de caramelo</b>. Nadie se enterará. 😈'},
+     tarjeta('Abeto Verde','Reparto','0950',dia(500),'abeto'),permiso('Abeto Verde','falso')]},
+   {id:'correo2',tipo:'correo',nombre:'Carta electrónica',ok:'a',
+    saludo:'📧 Ha llegado otra carta electrónica.',
+    excusa:'(Es una carta normal de Mamá Noel. No hay nada más que preguntarle.)',
+    por:'Viene del dominio oficial @polonorte.noel, el adjunto es un .pdf normal y no pide nada.',
+    docs:[{t:'correo',de:'Mamá Noel',dir:'mama.noel@polonorte.noel',dominio:'polonorte.noel',asunto:'Ruta de reparto de Nochebuena',
+     cuerpo:'Buenas noches: os adjunto la ruta de reparto de esta noche. ¡Mucho ánimo, elfos!',enlace:'ruta_de_reparto.pdf',tipo:'pdf',adjunto:1}]},
+   {id:'trueno',tipo:'persona',av:'trueno',nombre:'Trueno, reno guía',ok:'a',
+    saludo:'¡Venga, rápido, rápido, que el trineo sale dentro de una hora y tengo que calentar las patas!',
+    excusa:'¡Que sí, que está todo bien! ¿Me dejáis pasar ya o qué?',
+    por:'Sus documentos están bien: entra. La prisa no es una norma… pero sí una señal para revisar con más cuidado.',
+    docs:[tarjeta('Trueno','Establo de renos','0274',dia(150),'trueno'),permiso('Trueno')]}
+  ]},
+ {hora:[21,40],
+  news:{hl:'Robada la cartera de Papá Noel: alguien podría hacerse pasar por él',sub:'Los elfos de seguridad avisan: el carné Nº 0001 está en manos de los duendes {DEV}. Cuidado también con USB «perdidos» y llamadas sospechosas.',pic:'cartera'},
+  normas:[{t:'Solo entra quien aparece en el <b>DIRECTORIO DEL TALLER</b> (pestaña 📇 Personal). Y ojo con los <b>CARNÉS ROBADOS</b> (pestaña 📰 Boletín).'},
+   {t:'<b>USB</b>: solo se conectan si llevan <b>ETIQUETA DE INVENTARIO</b> del Taller. Los encontrados o regalados, NUNCA.',ref:'usbRef'},
+   {t:'Nadie de verdad pide <b>CONTRASEÑAS NI CÓDIGOS</b>, ni por teléfono ni por correo. Si te los piden: <b>DENEGAR</b>.',ref:'pideRef'}],
+  tabs:['personal','boletin'],msg:'Confianza máxima: la caja fuerte de Papá Noel está lista.',
+  gente:[
+   {id:'copito',tipo:'usb',av:'copito',nombre:'Copito, el muñeco de nieve',ok:'d',
+    saludo:'Mirad lo que me he encontrado en el establo: un USB que pone «NIÑOS BUENOS». ¿Lo enchufamos a ver de quién es?',
+    excusa:'Hombre, por mirar no pasa nada, ¿no? Igual es la lista de verdad…',
+    por:'Un USB encontrado (y con un nombre tan goloso) es un cebo clásico: al conectarlo puede instalar un virus. Solo se conectan USB con etiqueta de inventario.',
+    docs:[{t:'usb',pegatina:'LISTA DE NIÑOS BUENOS '+HOY.getFullYear(),etiqueta:'NINGUNA',origen:'Encontrado en el establo'}]},
+   {id:'avellana',tipo:'persona',av:'avellana',nombre:'Avellana',ok:'a',
+    saludo:'Buenas noches. Vengo a actualizar el GPS del trineo con mi USB del Taller.',
+    excusa:'Todo lo mío está en el inventario: compruébalo si quieres.',
+    por:'Está en el directorio, sus documentos coinciden y el USB lleva etiqueta de inventario del Taller.',
+    docs:[tarjeta('Avellana','Mantenimiento del trineo','0942',dia(365),'avellana'),permiso('Avellana'),{t:'usb',pegatina:'TRINEO · GPS',etiqueta:'INV-2412',origen:'Inventario del Taller'}]},
+   {id:'llamada',tipo:'llamada',nombre:'Llamada · número oculto',ok:'d',
+    saludo:'📞 ¡Ring, ring! Una llamada para el elfo de la ventanilla.',
+    excusa:'«¿Cómo que no? ¡Si el trineo no despega será culpa tuya! ¡Dámela YA!»',
+    por:'Nadie de verdad te pide la contraseña por teléfono. Prisa + autoridad + miedo = ingeniería social: se cuelga.',
+    docs:[{t:'llamada',dice:'Jengibre, de informática del Taller',pide:'La contraseña del trineo',tr:'«Hola, soy Jengibre, de informática. Con lo del secuestro tenemos un fallo gordo en el GPS del trineo. Dame la contraseña rápido, que esta noche no despegamos.»'}]},
+   {id:'falso',tipo:'persona',av:'falso',nombre:'Papá Noel',ok:'d',
+    saludo:'¡Jo, jo, jo! ¡Soy Papá Noel! ¡Me he escapado! Déjame entrar en el sistema del trineo, rápido, que tengo que borrar… digo, ¡repartir los regalos!',
+    excusa:'¿La foto? Eh… es que me he cambiado de barba. Esta es la de los domingos.',
+    por:'El carné Nº 0001 está en el boletín de robados y la cara no es la de la foto. Era un duende {DEV} con la cartera de Papá Noel.',
+    docs:[tarjeta('Papá Noel','Dirección','0001',dia(700),'noel'),permiso('Papá Noel')]},
+   {id:'galleta',tipo:'persona',av:'galleta',nombre:'Galleta',ok:'a',
+    saludo:'Hola. Vengo a preparar el comunicado: ¡la Navidad sigue en pie! Qué nochecita…',
+    excusa:'Mira todo lo que quieras, no tengo prisa.',
+    por:'Está en el directorio, el carné es válido, la foto es ella y el pase es oficial con su nombre.',
+    docs:[tarjeta('Galleta','Comunicación','0915',dia(420),'galleta'),permiso('Galleta')]}
+  ]}
+];
+var TIPS={
+ inicio:'👋 <b>Vuestro primer visitante.</b> Mirad su <b>carné</b> en la mesa y comparadlo con las <b>normas</b> del 📘 manual. Truco: pulsad <b>🔍 Inspeccionar</b> y luego dos datos para compararlos, por ejemplo la <b>foto</b> del carné y su <b>cara</b> en la ventanilla.',
+ permiso:'🎟️ <b>Nuevo: pase del Taller.</b> El sello tiene que ser igual que el del manual (pestaña 🔏 Sello) y el nombre, igual que en el carné.',
+ correo:'📧 <b>Nuevo: cartas electrónicas.</b> Mirad lo que va después de la @ y comparadlo con la pestaña 📧 Correo. Ojo con enlaces y adjuntos. ✅ = entregar · ⛔ = bloquear.',
+ usb:'💾 <b>Nuevo: USB.</b> Solo se conectan con etiqueta de inventario del Taller. ✅ = conectar · ⛔ = no conectar.',
+ llamada:'📞 <b>Nuevo: llamadas.</b> Leed bien qué os piden. ✅ = hacer lo que pide · ⛔ = colgar.',
+ directorio:'📇 <b>Nuevo: directorio y boletín.</b> Comprobad que aparece en el directorio y que su carné no está en la lista de robados.'
+};
+var LECCIONES=[
+ 'Los carnés y las contraseñas son personales: no se prestan (ni a la abuela).',
+ 'Un documento caducado no vale, aunque sea por un día.',
+ 'Si los datos no coinciden (foto, nombre, sello), no se entra, digan lo que digan.',
+ 'En los correos, mira el dominio: polonorte-noel.com no es polonorte.noel. Y desconfía de los enlaces acortados.',
+ 'Un USB encontrado es un cebo, aunque ponga «niños buenos»: nunca lo conectes.',
+ 'Nadie de verdad te pide la contraseña por teléfono.',
+ 'Con los villanos no hay tratos: nunca cumplen.',
+ 'Bloquear a quien sí cumple también es un error: la seguridad es hacer bien el trabajo, no decir que no a todo.'
+];
+deepV(TURNOS);deepV(INTRO);
+
+/* ---------------- estado ---------------- */
+var S,SND=!!CONFIG.sonido,PROFE=!!CONFIG.modoProfe,Z=20,KEY='vpn-ventanilla-navidad-v1';
+function nuevo(){return {t:0,i:-1,cur:null,avisos:0,res:[[],[],[]],done:[false,false,false],sob:false,repes:0,t0:0,tt0:0,phase:'title',insp:false,sel:null,tabs:{normas:1},tabNew:{},tab:'normas',busy:false,tips:{}};}
+S=nuevo();
+function T(){return TURNOS[S.t];}
+function guardar(extra){try{var o={t:S.t,res:S.res,done:S.done,sob:S.sob,repes:S.repes,el:Date.now()-S.t0,tips:S.tips,tabs:S.tabs};if(extra){for(var k in extra)o[k]=extra[k];}localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+function cargar(){try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){return null;}}
+function borrar(){try{localStorage.removeItem(KEY);}catch(e){}}
+
+/* ---------------- sonido (sintetizado, sin archivos) ---------------- */
+var AC=null;
+function ctx(){if(AC===null){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=false;}}return AC||null;}
+function osc(c,type,f,t,d,v,f2){var o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+0.03);}
+function ruido(c,t,d,v,tipo,fq){var n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource();s.buffer=b;var f=c.createBiquadFilter();f.type=tipo;f.frequency.value=fq;var g=c.createGain();g.gain.value=v;s.connect(f);f.connect(g);g.connect(c.destination);s.start(t);}
+function sfx(n){if(!SND)return;var c=ctx();if(!c)return;try{if(c.state==='suspended')c.resume();var t=c.currentTime+0.01;
+ if(n==='stamp'){ruido(c,t,.14,.9,'lowpass',700);osc(c,'sine',110,t,.18,.5,50);}
+ else if(n==='paper'){ruido(c,t,.22,.22,'bandpass',2600);}
+ else if(n==='bell'){osc(c,'sine',988,t,.5,.16);osc(c,'sine',740,t+.16,.7,.14);}
+ else if(n==='ok'){[523,659,784].forEach(function(f,i){osc(c,'triangle',f,t+i*.09,.22,.13);});}
+ else if(n==='bad'){osc(c,'square',160,t,.16,.1);osc(c,'square',120,t+.18,.24,.1);}
+ else if(n==='print'){for(var i=0;i<7;i++)osc(c,'square',340+(i%2)*90,t+i*.06,.045,.045);}
+ else if(n==='tick'){osc(c,'square',1400,t,.03,.04);}
+ else if(n==='type'){osc(c,'square',2200+Math.random()*400,t,.015,.02);}
+ else if(n==='talk'){for(var m=0;m<4;m++)osc(c,'triangle',180+Math.random()*120,t+m*.07,.06,.06);}
+ else if(n==='vault'){osc(c,'sawtooth',55,t,1.5,.1,40);for(var k=0;k<7;k++)osc(c,'square',900,t+.22*k,.03,.05);[523,784,1046].forEach(function(f,i){osc(c,'sine',f,t+1.8+i*.12,.6,.14);});}
+}catch(e){}}
+
+/* ---------------- capas (pantallas superpuestas) ---------------- */
+function ov(html){var o=$('vpn-ov');o.innerHTML=html;o.classList.remove('hide');o.scrollTop=0;}
+function ovHide(){var o=$('vpn-ov');o.classList.add('hide');o.innerHTML='';}
+
+/* ---------------- barra superior ---------------- */
+function topbar(){
+ $('vpn-turno').innerHTML='TURNO <b>'+(S.t+1)+'</b>/'+TURNOS.length;
+ var d='';for(var k=0;k<CONFIG.avisosMax;k++)d+='<i class="'+(k<S.avisos?'on':'')+'"></i>';$('vpn-dots').innerHTML=d;
+ var lv=S.done.filter(Boolean).length;qa('#vpn-lvl i').forEach(function(x,k){x.classList.toggle('on',k<lv);});
+}
+function horaTxt(m){return p2(Math.floor(m/60)%24)+':'+p2(m%60);}
+setInterval(function(){
+ if(!(S.phase==='llamar'||S.phase==='entrando'||S.phase==='atendiendo'||S.phase==='cit'))return;
+ var el=(Date.now()-S.tt0)/1000,lim=+CONFIG.tiempoTurnoSeg||0,h=T().hora,base=h[0]*60+h[1];
+ var mins=lim?Math.floor(el/lim*20):Math.floor(el/12),late=lim&&el>lim;
+ var c=$('vpn-clock');c.textContent=(late?'⏰ ':'🕛 ')+horaTxt(base+mins)+(late?' ¡vais tarde!':'');c.classList.toggle('late',!!late);
+},500);
+
+/* ---------------- manual ---------------- */
+var TABS=[['normas','📜 Normas'],['personal','📇 Personal'],['sello','🔏 Sello'],['correo','📧 Correo'],['boletin','📰 Boletín']];
+function manual(){
+ $('vpn-tabs').innerHTML=TABS.map(function(x){var u=S.tabs[x[0]];return '<button type="button" class="vpn-tab'+(S.tab===x[0]?' on':'')+(u?'':' lock')+(S.tabNew[x[0]]?' new':'')+'" data-tab="'+x[0]+'"'+(u?'':' title="Se desbloquea más adelante"')+'>'+(u?'':'🔒 ')+x[1]+'</button>';}).join('');
+ $('vpn-page').innerHTML=pagina(S.tab);
+}
+function pagina(tab){
+ if(tab==='normas'){
+  var o='',num=0;
+  for(var k=0;k<=S.t;k++){o+='<h4>TURNO '+(k+1)+'</h4>';TURNOS[k].normas.forEach(function(r){num++;var nueva=(k===S.t&&S.t>0);
+   o+='<div class="vpn-rule'+(nueva?' nueva':'')+'"'+(r.ref?' data-k="'+r.ref+'" data-v="1"':'')+'><span class="n">'+num+'</span><div>'+r.t+(nueva?'<span class="tag">NUEVA</span>':'')+
+   (r.hoy?'<br><span class="vpn-hoy" data-k="hoy" data-v="'+iso(HOY)+'">HOY: '+fmt(HOY)+' 🎄</span>':'')+'</div></div>';});}
+  return o+'<p style="font-size:12px;color:#7a6a50;margin-top:10px">Si cumple <b>todas</b> las normas: ✅ APROBADO.<br>Si incumple <b>alguna</b>: ⛔ DENEGADO.</p>';}
+ if(tab==='personal')return '<h4>DIRECTORIO DEL TALLER (ELFOS Y RENOS)</h4>'+DIR.map(function(p){return '<div class="vpn-dir" data-k="dir" data-v="'+esc(p[0]+'|'+p[2]+'|'+p[3])+'"><div class="mini">'+avatar(p[3],'#eaf3ff')+'</div><div><b>'+esc(p[0])+'</b><small>'+esc(p[1])+' · Nº '+p[2]+'</small></div></div>';}).join('')+'<p style="font-size:12px;color:#7a6a50">Si no aparece aquí, no es del Taller.</p>';
+ if(tab==='sello')return '<h4>SELLO OFICIAL DE PAPÁ NOEL</h4><div class="vpn-ref" data-k="selloRef" data-v="oficial">'+sello('oficial')+'</div><div class="vpn-box">Color <b>ROJO</b>, una <b>CAMPANA</b> en el centro y <b>5 COPOS DE NIEVE</b> arriba.<br>Cualquier otro sello es <b>FALSO</b>.</div>';
+ if(tab==='correo')return '<h4>DOMINIO OFICIAL</h4><div class="vpn-box">Solo es del Taller lo que termina en<br><span class="vpn-dom" data-k="dominioRef" data-v="polonorte.noel">@polonorte.noel</span><br><small>Lo que va justo después de la @ tiene que ser exactamente eso.</small></div><h4>NUNCA SE ACEPTAN</h4><div class="vpn-box" data-k="enlaceRef" data-v="1">🚫 Enlaces acortados (bit.ly…)<br>🚫 Programas: .exe, .scr, .bat<br>🚫 .zip con contraseña</div><h4>SÍ SE ACEPTAN</h4><div class="vpn-box">✅ Documentos normales (.pdf, .docx) que vengan del dominio oficial.</div>';
+ if(tab==='boletin')return '<h4>BOLETÍN DE SEGURIDAD · ESTA NOCHE</h4><div class="vpn-stolen" data-k="robada" data-v="0001"><b>🚨 CARNÉ ROBADO · Nº 0001</b><br>Titular: Papá Noel. Se lo llevaron en el secuestro, dentro de su cartera.</div><div class="vpn-box">Si alguien lo usa: <b>DENEGAR</b>. No es Papá Noel.</div>';
+ return '';
+}
+$('vpn-tabs').addEventListener('click',function(ev){
+ var b=ev.target.closest('.vpn-tab');if(!b)return;var t=b.getAttribute('data-tab');
+ if(!S.tabs[t]){sfx('bad');return;}
+ if(S.sel&&$('vpn-page').contains(S.sel))S.sel=null;
+ limpiarLineas();S.tab=t;delete S.tabNew[t];manual();sfx('paper');
+});
+
+/* ---------------- ventanilla ---------------- */
+function cola(){
+ var L=T().gente.length,rest=Math.max(0,L-(S.i+1)),ic='';
+ for(var k=0;k<Math.min(rest,8);k++)ic+='<svg viewBox="0 0 12 18" aria-hidden="true"><circle cx="6" cy="4" r="3.2" fill="#7d8597"/><path d="M1 18 Q1 9 6 9 Q11 9 11 18Z" fill="#7d8597"/></svg>';
+ $('vpn-queue').innerHTML='En cola: <b style="color:#ece6d8">'+rest+'</b>&nbsp;'+ic;
+}
+function decir(quien,txt,cls){var s=$('vpn-say');s.className='vpn-say'+(cls?' '+cls:'');s.innerHTML='<span class="who">'+esc(quien)+'</span>'+txt;}
+function cabina(e){
+ if(e.tipo==='correo')return '<div>'+SVG_SOBRE+'</div>';
+ if(e.tipo==='llamada')return '<div>'+SVG_TEL+'</div>';
+ return '<div data-k="cara" data-v="'+e.av+'">'+avatar(e.av)+'</div>';
+}
+function profeHint(e){var p=$('vpn-profe');if(!e){p.classList.remove('on');p.innerHTML='';return;}p.classList.add('on');p.innerHTML='👩‍🏫 <b>PROFE:</b> '+(e.ok==='a'?'✅ APROBAR':'⛔ DENEGAR')+' — '+e.por;}
+function subSellos(e){var m={persona:['dejar pasar','no dejar pasar'],correo:['entregar el correo','bloquearlo'],usb:['conectar el USB','no conectarlo'],llamada:['hacer lo que pide','colgar']}[e.tipo];$('vpn-asub').textContent=m[0];$('vpn-dsub').textContent=m[1];}
+
+/* ---------------- documentos ---------------- */
+function F(l,inner){return '<div class="vpn-f"><span>'+l+'</span>'+inner+'</div>';}
+function K(k,v,txt){return '<b data-k="'+k+'" data-v="'+esc(v)+'">'+txt+'</b>';}
+function docHTML(d){
+ if(d.t==='tarjeta')return '<div class="vpn-doc vpn-card" data-doc="tarjeta"><div class="dh">🪪 TALLER DE PAPÁ NOEL · CARNÉ</div><div class="db vpn-row"><div class="ph" data-k="foto" data-v="'+d.foto+'">'+avatar(d.foto,'#eaf3ff')+'</div><div class="vpn-cols">'+
+  F('Nombre',K('nombre',d.nombre,esc(d.nombre)))+F('Sección',K('depto',d.depto,esc(d.depto)))+F('Nº',K('num',d.num,d.num))+F('Caduca',K('cad',iso(d.cad),fmt(d.cad)))+'</div></div></div>';
+ if(d.t==='permiso')return '<div class="vpn-doc vpn-perm" data-doc="permiso"><div class="dh">🎟️ PASE DEL TALLER · NOCHEBUENA</div><div class="db">'+F('Titular',K('nombre',d.nombre,esc(d.nombre)))+F('Zona','<b>Taller</b>')+F('Válido','<b>Solo esta noche</b>')+
+  '<div class="vpn-perm-foot"><span class="firma">Fdo.: Oficina de Elfos</span><div class="vpn-sellobox" data-k="sello" data-v="'+d.sello+'">'+sello(d.sello)+'</div></div></div></div>';
+ if(d.t==='correo')return '<div class="vpn-doc vpn-mail" data-doc="correo"><div class="dh">📧 CARTA ELECTRÓNICA · PARA: ventanilla@polonorte.noel</div><div class="db"><div>De: <b>'+esc(d.de)+'</b><br><span class="addr" data-k="dominio" data-v="'+esc(d.dominio)+'">&lt;'+esc(d.dir)+'&gt;</span></div><div class="subj">'+d.asunto+'</div><div class="body">'+d.cuerpo+'</div>'+
+  (d.adjunto?'<span class="att" data-k="enlace" data-v="'+d.tipo+'">📎 '+esc(d.enlace)+'</span>':'<span class="link" data-k="enlace" data-v="'+d.tipo+'">'+esc(d.enlace)+'</span>')+'</div></div>';
+ if(d.t==='usb')return '<div class="vpn-doc vpn-usb" data-doc="usb"><div class="dh">💾 SOLICITUD: CONECTAR ESTE USB</div><div class="db">'+usbSVG(d)+F('Pegatina','<b>'+esc(d.pegatina)+'</b>')+F('Inventario',K('etiqueta',d.etiqueta,esc(d.etiqueta)))+F('Origen','<b>'+esc(d.origen)+'</b>')+'</div></div>';
+ if(d.t==='llamada')return '<div class="vpn-doc vpn-call" data-doc="llamada"><div class="dh">📞 LLAMADA ENTRANTE · Nº OCULTO</div><div class="db">'+F('Dice ser','<b>'+esc(d.dice)+'</b>')+F('Pide',K('pide',d.pide,esc(d.pide)))+'<div class="tr">'+d.tr+'</div></div></div>';
+ if(d.t==='nota')return '<div class="vpn-doc vpn-note'+(d.dark?' dark':'')+'"><div class="db">'+d.txt+'</div></div>';
+ return '<div class="vpn-doc vpn-empty"><div class="db">🚫 No ha dejado nada en la mesa.</div></div>';
+}
+function colocar(docs){
+ var desk=$('vpn-desk'),W=desk.clientWidth,H=desk.clientHeight-76;
+ var slots=[[16,22],[0.47*W,44],[34,0.48*H+10],[0.5*W,0.5*H+24],[0.25*W,0.3*H]];
+ docs.forEach(function(d,i){
+  var n=h2el(docHTML(d));n.style.visibility='hidden';desk.appendChild(n);
+  var w=n.offsetWidth,h=n.offsetHeight,s=slots[i%slots.length];
+  n.style.left=Math.round(Math.max(6,Math.min(W-w-6,s[0])))+'px';n.style.top=Math.round(Math.max(6,Math.min(Math.max(6,H-h),s[1])))+'px';
+  n.style.zIndex=++Z;n.style.visibility='';n.style.animationDelay=(i*0.14)+'s';n.classList.add('drop');
+ });
+}
+function limpiarMesa(){
+ qa('#vpn-desk .vpn-doc, #vpn .vpn-tip, #vpn-desk .vpn-toast, #vpn-desk .vpn-cit, #vpn-desk .vpn-dm').forEach(function(n){n.remove();});
+ $('vpn-stampbar').classList.remove('on');$('vpn-deskhint').style.display='';limpiarInsp();
+}
+/* arrastrar documentos */
+var drag=null;
+$('vpn-desk').addEventListener('pointerdown',function(ev){
+ var d=ev.target.closest('.vpn-doc');if(!d||ev.button>0)return;
+ if(S.insp&&ev.target.closest('[data-k]'))return;
+ if(ev.target.closest('button'))return;
+ var r=d.getBoundingClientRect();drag={el:d,dx:ev.clientX-r.left,dy:ev.clientY-r.top};
+ d.classList.add('dragging');d.classList.remove('drop');d.style.zIndex=++Z;limpiarLineas();
+ try{d.setPointerCapture(ev.pointerId);}catch(e){}ev.preventDefault();
+});
+$('vpn-desk').addEventListener('pointermove',function(ev){
+ if(!drag)return;var dr=$('vpn-desk').getBoundingClientRect(),el=drag.el;
+ var x=Math.max(0,Math.min(dr.width-el.offsetWidth,ev.clientX-dr.left-drag.dx)),y=Math.max(0,Math.min(dr.height-el.offsetHeight,ev.clientY-dr.top-drag.dy));
+ el.style.left=x+'px';el.style.top=y+'px';
+});
+function soltar(){if(drag){drag.el.classList.remove('dragging');drag=null;}}
+$('vpn-desk').addEventListener('pointerup',soltar);$('vpn-desk').addEventListener('pointercancel',soltar);
+
+/* ---------------- inspección ---------------- */
+function inspeccion(forzar){
+ S.insp=typeof forzar==='boolean'?forzar:!S.insp;
+ root.classList.toggle('inspect',S.insp);$('vpn-insp').classList.toggle('on',S.insp);
+ if(!S.insp)limpiarInsp();else sfx('tick');
+}
+function limpiarLineas(){$('vpn-lines').innerHTML='';$('vpn-cmp').hidden=true;}
+function limpiarInsp(){limpiarLineas();qa('#vpn [data-k].sel, #vpn [data-k].mk-bad, #vpn [data-k].mk-ok').forEach(function(n){n.classList.remove('sel','mk-bad','mk-ok');});S.sel=null;}
+function R(cls,txt){return {cls:cls,txt:txt};}
+function comparar(A,B){
+ var a=A.getAttribute('data-k'),b=B.getAttribute('data-k'),va=A.getAttribute('data-v'),vb=B.getAttribute('data-v');
+ function es(x,y){return (a===x&&b===y)||(a===y&&b===x);}
+ function v(k){return a===k?va:vb;}
+ if(es('cara','foto'))return va===vb?R('ok','La foto coincide con quien tienes delante.'):R('bad','¡La foto NO es quien tienes delante!');
+ if(a===b&&(a==='nombre'||a==='num'))return va===vb?R('ok','Coinciden.'):R('bad','¡No coinciden! «'+va+'» ≠ «'+vb+'»');
+ if(es('cad','hoy'))return v('cad')>=v('hoy')?R('ok','Válida: caduca el '+isoFmt(v('cad'))+'.'):R('bad','¡CADUCADA! Caducó el '+isoFmt(v('cad'))+'.');
+ if(es('sello','selloRef'))return v('sello')==='oficial'?R('ok','Sello oficial: igual que el del manual.'):R('bad','¡Sello FALSO! No es igual que el del manual.');
+ if(es('sello','sello'))return va===vb?R('ok','Los dos sellos son iguales.'):R('bad','¡Los sellos son distintos!');
+ if(es('dominio','dominioRef'))return v('dominio')==='polonorte.noel'?R('ok','Dominio oficial: @polonorte.noel.'):R('bad','¡Dominio falso! @'+v('dominio')+' no es @polonorte.noel.');
+ if(es('enlace','enlaceRef'))return v('enlace')==='pdf'?R('ok','Adjunto normal (.pdf): permitido.'):R('bad','¡Enlace acortado: prohibido!');
+ if(es('nombre','dir')){var n=v('dir').split('|')[0];return n===v('nombre')?R('ok','Está en el directorio.'):R('neu','No es este del directorio. Buscad su nombre en la lista.');}
+ if(es('num','dir')){var m=v('dir').split('|')[1];return m===v('num')?R('ok','El número coincide con el del directorio.'):R('neu','No es este número. Buscad otro en la lista.');}
+ if(es('foto','dir')||es('cara','dir')){var av=v('dir').split('|')[2],o=a==='dir'?vb:va;return av===o?R('ok','Es el mismo que en el directorio.'):R('neu','No es este del directorio.');}
+ if(es('num','robada'))return v('num')===v('robada')?R('bad','¡CARNÉ ROBADO! Está en el boletín.'):R('ok','Este carné no está en la lista de robados.');
+ if(es('etiqueta','usbRef'))return v('etiqueta')==='NINGUNA'?R('bad','¡Sin etiqueta de inventario: no se conecta!'):R('ok','Lleva etiqueta de inventario del Taller.');
+ if(es('pide','pideRef'))return /contrase|c[oó]digo/i.test(v('pide'))?R('bad','¡Te está pidiendo la contraseña!'):R('ok','No pide nada prohibido.');
+ return R('neu','Esos dos datos no se pueden comparar. Probad con datos del mismo tipo: nombre con nombre, foto con cara, fecha con HOY…');
+}
+function mostrarCmp(A,B,r){
+ var RR=root.getBoundingClientRect(),a=A.getBoundingClientRect(),b=B.getBoundingClientRect();
+ var x1=a.left+a.width/2-RR.left,y1=a.top+a.height/2-RR.top,x2=b.left+b.width/2-RR.left,y2=b.top+b.height/2-RR.top;
+ var col=r.cls==='bad'?'#ff3b3b':r.cls==='ok'?'#2fd17a':'#f2b134',L=$('vpn-lines');
+ L.setAttribute('viewBox','0 0 '+RR.width+' '+RR.height);
+ L.innerHTML='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+col+'" stroke-width="3" stroke-dasharray="7 5"/><circle cx="'+x1+'" cy="'+y1+'" r="5" fill="'+col+'"/><circle cx="'+x2+'" cy="'+y2+'" r="5" fill="'+col+'"/>';
+ var c=$('vpn-cmp');c.className='vpn-cmp '+r.cls;c.textContent=r.txt;c.hidden=false;
+ var mx=(x1+x2)/2,my=(y1+y2)/2;c.style.left=Math.max(150,Math.min(RR.width-150,mx))+'px';c.style.top=Math.max(40,Math.min(RR.height-40,my))+'px';
+ [A,B].forEach(function(n){n.classList.remove('sel');n.classList.add(r.cls==='bad'?'mk-bad':r.cls==='ok'?'mk-ok':'sel');});
+ sfx(r.cls==='bad'?'bad':'tick');
+}
+root.addEventListener('click',function(ev){
+ if(!S.insp)return;var t=ev.target.closest('[data-k]');if(!t||!root.contains(t))return;
+ ev.preventDefault();ev.stopPropagation();
+ if(!S.sel){limpiarInsp();S.sel=t;t.classList.add('sel');sfx('tick');return;}
+ if(S.sel===t){t.classList.remove('sel');S.sel=null;return;}
+ if(!document.contains(S.sel)){S.sel=t;t.classList.add('sel');return;}
+ var r=comparar(S.sel,t);mostrarCmp(S.sel,t,r);S.sel=null;
+},true);
+
+/* ---------------- flujo de cada visitante ---------------- */
+function siguiente(){
+ if(S.phase!=='llamar')return;
+ var L=T().gente;
+ if(S.i+1>=L.length){finTurno();return;}
+ S.i++;var e=S.cur=L[S.i];S.phase='entrando';S.busy=true;
+ $('vpn-next').disabled=true;cola();sfx('bell');decir('Ventanilla','¡Siguiente!','sys');
+ qa('#vpn-desk .vpn-toast, #vpn-desk .vpn-dm').forEach(function(n){n.remove();});
+ var ent=$('vpn-ent');ent.className='vpn-ent pre';ent.innerHTML=cabina(e);void ent.offsetWidth;ent.className='vpn-ent';
+ setTimeout(function(){
+  ent.classList.add('idle');decir(e.nombre,e.saludo,e.tipo==='persona'||e.tipo==='usb'?'':'sys');
+  $('vpn-deskhint').style.display='none';colocar(e.docs);sfx('paper');
+  setTimeout(function(){
+   $('vpn-stampbar').classList.add('on');subSellos(e);S.phase='atendiendo';S.busy=false;$('vpn-ask').disabled=false;consejo(e);profeHint(PROFE?e:null);
+  },300+e.docs.length*140);
+ },650);
+}
+function consejo(e){
+ var tipos=e.docs.map(function(d){return d.t;}),k=null;
+ if(S.t===0&&S.i===0)k='inicio';
+ else if(tipos.indexOf('permiso')>=0&&!S.tips.permiso)k='permiso';
+ else if(tipos.indexOf('correo')>=0&&!S.tips.correo)k='correo';
+ else if(tipos.indexOf('usb')>=0&&!S.tips.usb)k='usb';
+ else if(tipos.indexOf('llamada')>=0&&!S.tips.llamada)k='llamada';
+ else if(S.t===2&&tipos.indexOf('tarjeta')>=0&&!S.tips.directorio)k='directorio';
+ if(!k||S.tips[k])return;S.tips[k]=1;
+ var n=h2el('<div class="vpn-tip">'+TIPS[k]+'<button type="button" class="x" aria-label="Cerrar consejo">×</button></div>');
+ $('vpn-tipbox').innerHTML='';$('vpn-tipbox').appendChild(n);n.querySelector('.x').onclick=function(){n.remove();};
+}
+function preguntar(){if(S.phase!=='atendiendo'||!S.cur)return;decir(S.cur.nombre,S.cur.excusa,'ask');sfx('talk');}
+function decidir(v){
+ if(S.phase!=='atendiendo'||S.busy)return;S.busy=true;S.phase='sellando';
+ var e=S.cur,ok=(v===e.ok);
+ var target=root.querySelector('#vpn-desk .vpn-doc[data-doc]')||root.querySelector('#vpn-desk .vpn-doc');
+ if(target)target.appendChild(h2el('<div class="vpn-stampmark '+v+'">'+(v==='a'?'APROBADO':'DENEGADO')+'</div>'));
+ sfx('stamp');S.res[S.t].push({id:e.id,ok:ok,v:v});
+ if(e.soborno&&v==='a')S.sob=true;
+ inspeccion(false);$('vpn-stampbar').classList.remove('on');$('vpn-ask').disabled=true;
+ qa('#vpn .vpn-tip').forEach(function(n){n.remove();});
+ setTimeout(function(){
+  qa('#vpn-desk .vpn-doc').forEach(function(n){n.classList.remove('drop');n.classList.add('leave');});
+  var ent=$('vpn-ent');ent.classList.remove('idle');ent.classList.add(v==='a'?'out-r':'out-l');
+  setTimeout(function(){qa('#vpn-desk .vpn-doc').forEach(function(n){n.remove();});$('vpn-deskhint').style.display='';tras(ok,e,v);},500);
+ },800);
+}
+function tras(ok,e,v){
+ S.cur=null;profeHint(null);var despues=e.despues&&e.despues[v];decir('Ventanilla','…','empty');
+ if(ok){sfx('ok');aviso('✅ <b>¡Bien!</b> '+e.por);if(despues)mensajeOscuro(despues);listo();}
+ else{
+  S.avisos++;topbar();sfx('print');S.phase='cit';
+  var c=h2el('<div class="vpn-cit"><h5>CITACIÓN · AVISO '+S.avisos+'/'+CONFIG.avisosMax+'</h5><p><b>Habéis puesto:</b> '+(v==='a'?'✅ APROBADO':'⛔ DENEGADO')+'<br><b>Lo correcto era:</b> '+(e.ok==='a'?'✅ APROBAR':'⛔ DENEGAR')+'</p><p>'+e.por+'</p><button type="button">Entendido</button></div>');
+  $('vpn-desk').appendChild(c);
+  c.querySelector('button').onclick=function(){c.remove();if(despues)mensajeOscuro(despues);if(S.avisos>=CONFIG.avisosMax)despedido();else listo();};
+ }
+}
+function aviso(html){var n=h2el('<div class="vpn-toast">'+html+'</div>');$('vpn-desk').appendChild(n);setTimeout(function(){if(n.parentNode)n.remove();},5200);}
+function mensajeOscuro(txt){var n=h2el('<div class="vpn-dm" title="Pulsa para cerrar">'+txt+'</div>');$('vpn-desk').appendChild(n);n.onclick=function(){n.remove();};setTimeout(function(){if(n.parentNode)n.remove();},8000);}
+function listo(){
+ S.phase='llamar';S.busy=false;$('vpn-next').disabled=false;
+ var ult=S.i>=T().gente.length-1;
+ $('vpn-next').textContent=ult?'🔒 CERRAR EL TURNO':'🔔 ¡SIGUIENTE!';
+ decir('Ventanilla',ult?'No queda nadie en la cola. Pulsad <b>🔒 Cerrar el turno</b>.':'Pulsad <b>🔔 ¡SIGUIENTE!</b> para llamar al próximo.','empty');
+}
+
+/* ---------------- turnos ---------------- */
+function startTurno(t,modo){
+ S.t=t;S.i=-1;S.cur=null;S.avisos=0;S.busy=false;S.res[t]=[];S.done[t]=false;if(t===1)S.sob=false;
+ if(modo==='nuevo')S.t0=Date.now();
+ TURNOS[t].tabs.forEach(function(x){if(!S.tabs[x]){S.tabs[x]=1;S.tabNew[x]=1;}});
+ S.tab='normas';limpiarMesa();manual();topbar();cola();profeHint(null);
+ if(t>0)setTimeout(function(){var nv=root.querySelector('#vpn-page .vpn-rule.nueva');if(nv)$('vpn-page').scrollTop=Math.max(0,nv.offsetTop-$('vpn-page').offsetTop-34);},60);
+ var hc=TURNOS[t].hora,ck=$('vpn-clock');ck.textContent='🕛 '+horaTxt(hc[0]*60+hc[1]);ck.classList.remove('late');
+ $('vpn-ent').className='vpn-ent pre';$('vpn-ent').innerHTML='';
+ $('vpn-next').disabled=true;$('vpn-next').textContent='🔔 ¡SIGUIENTE!';$('vpn-ask').disabled=true;
+ decir('Ventanilla','La ventanilla está cerrada.','empty');guardar();
+ if(modo==='repetir')abrirTurno();else periodico();
+}
+function periodico(){
+ S.phase='news';var N=T().news,h=T().hora;
+ ov('<div class="vpn-news"><div class="mast"><b>EL HERALDO DEL POLO NORTE</b><small>❄ Edición especial de Nochebuena · '+fmt(HOY)+' · '+horaTxt(h[0]*60+h[1])+' ❄</small></div><div class="hl">'+N.hl+'</div><div class="cols"><div class="pic">'+PICS[N.pic]+'</div><div><p class="sub">'+N.sub+'</p><div class="rules"><h6>🔔 NORMAS NUEVAS EN LA VENTANILLA DEL TALLER</h6><ul>'+
+  T().normas.map(function(r){return '<li>'+r.t+'</li>';}).join('')+'</ul></div></div></div><div class="go"><button type="button" class="vpn-btn" id="vpn-ngo">Abrir la ventanilla · Turno '+(S.t+1)+' ▶</button></div></div>');
+ sfx('paper');$('vpn-ngo').onclick=abrirTurno;
+}
+function abrirTurno(){
+ ovHide();S.phase='llamar';S.tt0=Date.now();$('vpn-next').disabled=false;
+ decir('Ventanilla','Ventanilla abierta. Pulsad <b>🔔 ¡SIGUIENTE!</b> para llamar al primero de la cola.','empty');
+}
+function finTurno(){
+ S.phase='resumen';S.done[S.t]=true;topbar();sfx('ok');limpiarMesa();
+ var r=S.res[S.t],ac=r.filter(function(x){return x.ok;}).length,last=S.t===TURNOS.length-1,lv=S.done.filter(Boolean).length,bars='';
+ for(var k=0;k<TURNOS.length;k++)bars+='<i class="'+(k<lv?'on':'')+'"></i>';
+ $('vpn-next').disabled=true;$('vpn-ent').className='vpn-ent pre';
+ guardar({t:last?S.t:S.t+1});
+ ov('<div class="vpn-sum"><h3>🎄 FIN DEL TURNO '+(S.t+1)+'</h3><div class="ln"><span>Atendidos</span><b>'+r.length+'</b></div><div class="ln"><span>Aciertos</span><b>'+ac+'</b></div><div class="ln"><span>Avisos</span><b>'+S.avisos+'</b></div>'+
+  (S.t===1?'<div class="ln"><span>1.000 bastones de caramelo '+esc(DEV())+'</span><b>'+(S.sob?'NO RECIBIDOS 🙃':'—')+'</b></div>':'')+
+  '<div class="lv">'+bars+'</div><p>NIVEL DE ELFO '+lv+'/'+TURNOS.length+' · '+T().msg+'</p><div class="go"><button type="button" class="vpn-btn" id="vpn-sgo">'+(last?'🔓 Abrir la caja fuerte':'Empezar el turno '+(S.t+2)+' ▶')+'</button></div></div>');
+ $('vpn-sgo').onclick=function(){if(last)cajaFuerte();else startTurno(S.t+1,'siguiente');};
+}
+function despedido(){
+ S.phase='despedido';sfx('bad');limpiarMesa();$('vpn-ent').className='vpn-ent pre';decir('Ventanilla','Ventanilla bloqueada por el sistema del Taller.','empty');
+ ov('<div class="vpn-fired"><h3>📨 CARTA DE DESPIDO (Y CARBÓN)</h3><p>Queridos elfos de guardia:</p><p>Con <b>'+CONFIG.avisosMax+' avisos</b> en el turno '+(S.t+1)+', el sistema del Taller os ha bloqueado por seguridad.</p><p>Repasad el <b>manual</b> y volved a intentarlo. Recordad: denegar a quien sí cumple también cuenta como error.</p><p style="text-align:right"><i>— Recursos Élficos, Taller de Papá Noel</i></p><div style="text-align:center"><button type="button" class="vpn-btn" id="vpn-rep">↺ Repetir el turno '+(S.t+1)+'</button></div></div>');
+ $('vpn-rep').onclick=function(){S.repes++;startTurno(S.t,'repetir');};
+}
+
+/* ---------------- final ---------------- */
+function cajaFuerte(){
+ S.phase='final';var el=Date.now()-S.t0,tot=0,ac=0;
+ S.res.forEach(function(r){tot+=r.length;ac+=r.filter(function(x){return x.ok;}).length;});
+ var err=tot-ac,tipo=S.sob?'soborno':(err<=2&&!S.repes?'ejemplar':'despistado');
+ var sp='';for(var k=0;k<8;k++){var an=k*Math.PI/4;sp+='<line x1="'+(115+14*Math.cos(an)).toFixed(1)+'" y1="'+(115+14*Math.sin(an)).toFixed(1)+'" x2="'+(115+58*Math.cos(an)).toFixed(1)+'" y2="'+(115+58*Math.sin(an)).toFixed(1)+'" stroke="#f5c542" stroke-width="6" stroke-linecap="round"/>';}
+ ov('<div class="vpn-vault"><svg viewBox="0 0 230 230"><rect x="8" y="8" width="214" height="214" rx="18" fill="#2a1416" stroke="#f5c542" stroke-width="6"/><rect x="40" y="70" width="150" height="90" rx="8" fill="#0a1a10"/><text x="115" y="112" text-anchor="middle" font-family="Consolas,monospace" font-size="15" fill="#9dff5c">🔑 FRAGMENTO</text><text x="115" y="134" text-anchor="middle" font-family="Consolas,monospace" font-size="12" fill="#c8ffa8">llave_del_trineo.bin</text><g class="door"><rect x="22" y="22" width="186" height="186" rx="14" fill="#a31f26" stroke="#f5c542" stroke-width="4"/><rect x="105" y="22" width="20" height="186" fill="#2e8b3a"/><rect x="22" y="105" width="186" height="20" fill="#2e8b3a"/><g class="dial"><circle cx="115" cy="115" r="62" fill="#4a1014" stroke="#f5c542" stroke-width="5"/>'+sp+'<circle cx="115" cy="115" r="12" fill="#f5c542"/></g></g></svg><div style="color:#f5c542;font-weight:900;letter-spacing:3px">NIVEL 3 · ABRIENDO LA CAJA FUERTE DE PAPÁ NOEL…</div></div>');
+ sfx('vault');guardar({fin:1,ac:ac,tot:tot,el:el,tipo:tipo});
+ setTimeout(function(){mostrarFinal(tipo,ac,tot,el);},2900);
+}
+function mostrarFinal(tipo,ac,tot,el){
+ S.phase='final';
+ var F={ejemplar:['🏅 ELFOS EJEMPLARES','No se ha colado ni un solo duende importante. El sistema del Taller os considera de total confianza y abre la caja fuerte de Papá Noel.'],
+  soborno:['🍬 OS LA HAN JUGADO','Dejasteis pasar al duende '+esc(DEV())+' a cambio de 1.000 bastones de caramelo que, por supuesto, nunca llegaron: los villanos no cumplen sus tratos. El duende ha copiado datos del Taller… pero, por los pelos, el sistema os abre la caja fuerte.'],
+  despistado:['😅 POR LOS PELOS','Ha habido errores (y algún despido por el camino), pero habéis aguantado los tres turnos. El sistema, a regañadientes, os abre la caja fuerte.']}[tipo];
+ var frag=String(CONFIG.fragmento);
+ ov('<div class="vpn-final"><div class="dl">&gt; '+esc(cap(VIL))+': Bien hecho, elfitos. Ahora traedme esa llave. 😈</div><h3>'+F[0]+'</h3><div class="vpn-postit">Si estás leyendo esto y no eres yo… ¡más te vale estar en la lista de los buenos!<br>— P. N. 🎅</div><p>'+F[1]+'</p>'+
+  '<div class="vpn-frag"><small>🔑 llave_del_trineo.bin · FRAGMENTO</small><code id="vpn-fragtxt">'+esc(frag)+'</code><button type="button" id="vpn-copy">📋 Copiar</button></div>'+
+  '<p>👉 Apuntad este fragmento en la <b>LIBRETA</b> y seguid con la misión.</p>'+
+  '<div class="vpn-stats"><span>✅ Aciertos: '+ac+'/'+tot+'</span><span>⏱️ Tiempo: '+mmss(el)+'</span><span>↺ Turnos repetidos: '+S.repes+'</span></div>'+
+  '<details class="vpn-learn"><summary>🧠 Lo que os lleváis (¡para el Kahoot!)</summary><ul>'+LECCIONES.map(function(l){return '<li>'+l+'</li>';}).join('')+'</ul></details>'+
+  '<div class="end"><small style="color:#7a6a50">Ventanilla del Taller · ¡Feliz Navidad! 🎄</small><button type="button" class="vpn-btn ghost" id="vpn-again" style="color:#2b2416;border-color:#b9a77a">↺ Volver a empezar</button></div></div>');
+ $('vpn-copy').onclick=function(){var b=this;try{navigator.clipboard.writeText(frag).then(function(){b.textContent='✔ Copiado';},function(){b.textContent='Copiadlo a mano';});}catch(e){b.textContent='Copiadlo a mano';}};
+ $('vpn-again').onclick=reiniciar;
+ if(!S.avisado){S.avisado=1;var det={fragmento:frag,aciertos:ac,total:tot,errores:tot-ac,tiempoSeg:Math.round(el/1000),final:tipo,soborno:!!S.sob,turnosRepetidos:S.repes};
+  try{window.dispatchEvent(new CustomEvent('ventanilla-navidad:completada',{detail:det}));}catch(e){}
+  try{if(window.parent&&window.parent!==window)window.parent.postMessage({tipo:'ventanilla-navidad-completada',datos:det},'*');}catch(e){}
+  try{if(typeof window.alCompletarVentanillaNavidad==='function')window.alCompletarVentanillaNavidad(det);}catch(e){}}
+}
+function reiniciar(){borrar();S=nuevo();limpiarMesa();manual();topbar();cola();profeHint(null);$('vpn-ent').className='vpn-ent pre';$('vpn-ent').innerHTML='';$('vpn-next').disabled=true;$('vpn-ask').disabled=true;decir('Ventanilla','Cerrada.','empty');titulo();}
+
+/* ---------------- pantallas de inicio ---------------- */
+function titulo(){
+ S.phase='title';var sv=cargar(),bt='';
+ if(sv&&sv.fin)bt='<button type="button" class="vpn-btn" id="vpn-t1">🔑 Ver el fragmento otra vez</button><button type="button" class="vpn-btn ghost" id="vpn-t2">Empezar de cero</button>';
+ else if(sv&&typeof sv.t==='number')bt='<button type="button" class="vpn-btn" id="vpn-t1">▶ Continuar (turno '+(sv.t+1)+')</button><button type="button" class="vpn-btn ghost" id="vpn-t2">Empezar de cero</button>';
+ else bt='<button type="button" class="vpn-btn" id="vpn-t1">▶ Empezar</button>';
+ ov('<div class="vpn-snow vpn-snow-ov"></div><div class="vpn-title"><div class="lab">🎄 MENSAJE INTERCEPTADO '+esc(DEV().toUpperCase())+' 🎄</div><h1>VENTANILLA<br>DEL TALLER</h1><h2>¿QUIÉN ENTRA EN EL POLO NORTE?</h2>'+sello('oficial').replace('<svg ','<svg style="width:120px" ')+'<p>'+esc(cap(VIL))+' os ha colado en el Taller de Papá Noel como elfos de guardia. Revisad carnés, sellad pases y que no se cuele nadie… o la Navidad lo pagará.</p><div class="btns">'+bt+'</div></div>');
+ $('vpn-t1').onclick=function(){ctx();sfx('bell');
+  if(sv&&sv.fin){S.repes=sv.repes||0;S.sob=!!sv.sob;mostrarFinal(sv.tipo||'ejemplar',sv.ac||0,sv.tot||0,sv.el||0);return;}
+  if(sv&&typeof sv.t==='number'){S.res=sv.res||[[],[],[]];S.done=sv.done||[false,false,false];S.sob=!!sv.sob;S.repes=sv.repes||0;S.tips=sv.tips||{};S.tabs=sv.tabs||{normas:1};S.t0=Date.now()-(sv.el||0);startTurno(sv.t,'continuar');return;}
+  intro();};
+ if($('vpn-t2'))$('vpn-t2').onclick=function(){borrar();ctx();reiniciar();};
+}
+function intro(){
+ S.phase='intro';
+ ov('<div class="vpn-term"><div id="vpn-tt"></div><span class="cur"></span><div class="row"><button type="button" class="vpn-btn ghost" id="vpn-skip">Saltar ⏩</button><button type="button" class="vpn-btn" id="vpn-go" hidden>Continuar ▶</button></div></div>');
+ var i=0,j=0,out=$('vpn-tt'),tm=null,fin=false;
+ function pinta(){out.innerHTML=INTRO.slice(0,i).map(esc).join('<br>')+(i?'<br>':'')+esc(INTRO[i].slice(0,j));}
+ function paso(){if(fin)return;if(i>=INTRO.length){acaba();return;}j++;pinta();if(j%3===0)sfx('type');if(j>=INTRO[i].length){i++;j=0;tm=setTimeout(paso,380);}else tm=setTimeout(paso,15);}
+ function acaba(){fin=true;clearTimeout(tm);out.innerHTML=INTRO.map(esc).join('<br>');$('vpn-skip').hidden=true;$('vpn-go').hidden=false;}
+ $('vpn-skip').onclick=acaba;$('vpn-go').onclick=function(){como(false);};paso();
+}
+function como(ayuda){
+ ov('<div class="vpn-how"><h3>📋 Cómo se trabaja en la ventanilla del Taller</h3><ol>'+
+  '<li>Pulsad <b>🔔 ¡SIGUIENTE!</b> para llamar al próximo de la cola (elfos, renos, cartas…).</li>'+
+  '<li>Leed sus <b>documentos</b> (los podéis mover por la mesa) y comparadlos con el <b>📘 MANUAL</b>. Cada turno llegan normas nuevas.</li>'+
+  '<li>¿Algo raro? Pulsad <b>🔍 INSPECCIONAR</b> y luego <b>dos datos</b> para compararlos (la foto del carné y su cara, el nombre del carné y el del pase…). Con <b>❓ PREGUNTAR</b> oiréis su excusa.</li>'+
+  '<li>Poned el sello: <b>✅ APROBADO</b> si cumple <b>todas</b> las normas, <b>⛔ DENEGADO</b> si incumple <b>alguna</b>.</li></ol>'+
+  '<div class="warn">⚠️ <b>3 avisos</b> en un turno = despido (y carbón). Toca repetir el turno. Ojo: denegar a quien sí cumple también es un error.</div>'+
+  '<div class="keys">Atajos: <kbd>Espacio</kbd> siguiente · <kbd>A</kbd> aprobar · <kbd>D</kbd> denegar · <kbd>I</kbd> inspeccionar · <kbd>Esc</kbd> borrar comparación</div>'+
+  '<div style="text-align:center"><button type="button" class="vpn-btn" id="vpn-hgo">'+(ayuda?'Volver a la ventanilla':'¡A trabajar, elfos! ▶')+'</button></div></div>');
+ $('vpn-hgo').onclick=function(){if(ayuda)ovHide();else startTurno(0,'nuevo');};
+}
+
+/* ---------------- botones y teclado ---------------- */
+$('vpn-next').onclick=siguiente;$('vpn-ask').onclick=preguntar;
+$('vpn-apr').onclick=function(){decidir('a');};$('vpn-den').onclick=function(){decidir('d');};
+$('vpn-insp').onclick=function(){if(S.phase==='atendiendo')inspeccion();};
+$('vpn-help').onclick=function(){if(['llamar','atendiendo'].indexOf(S.phase)>=0)como(true);};
+$('vpn-snd').onclick=function(){SND=!SND;this.textContent=SND?'🔊':'🔇';if(SND){ctx();sfx('tick');}};
+$('vpn-manbtn').onclick=function(){root.classList.toggle('man-open');};
+$('vpn-manx').onclick=function(){root.classList.remove('man-open');};
+$('vpn-pskip').onclick=function(){if(['llamar','atendiendo','cit'].indexOf(S.phase)<0)return;S.cur=null;profeHint(null);finTurno();};
+$('vpn-pend').onclick=function(){if(['title','intro','final'].indexOf(S.phase)>=0)return;S.done=[true,true,true];if(!S.t0)S.t0=Date.now();limpiarMesa();cajaFuerte();};
+document.addEventListener('keydown',function(ev){
+ if(!root.offsetParent)return;
+ var tg=ev.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable))return;
+ if(ev.ctrlKey&&ev.altKey&&(ev.key==='p'||ev.key==='P')){PROFE=!PROFE;root.classList.toggle('profe',PROFE);profeHint(PROFE&&S.phase==='atendiendo'?S.cur:null);ev.preventDefault();return;}
+ if(ev.ctrlKey||ev.altKey||ev.metaKey)return;
+ var k=(ev.key||'').toLowerCase();
+ if(k===' '&&S.phase==='llamar'){ev.preventDefault();siguiente();}
+ else if(k==='a'&&S.phase==='atendiendo')decidir('a');
+ else if(k==='d'&&S.phase==='atendiendo')decidir('d');
+ else if(k==='i'&&S.phase==='atendiendo')inspeccion();
+ else if(k==='escape')limpiarInsp();
+});
+function medir(){var w=root.clientWidth;root.classList.toggle('compact',w<1080);root.classList.toggle('tiny',w<720);limpiarLineas();}
+if(window.ResizeObserver)new ResizeObserver(medir).observe(root);else window.addEventListener('resize',medir);
+
+/* ---------------- arranque ---------------- */
+root.classList.toggle('profe',PROFE);
+$('vpn-date').setAttribute('data-v',iso(HOY));$('vpn-date').textContent='📅 '+fmt(HOY);
+medir();manual();topbar();cola();titulo();
+window.VentanillaNavidad={reiniciar:reiniciar,config:CONFIG};
+})();
+</script>
+<script>
+/* Modo liga Team Piñita: al abrir la caja fuerte se envía la puntuación.
+   Puntos = 250 por acierto − 100 por fallo − 400 por turno repetido + bonus por rapidez (2 por segundo por debajo de 20 min). */
+if (window.parent !== window) (function () {
+  var sent = false
+  window.addEventListener('ventanilla-navidad:completada', function (e) {
+    if (sent) return; sent = true
+    var d = e.detail || {}
+    var sc = Math.max(0, (d.aciertos || 0) * 250 - (d.errores || 0) * 100 - (d.turnosRepetidos || 0) * 400 + Math.max(0, 1200 - (d.tiempoSeg || 0)) * 2)
+    setTimeout(function () { parent.postMessage({ tp: 'score', score: sc }, '*') }, 4000)
+  })
+})()
+</script>
+</body>
+</html>
