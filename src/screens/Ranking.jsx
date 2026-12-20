@@ -17,7 +17,7 @@ export default function Ranking({ A, me }) {
         <p className="hint">{b.revealed_days ? `${b.revealed_days} ${b.revealed_days === 1 ? 'jornada contada' : 'jornadas contadas'}${lastDay ? ` · última: ${fmtShort(lastDay.day)}` : ''}` : 'Aún no hay jornadas reveladas. Los puntos aparecen a medianoche.'}</p>
         {b.revealed_days > 0 && (
           <div className="podium">
-            {[1, 0, 2].map(i => top[i] && (
+            {[3, 1, 0, 2, 4].map(i => top[i] && (
               <div key={i} className={`pod p${i + 1}`}>
                 <div className="pod-emoji">{top[i].emoji}</div>
                 <div className="pod-name">{top[i].name}</div>
@@ -33,7 +33,7 @@ export default function Ranking({ A, me }) {
           <thead><tr><th>#</th><th></th><th className="num">Pts</th><th className="num" title="Jornadas ganadas">🥇</th><th className="num" title="Días jugados">🎮</th><th className="num" title="Preguntas acertadas">❓</th></tr></thead>
           <tbody>
             {r.map((p, i) => (
-              <tr key={p.id} className={`${i < 5 ? 'gift' : ''} ${p.id === me.id ? 'me' : ''}`}>
+              <tr key={p.id} className={`${i < 5 ? 'rk-gift' : ''} ${p.id === me.id ? 'me' : ''}`}>
                 <td>{i < 5 ? MEDALS[i] : i + 1}</td>
                 <td>{p.emoji} {p.name}{i < 5 && ' 🎁'}</td>
                 <td className="num"><b>{p.total}</b></td>
@@ -44,7 +44,7 @@ export default function Ranking({ A, me }) {
             ))}
           </tbody>
         </table>
-        <p className="hint">🎁 Los 5 primeros se llevan regalo el 26. Empate: gana quien tenga más jornadas ganadas.</p>
+        <p className="hint">🎁 Los 5 primeros se llevan regalo en la comida del 2 de enero. Empate: gana quien tenga más jornadas ganadas.</p>
       </div>
       <div className="panel rules">
         <h3>¿Cómo se puntúa?</h3>
