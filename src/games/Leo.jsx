@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Scene, Summary, Burst } from './common'
+import { BABY, CRIB, PARENTS, MOBILE } from './leoArt'
 
 // Cuidar a Leo (juego especial para Mario y Paula, los futuros papis). 150 s en 3 fases.
 //  Leo pide cosas (bocadillos con su necesidad): elige la herramienta correcta abajo.
@@ -71,42 +72,6 @@ function buildPlan(seed) {
     t += 6500 + r.next() * 1500
   }
   return { needs, visitors, cards }
-}
-
-// Leo dibujado (sin fotos): carita según el humor
-function Baby({ mood }) {
-  const eyes = {
-    happy: <><path d="M44 50 q5 -6 10 0" /><path d="M66 50 q5 -6 10 0" /></>,
-    calm: <><circle cx="49" cy="50" r="3.6" fill="#3a2a20" stroke="none" /><circle cx="71" cy="50" r="3.6" fill="#3a2a20" stroke="none" /></>,
-    fussy: <><path d="M44 47 l10 3" /><path d="M76 47 l-10 3" /><circle cx="49" cy="53" r="3" fill="#3a2a20" stroke="none" /><circle cx="71" cy="53" r="3" fill="#3a2a20" stroke="none" /></>,
-    cry: <><path d="M43 50 q6 5 12 0" /><path d="M65 50 q6 5 12 0" /></>,
-    sleep: <><path d="M44 52 q5 4 10 0" /><path d="M66 52 q5 4 10 0" /></>,
-  }[mood]
-  const mouth = {
-    happy: <path d="M50 64 q10 12 20 0 z" fill="#c8455a" />,
-    calm: <path d="M54 65 q6 5 12 0" fill="none" />,
-    fussy: <path d="M53 69 q7 -6 14 0" fill="none" />,
-    cry: <ellipse cx="60" cy="68" rx="8" ry="7" fill="#9e2b3f" />,
-    sleep: <circle cx="60" cy="66" r="3" fill="#c8455a" stroke="none" />,
-  }[mood]
-  return (
-    <svg viewBox="0 0 120 130" className={`lb-baby m-${mood}`}>
-      <g stroke="#3a2a20" strokeWidth="3" strokeLinecap="round" fill="none">
-        <rect x="30" y="80" width="60" height="44" rx="22" fill="#7ec4f0" stroke="none" />
-        <text x="60" y="102" textAnchor="middle" fontSize="15" fontWeight="900" fill="#fff" stroke="none" fontFamily="system-ui">LEO</text>
-        <circle cx="30" cy="96" r="9" fill="#ffd9b8" stroke="none" />
-        <circle cx="90" cy="96" r="9" fill="#ffd9b8" stroke="none" />
-        <circle cx="60" cy="56" r="34" fill="#ffd9b8" stroke="none" />
-        <circle cx="26" cy="56" r="7" fill="#ffcfa8" stroke="none" /><circle cx="94" cy="56" r="7" fill="#ffcfa8" stroke="none" />
-        <path d="M52 24 q6 -12 12 -2 q4 -8 8 2" strokeWidth="3.5" stroke="#a5683a" />
-        <circle cx="42" cy="62" r="6" fill="#ff9aa8" opacity=".55" stroke="none" />
-        <circle cx="78" cy="62" r="6" fill="#ff9aa8" opacity=".55" stroke="none" />
-        {eyes}
-        {mouth}
-        {mood === 'cry' && <><path className="lb-tear" d="M46 56 q-3 8 0 12 q3 -4 0 -12" fill="#7fd3ff" stroke="none" /><path className="lb-tear t2" d="M74 56 q-3 8 0 12 q3 -4 0 -12" fill="#7fd3ff" stroke="none" /></>}
-      </g>
-    </svg>
-  )
 }
 
 export default function Leo({ seed, theme, onFinish }) {
@@ -252,24 +217,29 @@ export default function Leo({ seed, theme, onFinish }) {
     <Scene variant="night" className="lb-scene">
       <HUD left={Math.max(0, TIME - now / 1000)} total={TIME} score={s.score} extra={<span className={`pill ${s.rest < 40 ? 'hot' : ''}`}>💤 {Math.round(s.rest)}%</span>} />
       <div className="lb-field">
-        <div className="lb-parents">
-          <span><b>🪖😴</b>{dad}</span>
-          <div className="lb-rest"><div style={{ width: `${s.rest}%` }} /></div>
-          <span><b>😴📚</b>{mom}</span>
+        <div className="lb-room">
+          <div className="lb-window"><i /><b>🌙</b></div>
+          <div className="lb-garland">{'💡'.repeat(7)}</div>
+          <div className="lb-floor" /><div className="lb-rug" />
+          <span className="lb-lamp">🧸</span><span className="lb-gifts">🎁🎄</span>
         </div>
+        <div className="lb-parents">
+          <img src={PARENTS} alt="" />
+          <div className="lb-pinfo">
+            <small>{dad} y {mom} duermen{s.rest < 40 ? '… mal 😩' : ' 💤'}</small>
+            <div className="lb-rest"><div style={{ width: `${s.rest}%` }} /></div>
+          </div>
+        </div>
+        <img className="lb-mobile" src={MOBILE} alt="" />
         <div className="lb-crib">
-          <div className={`lb-babywrap ${mood === 'cry' ? 'shake' : ''}`}><Baby mood={mood} /></div>
+          <div className={`lb-babywrap ${mood === 'cry' ? 'shake' : ''}`}><img src={BABY[mood]} alt={baby} /></div>
           {mood === 'sleep' && <span className="lb-zzz">💤</span>}
-          <svg viewBox="0 0 200 70" className="lb-bars" preserveAspectRatio="none">
-            <rect x="0" y="6" width="200" height="10" rx="5" fill="#c98a52" />
-            <rect x="0" y="56" width="200" height="12" rx="6" fill="#b07440" />
-            {Array.from({ length: 9 }, (_, i) => <rect key={i} x={12 + i * 22} y="12" width="8" height="48" rx="4" fill="#d9a06a" />)}
-          </svg>
+          <img className="lb-bars" src={CRIB} alt="" />
         </div>
         {s.needs.map(n => {
           const d = NEEDS[n.kind], p = SLOTS[n.slot], a = Math.min(1, (now - n.born) / n.patience)
           return (
-            <div key={n.id} className={`lb-need ${a > .65 ? 'urgent' : ''}`} style={{ left: `${p.x}%`, top: `${p.y}%`, '--p': `${(1 - a) * 360}deg` }}>
+            <div key={n.id} className={`lb-need ${n.slot ? 'r' : 'l'} ${a > .65 ? 'urgent' : ''}`} style={{ left: `${p.x}%`, top: `${p.y}%`, '--p': `${(1 - a) * 360}deg` }}>
               <div className="lb-ring"><span>{d.icon}</span></div>
               <small>{d.label}{n.left > 1 ? ` ×${n.left}` : ''}</small>
             </div>
