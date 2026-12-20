@@ -8,7 +8,7 @@ import History from './screens/History'
 import Wall from './screens/Wall'
 import Me from './screens/Me'
 import Admin from './screens/Admin'
-import { GAMES } from './games'
+import { GAMES, STUDENT_GAMES } from './games'
 
 const TABS = [
   ['hoy', '🎮', 'Hoy'],
@@ -19,17 +19,18 @@ const TABS = [
 ]
 
 function Demo({ k }) {
-  const G = GAMES[k]
+  const G = GAMES[k] || STUDENT_GAMES[k]
   const [score, setScore] = useState(null)
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9))
   if (!G) return null
   if (score != null) return (
     <div className="login"><h1>{Math.round(score)} puntos</h1><p className="sub">Modo demo: no se guarda nada.</p>
-      <button className="btn primary big" onClick={() => { setScore(null); setSeed(Math.floor(Math.random() * 1e9)) }}>Otra vez</button></div>
+      <button className="btn primary big" onClick={() => { setScore(null); setSeed(Math.floor(Math.random() * 1e9)) }}>Otra vez</button>
+      {loadSession() && <button className="btn big" style={{ marginTop: 10 }} onClick={() => { location.href = '/?tab=admin' }}>⬅️ Volver a la app</button>}</div>
   )
   let theme = {}
   try { theme = JSON.parse(new URLSearchParams(location.search).get('theme') || '{}') } catch {}
-  return <div className="playing"><div className="playing-bar">🧪 Demo · {G.name}</div><G.C key={seed} seed={seed} theme={theme} onFinish={setScore} /></div>
+  return <div className="playing"><div className="playing-bar">🧪 Demo · {G.name}{loadSession() && <a href="/?tab=admin" style={{ marginLeft: 10, color: 'inherit' }}>✕</a>}</div><G.C key={seed} seed={seed} theme={theme} onFinish={setScore} /></div>
 }
 
 export default function App() {

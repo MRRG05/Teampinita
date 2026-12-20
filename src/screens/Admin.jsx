@@ -36,6 +36,8 @@ export default function Admin({ A }) {
             </div>
             <div className="col">
               <button className="btn" onClick={() => setEdit(toForm(d))}>Editar</button>
+              <button className="btn" onClick={() => { location.href = `/?demo=${d.game_key}&theme=${encodeURIComponent(JSON.stringify(d.theme || {}))}` }}>▶️ Probar</button>
+              {d.game2_key && <button className="btn" onClick={() => { location.href = `/?demo=${d.game2_key}` }}>▶️ Probar 🎓</button>}
               <button className="btn" onClick={async () => { if (await ask(`¿Revelar ya los resultados del ${fmtDay(d.day)}? Se cierra el juego de ese día.`)) { await A.adminReveal(d.day).catch(e => notify(e.message)); load() } }}>Revelar ya</button>
             </div>
           </div>
@@ -54,7 +56,7 @@ function toForm(d) {
   const t = d.theme || {}
   const opts = [...(d.options || []), '', '', '', ''].slice(0, 4)
   return {
-    day: d.day, game_key: d.game_key, title: d.title || '', honoree: d.honoree || '', intro: t.intro || '',
+    _theme: t, day: d.day, game_key: d.game_key, title: d.title || '', honoree: d.honoree || '', intro: t.intro || '',
     target: t.target || '', bad: t.bad || '', emojis: (t.emojis || []).join(' '), words: (t.words || []).join(', '),
     question: d.question || '', question_honoree: d.question_honoree || '', options: opts, correct_index: d.correct_index ?? 0,
     reveal_at: toLocalInput(d.reveal_at),
@@ -71,7 +73,9 @@ function DayEditor({ A, f, setF, done }) {
   async function save() {
     const options = f.options.map(s => s.trim()).filter(Boolean)
     if (f.question && options.length < 2) return notify('La pregunta necesita al menos 2 opciones.')
-    const theme = {}
+    // conserva claves del tema que el editor no muestra (decoys, hero…)
+    const theme = { ...(f._theme || {}) }
+    for (const k of ['intro', 'target', 'bad', 'emojis', 'words']) delete theme[k]
     if (f.intro) theme.intro = f.intro
     if (f.target) theme.target = f.target.trim()
     if (f.bad) theme.bad = f.bad.trim()

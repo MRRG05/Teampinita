@@ -45,7 +45,7 @@ export default function Today({ A, me }) {
 
   async function play(kind, slot = 1) {
     const sc = atts.filter(a => a.kind === 'scored' && (a.slot || 1) === slot)
-    if (kind === 'scored' && !(await ask(`Vas a gastar el intento ${sc.length + 1} de 2 de este juego. Una vez empieces, cuenta aunque salgas. ¿Vamos?`, { ok: '¡Vamos!' }))) return
+    if (kind === 'scored' && !me.tester && !(await ask(`Vas a gastar el intento ${sc.length + 1} de 2 de este juego. Una vez empieces, cuenta aunque salgas. ¿Vamos?`, { ok: '¡Vamos!' }))) return
     setBusy(true)
     try { const r = await A.start(kind, slot); setPlaying({ ...r, kind, slot }) }
     catch (e) { notify(e.message); load() } finally { setBusy(false) }
@@ -98,8 +98,8 @@ export default function Today({ A, me }) {
         <div className="reveal">Resultados en <b>{fmtLeft(revealIn)}</b></div>
       </div>
 
-      <GameCard slot={1} G={G} atts={atts} busy={busy} play={play} />
-      {G2 && <GameCard slot={2} G={G2} atts={atts} busy={busy} play={play} />}
+      <GameCard slot={1} G={G} atts={atts} busy={busy} play={play} tester={me.tester} />
+      {G2 && <GameCard slot={2} G={G2} atts={atts} busy={busy} play={play} tester={me.tester} />}
 
       {t.question && (
         <div className="panel">
@@ -107,7 +107,7 @@ export default function Today({ A, me }) {
           <p className="question">{t.question}</p>
           <div className="col">
             {(t.options || []).map((o, i) => (
-              <button key={i} className={`btn opt ${data.my_answer === i ? 'chosen' : ''}`} disabled={data.my_answer != null} onClick={() => answer(i)}>{o}</button>
+              <button key={i} className={`btn opt ${data.my_answer === i ? 'chosen' : ''}`} disabled={data.my_answer != null && !me.tester} onClick={() => answer(i)}>{o}</button>
             ))}
           </div>
           <p className="hint">{data.my_answer != null ? 'Respuesta guardada. La correcta se ve a medianoche.' : 'Acertar suma 5 puntos. Solo una oportunidad.'}</p>
@@ -129,7 +129,7 @@ export default function Today({ A, me }) {
   )
 }
 
-function GameCard({ slot, G, atts, busy, play }) {
+function GameCard({ slot, G, atts, busy, play, tester }) {
   const mine = atts.filter(a => (a.slot || 1) === slot)
   const practiceUsed = mine.some(a => a.kind === 'practice')
   const scored = mine.filter(a => a.kind === 'scored')
@@ -150,9 +150,10 @@ function GameCard({ slot, G, atts, busy, play }) {
       </div>
       {best != null && <p className="best">Tu mejor marca: <b>{best}</b> pts</p>}
       <div className="col">
-        {!practiceUsed && <button className="btn big" disabled={busy} onClick={() => play('practice', slot)}>🧪 Partida de prueba (no puntúa)</button>}
-        {scored.length < 2
-          ? <button className="btn primary big" disabled={busy} onClick={() => play('scored', slot)}>▶️ Jugar intento {scored.length + 1} de 2</button>
+        {tester && <p className="hint">🕵️ Modo pruebas: juega todas las veces que quieras, no cuenta en el ranking.</p>}
+        {(!practiceUsed || tester) && <button className="btn big" disabled={busy} onClick={() => play('practice', slot)}>🧪 Partida de prueba (no puntúa)</button>}
+        {scored.length < 2 || tester
+          ? <button className="btn primary big" disabled={busy} onClick={() => play('scored', slot)}>▶️ Jugar intento {scored.length + 1}{tester ? '' : ' de 2'}</button>
           : <p className="done-msg">✅ Ya has jugado a este. ¡Mañana más!</p>}
       </div>
     </div>

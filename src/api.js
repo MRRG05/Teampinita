@@ -24,6 +24,7 @@ export function saveSession(s) {
 export const api = {
   listPlayers: () => call('list_players'),
   login: (name, pin) => call('login', { p_name: name, p_pin: pin }),
+  secretLogin: (code) => call('secret_login', { p_code: code }),
 }
 
 // llamadas autenticadas: añaden id + pin
