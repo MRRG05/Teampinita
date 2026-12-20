@@ -10,10 +10,10 @@ import { sfx } from './sfx'
 // Al final, la puntuación se traduce en "nota de la oposición" (sobre 10).
 const PT = 38
 const PHASES = [
-  { key: 'series', name: 'Series psicotécnicas', desc: '¿Qué viene después?', say: 'Empezamos con lo clásico de las opos.' },
-  { key: 'bin', name: 'Luces en binario', desc: 'Cada bombilla vale lo que pone debajo', say: 'Ahora que soy informático… ¡binario!' },
-  { key: 'stroop', name: 'Test de Stroop', desc: 'Toca el COLOR de la tinta, no lo que pone', say: 'Esto sí es de psicólogo de verdad.' },
-  { key: 'final', name: 'Examen final', desc: 'De todo un poco… con humo 🚬', say: 'Salgo a fumar… bueno, fumo aquí mismo.' },
+  { key: 'series', icon: '🧩', name: 'Series psicotécnicas', desc: '¿Qué viene después?', say: 'Empezamos con lo clásico de las opos.' },
+  { key: 'bin', icon: '💡', name: 'Luces en binario', desc: 'Cada bombilla vale lo que pone debajo', say: 'Ahora que soy informático… ¡binario!' },
+  { key: 'stroop', icon: '🎨', name: 'Test de Stroop', desc: 'Toca el COLOR de la tinta, no lo que pone', say: 'Esto sí es de psicólogo de verdad.' },
+  { key: 'final', icon: '📝', name: 'Examen final', desc: 'De todo un poco… con humo 🚬', say: 'Salgo a fumar… bueno, fumo aquí mismo.' },
 ]
 const GOOD = ['Interesante… 🧐', 'Buena capacidad de abstracción', 'Eso es de APTO', 'Tienes alma de funcionario', 'Me gusta tu perfil 👌', 'Anoto: "resolutivo" ✍️', '¡Plaza, plaza!']
 const BAD = ['Eso lo trabajamos en terapia', '¿Y cómo te hace sentir eso?', 'Respira hondo…', 'Ese fallo dice mucho de ti', 'Anoto: "impulsivo" ✍️', 'Hay que estudiar más, ¿eh?', 'Así no se aprueban opos']
@@ -184,7 +184,7 @@ export default function Psico({ seed, theme, onFinish }) {
     let id = 1, timer
     const r = smokeRng.current
     const spawn = () => {
-      const p = { id: id++, x: 12 + r.next() * 76, y: 8 + r.next() * 80, s: 110 + r.next() * 50 }
+      const p = { id: id++, x: 12 + r.next() * 76, y: 34 + r.next() * 58, s: 110 + r.next() * 50 }
       setSmoke(s => s.length >= 4 ? s : [...s, p])
       timer = setTimeout(spawn, 1800 + r.next() * 1400)
     }
@@ -261,42 +261,46 @@ export default function Psico({ seed, theme, onFinish }) {
       <HUD left={intro ? PT : left} score={score} extra={streak >= 2 ? <span className="pill fire">🔥 x{streak}</span> : <span className="pill">{ph + 1}/4 · #{n + 1}</span>} />
       <Cig frac={(intro ? PT : left) / PT} />
       <div className="ps-tribunal">
-        <Pablo mood={flash ? (flash.ok ? 'good' : 'bad') : say.mood} />
+        <div className="ps-seat">
+          <Pablo mood={flash ? (flash.ok ? 'good' : 'bad') : say.mood} />
+          <div className="ps-desk"><span className="ps-mug">☕</span><b>{name.toUpperCase()}</b><span className="ps-ash" /></div>
+        </div>
         <div className="ps-bubble" key={say.id}><small>{name.toUpperCase()} · TRIBUNAL</small>{say.t}</div>
       </div>
-      {intro && !end ? <div className="lvl-intro"><small>PRUEBA {ph + 1} DE 4</small>{P.name}<span>{P.desc}</span></div> : (
+      {intro && !end ? <div className="lvl-intro ps-intro"><div className="ps-intro-ico">{P.icon}</div><small>PRUEBA {ph + 1} DE 4</small>{P.name}<span>{P.desc}</span></div> : (
         <div className="ps-main">
+          <Wall />
           {q.type === 'series' && <>
-            <div className={`ps-card paper ${flash ? (flash.ok ? 'ok' : 'bad') : ''}`}>
+            <Card kind="paper" flash={flash}>
               <div className="ps-head">OPOSICIÓN · TALLER DEL POLO NORTE · Nº {n + 1}</div>
               <div className="ps-ask">¿Qué sigue en la serie?</div>
               <div className={`ps-series ${q.items.length > 5 ? 'many' : ''}`} key={ph + '-' + n}>
                 {q.items.map((it, i) => <span key={i}>{it}</span>)}<span className="ps-q">?</span>
               </div>
-            </div>
+            </Card>
             <Opts q={q} flash={flash} picked={picked} onPick={choose} render={(o) => o} />
           </>}
           {q.type === 'binread' && <>
-            <div className={`ps-card term ${flash ? (flash.ok ? 'ok' : 'bad') : ''}`}>
-              <div className="ps-head">pablo@polonorte:~$ ./leer_luces</div>
+            <Card kind="term" flash={flash}>
+              <div className="ps-head">pablo@polonorte:~$ ./leer_luces<i className="ps-cursor" /></div>
               <div className="ps-ask">¿Qué número marcan las luces?</div>
               <Bulbs bits={q.bits} lit={q.n} />
-            </div>
+            </Card>
             <Opts q={q} flash={flash} picked={picked} onPick={choose} render={(o) => o} />
           </>}
           {q.type === 'binset' && <>
-            <div className={`ps-card term ${flash ? (flash.ok ? 'ok' : 'bad') : ''}`}>
-              <div className="ps-head">pablo@polonorte:~$ ./encender {q.n}</div>
+            <Card kind="term" flash={flash}>
+              <div className="ps-head">pablo@polonorte:~$ ./encender {q.n}<i className="ps-cursor" /></div>
               <div className="ps-ask">Enciende las luces que sumen</div>
               <div className="ps-target"><b>{q.n}</b><span className={curSum > q.n ? 'over' : ''}>ahora: {curSum}</span></div>
-            </div>
+            </Card>
             <Bulbs bits={q.bits} lit={lit} onTap={toggle} big />
           </>}
           {q.type === 'stroop' && <>
-            <div className={`ps-card lab ${flash ? (flash.ok ? 'ok' : 'bad') : ''}`}>
+            <Card kind="lab" flash={flash}>
               <div className={`ps-rule ${q.rule}`} key={q.rule + n}>{q.rule === 'ink' ? '🎨 Toca el COLOR de la tinta' : '📖 ¡Ojo! Toca lo que PONE'}</div>
               <div className="ps-word" style={{ color: COL[q.ink].c }} key={ph + '-' + n}>{COL[q.w].n}</div>
-            </div>
+            </Card>
             <Opts q={q} flash={flash} picked={picked} onPick={choose} render={(o) => COL[o].n} stroop />
           </>}
           {burst && <Burst key={burst.id} x={burst.x} y={burst.y} text={burst.text} />}
@@ -306,6 +310,74 @@ export default function Psico({ seed, theme, onFinish }) {
         </div>)}
       {end && <Summary title={end.title} rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}
     </Scene>
+  )
+}
+
+function Card({ kind, flash, children }) {
+  return (
+    <div className={`ps-card ${kind} ${flash ? (flash.ok ? 'ok' : 'bad') : ''}`}>
+      {kind === 'paper' && <><Holly /><span className="ps-pencil">✏️</span></>}
+      {kind === 'term' && <><div className="ps-dots"><i /><i /><i /></div><SantaHat /></>}
+      {kind === 'lab' && <div className="ps-clip" />}
+      {children}
+      {flash && <div className={`ps-stamp ${flash.ok ? 'ok' : 'bad'}`}>{flash.ok ? 'APTO' : 'NO APTO'}</div>}
+    </div>
+  )
+}
+
+const Holly = () => (
+  <svg className="ps-holly" viewBox="0 0 60 40" aria-hidden>
+    <path d="M30 22 C20 6 6 10 2 16 C8 16 10 22 6 26 C14 24 18 30 30 22Z" fill="#1f8a4c" />
+    <path d="M30 22 C40 6 54 10 58 16 C52 16 50 22 54 26 C46 24 42 30 30 22Z" fill="#17703c" />
+    <circle cx="26" cy="22" r="5" fill="#d0263d" /><circle cx="34" cy="22" r="5" fill="#e8333f" /><circle cx="30" cy="15" r="5" fill="#b81f33" />
+    <circle cx="28" cy="13" r="1.5" fill="#fff" opacity=".7" />
+  </svg>
+)
+const SantaHat = () => (
+  <svg className="ps-hat" viewBox="0 0 60 50" aria-hidden>
+    <path d="M6 40 Q18 4 44 8 Q54 10 56 24 Q46 16 40 22 L46 40Z" fill="#e0283f" />
+    <rect x="2" y="36" width="48" height="11" rx="5.5" fill="#fff" /><circle cx="56" cy="26" r="5.5" fill="#fff" />
+  </svg>
+)
+
+// Sala del tribunal: ventana nevada, títulos de Pablo, reloj y guirnalda (se encoge si no hay sitio)
+function Wall() {
+  const bulbs = [[14, 9], [52, 19], [92, 23], [132, 18], [172, 12], [212, 12], [252, 18], [292, 23], [330, 17]]
+  return (
+    <div className="ps-wall" aria-hidden>
+      <svg viewBox="0 0 360 112" preserveAspectRatio="xMidYMid meet">
+        <path d="M0 6 Q90 32 180 10 T360 8" fill="none" stroke="#1d3b22" strokeWidth="2" />
+        {bulbs.map(([x, y], i) => <g key={i} className={`ps-wb b${i % 3}`}><rect x={x - 2.5} y={y - 3} width="5" height="4" fill="#2d5a36" /><ellipse cx={x} cy={y + 5} rx="4" ry="5.5" fill={BULB[i % 5]} /></g>)}
+        <g transform="translate(16 30)">
+          <rect width="96" height="74" rx="4" fill="#7a4a22" />
+          <rect x="6" y="6" width="84" height="62" fill="url(#psSky)" />
+          <circle cx="70" cy="20" r="8" fill="#fff8d6" />
+          <path d="M6 58 Q30 48 50 56 T90 52 V68 H6Z" fill="#eef4fb" />
+          <g className="ps-flakes" fill="#fff">{[[14, 8], [30, 20], [46, 6], [58, 30], [22, 36], [80, 40], [40, 44], [66, 50]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.6" />)}</g>
+          <rect x="46" y="6" width="4" height="62" fill="#7a4a22" /><rect x="6" y="35" width="84" height="4" fill="#7a4a22" />
+          <path d="M2 0 Q48 18 94 0" fill="none" stroke="#1f8a4c" strokeWidth="5" strokeLinecap="round" />
+        </g>
+        <g transform="translate(130 34)">
+          <rect width="78" height="56" rx="3" fill="#c9a24a" /><rect x="5" y="5" width="68" height="46" fill="#fbf6e6" />
+          <text x="39" y="20" textAnchor="middle" fontSize="7.5" fontWeight="900" fill="#5a4a2a">LICENCIADO EN</text>
+          <text x="39" y="31" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#2a3552">PSICOLOGÍA</text>
+          <circle cx="58" cy="42" r="5" fill="#d0263d" /><path d="M14 43 h28" stroke="#9a8a6a" strokeWidth="1.2" />
+        </g>
+        <g transform="translate(218 40)">
+          <rect width="72" height="50" rx="3" fill="#3a3a44" /><rect x="5" y="5" width="62" height="40" fill="#fff" />
+          <text x="36" y="19" textAnchor="middle" fontSize="7.5" fontWeight="900" fill="#2a3552">OPOS 2026</text>
+          <text x="36" y="33" textAnchor="middle" fontSize="9" fontWeight="900" fill="#1fae5b">APROBADO ✔</text>
+        </g>
+        <g transform="translate(322 62)">
+          <circle r="22" fill="#fff" stroke="#2a3552" strokeWidth="4" />
+          {[0, 90, 180, 270].map(a => <rect key={a} x="-1" y="-18" width="2" height="4" fill="#2a3552" transform={`rotate(${a})`} />)}
+          <rect className="ps-hand h" x="-1.5" y="-11" width="3" height="12" rx="1.5" fill="#2a3552" />
+          <rect className="ps-hand m" x="-1" y="-16" width="2" height="17" rx="1" fill="#d0263d" />
+          <circle r="2.5" fill="#2a3552" />
+        </g>
+        <defs><linearGradient id="psSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0b1a3a" /><stop offset="1" stopColor="#2c5d8f" /></linearGradient></defs>
+      </svg>
+    </div>
   )
 }
 
