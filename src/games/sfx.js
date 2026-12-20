@@ -50,7 +50,7 @@ export const sfx = {
   boom: () => { noise(0.5, 0.5); tone(120, 0.4, 'sine', 0.2, 50); vib([80, 40, 80]) },
   splash: () => { noise(0.18, 0.25, 6000, 900); vib(10) },
   go: () => { tone(1046, 0.12, 'square', 0.07); vib(25) },
-  count: () => tone(523, 0.1, 'square', 0.06),
+  count: (n = 3) => { tone([0, 784, 659, 523][n] || 523, 0.14, 'square', 0.07); tone(([0, 784, 659, 523][n] || 523) / 2, 0.18, 'triangle', 0.08); vib(20) },
   start: () => { tone(784, 0.1, 'square', 0.07); tone(1046, 0.25, 'square', 0.07, null, 0.1) },
   level: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, 'triangle', 0.12, null, i * 0.09)),
   end: () => [784, 659, 523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.12, null, i * 0.12)),
