@@ -1,13 +1,16 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+
 // Dibujos (SVG) para "Palabras de amor": Michel y Camille en chibi, sin fotos.
+// Se pintan como <img> (data URI) para que el modo oscuro forzado de algunos móviles no los oscurezca.
 // Michel: historiador con bigotazo estilo Camilo y pluma. Camille: francesa con boina y marinera
 // (en Sevilla cambia la boina por un clavel y la marinera por lunares).
 
 const SKIN = '#f3cba5', SKIN_D = '#e2ad85'
 
-export function Michel({ size = 64, mood = 'ok', quill = true }) {
+function MichelSvg({ mood, quill }) {
   const mouth = mood === 'bad' ? 'M44 70 Q50 66 56 70' : 'M43 68 Q50 75 57 68'
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" className="amor-chibi">
+    <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
       {/* cuerpo: chaqueta de profe con coderas */}
       <path d="M18 100 Q20 80 50 78 Q80 80 82 100Z" fill="#7a5233" />
       <path d="M42 79 L50 92 L58 79Z" fill="#f4efe6" />
@@ -34,10 +37,10 @@ export function Michel({ size = 64, mood = 'ok', quill = true }) {
   )
 }
 
-export function Camille({ size = 64, mood = 'ok', sevilla = false }) {
+function CamilleSvg({ mood, sevilla }) {
   const mouth = mood === 'bad' ? 'M45 68 Q50 64 55 68' : 'M44 65 Q50 72 56 65'
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" className="amor-chibi">
+    <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
       {/* pelo largo por detrás */}
       <path d="M18 50 Q14 20 50 17 Q86 20 82 50 Q86 78 74 86 L26 86 Q14 78 18 50Z" fill="#7a4424" />
       {/* cuerpo: marinera o traje de lunares */}
@@ -68,9 +71,9 @@ export function Camille({ size = 64, mood = 'ok', sevilla = false }) {
 }
 
 // Fondos de cada capítulo (van detrás del juego, decorativos)
-export function Backdrop({ ch }) {
+function BackdropSvg({ ch }) {
   if (ch === 0) return (
-    <svg className="amor-bd" viewBox="0 0 400 700" preserveAspectRatio="xMidYMax slice">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 700" preserveAspectRatio="xMidYMax slice">
       {/* estantería de libros del historiador */}
       {[0, 1, 2, 3].map(row => (
         <g key={row} transform={`translate(0 ${120 + row * 150})`}>
@@ -86,7 +89,7 @@ export function Backdrop({ ch }) {
     </svg>
   )
   if (ch === 1) return (
-    <svg className="amor-bd" viewBox="0 0 400 700" preserveAspectRatio="xMidYMax slice">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 700" preserveAspectRatio="xMidYMax slice">
       {Array.from({ length: 40 }, (_, i) => <circle key={i} cx={(i * 97) % 400} cy={(i * 53) % 380} r={(i % 3) * 0.6 + 0.6} fill="#fff" opacity=".7" />)}
       <circle cx="70" cy="90" r="26" fill="#fff6d8" opacity=".9" />
       {/* tejados de París */}
@@ -101,7 +104,7 @@ export function Backdrop({ ch }) {
     </svg>
   )
   return (
-    <svg className="amor-bd" viewBox="0 0 400 700" preserveAspectRatio="xMidYMax slice">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 700" preserveAspectRatio="xMidYMax slice">
       <circle cx="300" cy="200" r="60" fill="#ffd36b" opacity=".75" />
       {/* Giralda */}
       <g fill="#7a2f3e" transform="translate(40 230)">
@@ -122,4 +125,20 @@ export function Backdrop({ ch }) {
       <path d="M0 650 Q100 640 200 652 T400 648" stroke="#9cc6ee" strokeWidth="3" fill="none" opacity=".6" />
     </svg>
   )
+}
+
+const cache = new Map()
+function uri(key, el) {
+  let u = cache.get(key)
+  if (!u) { u = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(renderToStaticMarkup(el))}`; cache.set(key, u) }
+  return u
+}
+export function Michel({ size = 64, mood = 'ok', quill = true }) {
+  return <img className="amor-chibi" width={size} height={size} alt="" draggable={false} src={uri(`m-${mood}-${quill}`, <MichelSvg mood={mood} quill={quill} />)} />
+}
+export function Camille({ size = 64, mood = 'ok', sevilla = false }) {
+  return <img className="amor-chibi" width={size} height={size} alt="" draggable={false} src={uri(`c-${mood}-${sevilla}`, <CamilleSvg mood={mood} sevilla={sevilla} />)} />
+}
+export function Backdrop({ ch }) {
+  return <img className="amor-bd" alt="" draggable={false} src={uri(`bd-${ch}`, <BackdropSvg ch={ch} />)} />
 }
