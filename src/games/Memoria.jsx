@@ -4,11 +4,11 @@ import { Ready, HUD, useCountdown, Scene, Summary, Burst } from './common'
 import { sfx } from './sfx'
 
 const DEFAULT = ['🎅', '🎄', '🎁', '⛄', '🦌', '🔔', '⭐', '🍪', '🧦', '🕯️']
-// 3 niveles: 6, 8 y 10 parejas. El vistazo inicial se acorta y desaparece.
+// 3 niveles: 6, 8 y 10 parejas. Siempre hay un vistazo inicial (cada vez más corto).
 const LEVELS = [
-  { pairs: 6, time: 60, peek: 1500, cols: 4 },
-  { pairs: 8, time: 80, peek: 1000, cols: 4 },
-  { pairs: 10, time: 100, peek: 0, cols: 4 },
+  { pairs: 6, time: 60, peek: 2000, cols: 4 },
+  { pairs: 8, time: 80, peek: 1500, cols: 4 },
+  { pairs: 10, time: 100, peek: 1200, cols: 4 },
 ]
 // Puntos por nivel: 150 por pareja; si lo completas, +1000 + 20 por segundo sobrante − 40 por fallo (nunca menos que lo de las parejas).
 // Si se acaba el tiempo en un nivel, la partida termina ahí.
@@ -49,7 +49,7 @@ export default function Memoria({ seed, theme, onFinish }) {
 
   useEffect(() => {
     if (!started) return
-    setIntro(true); setOpen([]); setDone([]); setMisses(0); setCombo(0); lock.current = true; settled.current = false
+    setIntro(true); setOpen([]); setDone([]); setMisses(0); setCombo(0); setBursts([]); lock.current = true; settled.current = false
     const t1 = setTimeout(() => {
       setIntro(false)
       if (L.peek) { setPeek(true); setTimeout(() => { setPeek(false); lock.current = false }, L.peek) } else lock.current = false
@@ -96,7 +96,7 @@ export default function Memoria({ seed, theme, onFinish }) {
       {theme.levels
         ? <p><b>3 niveles</b>: {theme.levels.map((l, i) => <span key={i}>{i ? ', ' : ''}<b>{l.name}</b> ({LEVELS[i].pairs})</span>)}.</p>
         : <p><b>3 niveles</b>: 6, 8 y 10 parejas.</p>}
-      <p>En los dos primeros verás las cartas un momento al empezar. En el último… ¡nada!</p>
+      <p>Al empezar cada nivel verás las cartas un momento (2 s, 1,5 s y 1,2 s): ¡memoriza!</p>
       <p>Completar un nivel da +1000 y bonus por tiempo. Cada fallo resta 40. Si se acaba el tiempo, se acaba la partida.</p>
     </Ready>
   )
@@ -107,6 +107,7 @@ export default function Memoria({ seed, theme, onFinish }) {
         <div className="lvl-intro"><small>NIVEL {lvl + 1}{lname ? ` · ${L.pairs} parejas` : ''}</small>{lname || `${L.pairs} parejas`}<span>{L.peek ? `Vistazo de ${L.peek / 1000} s` : 'Sin vistazo 😈'} · {L.time} s</span></div>
       ) : (
         <div className="mem-wrap" style={{ visibility: end ? 'hidden' : 'visible' }}>
+          {peek && <div className="mem-peek">👀 ¡Memoriza!</div>}
           <div className={`memory-grid2 n${deck.length}`}>
             {deck.map((e, i) => {
               const shown = peek || open.includes(i) || done.includes(i)

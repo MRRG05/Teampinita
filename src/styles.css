@@ -572,7 +572,7 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .r2-icon .ps-pablo.big { width: 84%; height: 84%; margin-top: 8%; }
 
 /* En ordenador/tablet los juegos se juegan en una columna tipo móvil (si no, todo sale gigante) */
-@media (min-width: 620px) {
+@media (min-width: 620px) and (hover: hover) and (pointer: fine) {
   body:has(.playing) { background: #05070f; }
   .playing { left: calc(50% - 280px); right: calc(50% - 280px); box-shadow: 0 0 0 100vmax #070a16, 0 0 60px rgba(0,0,0,.6); }
 }
@@ -588,3 +588,7 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .p4 .pod-block { height: 44px; background: linear-gradient(#9fd8ff, #4a90c8); font-size: 20px; }
 .p5 .pod-block { height: 34px; background: linear-gradient(#c7b3ff, #7a5fc8); font-size: 20px; }
 .p4 .pod-emoji, .p5 .pod-emoji { font-size: 22px; }
+.mem-wrap { position: relative; }
+.mem-peek { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); z-index: 5; background: #ffe066; color: #3a2400; font-weight: 900; padding: 4px 14px; border-radius: 99px; box-shadow: 0 4px 0 rgba(0,0,0,.25); animation: pop .3s; white-space: nowrap; }
+.hud2-row .pill { white-space: nowrap; }
+@media (max-width: 400px) { .hud2-row .pill { font-size: 14px; padding: 5px 9px; } .hud2-row { gap: 4px; } }
