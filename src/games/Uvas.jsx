@@ -219,6 +219,9 @@ function paintStatic(ph, ctx, W, H, rs) {
     ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'
     ctx.fillText('🇪🇸 ESPAÑA', W * 0.3, H * 0.3 - 10); ctx.fillText('PORTUGAL 🇵🇹', W * 0.7, H * 0.3 - 10)
   }
+  const v = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.8)
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.45)')
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H)
 }
 
 function paintDynamic(ph, ctx, W, H, now, ambient) {
@@ -233,7 +236,48 @@ function paintDynamic(ph, ctx, W, H, now, ambient) {
       ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke()
       ctx.fillStyle = `hsl(${(k * 30 + now / 20) % 360} 90% 65%)`; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, 3, 0, 6.28); ctx.fill()
     }
+    // portada de la Feria: siluetas de bombillas que parpadean
+    const pw = Math.min(W * 0.62, 260), px = W / 2 - pw / 2, pb = H * 0.56, pt = H * 0.2
+    const bulbs = (pts, step) => {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], n = Math.max(1, Math.floor(Math.hypot(x2 - x1, y2 - y1) / step))
+        for (let k = 0; k < n; k++) {
+          const a = k / n, on = (Math.floor(now / 260) + i + k) % 4 !== 0
+          ctx.fillStyle = on ? 'rgba(255,226,140,.85)' : 'rgba(255,150,90,.35)'
+          ctx.fillRect(x1 + (x2 - x1) * a - 1, y1 + (y2 - y1) * a - 1, 2.2, 2.2)
+        }
+      }
+    }
+    const tw = pw / 5
+    for (const [cx0, top] of [[px + tw * 0.5, pt + 30], [px + pw / 2, pt], [px + pw - tw * 0.5, pt + 30]]) {
+      bulbs([[cx0 - tw * 0.45, pb], [cx0 - tw * 0.45, top + tw], [cx0, top], [cx0 + tw * 0.45, top + tw], [cx0 + tw * 0.45, pb]], 7)
+      bulbs([[cx0 - tw * 0.3, top + tw * 1.3], [cx0 + tw * 0.3, top + tw * 1.3]], 7)
+    }
+    bulbs([[px + tw * 0.95, pb - tw * 1.6], [px + tw * 1.4, pt + tw * 1.4], [px + pw / 2 - tw * 0.45, pt + tw * 1.4]], 7)
+    bulbs([[px + pw - tw * 0.95, pb - tw * 1.6], [px + pw - tw * 1.4, pt + tw * 1.4], [px + pw / 2 + tw * 0.45, pt + tw * 1.4]], 7)
   } else if (ph === 1) {
+    // paso de palio que cruza despacio por el fondo
+    const cyc = 26000, a = (now % cyc) / cyc, pw = 150, x = W + 20 - a * (W + pw + 40), base = H * 0.66
+    ctx.save(); ctx.translate(x, base + Math.sin(now / 420) * 1.5)
+    ctx.fillStyle = '#3d1352'; ctx.fillRect(0, -26, pw, 26)
+    ctx.fillStyle = '#c99a2e'; ctx.fillRect(0, -32, pw, 7); ctx.fillRect(0, -2, pw, 3)
+    for (let k = 0; k < 5; k++) { ctx.fillStyle = '#e0b040'; ctx.beginPath(); ctx.arc(14 + k * (pw - 28) / 4, -16, 4, 0, 6.28); ctx.fill() }
+    ctx.strokeStyle = '#d9dde6'; ctx.lineWidth = 2
+    for (let k = 0; k < 4; k++) { const vx = 8 + k * (pw - 16) / 3; ctx.beginPath(); ctx.moveTo(vx, -32); ctx.lineTo(vx, -100); ctx.stroke() }
+    ctx.fillStyle = '#6b1030'; ctx.fillRect(2, -112, pw - 4, 14)
+    ctx.fillStyle = '#c99a2e'; for (let k = 0; k < 14; k++) { ctx.beginPath(); ctx.arc(6 + k * (pw - 12) / 13, -97, 3, 0, Math.PI); ctx.fill() }
+    ctx.fillRect(2, -114, pw - 4, 3)
+    // candelería
+    for (let row = 0; row < 3; row++) for (let k = 0; k < 9 - row * 2; k++) {
+      const cx = pw / 2 + (k - (8 - row * 2) / 2) * 11, cy = -36 - row * 9, fl = 1 + Math.sin(now / 55 + k * 3 + row) * 0.25
+      ctx.fillStyle = '#f2ead8'; ctx.fillRect(cx - 1.5, cy - 8, 3, 8)
+      ctx.fillStyle = 'rgba(255,190,80,.3)'; ctx.beginPath(); ctx.arc(cx, cy - 11, 6 * fl, 0, 6.28); ctx.fill()
+      ctx.fillStyle = '#ffd36b'; ctx.beginPath(); ctx.ellipse(cx, cy - 11, 1.5, 3 * fl, 0, 0, 6.28); ctx.fill()
+    }
+    // la Virgen (silueta con manto) bajo el palio
+    ctx.fillStyle = '#1b1650'; ctx.beginPath(); ctx.moveTo(pw / 2 - 18, -62); ctx.quadraticCurveTo(pw / 2, -100, pw / 2 + 18, -62); ctx.fill()
+    ctx.fillStyle = '#e0b040'; ctx.beginPath(); ctx.arc(pw / 2, -88, 8, Math.PI, 0); ctx.fill()
+    ctx.restore()
     // cortejo de nazarenos con cirios
     const y = H * 0.7, sp = 34, off = (now / 40) % sp
     for (let i = -1; i * sp < W + sp; i++) {
@@ -249,6 +293,17 @@ function paintDynamic(ph, ctx, W, H, now, ambient) {
     for (let k = 0; k < 5; k++) {
       const a = ((now / 9000 + k / 5) % 1)
       ctx.fillStyle = `rgba(220,210,240,${0.08 * (1 - a)})`; ctx.beginPath(); ctx.ellipse(W * (0.1 + k * 0.2) + a * 30, H * (0.72 - a * 0.4), 40 + a * 40, 18 + a * 12, 0, 0, 6.28); ctx.fill()
+    }
+  }
+  if (ph === 2) {
+    // luna y su reflejo en el Guadiana
+    const mx = W * 0.86, my = H * 0.17, deck = H * 0.6
+    ctx.fillStyle = 'rgba(255,246,208,.12)'; ctx.beginPath(); ctx.arc(mx, my, 34, 0, 6.28); ctx.fill()
+    ctx.fillStyle = '#fff6d0'; ctx.beginPath(); ctx.arc(mx, my, 16, 0, 6.28); ctx.fill()
+    ctx.fillStyle = 'rgba(200,190,150,.35)'; ctx.beginPath(); ctx.arc(mx - 5, my - 3, 3, 0, 6.28); ctx.arc(mx + 5, my + 5, 2.4, 0, 6.28); ctx.fill()
+    for (let k = 0; k < 9; k++) {
+      const y = deck + 14 + k * 11, w = 26 - k * 1.5 + Math.sin(now / 300 + k) * 8
+      ctx.fillStyle = `rgba(255,246,208,${0.35 - k * 0.03})`; ctx.fillRect(mx - w / 2 + Math.sin(now / 500 + k * 1.7) * 4, y, w, 2)
     }
   }
   // fuegos de ambiente
@@ -314,7 +369,7 @@ const SKIN = '#ffd9be', LINE = '#5a3a2a'
 function drawChibi(ctx, x, y, r, o) {
   const car = o.who === 'car', ph = o.ph, fin = ph === 3, look = Math.min(ph, 2)
   const hair = car ? '#1f140e' : '#3b2618'
-  ctx.save(); ctx.translate(x, y + Math.sin(o.now / 300 + (car ? 1.5 : 0)) * 1.5)
+  ctx.save(); ctx.translate(x, y + Math.sin(o.now / 300 + (car ? 1.5 : 0)) * 1.5 - (o.bounce || 0) * r * 0.1)
   if (o.choke > 0) ctx.translate(Math.sin(o.now / 25) * 3 * o.choke, 0)
   // --- detrás
   if (car && look === 1) {
@@ -517,9 +572,11 @@ export default function Uvas({ seed, theme, onFinish }) {
     const who = ['alv', 'car']
     const chars = [0, 1].map(() => ({ ate: 0, openAt: -9e9, chokeAt: -9e9, happyUntil: 0, bubble: null }))
     const floats = [], parts = [], flying = [], ringFlash = [-9e9, -9e9], ambient = []
-    let rocketsLive = []
+    let rocketsLive = [], callout = null, flashAt = -9e9
+    const confetti = []
     let si = 0, bi = 0, ri = -1, roundIdx = -1, lastStrike = null, lastStrikeCuarto = false, nextBlink = 2000
     const t0 = performance.now()
+    if (new URLSearchParams(location.search).has('bot')) window.__uvas = { notes, rockets: () => rocketsLive, t0, laneX, hitY } // solo para pruebas automáticas
     const push = () => setHud({ score: S.score, ate: S.ate, mult: S.mult })
     const multOf = (c) => (c >= 36 ? 3 : c >= 24 ? 2.5 : c >= 14 ? 2 : c >= 6 ? 1.5 : 1)
     const float = (x, y, txt, col, size = 20) => floats.push({ x, y, txt, col, size, at: performance.now() - t0 })
@@ -544,7 +601,9 @@ export default function Uvas({ seed, theme, onFinish }) {
       }
       const grade = bd <= WIN.perfect ? 'perfect' : bd <= WIN.good ? 'good' : 'ok'
       best.res = grade
+      const oldMult = S.mult
       S.combo++; S.mult = multOf(S.combo); S.ate++; chars[lane].ate++
+      if (S.mult > oldMult) { callout = { txt: `¡RACHA x${S.mult}!`, at: now }; sfx.level() }
       if (grade === 'perfect') S.perfect++
       const base = { perfect: 100, good: 70, ok: 40 }[grade] * (best.kind === 'gold' ? 2.5 : 1)
       const pts = Math.round(base * S.mult)
@@ -621,7 +680,8 @@ export default function Uvas({ seed, theme, onFinish }) {
         rd.closed = true
         rd.okCount = rd.strikes.filter(s => s.ids.every(id => ['perfect', 'good', 'ok'].includes(notes[id].res))).length
         if (rd.okCount === 12) {
-          S.full++; S.score += 400; push(); sfx.end(); chars.forEach(c => (c.happyUntil = now + 2200))
+          S.full++; S.score += 400; push(); sfx.end(); chars.forEach(c => (c.happyUntil = now + 2200)); flashAt = now
+          for (let k = 0; k < 70; k++) confetti.push({ x: rl.next() * W, y: -10 - rl.next() * H * 0.4, vy: 90 + rl.next() * 120, vx: (rl.next() - 0.5) * 40, rot: rl.next() * 6, vr: (rl.next() - 0.5) * 10, c: ['#ffe066', '#ff5a6e', '#7dffb0', '#7fd3ff', '#ff9de2', '#fff'][k % 6], at: now })
           for (let k = 0; k < 4; k++) ambient.push({ at: now + k * 250, x: 0.2 + rl.next() * 0.6, y: 0.2 + rl.next() * 0.2, r: 40 + rl.next() * 30, hue: rl.next() * 360 })
         }
       }
@@ -687,6 +747,20 @@ export default function Uvas({ seed, theme, onFinish }) {
         const ex = a <= 1 ? 1 - (1 - a) * (1 - a) : 1
         const x = W / 2 + (laneX[n.lane] - W / 2) * ex, y = y0 + (hitY - y0) * a
         if (n.dbl && prev && prev.t === n.t) { ctx.strokeStyle = 'rgba(255,224,102,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(x, y); ctx.stroke() }
+        // anillo de aviso que se cierra sobre el círculo
+        if (!n.res && n.t - now < 650 && n.t >= now - 40) {
+          const k = Math.max(0, (n.t - now) / 650)
+          ctx.strokeStyle = n.kind === 'cuarto' ? `rgba(255,120,130,${0.9 - k * 0.6})` : n.kind === 'gold' ? `rgba(255,210,63,${0.95 - k * 0.6})` : `rgba(190,240,120,${0.95 - k * 0.6})`
+          ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(laneX[n.lane], hitY, 22 + k * 34, 0, 6.28); ctx.stroke()
+        }
+        // estela
+        if (!n.res && n.kind !== 'cuarto' && a < 1) {
+          for (const [d, al] of [[0.05, 0.22], [0.1, 0.1]]) {
+            const b = Math.max(0, a - d), eb = 1 - (1 - b) * (1 - b)
+            ctx.fillStyle = n.kind === 'gold' ? `rgba(255,210,63,${al})` : `rgba(190,240,120,${al})`
+            ctx.beginPath(); ctx.arc(W / 2 + (laneX[n.lane] - W / 2) * eb, y0 + (hitY - y0) * b, 10 * (0.65 + 0.45 * b), 0, 6.28); ctx.fill()
+          }
+        }
         ctx.globalAlpha = n.res === 'miss' ? Math.max(0, 1 - (a - 1) * 3) : 1
         drawGrape(ctx, x, y, 0.65 + 0.45 * Math.min(1, a), n.kind)
         ctx.globalAlpha = 1
@@ -703,7 +777,7 @@ export default function Uvas({ seed, theme, onFinish }) {
         const open = Math.max(0, 1 - Math.abs(now - c.openAt - 90) / 140)
         const choke = Math.max(0, 1 - (now - c.chokeAt) / 800)
         if (now > nextBlink + 160) nextBlink = now + 1800 + rl.next() * 2500
-        drawChibi(ctx, laneX[l], headY, r, { who: who[l], ph, now, cheeks: ch, open, choke, happy: now < c.happyUntil, blink: now > nextBlink && now < nextBlink + 140 && l === (Math.floor(nextBlink) % 2) })
+        drawChibi(ctx, laneX[l], headY, r, { who: who[l], ph, now, cheeks: ch, open, choke, happy: now < c.happyUntil, bounce: lastStrike != null && !lastStrikeCuarto ? Math.max(0, 1 - (now - lastStrike) / 180) : 0, blink: now > nextBlink && now < nextBlink + 140 && l === (Math.floor(nextBlink) % 2) })
         ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
         const nm = l ? nameR : nameL, tw = ctx.measureText(nm).width + 14
         rr(ctx, laneX[l] - tw / 2, H - 22, tw, 18, 9); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(nm, laneX[l], H - 13)
@@ -734,6 +808,22 @@ export default function Uvas({ seed, theme, onFinish }) {
         ctx.save(); ctx.translate(W / 2, clockY + CR + 52); ctx.scale(p, p)
         ctx.font = '900 30px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.strokeText('¡FELIZ 2027!', 0, 0)
         ctx.fillStyle = '#ffe066'; ctx.fillText('¡FELIZ 2027!', 0, 0); ctx.restore()
+      }
+      // ---- confeti, destello y avisos de racha
+      for (let i = confetti.length - 1; i >= 0; i--) {
+        const q = confetti[i], dt = (now - q.at) / 1000, y = q.y + q.vy * dt
+        if (y > H + 10) { confetti.splice(i, 1); continue }
+        ctx.save(); ctx.translate(q.x + q.vx * dt + Math.sin(dt * 4 + q.rot) * 12, y); ctx.rotate(q.rot + q.vr * dt)
+        ctx.fillStyle = q.c; ctx.fillRect(-4, -2.5, 8, 5); ctx.restore()
+      }
+      if (now - flashAt < 350) { ctx.fillStyle = `rgba(255,255,255,${0.35 * (1 - (now - flashAt) / 350)})`; ctx.fillRect(0, 0, W, H) }
+      if (callout && now - callout.at < 900) {
+        const a = (now - callout.at) / 900, sc = a < 0.15 ? 0.6 + a / 0.15 * 0.6 : 1.2 - Math.min(0.2, (a - 0.15))
+        ctx.save(); ctx.translate(W / 2, (clockY + hitY) / 2 + 30); ctx.scale(sc, sc); ctx.globalAlpha = Math.min(1, (1 - a) * 3)
+        ctx.font = '900 26px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+        ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(120,20,60,.8)'; ctx.strokeText(callout.txt, 0, 0)
+        const g = ctx.createLinearGradient(0, -14, 0, 14); g.addColorStop(0, '#fff6a0'); g.addColorStop(1, '#ff9a3d')
+        ctx.fillStyle = g; ctx.fillText(callout.txt, 0, 0); ctx.restore(); ctx.globalAlpha = 1
       }
       // ---- partículas y textos
       for (const q of parts) {
