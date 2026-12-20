@@ -1,3 +1,4 @@
+import Dosis from './Dosis'
 import Reflejos from './Reflejos'
 import Memoria from './Memoria'
 import Punteria from './Punteria'
@@ -9,6 +10,7 @@ import Paritorio from './Paritorio'
 import External from './External'
 
 export const GAMES = {
+  dosis: { name: 'Dosis perfecta', icon: '💉', C: Dosis, unit: 'pts', how: 'El juego de Andrea: para la aguja en la zona verde para dormir a cada paciente (ni poco ni mucho) y al final mantén dormido a Papá Noel mientras lo operan. 3 fases, 2:30 min.' },
   reflejos: { name: 'Reflejos', icon: '⚡', C: Reflejos, unit: 'pts' },
   memoria: { name: 'Memoria', icon: '🧠', C: Memoria, unit: 'pts' },
   punteria: { name: 'Puntería', icon: '🎯', C: Punteria, unit: 'pts' },
@@ -29,6 +31,7 @@ export const STUDENT_GAMES = {
 }
 // componentes estables (si cambiaran en cada render, el iframe se recargaría)
 for (const g of Object.values(STUDENT_GAMES)) g.C = (props) => External({ ...props, game: g })
+// El segundo juego suele ser de los alumnos, pero también puede ser uno propio (p. ej. Dosis perfecta el 28)
 export function gameFor(key, slot) {
-  return slot === 2 ? STUDENT_GAMES[key] : GAMES[key]
+  return slot === 2 ? STUDENT_GAMES[key] || GAMES[key] : GAMES[key]
 }
