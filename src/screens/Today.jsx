@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { GAMES } from '../games'
 import { fmtDay, fmtLeft } from '../util'
 import { ask, notify } from '../ui'
+import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
 export default function Today({ A, me }) {
   const [data, setData] = useState(null)
@@ -10,6 +11,7 @@ export default function Today({ A, me }) {
   const [result, setResult] = useState(null)
   const [now, setNow] = useState(Date.now())
   const [busy, setBusy] = useState(false)
+  const [pushAsk, setPushAsk] = useState(() => (pushSupported() && Notification.permission === 'default') || (isIOS() && !isStandalone()))
 
   const load = () => A.today().then(setData).catch(e => setErr(e.message))
   useEffect(() => { load(); const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [])
@@ -78,6 +80,13 @@ export default function Today({ A, me }) {
           <h2>{Math.round(result.score)} puntos</h2>
           <p>{result.kind === 'practice' ? 'Era la de prueba: no cuenta.' : `Intento ${result.n} guardado. Los puestos se ven a medianoche.`}</p>
           <button className="btn">Vale</button>
+        </div>
+      )}
+
+      {pushAsk && (
+        <div className="panel push-ask">
+          <span>🔔 ¿Te avisamos cuando salga el juego y si se te olvida jugar?</span>
+          <button className="btn primary small" onClick={async () => { try { await enablePush(A); notify('¡Avisos activados! 🔔') } catch (e) { notify(e.message) } setPushAsk(false) }}>Activar</button>
         </div>
       )}
 

@@ -73,3 +73,8 @@ alter table bonuses enable row level security;
 alter table push_subs enable row level security;
 revoke all on players, days, attempts, answers, messages, bonuses, push_subs from anon, authenticated;
 alter table days add column if not exists counts boolean not null default true;
+
+-- Configuración privada (claves VAPID y secreto del cron): se rellena a mano, no va en el repo.
+create table app_config (key text primary key, value text not null);
+alter table app_config enable row level security;
+revoke all on app_config from anon, authenticated;
