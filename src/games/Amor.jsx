@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { HUD, Summary, Burst, Ready, useCountdown } from './common'
 import { sfx } from './sfx'
-import { Michel, Camille, Backdrop } from './amorArt'
+import { Michel, Camille, Backdrop, Deco, Desk, Seal } from './amorArt'
 
 // Palabras de amor (día de Michel y Camille). 3 capítulos de 55 s.
 //  Michel está escribiendo la carta de amor más bonita de la historia para Camille, pero se le han
@@ -251,6 +251,7 @@ export default function Amor({ seed, theme, onFinish }) {
   return (
     <div className={`scene amor amor-c${ch}`}>
       <Backdrop ch={ch} />
+      <Deco ch={ch} />
       <div className="sc-content">
         <HUD left={intro ? TIME : left} total={TIME} score={score}
           extra={<span className={`pill ${streak >= 3 ? 'fire' : ''}`}>Cap. {C.roman} · 🔥×{MULT[Math.min(streak, MULT.length - 1)]}</span>} />
@@ -258,7 +259,9 @@ export default function Amor({ seed, theme, onFinish }) {
           <div className="amor-intro">
             <div className="amor-intro-art">{host}</div>
             <small>CAPÍTULO {C.roman}</small>
+            <div className="amor-flour">❦ ✦ ❦</div>
             <div className="amor-intro-name">{C.name}</div>
+            <div className="amor-flour b">♥ ─── ♥ ─── ♥</div>
             <span>{C.desc}</span>
           </div>
         ) : (
@@ -275,7 +278,8 @@ export default function Amor({ seed, theme, onFinish }) {
               {word.split('').map((_, i) => (
                 <span key={i} onClick={() => tapSlot(i)} style={{ width: slotW }} className={`slot2 ${guess[i] ? 'full' : ''} ${i < locked ? 'lock' : ''}`}>{guess[i] || ''}</span>
               ))}
-              {burst && !burst.top && <Burst key={burst.id} x={50} y={50} text={burst.text} />}
+              {burst && !burst.top && <Burst key={burst.id} x={50} y={50} text={burst.text} color="#ffd1dc" />}
+              {burst && !burst.top && <div key={'h' + burst.id} className="amor-hearts">{[-40, -22, -6, 10, 26, 42].map((x, i) => <i key={i} style={{ '--x': `${x}px`, '--d': `${i * 0.05}s` }}>{i % 2 ? '💕' : '❤️'}</i>)}</div>}
               {say && <div key={say.id} className={`amor-say ${say.ok ? 'ok' : 'bad'}`}>{say.text}</div>}
             </div>
             <div className="letters2 amor-tiles">
@@ -288,6 +292,7 @@ export default function Amor({ seed, theme, onFinish }) {
               <button className="btn ghost" onClick={hint}>💡 Pista</button>
               <button className="btn ghost" onClick={skip}>Saltar ⏭️</button>
             </div>
+            <Desk ch={ch} />
             <Carta letter={letter} her={her} />
           </div>
         )}
@@ -299,6 +304,7 @@ export default function Amor({ seed, theme, onFinish }) {
       </div>
       {end && end.stage === 'letter' && (
         <div className="amor-final">
+          <div className="amor-final-hearts">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--x': `${(i * 29) % 100}%`, '--d': `${(i * 0.23) % 2}s` }}>{['❤️', '💕', '💌', '🌹'][i % 4]}</i>)}</div>
           <Carta letter={letter} her={her} him={him} big />
         </div>
       )}
@@ -318,6 +324,7 @@ function Carta({ letter: all, her, him, big }) {
         <p>{!big && all.length > letter.length && '… '}{letter.length === 0 ? <i className="amor-empty">(aquí irá la carta…)</i>
           : letter.map((l, i) => <span key={l.id}><span className={`amor-w c${l.ch}`}>{l.w}{i < letter.length - 1 ? ',' : '…'}</span> </span>)}</p>
         {big && <div className="amor-sign">Je t’aime. — {him} 🥸</div>}
+        <Seal size={big ? 54 : 34} />
       </div>
     </div>
   )
