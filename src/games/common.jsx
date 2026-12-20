@@ -51,25 +51,36 @@ export function HUD({ left, total, score, extra }) {
   )
 }
 
-// Pantalla de presentación con cuenta atrás
+// Pantalla de presentación (portada) con cuenta atrás animada
 export function Ready({ title, icon, variant = 'night', children, onGo }) {
   const [n, setN] = useState(null)
   useEffect(() => {
     if (n == null) return
-    if (n === 0) { sfx.start(); onGo(); return }
-    sfx.count()
-    const t = setTimeout(() => setN(n - 1), 700)
+    if (n === 0) { sfx.start(); const t = setTimeout(onGo, 650); return () => clearTimeout(t) }
+    sfx.count(n)
+    const t = setTimeout(() => setN(n - 1), 800)
     return () => clearTimeout(t)
   }, [n])
   return (
     <Scene variant={variant}>
       {n != null
-        ? <div className="ready"><div key={n} className="big-count">{n || '¡YA!'}</div></div>
-        : <div className="ready">
-            {icon && <div className="ready-icon">{icon}</div>}
-            <h2>{title}</h2>
-            <div className="how glass">{children}</div>
-            <button className="btn primary big" onClick={() => setN(3)}>¡Empezar!</button>
+        ? <div className="cd-wrap">
+            <div key={n} className={`cd cd-${n}`}>
+              {n > 0 && <svg viewBox="0 0 120 120" className="cd-ring"><circle cx="60" cy="60" r="52" /></svg>}
+              <b>{n || '¡YA!'}</b>
+            </div>
+            <div key={'s' + n} className={`cd-shock cd-${n}`} />
+            {n === 0 && <div className="cd-confetti">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ '--a': `${i * 20}deg`, '--c': ['#ffe066', '#ff5a6e', '#7dffb0', '#7fd3ff'][i % 4] }} />)}</div>}
+            <div className="cd-title">{title}</div>
+          </div>
+        : <div className="ready2">
+            <div className="r2-badge">
+              <div className="r2-rays" />
+              <div className="r2-icon">{icon || '🎮'}</div>
+            </div>
+            <h2 className="r2-title">{title}</h2>
+            <div className="r2-how">{children}</div>
+            <button className="r2-play" onClick={() => setN(3)}><span className="r2-shine" />▶ ¡A JUGAR!</button>
           </div>}
     </Scene>
   )

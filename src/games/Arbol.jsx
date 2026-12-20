@@ -457,12 +457,13 @@ export default function Arbol({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title={theme.gameName || 'Ayuda a las chicas a decorar el árbol'} icon={<div className="dt-girls">{G.map(g => <Chica key={g.k} g={g} size={36} />)}</div>} variant="cozy" onGo={() => setStarted(true)}>
-      <p>En el Team Piñita el árbol lo decoran <b>ellas</b>. Hoy tú eres <b>el ayudante</b>: obedece y no rompas nada.</p>
-      <p><b>1 · Bolas:</b> arrastra (o toca y toca) el adorno de la caja al hueco que pide cada chica. Ojo al <b>color y la forma</b>.</p>
+    <Ready title={theme.gameName || 'Ayuda a las chicas a decorar el árbol'} icon="🎄" variant="cozy" onGo={() => setStarted(true)}>
+      <div className="dt-girls">{G.map(g => <Chica key={g.k} g={g} size={34} />)}</div>
+      <p>Aquí decoran <b>ellas</b>; tú eres <b>el ayudante</b>.</p>
+      <p><b>1 · Bolas:</b> arrastra cada adorno al hueco que pide cada chica (<b>color y forma</b>).</p>
       <p><b>2 · Luces:</b> toca las bombillas en orden 1, 2, 3…</p>
-      <p><b>3 · Los chicos "ayudan":</b> quita sus chorradas antes de que tiren bolas, y coge las que caigan.</p>
-      <p><b>⭐ Final:</b> suelta la estrella justo en la punta. <b>2:30 min.</b></p>
+      <p><b>3 · Los chicos:</b> quita sus chorradas antes de que tiren bolas.</p>
+      <p><b>⭐ Final:</b> suelta la estrella en la punta. <b>2:30 min.</b></p>
     </Ready>
   )
 
