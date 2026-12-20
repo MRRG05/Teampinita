@@ -12,7 +12,7 @@ const TIME = 150
 const PHASES = [
   { at: 0, name: 'Renos perdidos', desc: 'Rescata a los buenos, ¡ojo con los lobos!' },
   { at: 50000, name: '¡Incendio!', desc: 'Coge la manguera 🚒' },
-  { at: 100000, name: 'El elfo pirómano', desc: '¡Que no queme los regalos!' },
+  { at: 100000, name: 'Invasión de elfos', desc: '¡Que no quemen los regalos!' },
 ]
 const GIFTS = 6
 const giftX = (i) => 10 + i * (80 / (GIFTS - 1))
@@ -34,11 +34,15 @@ function buildPlan(seed, target, decoys) {
     fires.push({ at: t, x: 10 + r.next() * 80, y: 18 + r.next() * 48 })
     t += [9000, 3600, 4800][ph] + r.next() * 1500
   }
-  t = 102500
+  // elfos desde la fase 1 (pocos), más en la 2 y a montones en la 3 (a veces de dos en dos)
+  t = 22000
   while (t < TIME * 1000 - 3000) {
-    elves.push({ at: t, side: r.next() < 0.5 ? -1 : 1, gift: r.int(0, GIFTS - 1), dur: 4200 - (t - 100000) / 30 })
-    t += 6500 + r.next() * 2500
+    const ph = phaseAt(t)
+    elves.push({ at: t, side: r.next() < 0.5 ? -1 : 1, gift: r.int(0, GIFTS - 1), dur: [4600, 4000, 3400][ph] - (t % 50000) / 60 })
+    if (ph === 2 && r.next() < 0.35) elves.push({ at: t + 500, side: r.next() < 0.5 ? -1 : 1, gift: r.int(0, GIFTS - 1), dur: 3600 })
+    t += [14000, 7500, 3800][ph] + r.next() * 2000
   }
+  elves.sort((a, b) => a.at - b.at)
   return { deer, fires, elves }
 }
 
@@ -110,7 +114,7 @@ export default function Bombero({ seed, theme, onFinish }) {
       // elfos que llegan a su regalo
       s.elves = s.elves.filter(e => {
         if (now - e.born < e.dur) return true
-        if (s.gifts[e.gift] && !s.done) { s.gifts[e.gift] = false; s.burnt++; add(-150, giftX(e.gift), 84, '-150 🔥🎁'); navigator.vibrate?.([80, 40, 80]) }
+        if (s.gifts[e.gift] && !s.done) { s.gifts[e.gift] = false; s.burnt++; add(-150, giftX(e.gift), 84, '-150 🔥🎁'); navigator.vibrate?.([80, 40, 80]) ; if (s.fires.length < 8) s.fires.push({ id: s.id++, x: giftX(e.gift), y: 62, lvl: 2, grow: now + 3000, spread: 0 }) }
         return false
       })
       s.fx = s.fx.filter(f => now - f.at < 900)
@@ -155,7 +159,7 @@ export default function Bombero({ seed, theme, onFinish }) {
     <Ready title={theme.gameName || 'Salvar a los renos del fuego'} icon={hero} variant="night" onGo={() => setStarted(true)}>
       <p><b>✋ Manos:</b> toca los {target} (<b>+100</b>). Los {decoys.join(' ')} restan.</p>
       <p><b>🚒 Manguera de {heroName}:</b> apaga los 🔥 (<b>+60</b>). Si no, crecen, se extienden y restan.</p>
-      <p><b>🧝 Elfo pirómano:</b> tócalo antes de que queme los 🎁 del Team Piñita (<b>+150</b>).</p>
+      <p><b>🧝 Elfos pirómanos:</b> tócalos antes de que quemen los 🎁 del Team Piñita (<b>+150</b>).</p>
       <p><b>3 fases · 2:30 min.</b> +100 por cada 🎁 a salvo.</p>
     </Ready>
   )
