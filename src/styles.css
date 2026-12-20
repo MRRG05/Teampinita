@@ -440,3 +440,10 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .mb-pharmacy .mface.back::before { top: 26%; bottom: 26%; width: 12px; margin-left: -6px; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,.6); }
 .mb-pharmacy .mface.back::after { left: 22%; right: 22%; height: 12px; margin-top: -6px; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,.6); }
 .pill.mute { border: 0; color: inherit; font: inherit; padding: 6px 9px; }
+/* Equipaje perdido (Esther) */
+.eq-canvas { border-radius: 22px; box-shadow: inset 0 0 0 3px rgba(255,255,255,.18), 0 8px 24px rgba(0,0,0,.35); }
+.eq-pass { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 0 0 8px; padding: 6px 10px; border-radius: 10px; background: #fff; color: #1d2d5a; font-size: 12px; font-weight: 700; border-left: 6px dashed #e0473f; }
+.eq-pass b { font-size: 16px; letter-spacing: 1px; }
+.eq-pass > * { white-space: nowrap; }
+.eq-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin: 6px 0; font-size: 14px; }
+.eq-legend span { white-space: nowrap; }
