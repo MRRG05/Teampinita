@@ -367,3 +367,6 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .ext-quit { position: absolute; top: 8px; right: 8px; z-index: 5; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 18px; }
 .game-card.alumnos { border: 3px solid #f4c04e; }
 .alumnos-tag { display: inline-block; background: #f4c04e; color: #3a2400; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 99px; margin-bottom: 6px; }
+.rotate-hint { display: none; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(244,192,78,.95); color: #3a2400; font-weight: 800; font-size: 13px; padding: 7px 14px; border-radius: 99px; pointer-events: none; animation: blink 2s steps(2) 3; white-space: nowrap; }
+@media (orientation: portrait) { .rotate-hint { display: block; } }
+@media (orientation: landscape) and (max-height: 500px) { .playing-bar { padding: 3px; font-size: 12px; } }

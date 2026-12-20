@@ -25,6 +25,7 @@ export default function External({ game, onFinish }) {
     <div className="ext-wrap">
       <iframe ref={ref} src={`/alumnos/${game.file}?v=1`} title={game.name} className="ext-frame" allow="autoplay; fullscreen" />
       {!done && <button className="ext-quit" onClick={quit}>✕</button>}
+      {game.landscape && !done && <div className="rotate-hint">📱↻ Gira el móvil para jugar en grande</div>}
       {done != null && <div className="summary-wrap"><div className="summary glass"><h3>¡Partida terminada!</h3><div className="sum-total"><span>Puntos</span><b>{Math.round(done)}</b></div></div></div>}
     </div>
   )
