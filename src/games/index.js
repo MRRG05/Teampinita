@@ -1,3 +1,4 @@
+import Uvas from './Uvas'
 import Reflejos from './Reflejos'
 import Memoria from './Memoria'
 import Punteria from './Punteria'
@@ -9,6 +10,7 @@ import Paritorio from './Paritorio'
 import External from './External'
 
 export const GAMES = {
+  uvas: { name: 'Las 12 uvas', icon: '🍇', C: Uvas, unit: 'pts' },
   reflejos: { name: 'Reflejos', icon: '⚡', C: Reflejos, unit: 'pts' },
   memoria: { name: 'Memoria', icon: '🧠', C: Memoria, unit: 'pts' },
   punteria: { name: 'Puntería', icon: '🎯', C: Punteria, unit: 'pts' },
