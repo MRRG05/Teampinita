@@ -1,0 +1,138 @@
+import { useEffect, useState } from 'react'
+import { GAMES } from '../games'
+import { fmtDay, fmtLeft } from '../util'
+import { ask, notify } from '../ui'
+
+export default function Today({ A, me }) {
+  const [data, setData] = useState(null)
+  const [err, setErr] = useState('')
+  const [playing, setPlaying] = useState(null) // {attempt_id, seed, kind, n}
+  const [result, setResult] = useState(null)
+  const [now, setNow] = useState(Date.now())
+  const [busy, setBusy] = useState(false)
+
+  const load = () => A.today().then(setData).catch(e => setErr(e.message))
+  useEffect(() => { load(); const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [])
+  useEffect(() => { if (data?.today && new Date(data.today.reveal_at).getTime() <= now) load() }, [now])
+
+  if (err) return <div className="panel err">{err} <button className="btn" onClick={() => { setErr(''); load() }}>Reintentar</button></div>
+  if (!data) return <div className="loading">Cargando…</div>
+
+  if (!data.today) {
+    return (
+      <div className="panel center">
+        {data.season_over ? (<>
+          <div className="emoji-xl">🏆</div>
+          <h2>¡Se acabó la liga!</h2>
+          <p>Mira el <b>Ranking</b> para ver el podio final. ¡Nos vemos en la comida!</p>
+        </>) : (<>
+          <div className="emoji-xl">⏳</div>
+          <h2>Hoy no hay juego</h2>
+          {data.next && <p>El próximo juego es el <b>{fmtDay(data.next)}</b>.</p>}
+        </>)}
+      </div>
+    )
+  }
+
+  const t = data.today
+  const G = GAMES[t.game_key]
+  const atts = data.my_attempts
+  const practiceUsed = atts.some(a => a.kind === 'practice')
+  const scored = atts.filter(a => a.kind === 'scored')
+  const best = scored.length ? Math.max(...scored.map(a => a.score || 0)) : null
+  const revealIn = new Date(t.reveal_at).getTime() - now
+  const theme = t.theme || {}
+
+  async function play(kind) {
+    if (kind === 'scored' && !(await ask(`Vas a gastar el intento ${scored.length + 1} de 2. Una vez empieces, cuenta aunque salgas. ¿Vamos?`, { ok: '¡Vamos!' }))) return
+    setBusy(true)
+    try { const r = await A.start(kind); setPlaying({ ...r, kind }) }
+    catch (e) { notify(e.message); load() } finally { setBusy(false) }
+  }
+
+  async function finish(score) {
+    const p = playing
+    try { if (p.kind === 'scored') await A.finish(p.attempt_id, score) } catch (e) { notify(e.message) }
+    setPlaying(null); setResult({ score, kind: p.kind, n: p.attempt_no }); load()
+  }
+
+  if (playing) {
+    return (
+      <div className="playing">
+        <div className="playing-bar">{playing.kind === 'practice' ? '🧪 Partida de prueba (no puntúa)' : `🎯 Intento ${playing.attempt_no} de 2`}</div>
+        <G.C seed={playing.seed} theme={theme} onFinish={finish} />
+      </div>
+    )
+  }
+
+  async function answer(i) {
+    if (!(await ask(`¿Respuesta final: "${t.options[i]}"? No se puede cambiar.`))) return
+    try { await A.answer(i); load() } catch (e) { notify(e.message) }
+  }
+
+  return (
+    <div className="today">
+      {result && (
+        <div className="panel result-pop" onClick={() => setResult(null)}>
+          <div className="emoji-xl">{result.kind === 'practice' ? '🧪' : '🎉'}</div>
+          <h2>{Math.round(result.score)} puntos</h2>
+          <p>{result.kind === 'practice' ? 'Era la de prueba: no cuenta.' : `Intento ${result.n} guardado. Los puestos se ven a medianoche.`}</p>
+          <button className="btn">Vale</button>
+        </div>
+      )}
+
+      <div className="panel hero">
+        <div className="day-label">{fmtDay(t.day)}{!t.counts && ' · 🧪 no puntúa'}</div>
+        <div className="game-title">{G?.icon} {t.title || G?.name}</div>
+        {t.honoree && <div className="honoree">Dedicado a <b>{t.honoree}</b></div>}
+        {theme.intro && <p className="intro">{theme.intro}</p>}
+        <div className="reveal">Resultados en <b>{fmtLeft(revealIn)}</b></div>
+      </div>
+
+      <div className="panel">
+        <h3>Tu partida de hoy</h3>
+        <div className="attempts">
+          {[1, 2].map(n => {
+            const a = scored.find(x => x.n === n)
+            return <div key={n} className={`attempt ${a ? 'used' : ''}`}>
+              <span>Intento {n}</span>
+              <b>{a ? (a.finished ? `${a.score} pts` : 'abandonado (0)') : '—'}</b>
+            </div>
+          })}
+        </div>
+        {best != null && <p className="best">Tu mejor marca de hoy: <b>{best}</b> pts</p>}
+        <div className="col">
+          {!practiceUsed && <button className="btn big" disabled={busy} onClick={() => play('practice')}>🧪 Partida de prueba (no puntúa)</button>}
+          {scored.length < 2
+            ? <button className="btn primary big" disabled={busy} onClick={() => play('scored')}>▶️ Jugar intento {scored.length + 1} de 2</button>
+            : <p className="done-msg">✅ Ya has jugado hoy. ¡Mañana más!</p>}
+        </div>
+      </div>
+
+      {t.question && (
+        <div className="panel">
+          <h3>❓ Pregunta del día {t.question_honoree && <small>· sobre {t.question_honoree}</small>}</h3>
+          <p className="question">{t.question}</p>
+          <div className="col">
+            {(t.options || []).map((o, i) => (
+              <button key={i} className={`btn opt ${data.my_answer === i ? 'chosen' : ''}`} disabled={data.my_answer != null} onClick={() => answer(i)}>{o}</button>
+            ))}
+          </div>
+          <p className="hint">{data.my_answer != null ? 'Respuesta guardada. La correcta se ve a medianoche.' : 'Acertar suma 5 puntos. Solo una oportunidad.'}</p>
+        </div>
+      )}
+
+      <div className="panel">
+        <h3>¿Quién ha jugado hoy?</h3>
+        <div className="status-grid">
+          {data.status.map(s => (
+            <div key={s.name} className={`st ${s.played ? 'ok' : ''}`}>
+              <span>{s.emoji}</span> {s.name} <span className="ticks">{s.played ? '🎮' : '💤'}{t.question ? (s.answered ? '✅' : '') : ''}</span>
+            </div>
+          ))}
+        </div>
+        <p className="hint">Las puntuaciones de los demás se esconden hasta medianoche. 🤫</p>
+      </div>
+    </div>
+  )
+}

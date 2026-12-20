@@ -1,0 +1,49 @@
+import { createClient } from '@supabase/supabase-js'
+
+const URL = import.meta.env.VITE_SUPABASE_URL || 'https://rjjfeqijmxgwfekjopkp.supabase.co'
+const KEY = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_LiJDAZtJzT8yQD9_pRKbcg_xzkLErjM'
+export const VAPID_PUBLIC = import.meta.env.VITE_VAPID_PUBLIC || 'BMeZZk2_K-Mkz2WaTfuJuR0gdAI6i6jDzX-OVo6Mr1enHqCBfss8S6B2P-ha_WIN0S_QSL8c_leW7c39Lwt09ww'
+
+const sb = createClient(URL, KEY, { auth: { persistSession: false } })
+
+async function call(fn, args = {}) {
+  const { data, error } = await sb.rpc(fn, args)
+  if (error) throw new Error(error.message || 'Error de conexión')
+  return data
+}
+
+const SESSION_KEY = 'tp_session'
+export function loadSession() {
+  try { return JSON.parse(localStorage.getItem(SESSION_KEY)) } catch { return null }
+}
+export function saveSession(s) {
+  if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s))
+  else localStorage.removeItem(SESSION_KEY)
+}
+
+export const api = {
+  listPlayers: () => call('list_players'),
+  login: (name, pin) => call('login', { p_name: name, p_pin: pin }),
+}
+
+// llamadas autenticadas: añaden id + pin
+export function authed(s) {
+  const a = { p_id: s.id, p_pin: s.pin }
+  return {
+    today: () => call('get_today', a),
+    start: (kind) => call('start_attempt', { ...a, p_kind: kind }),
+    finish: (attempt, score) => call('finish_attempt', { ...a, p_attempt: attempt, p_score: Math.round(score) }),
+    answer: (option) => call('answer_question', { ...a, p_option: option }),
+    board: () => call('get_board', a),
+    messages: () => call('get_messages', a),
+    post: (body) => call('post_message', { ...a, p_body: body }),
+    setProfile: (emoji, newPin = null) => call('set_profile', { ...a, p_emoji: emoji, p_new_pin: newPin }),
+    savePush: (sub) => call('save_push_sub', { ...a, p_sub: sub }),
+    adminOverview: () => call('admin_overview', a),
+    adminSaveDay: (day) => call('admin_save_day', { ...a, p_day: day }),
+    adminAddPlayer: (name, pin) => call('admin_add_player', { ...a, p_name: name, p_new_pin: pin }),
+    adminSetPin: (player, pin) => call('admin_set_pin', { ...a, p_player: player, p_new_pin: pin }),
+    adminBonus: (player, points, reason) => call('admin_add_bonus', { ...a, p_player: player, p_points: points, p_reason: reason }),
+    adminReveal: (day) => call('admin_reveal_now', { ...a, p_day: day }),
+  }
+}
