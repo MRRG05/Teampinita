@@ -209,11 +209,10 @@ export default function Leo({ seed, theme, onFinish }) {
 
   if (!started) return (
     <Ready title={theme.gameName || `Cuidar a ${baby}`} icon="👶" variant="night" onGo={() => setStarted(true)}>
-      <p>{dad} y {mom} necesitan dormir: ¡échales una mano con {baby}!</p>
-      <p>Mira qué pide y toca la herramienta: <b>🍼 😋</b> hambre · <b>🧷 💩</b> pañal · <b>🎵 🥱</b> sueño · <b>🧸 😒</b> aburrido · <b>🤲 🫧</b> gases (3 palmaditas). <b>+100</b>, más si eres rápido.</p>
-      <p>Si te equivocas o llora, resta y los papis descansan menos.</p>
-      <p><b>🪖 Fase 2:</b> frena a las visitas antes de que lleguen a la cuna. <b>🇬🇧 Fase 3:</b> clase de inglés de {mom}.</p>
-      <p><b>3 fases · 2:30 min.</b> Al final, bonus por el descanso de los papis.</p>
+      <p>{dad} y {mom} necesitan dormir: ¡cuida tú de {baby}!</p>
+      <p>Toca lo que pide: <b>🍼</b>😋 <b>🧷</b>💩 <b>🎵</b>🥱 <b>🧸</b>😒 <b>🤲</b>🫧×3. <b>+100</b>; si fallas o llora, resta.</p>
+      <p><b>🪖 Fase 2:</b> frena a las visitas. <b>🇬🇧 Fase 3:</b> inglés con {mom}.</p>
+      <p><b>2:30 min.</b> Bonus por lo que duerman los papis.</p>
     </Ready>
   )
 
