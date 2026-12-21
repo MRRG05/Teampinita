@@ -23,3 +23,16 @@ export function DialogHost() {
     </div>
   )
 }
+
+// Mantiene la pantalla encendida mientras se juega (si el navegador lo permite).
+// iOS/Android sueltan el bloqueo al salir de la app, así que se vuelve a pedir al volver.
+export function useWakeLock(active) {
+  useEffect(() => {
+    if (!active || !('wakeLock' in navigator)) return
+    let lock = null, alive = true
+    const get = () => { if (alive && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(l => { if (alive) lock = l; else l.release() }).catch(() => {}) }
+    get()
+    document.addEventListener('visibilitychange', get)
+    return () => { alive = false; document.removeEventListener('visibilitychange', get); lock?.release().catch(() => {}) }
+  }, [active])
+}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { gameFor, STUDENT_GAMES } from '../games'
 import { fmtDay, fmtLeft } from '../util'
-import { ask, notify } from '../ui'
+import { ask, notify, useWakeLock } from '../ui'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
@@ -12,6 +12,7 @@ export default function Today({ A, me }) {
   const [result, setResult] = useState(null)
   const [now, setNow] = useState(Date.now())
   const [busy, setBusy] = useState(false)
+  useWakeLock(!!playing)
   const [pushAsk, setPushAsk] = useState(() => (pushSupported() && Notification.permission === 'default') || (isIOS() && !isStandalone()))
 
   const load = () => A.today().then(setData).catch(e => setErr(e.message))
@@ -46,7 +47,7 @@ export default function Today({ A, me }) {
 
   async function play(kind, slot = 1) {
     const sc = atts.filter(a => a.kind === 'scored' && (a.slot || 1) === slot)
-    if (kind === 'scored' && !me.tester && !(await ask(`Vas a gastar el intento ${sc.length + 1} de 2 de este juego. Una vez empieces, cuenta aunque salgas. ¿Vamos?`, { ok: '¡Vamos!' }))) return
+    if (kind === 'scored' && !me.tester && !(await ask(`Vas a gastar el intento ${sc.length + 1} de 2 de este juego. Una vez empieces, cuenta aunque salgas: no cierres la app ni bloquees el móvil hasta el final. ¿Vamos?`, { ok: '¡Vamos!' }))) return
     setBusy(true)
     try { const r = await A.start(kind, slot); setPlaying({ ...r, kind, slot }) }
     catch (e) { notify(e.message); load() } finally { setBusy(false) }

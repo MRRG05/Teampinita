@@ -34,7 +34,7 @@ export default function Admin({ A }) {
               <small>{GAMES[d.game_key]?.icon} {d.title}{d.game2_key ? ` + 🎓 ${d.title2}` : ''} {d.honoree ? `· ${d.honoree}` : '· sin dedicar'} {d.trivia?.length ? `· 🧠${d.trivia.length}` : d.question ? '· ❓1' : '· sin trivial'}</small><br />
               <small>Resultados: {new Date(d.reveal_at).toLocaleString('es-ES', { timeZone: 'Europe/Madrid' })}</small>
             </div>
-            <div className="col">
+            <div className="admin-btns">
               <button className="btn" onClick={() => setEdit(toForm(d))}>Editar</button>
               <button className="btn" onClick={() => { location.href = `/?demo=${d.game_key}&theme=${encodeURIComponent(JSON.stringify(d.theme || {}))}` }}>▶️ Probar</button>
               {d.game2_key && <button className="btn" onClick={() => { location.href = `/?demo=${d.game2_key}${d.theme2 ? '&theme=' + encodeURIComponent(JSON.stringify(d.theme2)) : ''}` }}>▶️ Probar 2º</button>}
@@ -162,7 +162,7 @@ function Bonus({ A, o, load }) {
   return (
     <div className="panel">
       <h3>➕ Puntos extra / desempate</h3>
-      <p className="hint">Para el desempate del 26 o corregir algo. Se ven en el ranking con su motivo. Usa negativo para quitar.</p>
+      <p className="hint">Para el desempate final o corregir algo. Se ven en el ranking con su motivo. Usa negativo para quitar.</p>
       <select value={pid} onChange={e => setPid(e.target.value)}>
         <option value="">Elige jugador…</option>
         {o.players.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}

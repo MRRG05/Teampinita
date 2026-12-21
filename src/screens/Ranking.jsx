@@ -10,6 +10,7 @@ export default function Ranking({ A, me }) {
   const r = b.ranking
   const top = r.slice(0, 5)
   const lastDay = b.days[0]
+  const started = b.revealed_days > 0 // antes de la 1ª jornada no hay medallas ni regalos (iría por orden alfabético)
   return (
     <div>
       <div className="panel center">
@@ -33,9 +34,9 @@ export default function Ranking({ A, me }) {
           <thead><tr><th>#</th><th></th><th className="num">Pts</th><th className="num" title="Jornadas ganadas">🥇</th><th className="num" title="Días jugados">🎮</th><th className="num" title="Preguntas del trivial acertadas">❓</th></tr></thead>
           <tbody>
             {r.map((p, i) => (
-              <tr key={p.id} className={`${i < 5 ? 'rk-gift' : ''} ${p.id === me.id ? 'me' : ''}`}>
-                <td>{i < 5 ? MEDALS[i] : i + 1}</td>
-                <td>{p.emoji} {p.name}{i < 5 && ' 🎁'}</td>
+              <tr key={p.id} className={`${started && i < 5 ? 'rk-gift' : ''} ${p.id === me.id ? 'me' : ''}`}>
+                <td>{!started ? '—' : i < 5 ? MEDALS[i] : i + 1}</td>
+                <td>{p.emoji} {p.name}{started && i < 5 && ' 🎁'}</td>
                 <td className="num"><b>{p.total}</b></td>
                 <td className="num">{p.wins}</td>
                 <td className="num">{p.days_played}</td>
@@ -48,8 +49,8 @@ export default function Ranking({ A, me }) {
       </div>
       <div className="panel rules">
         <h3>¿Cómo se puntúa?</h3>
-        <p>Cada día: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 · 7º 8 … hasta 1 punto.</p>
-        <p>Del 22 al 26 hay 2 juegos al día y cada uno puntúa por separado.</p>
+        <p>En cada juego: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 · 7º 8 … hasta 1 punto.</p>
+        <p>Casi todos los días hay 2 juegos y cada uno puntúa por separado.</p>
         <p>+2 por cada juego jugado · Trivial diario de 3 preguntas: +2 por acierto · si no juegas, 0.</p>
         <p>Cuenta tu mejor intento de los 2. La partida de prueba no cuenta.</p>
         {b.bonuses.length > 0 && <><h3>Puntos extra</h3>{b.bonuses.map((x, i) => <p key={i}>{x.name}: {x.points > 0 ? '+' : ''}{x.points} · {x.reason}</p>)}</>}

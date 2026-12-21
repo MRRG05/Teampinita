@@ -177,8 +177,9 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .emoji-grid .chip { font-size: 22px; padding: 6px 9px; }
 
 /* admin / modal */
-.admin-day { display: flex; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid #f0e3d3; }
-.admin-day .col { min-width: 100px; }
+.admin-day { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-top: 1px solid #f0e3d3; }
+.admin-day .admin-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-day .admin-btns .btn { padding: 6px 10px; font-size: 13px; }
 .modal-bg { position: fixed; inset: 0; background: rgba(20, 5, 8, .6); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .modal { background: var(--card); border-radius: 20px; padding: 18px; max-width: 420px; width: 100%; box-shadow: var(--shadow); max-height: 90vh; overflow-y: auto; }
 .modal p { font-size: 16px; }

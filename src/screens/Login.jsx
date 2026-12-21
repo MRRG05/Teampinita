@@ -34,10 +34,11 @@ export default function Login({ onLogin }) {
         </form>
       )}
       <h1>Team Piñita</h1>
-      <p className="sub">Liga navideña · un minijuego al día · podio el 2 de enero</p>
+      <p className="sub">Liga navideña · minijuegos cada día · podio el 2 de enero</p>
       <InstallBanner />
       <form onSubmit={submit} className="panel">
         <label>¿Quién eres?</label>
+        {!players.length && !err && <p className="hint">Cargando jugadores…</p>}
         <div className="who-grid">
           {players.map(p => (
             <button type="button" key={p.id} className={`who ${name === p.name ? 'sel' : ''}`} onClick={() => setName(p.name)}>
