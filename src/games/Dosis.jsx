@@ -129,7 +129,14 @@ function drawGauge(ctx, W, H, g) {
   ctx.strokeStyle = '#cfd6de'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx + bl, 0); ctx.lineTo(len, 0); ctx.stroke()
   ctx.restore()
   ctx.fillStyle = '#6aa9d0'; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 6.28); ctx.fill()
-  if (g.hint) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = `800 ${Math.max(11, Math.round(R * 0.08))}px system-ui`; ctx.fillText(g.hint, cx, cy - R * 0.18) }
+  if (g.hint) {
+    const f = Math.max(11, Math.round(R * 0.09)), y = cy - R * 0.14
+    ctx.font = `800 ${f}px system-ui`
+    const w = ctx.measureText(g.hint).width + f * 1.8
+    ctx.fillStyle = 'rgba(9,32,52,.9)'; ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = 1.5
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(cx - w / 2, y - f, w, f * 2, f) : ctx.rect(cx - w / 2, y - f, w, f * 2); ctx.fill(); ctx.stroke()
+    ctx.fillStyle = '#fff'; ctx.fillText(g.hint, cx, y + 1)
+  }
 }
 
 export default function Dosis({ seed, theme, onFinish }) {

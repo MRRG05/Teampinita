@@ -84,6 +84,8 @@ const NANA = [
   [C4, 0.5], [C4, 0.5], [C5, 2], [A4, 0.5], [F4, 0.5], [G4, 2], [E4, 0.5], [C4, 0.5], [F4, 1], [E4, 1], [D4, 1], [C4, 3], [0, 2],
 ]
 
+const BELLY_BABY = { blanket: 'pink', band: '#fff', tuft: '#5a3a2a' }
+
 export default function Paritorio({ seed, theme, onFinish }) {
   const canvasRef = useRef(null)
   const [started, setStarted] = useState(false)
@@ -511,7 +513,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
         const pw = bed.w * 0.5, px0 = bed.x + bed.w * 0.38, py0 = floorY + 2
         ctx.fillStyle = 'rgba(0,0,0,.2)'; A.rr(ctx, px0, py0, pw, 7, 3.5); ctx.fill()
         ctx.fillStyle = '#ff6fa8'; A.rr(ctx, px0, py0, pw * Math.min(1, mom.prog / mom.need), 7, 3.5); ctx.fill()
-        ctx.font = '11px system-ui'; ctx.fillText(mom.twins ? '👶👶' : '👶', px0 + pw + 12, py0 + 4)
+        for (let i = 0; i < (mom.twins ? 2 : 1); i++) A.drawBaby(ctx, px0 + pw + 10 + i * 13, py0 + 3, 0.34, BELLY_BABY, now, { awake: true })
       }
       // aros de contracción sobre la barriga: toca cuando el aro llega al círculo
       if (labor) {
@@ -521,8 +523,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
         ctx.lineWidth = 3; ctx.strokeStyle = near ? '#3dff8f' : 'rgba(255,255,255,.95)'; ctx.fillStyle = near ? 'rgba(200,255,220,.85)' : 'rgba(255,255,255,.7)'
         if (near) { ctx.shadowColor = '#3dff8f'; ctx.shadowBlur = 18 }
         ctx.beginPath(); ctx.arc(belly.x, belly.y, belly.r, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0
-        ctx.font = `${Math.round(belly.r * 0.9)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-        ctx.fillText(near ? '💪' : '👶', belly.x, belly.y + 1)
+        A.drawBaby(ctx, belly.x, belly.y - (near ? 2 : 0), belly.r / 34 * (near ? 1.12 : 1), BELLY_BABY, now, { awake: near, wiggle: near })
         for (const c of contr) {
           const dtp = now - c.peak
           if (dtp < -lead || dtp > 320) continue
@@ -534,7 +535,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
           if (c.fake) { ctx.setLineDash([6, 5]); ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 4 }
           else { ctx.setLineDash([]); ctx.strokeStyle = Math.abs(dtp) <= 140 ? '#3dff8f' : '#ff2f7a'; ctx.lineWidth = 5 }
           ctx.beginPath(); ctx.arc(belly.x, belly.y, R, 0, 6.283); ctx.stroke()
-          if (c.fake) { ctx.font = 'bold 14px system-ui'; ctx.fillStyle = '#6b7385'; ctx.fillText('✋', belly.x + R * 0.72, belly.y - R * 0.72) }
+          if (c.fake) { A.drawStop(ctx, belly.x + R * 0.72, belly.y - R * 0.72, 9) }
         }
         ctx.setLineDash([]); ctx.globalAlpha = 1
         // destellos de los empujones acertados

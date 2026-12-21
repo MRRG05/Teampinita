@@ -282,6 +282,13 @@ export function drawBaby(ctx, x, y, s, b, now, o = {}) {
   ctx.restore()
 }
 
+// señal de «quieta, esta contracción es falsa»
+export function drawStop(ctx, x, y, r) {
+  ctx.save(); ctx.setLineDash([]); ctx.fillStyle = '#6b7385'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.stroke()
+  ctx.fillStyle = '#fff'; rr(ctx, x - r * 0.55, y - r * 0.2, r * 1.1, r * 0.4, 1); ctx.fill(); ctx.restore()
+}
+
 // etiqueta de la pulsera (debajo del bebé)
 export function drawTag(ctx, x, y, b, mode, maxW = 64) {
   const lines = []
