@@ -27,6 +27,8 @@ const Leo = game(() => import('./Leo'))
 const Paritorio = game(() => import('./Paritorio'))
 const Plaza = game(() => import('./Plaza'))
 const Portero = game(() => import('./Portero'))
+const Jefe = game(() => import('./Jefe'))
+const Embolio = game(() => import('./Embolio'))
 
 export const GAMES = {
   uvas: { name: 'Las 12 uvas', icon: '🍇', C: Uvas, unit: 'pts', how: 'El juego de Alvarito y Carmen: come las uvas al ritmo de las campanadas tocando su lado de la pantalla, sin comerte los cuartos. Feria, Madrugá y doble Nochevieja en Ayamonte (España y Portugal). Unos 2:20 min.' },
@@ -46,6 +48,8 @@ export const GAMES = {
   paritorio: { name: 'El paritorio de Cristina', icon: '👶', C: Paritorio, unit: 'pts', how: 'El juego de Cristina: toca para empujar cuando el aro rosa se cierre sobre la barriga (los grises son contracciones falsas) y lleva cada bebé a su incubadora sin equivocarte (primero por color, luego por nombre, y al final los prematuros y los amarillitos a su sitio). Papás nerviosos, gemelos y sorpresa final. 2:55 min.' },
   plaza: { name: 'Persigue la plaza', icon: '📜', C: Plaza, unit: 'pts' },
   portero: { name: 'El portero del grupo', icon: '🚪', C: Portero, unit: 'pts', how: 'El juego de Pablo, gestor del grupo: nos ha echado a todos sin querer y tú decides quién vuelve a entrar revisando carnés, invitaciones y permisos. Al final, expedientes para echar a los de los audios largos. 3 turnos, unos 3,5 min.' },
+  jefe: { name: 'El examen final de Miguel', icon: '👑', C: Jefe, unit: 'pts' },
+  embolio: { name: 'La venganza de Embolioman', icon: '🦹', C: Embolio, unit: 'pts' },
 }
 
 // Juegos cedidos por los alumnos de Miguel (se cargan en un iframe desde /alumnos)

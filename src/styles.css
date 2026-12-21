@@ -974,3 +974,7 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .att-list td { padding: 5px 3px; border-top: 1px solid #f0e3d3; }
 .att-list tr.sus td { background: #ffe9e9; }
 .att-flag { color: #c21d33; font-weight: 800; font-size: 11px; display: block; }
+
+/* La venganza de Embolioman: botón del súper ataque */
+.emb-super { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 8; border: 3px solid #fff; border-radius: 999px; padding: 14px 18px; font-size: 16px; font-weight: 900; color: #3a1a00; background: linear-gradient(90deg, #ff5a6e, #ffe066, #7dffb0, #7fd3ff, #b48cff, #ff5a6e); background-size: 300% 100%; box-shadow: 0 0 24px rgba(255,224,102,.8); animation: embSuper 1.2s linear infinite; touch-action: none; white-space: nowrap; }
+@keyframes embSuper { 0% { background-position: 0% 0; } 100% { background-position: 300% 0; } }

@@ -57,3 +57,5 @@ export const sfx = {
 }
 // Contexto de audio compartido para juegos con sonidos propios (null si está en silencio)
 export const audioCtx = () => (isMuted() ? null : ctx())
+// Acceso a los generadores para juegos con sonidos o música propios (respetan el silencio)
+export const synth = { tone, noise }
