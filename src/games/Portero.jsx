@@ -480,6 +480,83 @@ function GroupChat({ msgs, members, onDone }) {
   )
 }
 
+// ---------- las mil quinientas alarmas de Pablo ----------
+// A veces se para todo: suena una alarma de Pablo y hay que apagarla dibujando el patrón (como al desbloquear el móvil).
+// El reloj sigue corriendo. Si la pospones, vuelve a sonar a los pocos segundos.
+const ALARM_AT = [[28], [22, 58], [18, 52]] // segundos de cada turno en los que salta una alarma
+const ALARM_NAMES = ['Levantarse', 'Levantarse (ahora sí)', 'LEVÁNTATE YA', 'Esta es la buena', 'Última, lo juro', 'Pablo, la oposición', 'Que llegas tarde 🚬']
+const DOT = (i) => [35 + (i % 3) * 70, 35 + Math.floor(i / 3) * 70]
+function makePattern(r, len) {
+  for (let tries = 0; tries < 50; tries++) {
+    const p = [r.int(0, 8)]
+    while (p.length < len) {
+      const [x, y] = [p[p.length - 1] % 3, Math.floor(p[p.length - 1] / 3)]
+      const nb = []
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        const nx = x + dx, ny = y + dy, k = ny * 3 + nx
+        if ((dx || dy) && nx >= 0 && nx < 3 && ny >= 0 && ny < 3 && !p.includes(k)) nb.push(k)
+      }
+      if (!nb.length) break
+      p.push(r.pick(nb))
+    }
+    if (p.length === len) return p
+  }
+  return [0, 1, 2, 5, 8]
+}
+function ring() {
+  const A = audioCtx(); if (!A) return
+  try { [0, 0.12, 0.24, 0.36].forEach((d, i) => note(A, i % 2 ? 1320 : 1760, A.currentTime + d, 0.09, 'square', 0.035)) } catch {}
+  try { navigator.vibrate?.([120, 60, 120]) } catch {}
+}
+function AlarmPhone({ alarm, onSolve, onSnooze }) {
+  const [path, setPath] = useState([])
+  const [cur, setCur] = useState(null)
+  const [bad, setBad] = useState(false)
+  const box = useRef(null), drawing = useRef(false), pathRef = useRef([])
+  useEffect(() => { ring(); const id = setInterval(ring, 1100); return () => clearInterval(id) }, [])
+  const at = (e) => {
+    const r = box.current.getBoundingClientRect(), k = 210 / r.width
+    return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]
+  }
+  const hitDot = ([x, y]) => [...Array(9).keys()].find(i => { const [dx, dy] = DOT(i); return Math.hypot(dx - x, dy - y) < 26 })
+  const add = (i) => { if (i != null && !pathRef.current.includes(i)) { pathRef.current = [...pathRef.current, i]; setPath(pathRef.current); try { navigator.vibrate?.(8) } catch {} } }
+  const down = (e) => { e.preventDefault(); drawing.current = true; setBad(false); pathRef.current = []; setPath([]); const p = at(e); setCur(p); add(hitDot(p)); box.current.setPointerCapture?.(e.pointerId) }
+  const move = (e) => { if (!drawing.current) return; const p = at(e); setCur(p); add(hitDot(p)) }
+  const up = () => {
+    if (!drawing.current) return
+    drawing.current = false; setCur(null)
+    const pth = pathRef.current
+    if (pth.length === alarm.pat.length && pth.every((v, i) => v === alarm.pat[i])) onSolve()
+    else if (pth.length) { setBad(true); sfx.bad(); setTimeout(() => { pathRef.current = []; setPath([]); setBad(false) }, 500) }
+  }
+  const pts = path.map(DOT)
+  return (
+    <div className="gp-alarm">
+      <div className="gp-phone">
+        <div className="gp-ph-notch" />
+        <div className="gp-ph-time">07:{String(alarm.min).padStart(2, '0')}</div>
+        <div className="gp-ph-name">⏰ {alarm.name}</div>
+        <div className="gp-ph-count">Alarma nº {alarm.n} de 1.500 de Pablo</div>
+        <div className="gp-ph-hint">
+          <span>Dibuja este patrón para apagarla:</span>
+          <svg viewBox="0 0 210 210" width="64" height="64">
+            {[...Array(9).keys()].map(i => <circle key={i} cx={DOT(i)[0]} cy={DOT(i)[1]} r="12" fill="rgba(255,255,255,.35)" />)}
+            <polyline points={alarm.pat.map(i => DOT(i).join(',')).join(' ')} fill="none" stroke="#ffd166" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx={DOT(alarm.pat[0])[0]} cy={DOT(alarm.pat[0])[1]} r="20" fill="#7dffb0" />
+          </svg>
+        </div>
+        <div ref={box} className={`gp-ph-grid ${bad ? 'bad' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+          <svg viewBox="0 0 210 210">
+            {pts.length > 0 && <polyline points={[...pts, ...(cur ? [cur] : [])].map(p => p.join(',')).join(' ')} fill="none" stroke={bad ? '#ff5a6e' : '#7fd3ff'} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />}
+            {[...Array(9).keys()].map(i => <g key={i}><circle cx={DOT(i)[0]} cy={DOT(i)[1]} r="22" fill={path.includes(i) ? (bad ? 'rgba(255,90,110,.35)' : 'rgba(127,211,255,.3)') : 'rgba(255,255,255,.06)'} /><circle cx={DOT(i)[0]} cy={DOT(i)[1]} r="7" fill="#fff" /></g>)}
+          </svg>
+        </div>
+        <button className="gp-ph-snooze" onPointerDown={(e) => { e.preventDefault(); onSnooze() }}>😴 Posponer 5 min</button>
+      </div>
+    </div>
+  )
+}
+
 // Cuenta atrás que se puede pausar (mientras se corrige o se lee el libro de normas)
 function useClock(seconds, running, paused, resetKey, onEnd) {
   const [left, setLeft] = useState(seconds)
@@ -533,6 +610,11 @@ export default function Portero({ seed, theme, onFinish }) {
   const [burst, setBurst] = useState(null)
   const [end, setEnd] = useState(null)
   const [chat, setChat] = useState(null)
+  const [alarm, setAlarm] = useState(null)
+  const alarmQ = useRef(null) // alarmas pendientes del turno (segundos transcurridos)
+  const alarmN = useRef(0)
+  const alarmRng = useRef(null)
+  if (!alarmRng.current) alarmRng.current = makeRng(seed + 4242)
   const [pablo, setPablo] = useState(0) // 0 aún no, 1 en la ventanilla, 2 ya pasó
   const pabloCase = useRef(null)
   if (!pabloCase.current) { const r = makeRng(seed + 99); pabloCase.current = { kind: 'in', tag: 'admin', person: PABLO, face: PABLO.look, hi: '¿A mí me vas a pedir el carné? ¡Que soy el admin! 🚬', docs: { carne: { ...carne(r, PABLO, t0), job: 'Informático', exp: t0 - r.int(2, 9) * DAY } }, bad: ['c.exp'], why: 'Pablo tiene el carné caducado. Las normas son las normas, también para el admin.' } }
@@ -545,7 +627,8 @@ export default function Portero({ seed, theme, onFinish }) {
   useEffect(() => {
     if (!started) return
     timers.current.forEach(clearTimeout); timers.current = []
-    setIntro(true); setIdx(0); setMarks([]); setRes(null); setHit(null); setBook(false)
+    setIntro(true); setIdx(0); setMarks([]); setRes(null); setHit(null); setBook(false); setAlarm(null)
+    alarmQ.current = [...ALARM_AT[ph]]
     setSay({ t: PHASES[ph].say, mood: null, id: Date.now() })
     if (ph > 0) sfx.level()
   }, [started, ph])
@@ -556,7 +639,7 @@ export default function Portero({ seed, theme, onFinish }) {
     const s = S.current
     const acc = s.seen ? (s.inOk + s.outOk) / s.seen : 0
     timers.current.forEach(clearTimeout); timers.current = []
-    setRes(null); setHit(null); setBook(false)
+    setRes(null); setHit(null); setBook(false); setAlarm(null)
     if (s.bribed) { s.score = Math.max(0, s.score - s.bribed - 200); s.ko++; setScore(s.score) }
     setChat(buildChat(s.log, acc))
     sfx.end()
@@ -572,14 +655,14 @@ export default function Portero({ seed, theme, onFinish }) {
     setEnd({
       total: s.score,
       title: acc >= 0.9 ? '¡Grupo impecable! 🍍' : acc >= 0.7 ? 'Grupo en orden ✅' : 'Esto es un descontrol 🙈',
-      rows: [['Entradas bien decididas 🚪', s.inOk], ['Expedientes bien resueltos 📁', s.outOk], ['Motivos señalados 🔍', s.why], ['Pablo sin carné 🚬', s.pablo], ...(s.bribed ? [['Bizum de Juan 💸', `−${s.bribed + 200} (era falso)`]] : []), ['Fallos', s.ko], ['Mejor racha 🔥', s.best]],
+      rows: [['Entradas bien decididas 🚪', s.inOk], ['Expedientes bien resueltos 📁', s.outOk], ['Motivos señalados 🔍', s.why], ['Alarmas de Pablo apagadas ⏰', s.alarms || 0], ['Pablo sin carné 🚬', s.pablo], ...(s.bribed ? [['Bizum de Juan 💸', `−${s.bribed + 200} (era falso)`]] : []), ['Fallos', s.ko], ['Mejor racha 🔥', s.best]],
     })
   }
 
   const queue = queues.current[ph]
   const c = pablo === 1 ? pabloCase.current : queue[idx % queue.length]
   // ?bot=1 en la demo: expone el caso actual para pruebas automáticas
-  if (typeof window !== 'undefined' && /[?&]bot=1/.test(location.search)) window.__gp = { c, ph, intro, res, next, chat: !!chat }
+  if (typeof window !== 'undefined' && /[?&]bot=1/.test(location.search)) window.__gp = { c, ph, intro, res, next, chat: !!chat, alarm }
 
   function mark(id) {
     if (res || hit || intro || end) return
@@ -593,11 +676,34 @@ export default function Portero({ seed, theme, onFinish }) {
     // El último en llegar es Pablo, con el carné caducado
     if (pablo === 1) setPablo(2)
     else if (pablo === 0 && ph === 2 && leftRef.current <= 20) setPablo(1)
+    // ¿Toca alarma de Pablo?
+    const q = alarmQ.current, el = TIMES[ph] - leftRef.current
+    if (q && q.length && el >= q[0] && leftRef.current > 6) { q.shift(); fireAlarm() }
+  }
+  function fireAlarm() {
+    alarmN.current++
+    const r = alarmRng.current, n = alarmN.current
+    setAlarm({ id: Date.now(), n: n * 3 + r.int(0, 2), min: Math.min(55, n * 5), name: ALARM_NAMES[Math.min(n - 1, ALARM_NAMES.length - 1)], pat: makePattern(r, Math.min(6, 3 + n)), at: Date.now() })
+    setSay({ t: '¿Eso es mi alarma? Apágala tú, que yo no me entero 😴', mood: 'ok', id: Date.now() })
+  }
+  function solveAlarm() {
+    const s = S.current, quick = Date.now() - alarm.at < 6000
+    const pts = quick ? 60 : 25
+    s.score += pts; s.alarms = (s.alarms || 0) + 1; setScore(s.score)
+    sfx.star(); setAlarm(null)
+    setBurst({ id: Date.now(), x: 50, y: 50, text: `+${pts} ⏰` })
+    setSay({ t: quick ? '¿Ya? Pues me quedan otras 1.499 😴' : 'Gracias… cinco minutitos más 😴', mood: 'happy', id: Date.now() })
+  }
+  function snoozeAlarm() {
+    setAlarm(null); sfx.tap()
+    const el = TIMES[ph] - leftRef.current
+    alarmQ.current = [el + 7, ...(alarmQ.current || [])].sort((a, b) => a - b)
+    setSay({ t: 'Eso, eso, pospón… total, va a volver a sonar 😴', mood: 'happy', id: Date.now() })
   }
 
   // Coger un sello: baja, golpea el papel (sonido) y se decide
   function pressStamp(allow) {
-    if (res || hit || intro || end || chat || book) return
+    if (res || hit || intro || end || chat || book || alarm) return
     setHit(allow ? 'yes' : 'no')
     later(() => { stampSound(); decide(allow) }, 170)
   }
@@ -675,7 +781,7 @@ export default function Portero({ seed, theme, onFinish }) {
     <Scene variant="gp" className="gp">
       <HUD left={intro ? PT : left} total={PT} score={score} extra={<>
         {streak >= 2 ? <span className="pill fire">🔥 x{streak}</span> : <span className="pill">{ph + 1}/3</span>}
-        <button className="pill gp-bookbtn" onPointerDown={(e) => { e.stopPropagation(); if (!intro && !res && !hit) setBook(true) }}>📖</button>
+        <button className="pill gp-bookbtn" onPointerDown={(e) => { e.stopPropagation(); if (!intro && !res && !hit && !alarm) setBook(true) }}>📖</button>
       </>} />
       {intro ? (
         <div className="gp-intro">
@@ -719,6 +825,7 @@ export default function Portero({ seed, theme, onFinish }) {
           <Stamp kind="no" label={noL} hit={hit === 'no'} onUse={() => pressStamp(false)} />
         </div>
         {burst && <Burst key={burst.id} x={burst.x} y={burst.y} text={burst.text} />}
+        {alarm && <AlarmPhone key={alarm.id} alarm={alarm} onSolve={solveAlarm} onSnooze={snoozeAlarm} />}
         {book && <RuleBook ph={ph} onClose={(e) => { e?.stopPropagation?.(); setBook(false) }} />}
       </>)}
       {chat && !end && <GroupChat msgs={chat} members={S.current.members} onDone={finish} />}
