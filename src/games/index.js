@@ -6,6 +6,7 @@ import Palabras from './Palabras'
 import Mates from './Mates'
 import Atrapa from './Atrapa'
 import Bombero from './Bombero'
+import Psico from './Psico'
 import Equipaje from './Equipaje'
 import Arbol from './Arbol'
 import Leo from './Leo'
@@ -21,6 +22,7 @@ export const GAMES = {
   mates: { name: 'Mates rápidas', icon: '➗', C: Mates, unit: 'pts' },
   atrapa: { name: 'Atrapa regalos', icon: '🛷', C: Atrapa, unit: 'pts' },
   bombero: { name: 'Salvar a los renos', icon: '🚒', C: Bombero, unit: 'pts' },
+  psico: { name: 'El psicotécnico de Pablo', icon: '🧠', C: Psico, unit: 'pts' },
   equipaje: { name: 'Equipaje perdido', icon: '🧳', C: Equipaje, unit: 'pts' },
   arbol: { name: 'Decorar el árbol', icon: '🎄', C: Arbol, unit: 'pts' },
   leo: { name: 'Cuidar a Leo', icon: '🍼', C: Leo, unit: 'pts' },
