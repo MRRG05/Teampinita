@@ -30,7 +30,7 @@ export default function Ranking({ A, me }) {
       </div>
       <div className="panel">
         <table className="rank">
-          <thead><tr><th>#</th><th></th><th className="num">Pts</th><th className="num" title="Jornadas ganadas">🥇</th><th className="num" title="Días jugados">🎮</th><th className="num" title="Preguntas acertadas">❓</th></tr></thead>
+          <thead><tr><th>#</th><th></th><th className="num">Pts</th><th className="num" title="Jornadas ganadas">🥇</th><th className="num" title="Días jugados">🎮</th><th className="num" title="Preguntas del trivial acertadas">❓</th></tr></thead>
           <tbody>
             {r.map((p, i) => (
               <tr key={p.id} className={`${i < 5 ? 'rk-gift' : ''} ${p.id === me.id ? 'me' : ''}`}>
@@ -50,7 +50,7 @@ export default function Ranking({ A, me }) {
         <h3>¿Cómo se puntúa?</h3>
         <p>Cada día: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 · 7º 8 … hasta 1 punto.</p>
         <p>Del 22 al 26 hay 2 juegos al día y cada uno puntúa por separado.</p>
-        <p>+2 por cada juego jugado · +5 si aciertas la pregunta del día · si no juegas, 0.</p>
+        <p>+2 por cada juego jugado · Trivial diario de 3 preguntas: +2 por acierto · si no juegas, 0.</p>
         <p>Cuenta tu mejor intento de los 2. La partida de prueba no cuenta.</p>
         {b.bonuses.length > 0 && <><h3>Puntos extra</h3>{b.bonuses.map((x, i) => <p key={i}>{x.name}: {x.points > 0 ? '+' : ''}{x.points} · {x.reason}</p>)}</>}
       </div>

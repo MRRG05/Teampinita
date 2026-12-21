@@ -28,7 +28,7 @@ export default function History({ A }) {
                   {d.results.map((r, k) => (
                     <tr key={r.name} className={r.played || r.played2 ? '' : 'dim'}>
                       <td>{r.total > 0 ? (k < 3 ? MEDALS[k] : k + 1) : '—'}</td>
-                      <td>{r.emoji} {r.name} {r.answered && (r.correct ? '✅' : '❌')}</td>
+                      <td>{r.emoji} {r.name} {r.answered && <small className="tv-mini">❓{r.q_pts / 2}</small>}</td>
                       <td className="num">{r.played ? <>{r.best}{r.rank <= 3 && <small> {MEDALS[r.rank - 1]}</small>}</> : '—'}</td>
                       {d.game2_key && <td className="num">{r.played2 ? <>{r.best2}{r.rank2 <= 3 && <small> {MEDALS[r.rank2 - 1]}</small>}</> : '—'}</td>}
                       <td className="num"><b>{r.total}</b></td>
@@ -36,9 +36,9 @@ export default function History({ A }) {
                   ))}
                 </tbody>
               </table>
-              {d.question && <div className="q-reveal">
-                <p>❓ {d.question}</p>
-                <p>Respuesta: <b>{d.options?.[d.correct_index]}</b></p>
+              {(d.trivia || []).length > 0 && <div className="q-reveal">
+                <p><b>🧠 Trivial del día</b></p>
+                {d.trivia.map((t, i) => <p key={i}>{i + 1}. {t.q} → <b>{t.o?.[t.c]}</b></p>)}
               </div>}
             </>}
           </div>

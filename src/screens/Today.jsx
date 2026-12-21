@@ -63,14 +63,15 @@ export default function Today({ A, me }) {
     return (
       <div className="playing">
         <div className="playing-bar">{PG.name} · {playing.kind === 'practice' ? '🧪 prueba (no puntúa)' : `🎯 intento ${playing.attempt_no} de 2`}</div>
-        <PG.C seed={playing.seed} theme={playing.slot === 2 ? {} : theme} onFinish={finish} />
+        <PG.C seed={playing.seed} theme={playing.slot === 2 ? (t.theme2 || {}) : theme} onFinish={finish} />
       </div>
     )
   }
 
-  async function answer(i) {
-    if (!(await ask(`¿Respuesta final: "${t.options[i]}"? No se puede cambiar.`))) return
-    try { await A.answer(i); load() } catch (e) { notify(e.message) }
+  async function answer(n, i) {
+    const q = data.trivia[n]
+    if (!me.tester && !(await ask(`¿Respuesta final: "${q.o[i]}"? No se puede cambiar.`))) return
+    try { await A.answer(i, n); load() } catch (e) { notify(e.message) }
   }
 
   return (
@@ -104,16 +105,23 @@ export default function Today({ A, me }) {
       <GameCard slot={1} G={G} atts={atts} busy={busy} play={play} tester={me.tester} />
       {G2 && <GameCard slot={2} G={G2} atts={atts} busy={busy} play={play} tester={me.tester} />}
 
-      {t.question && (
-        <div className="panel">
-          <h3>❓ Pregunta del día {t.question_honoree && <small>· sobre {t.question_honoree}</small>}</h3>
-          <p className="question">{t.question}</p>
-          <div className="col">
-            {(t.options || []).map((o, i) => (
-              <button key={i} className={`btn opt ${data.my_answer === i ? 'chosen' : ''}`} disabled={data.my_answer != null && !me.tester} onClick={() => answer(i)}>{o}</button>
-            ))}
-          </div>
-          <p className="hint">{data.my_answer != null ? 'Respuesta guardada. La correcta se ve a medianoche.' : 'Acertar suma 5 puntos. Solo una oportunidad.'}</p>
+      {(data.trivia || []).length > 0 && (
+        <div className="panel tv">
+          <h3>🧠 Trivial del día <small>· 2 puntos por acierto</small></h3>
+          {data.trivia.map((q, n) => {
+            const mine = data.my_answers?.[n]
+            return (
+              <div key={n} className="tv-q">
+                <p className="question"><span className="tv-n">{n + 1}</span>{q.q}</p>
+                <div className="tv-opts">
+                  {(q.o || []).map((o, i) => (
+                    <button key={i} className={`btn opt ${mine === i ? 'chosen' : ''}`} disabled={mine != null && !me.tester} onClick={() => answer(n, i)}>{o}</button>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+          <p className="hint">{Object.keys(data.my_answers || {}).length >= data.trivia.length ? '¡Trivial completado! Las respuestas correctas se ven a medianoche.' : 'Una sola oportunidad por pregunta. Las correctas se ven a medianoche.'}</p>
         </div>
       )}
 
@@ -122,7 +130,7 @@ export default function Today({ A, me }) {
         <div className="status-grid">
           {data.status.map(s => (
             <div key={s.name} className={`st ${s.played ? 'ok' : ''}`}>
-              <span>{s.emoji}</span> {s.name} <span className="ticks">{s.played ? '🎮' : '💤'}{G2 ? (s.played2 ? '🎁' : '💤') : ''}{t.question ? (s.answered ? '✅' : '') : ''}</span>
+              <span>{s.emoji}</span> {s.name} <span className="ticks">{s.played ? '🎮' : '💤'}{G2 ? (s.played2 ? '🎁' : '💤') : ''}{(data.trivia || []).length ? (s.answered ? '🧠' : '') : ''}</span>
             </div>
           ))}
         </div>

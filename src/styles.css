@@ -942,3 +942,13 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .uvas-year-score { position: absolute; top: 12px; left: 10px; background: rgba(0,0,0,.45); color: #ffe066; font-weight: 800; padding: 6px 14px; border-radius: 999px; font-size: 15px; pointer-events: none; }
 .uvas-year-go { position: absolute; right: 10px; top: 8px; background: #ffe066; color: #3a2200; border: 0; border-radius: 999px; padding: 10px 16px; font-weight: 800; font-size: 15px; box-shadow: 0 4px 0 #c99a2e; animation: uvasGo 1.2s ease-in-out infinite; }
 @keyframes uvasGo { 50% { transform: scale(1.06); } }
+
+/* ===== Trivial diario ===== */
+.tv h3 small { font-weight: 600; opacity: .6; font-size: 13px; }
+.tv-q { padding: 10px 0; border-top: 1px dashed rgba(0,0,0,.12); }
+.tv-q:first-of-type { border-top: 0; padding-top: 2px; }
+.tv-q .question { margin: 0 0 8px; display: flex; gap: 8px; align-items: flex-start; }
+.tv-n { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--red); color: #fff; font-weight: 900; font-size: 13px; display: grid; place-items: center; }
+.tv-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tv-opts .btn.opt { padding: 9px 6px; font-size: 14px; }
+.tv-mini { opacity: .75; font-size: 11px; }

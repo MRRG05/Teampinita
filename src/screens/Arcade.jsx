@@ -26,7 +26,7 @@ export default function Arcade({ A }) {
       if (!key) continue
       const G = gameFor(key, slot)
       if (!G) continue
-      const theme = slot === 1 ? d.theme || {} : {}
+      const theme = (slot === 1 ? d.theme : d.theme2) || {}
       const id = `${key}:${slot === 1 ? JSON.stringify(theme) : ''}`
       if (seen.has(id)) continue
       seen.add(id)
