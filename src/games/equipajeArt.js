@@ -115,35 +115,34 @@ const mid = (a, b) => { const p = (c) => [1, 3, 5].map(i => parseInt(c.slice(i, 
 const ROUTE = ['barajas', 'madrid', 'campo', 'mancha', 'sierra', 'sierra', 'sierra', 'sierra', 'olivar', 'sevilla', 'sevilla', 'sevilla', 'svq']
 
 // Suelo que pasa por debajo del avión. dist = píxeles recorridos; el último tramo es la pista de Sevilla.
-export function makeGround(W, H, total, scale) {
-  const n = ROUTE.length, TH = (total - 170) / (n - 1), LAST = H + 560, cache = new Map()
+// La hora del día y las luces van pintadas en cada tramo (tintAt y nightAt, según el punto de la ruta) para que
+// en cada fotograma solo haya que copiar imágenes opacas: mezclar a pantalla completa frenaba los móviles.
+export function makeGround(W, total, scale, tintAt, nightAt) {
+  const n = ROUTE.length, TH = (total - 170) / (n - 1), LAST = Math.max(1400, window.innerHeight + 560), tiles = []
   const hOf = (i) => (i === n - 1 ? LAST : TH)
-  function tile(i) {
-    if (cache.has(i)) return cache.get(i)
-    const k = ROUTE[i], h = hOf(i), mk = () => { const c = document.createElement('canvas'); c.width = Math.ceil(W * scale); c.height = Math.ceil(h * scale); const g = c.getContext('2d'); g.scale(scale, scale); return [c, g] }
-    const [day, g] = mk(), L = [], b = BASE[k], up = BASE[ROUTE[i + 1]] || b, dn = BASE[ROUTE[i - 1]] || b
-    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, mid(b, up)); gr.addColorStop(0.18, b); gr.addColorStop(0.82, b); gr.addColorStop(1, mid(b, dn)); g.fillStyle = gr; g.fillRect(0, 0, W, h + 1)
-    T[k](g, W, h, makeRng(77 + i * 13), L, i % 2 === 0)
-    let night = null
-    if (i >= 8) { const [c, q] = mk(); for (const [x, y, w, hh, col] of L) { q.fillStyle = col || '#ffd77a'; q.globalAlpha = 0.28; q.beginPath(); q.arc(x + w / 2, y + hh / 2, Math.max(w, hh) * 1.5, 0, 7); q.fill(); q.globalAlpha = 1; q.fillRect(x, y, w, hh) } night = c }
-    const t = { day, night }; cache.set(i, t); return t
+  const flush = document.createElement('canvas'); flush.width = flush.height = 1; const fx = flush.getContext('2d')
+  function build(i) {
+    const k = ROUTE[i], h = hOf(i), from = TH * i, c = document.createElement('canvas'); c.width = Math.ceil(W * scale); c.height = Math.ceil(h * scale)
+    const g = c.getContext('2d', { alpha: false }), L = [], b = BASE[k], up = BASE[ROUTE[i + 1]] || b, dn = BASE[ROUTE[i - 1]] || b
+    g.scale(scale, scale); g.save()
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, mid(b, up)); gr.addColorStop(0.18, b); gr.addColorStop(0.82, b); gr.addColorStop(1, mid(b, dn)); g.fillStyle = gr; g.fillRect(0, 0, W + 1, h + 1)
+    T[k](g, W, h, makeRng(77 + i * 13), L, i % 2 === 0); g.restore()
+    const tn = g.createLinearGradient(0, 0, 0, h); for (let q = 0; q <= 16; q++) tn.addColorStop(q / 16, `rgb(${tintAt(from + h * (1 - q / 16)).map(Math.round).join(',')})`)
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = tn; g.fillRect(0, 0, W + 1, h + 1); g.globalCompositeOperation = 'source-over'
+    for (const [x, y, w, hh, col] of L) { const a = nightAt(from + h - y); if (a <= 0) continue; g.fillStyle = col || '#ffd77a'; g.globalAlpha = 0.28 * a; g.beginPath(); g.arc(x + w / 2, y + hh / 2, Math.max(w, hh) * 1.5, 0, 7); g.fill(); g.globalAlpha = a; g.fillRect(x, y, w, hh) }
+    g.globalAlpha = 1
+    fx.drawImage(c, 0, 0, 1, 1); fx.getImageData(0, 0, 1, 1) // obliga a pintarlo ya, no a mitad del vuelo
+    return c
   }
   return {
-    warm() { tile(0); tile(1) },
-    draw(ctx, dist, dark) { // dark 0..1: se encienden las ventanas
-      let y0 = 0
+    W, left: () => n - tiles.length,
+    step() { if (tiles.length < n) tiles.push(build(tiles.length)); return tiles.length < n },
+    draw(ctx, dist, H) {
       for (let i = 0; i < n; i++) {
-        const h = hOf(i), bottom = H + dist - y0, top = bottom - h
-        if (top < H && bottom > 0) { const t = tile(i); ctx.drawImage(t.day, 0, top, W, h + 0.6) } else if (bottom <= 0 && bottom > -260) tile(i)
-        else if (top > H + 40) cache.delete(i)
-        y0 += h
+        const h = hOf(i), top = H + dist - TH * i - h; if (!tiles[i]) continue
+        if (top < H && top + h > 0) ctx.drawImage(tiles[i], 0, top, W, h + 0.6)
+        else if (top > H + 40) { tiles[i].width = tiles[i].height = 1; tiles[i] = null } // ya ha pasado: libera memoria
       }
-    },
-    lights(ctx, dist, a) {
-      if (a <= 0) return
-      let y0 = 0; ctx.globalAlpha = a
-      for (let i = 0; i < n; i++) { const h = hOf(i), top = H + dist - y0 - h; const t = cache.get(i); if (t?.night && top < H && top + h > 0) ctx.drawImage(t.night, 0, top, W, h); y0 += h }
-      ctx.globalAlpha = 1
     },
   }
 }
@@ -157,8 +156,12 @@ export function makeSprites(dpr) {
   const spr = (key, w, h, fn) => cache[key] || (cache[key] = (() => { const c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr); g.translate(w / 2, h / 2); g.textAlign = 'center'; g.textBaseline = 'middle'; fn(g); return { c, w, h } })())
   const put = (ctx, s, x, y, k = 1, rot = 0) => { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(k, k); ctx.drawImage(s.c, -s.w / 2, -s.h / 2, s.w, s.h); ctx.restore() }
   const face = (k, mood) => { const id = k + mood; if (!faces[id]) { const i = new Image(); i.src = bustSrc(k, mood); faces[id] = i } return faces[id] }
-  const drawFace = (ctx, k, mood, x, y, r, ring = '#fff') => { // carita en un círculo
-    const i = face(k, mood); ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#cfe9ff'; ctx.fill(); ctx.save(); ctx.clip(); if (i.complete && i.naturalWidth) ctx.drawImage(i, x - r * 1.28, y - r * 1.12, r * 2.56, r * 2.56); ctx.restore(); ctx.lineWidth = Math.max(1.6, r * 0.14); ctx.strokeStyle = ring; ctx.stroke(); ctx.restore()
+  // carita en un círculo: el SVG se pinta una sola vez y luego se copia
+  const drawFace = (ctx, k, mood, x, y, r, ring = '#fff') => {
+    const i = face(k, mood); if (!i.complete || !i.naturalWidth) return
+    const lw = Math.max(1.6, r * 0.14), z = Math.ceil((r + lw) * 2)
+    const s = spr(`f${k}${mood}${r}${ring}`, z, z, (g) => { g.save(); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = '#cfe9ff'; g.fill(); g.clip(); g.drawImage(i, -r * 1.28, -r * 1.12, r * 2.56, r * 2.56); g.restore(); g.beginPath(); g.arc(0, 0, r, 0, 7); g.lineWidth = lw; g.strokeStyle = ring; g.stroke() })
+    ctx.drawImage(s.c, x - z / 2, y - z / 2, z, z)
   }
   function chute(g, col) {
     g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.3; g.beginPath(); for (const [a, b] of [[-14, -33], [-6, -13], [6, 13], [14, 33]]) { g.moveTo(a * 0.9, 12); g.lineTo(b, -15) } g.stroke()
@@ -177,7 +180,7 @@ export function makeSprites(dpr) {
     for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, 13); g.bezierCurveTo(s * 4, 2, s * 18, 2, s * 14, 10); g.quadraticCurveTo(s * 9, 14, 0, 13); ink(g, '#ffe066', 1.8) }
   }
   return {
-    face, drawFace,
+    face, drawFace, spr, put,
     bag(ctx, x, y, col, v, special, sway) { put(ctx, spr(`b${col}${v}${special || ''}`, 84, 122, (g) => { chute(g, special === 'esther' ? '#ff5fa8' : special === 'named' ? '#f2a91c' : ['#ff5a5a', '#3f8fe8', '#8a5ad8'][v]); bag(g, col, special ? 9 : v) }), x, y - 26, 1, sway) },
     gift(ctx, x, y, col, sway) { put(ctx, spr(`g${col}`, 84, 122, (g) => { chute(g, '#37b56a'); gift(g, col) }), x, y - 26, 1, sway) },
     bubble(ctx, x, y, kind, now) {

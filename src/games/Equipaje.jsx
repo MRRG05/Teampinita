@@ -38,6 +38,11 @@ const RADIO = [
 ]
 const phaseAt = (t) => (t < PH ? 0 : t < PH * 2 ? 1 : 2)
 const TOTAL = TIME * 1000
+// hora del día en cada punto de la ruta (se mira cuando ese punto pasa por media pantalla)
+const routeTime = (d) => Math.max(0, Math.min(TOTAL - 1, (d - 360) / SPEED))
+const tintAt = (d) => { const t = routeTime(d), ph = phaseAt(t), n = Math.min(2, ph + 1), f = Math.max(0, (t % PH - (PH - 5000)) / 5000); return TINT[ph].map((v, k) => lerp(v, TINT[n][k], ph < 2 ? f : 0)) }
+const nightAt = (d) => Math.max(0, Math.min(1, (routeTime(d) - PH * 2 + 3000) / 5000))
+const newGround = (W) => makeGround(W, TOTAL * SPEED, Math.min(1.6, window.devicePixelRatio || 1), tintAt, nightAt)
 
 function buildPlan(seed, names) {
   const r = makeRng(seed)
@@ -83,7 +88,7 @@ function mix(c1, c2, f) {
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h) }
 
 // Piñita, la mascota del Team Piñita (piña amarilla kawaii con gorro de Papá Noel)
-function drawPinita(ctx, x, y, s, now) {
+function drawPinita(ctx, x, y, s) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s)
   ctx.fillStyle = '#2fae6b'
   for (const a of [-0.5, 0, 0.5]) { ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, -24, 4, 11, 0, 0, 7); ctx.fill(); ctx.restore() }
@@ -103,13 +108,13 @@ function drawPinita(ctx, x, y, s, now) {
   ctx.restore()
 }
 // Embolioman: un émbolo gamberro con antifaz, capa y el gorro de Papá Noel robado. Lleva a Piñita en una jaula.
-function drawBoss(ctx, x, y, now, flash, dead, cage) {
+function drawBoss(ctx, art, x, y, now, flash, dead, cage) {
   ctx.save(); ctx.translate(x, y)
   if (dead) ctx.rotate(Math.sin(now / 60) * 0.3)
   // jaula con Piñita
   if (cage) {
     ctx.strokeStyle = '#8a6a1f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 30); ctx.lineTo(0, 42); ctx.stroke()
-    drawPinita(ctx, 0, 66, 0.72, now)
+    ctx.save(); ctx.translate(0, 66); ctx.scale(0.72, 0.72); art.put(ctx, art.spr('pinita', 60, 84, (g) => drawPinita(g, 0, 8, 1)), 0, -8); ctx.restore()
     ctx.strokeStyle = '#d4a017'; ctx.lineWidth = 2.5
     rr(ctx, -20, 42, 40, 44, 6); ctx.stroke()
     ctx.beginPath(); for (let k = -10; k <= 10; k += 10) { ctx.moveTo(k, 42); ctx.lineTo(k, 86) } ctx.stroke()
@@ -157,10 +162,19 @@ export default function Equipaje({ seed, theme, onFinish }) {
     }), 3200)
   })
 
+  // el suelo se va dibujando mientras se leen las instrucciones, para que no haya tirones en vuelo
+  const groundRef = useRef(null)
+  useEffect(() => {
+    if (started) return
+    const g = groundRef.current = newGround(document.querySelector('.playing')?.clientWidth || window.innerWidth)
+    let id = setTimeout(function next() { if (g.step()) id = setTimeout(next, 40) }, 350)
+    return () => clearTimeout(id)
+  }, [started])
+
   useEffect(() => {
     if (!started) return
     const cv = canvasRef.current
-    const ctx = cv.getContext('2d')
+    const ctx = cv.getContext('2d', { alpha: false })
     const dpr = Math.min(2, window.devicePixelRatio || 1)
     const W = cv.clientWidth, H = cv.clientHeight
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr)
@@ -168,7 +182,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
     const s = S.current
     const TOP = 58 // hueco de la barra de tiempo y puntos
     const art = makeSprites(dpr), pilot = personKey(hero)
-    const ground = makeGround(W, H, TOTAL * SPEED, Math.min(1.6, dpr)); ground.warm()
+    const ground = groundRef.current && Math.abs(groundRef.current.W - W) < 2 ? groundRef.current : newGround(W); while (ground.step());
     const P = { x: W / 2, y: H - 76, tx: W / 2, ty: H - 76, joy: 0, bank: 0, inv: 0, magnet: 0, shield: 0, shake: 0 }
     const BY = Math.max(TOP + 92, H * 0.21) // altura a la que se planta el jefe
     const minY = H * 0.5, maxY = H - 60
@@ -184,7 +198,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move)
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up)
     const clouds = Array.from({ length: 6 }, (_, i) => ({ x: ((i * 0.37 + 0.08) % 1) * W, y: (i / 6) * (H + 220), s: 0.75 + (i % 3) * 0.3, v: 0.1 + (i % 3) * 0.035 }))
-    let radio = null, ri = 0, doneAt = 0
+    let radio = null, ri = 0, doneAt = 0, skyCol = '', skyFill = null
     const say = (txt, mood = 'idle', ms = 3200) => { radio = { txt, mood, from: prev, to: prev + ms } }
     const floats = [], parts = [], trail = [], shots = [], foes = []
     const bosses = BOSSES.map(b => ({ hp: b.hp, x: W / 2, y: -100, next: 0, lastShot: 0, n: 0 }))
@@ -236,13 +250,13 @@ export default function Equipaje({ seed, theme, onFinish }) {
       const land = doneAt ? Math.min(1, (now - doneAt) / 2600) : 0
       if (doneAt) { P.tx = W / 2; P.ty = lerp(H - 76, H * 0.62, land) }
       const dist = Math.min(now, TOTAL) * SPEED + (doneAt ? 230 * (1 - (1 - land) ** 2) : 0)
-      ground.draw(ctx, dist)
-      const n1 = Math.min(2, ph + 1), tint = TINT[ph].map((v, k) => lerp(v, TINT[n1][k], f)), sky = mix(SKY[ph], SKY[n1], f)
-      ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgb(${tint.map(Math.round).join(',')})`; ctx.fillRect(-10, -10, W + 20, H + 20); ctx.globalCompositeOperation = 'source-over'
-      if (ph === 2) ground.lights(ctx, dist, Math.min(1, into / 5000))
-      const g = ctx.createLinearGradient(0, 0, 0, H * 0.4)
-      g.addColorStop(0, sky); g.addColorStop(0.25, sky.replace('rgb', 'rgba').replace(')', ',.72)')); g.addColorStop(1, sky.replace('rgb', 'rgba').replace(')', ',0)'))
-      ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, H * 0.4 + 10)
+      ground.draw(ctx, dist, H)
+      const sky = mix(SKY[ph], SKY[Math.min(2, ph + 1)], f)
+      if (sky !== skyCol) {
+        skyCol = sky; const c = (a) => sky.replace('rgb', 'rgba').replace(')', `,${a})`)
+        skyFill = ctx.createLinearGradient(0, 0, 0, H * 0.4); skyFill.addColorStop(0, sky); skyFill.addColorStop(0.25, c(0.72)); skyFill.addColorStop(1, c(0))
+      }
+      ctx.fillStyle = skyFill; ctx.fillRect(-10, -10, W + 20, H * 0.4 + 10)
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
       // sombra del avión en el suelo: cuanto más cerca, más bajo vamos
       { const alt = 1 - land; art.shadow(ctx, P.x + 34 * alt + 3, P.y + 46 * alt + 4, 0.62 + 0.24 * land, 0.24) }
@@ -318,9 +332,11 @@ export default function Equipaje({ seed, theme, onFinish }) {
           art.bag(ctx, x, y, it.kind === 'esther' ? '#ff4f9a' : it.kind === 'named' ? '#c98a12' : it.color, BAGS.indexOf(it.color) % 3 < 0 ? 0 : BAGS.indexOf(it.color) % 3, who && it.kind, sway)
           if (who) {
             const k = personKey(who); if (k) art.drawFace(ctx, k, 'happy', x, y + 1, 11.5)
-            ctx.font = '900 12px system-ui'; const tw = ctx.measureText(who).width + 14
-            ctx.fillStyle = it.kind === 'esther' ? '#ff5fa8' : '#ffe066'; rr(ctx, x - tw / 2, y + 18, tw, 18, 9); ctx.lineWidth = 2.4; ctx.strokeStyle = '#2f2338'; ctx.stroke(); ctx.fill()
-            ctx.fillStyle = it.kind === 'esther' ? '#fff' : '#3a2400'; ctx.fillText(who, x, y + 27.5)
+            art.put(ctx, art.spr('n' + who + it.kind, 110, 26, (g) => {
+              g.font = '900 12px system-ui'; const tw = g.measureText(who).width + 14
+              g.fillStyle = it.kind === 'esther' ? '#ff5fa8' : '#ffe066'; rr(g, -tw / 2, -9, tw, 18, 9); g.lineWidth = 2.4; g.strokeStyle = '#2f2338'; g.stroke(); g.fill()
+              g.fillStyle = it.kind === 'esther' ? '#fff' : '#3a2400'; g.fillText(who, 0, 0.5)
+            }), x, y + 27)
           }
         }
       }
@@ -387,7 +403,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
           art.goo(ctx, f.x, f.y, now)
         }
         for (const b of shots) if (!b.dead) { ctx.fillStyle = '#ff9d2e'; rr(ctx, b.x - 4, b.y - 10, 8, 20, 4); ctx.fill(); ctx.fillStyle = '#fffbe0'; rr(ctx, b.x - 2, b.y - 8, 4, 13, 2); ctx.fill() }
-        if (B.y < H + 120 && B.y > -140) drawBoss(ctx, B.x, B.y, now, B.flash > now, B.dead, !(ph === 2 && B.dead))
+        if (B.y < H + 120 && B.y > -140) drawBoss(ctx, art, B.x, B.y, now, B.flash > now, B.dead, !(ph === 2 && B.dead))
         if (!B.dead && !fleeing) {
           const bwid = Math.min(230, W - 110), y = TOP + 6
           ctx.fillStyle = 'rgba(20,8,36,.75)'; rr(ctx, W / 2 - bwid / 2 - 4, y, bwid + 8, 22, 11); ctx.fill()
@@ -399,7 +415,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
       if (freed) {
         const a = Math.min(1, (now - freed.at) / 1500)
         const fx2 = lerp(freed.x, P.x, a), fy2 = lerp(freed.y, P.y - 70, a)
-        drawPinita(ctx, fx2, fy2 + Math.sin(now / 200) * 4, 0.9, now)
+        art.put(ctx, art.spr('pinita', 60, 84, (g) => drawPinita(g, 0, 8, 1)), fx2, fy2 + Math.sin(now / 200) * 4 - 7, 0.9)
         if (a >= 1) { freed.x = P.x; freed.y = P.y - 70; freed.at = now - 1500 }
       }
       // avión

@@ -12,7 +12,12 @@ window.ARTE = (function () {
     s = s || 1; X.save(); X.translate(x, y); if (rot) X.rotate(rot); X.scale(flip ? -s : s, s); X.drawImage(c, -w / 2, -h / 2, w, h); X.restore()
   }
   function who(k, mood) { var id = k + '-' + mood; if (!imgs[id]) { var i = new Image(); i.src = ((window.GENTE || {})[k] || {})[mood] || ''; imgs[id] = i } return imgs[id] }
-  function face(X, k, mood, x, y, s) { var i = who(k, mood); if (i.complete && i.naturalWidth) X.drawImage(i, x - s / 2, y - s / 2, s, s) }
+  // la cara (SVG) se pinta una vez por tamaño y luego se copia: redibujar el SVG en cada fotograma frena el móvil
+  function face(X, k, mood, x, y, s) {
+    var i = who(k, mood); if (!i.complete || !i.naturalWidth) return
+    var q = Math.ceil(s / 6) * 6, id = 'cara' + k + mood + q, c = cache[id] || (cache[id] = layer(q, q, function (g) { g.drawImage(i, 0, 0, q, q) }))
+    X.drawImage(c, x - s / 2, y - s / 2, s, s)
+  }
 
   function pine(g, x, y, h, o) { // base en (x,y)
     o = o || {}; var w = h * 0.36, col = o.col || '#1f6a4c', dark = o.dark || '#164f39'
