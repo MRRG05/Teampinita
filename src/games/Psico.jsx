@@ -4,11 +4,12 @@ import { Ready, HUD, useCountdown, Scene, Summary, Burst } from './common'
 import { sfx } from './sfx'
 
 // El psicotécnico de Pablo (psicólogo reconvertido en informático, opos aprobadas, fumador).
-// 4 fases de 38 s (≈2,5 min): series psicotécnicas, luces en binario, test de Stroop
+// 4 fases de 55/55/40/55 s (≈3,5 min): series psicotécnicas, luces en binario, test de Stroop
 // y examen final mezclado con el humo del cigarro de Pablo tapando la hoja.
 // Acierto +100 (+20 por racha, máx. +200), fallo −50. Humo apartado +10.
 // Al final, la puntuación se traduce en "nota de la oposición" (sobre 10).
-const PT = 38
+// Cada prueba con su tiempo: las de pensar (series, binario, final) más largas; el Stroop va a toda prisa
+const TIMES = [55, 55, 40, 55]
 const PHASES = [
   { key: 'series', icon: '🧩', name: 'Series psicotécnicas', desc: '¿Qué viene después?', say: 'Empezamos con lo clásico de las opos.' },
   { key: 'bin', icon: '💡', name: 'Luces en binario', desc: 'Cada bombilla vale lo que pone debajo', say: 'Ahora que soy informático… ¡binario!' },
@@ -192,10 +193,11 @@ export default function Psico({ seed, theme, onFinish }) {
     return () => clearTimeout(timer)
   }, [ph, intro, end])
 
+  const PT = TIMES[ph]
   const left = useCountdown(PT, started && !intro && !end, () => {
     if (ph < 3) { setPh(ph + 1); return }
     const s = S.current
-    const nota = Math.min(10, s.score / 1300)
+    const nota = Math.min(10, s.score / 1700)
     const apto = nota >= 5
     setEnd({
       total: s.score,
@@ -248,7 +250,7 @@ export default function Psico({ seed, theme, onFinish }) {
   if (!started) return (
     <Ready title={theme.gameName || `El psicotécnico de ${name}`} icon={<Pablo mood="good" big />} variant="office" onGo={() => setStarted(true)}>
       <p>{name} (psicólogo, ahora informático y con plaza 😎) es el tribunal de tu oposición navideña.</p>
-      <p><b>4 pruebas de {PT} s</b>: series, binario con bombillas, test de Stroop y examen final… con humo.</p>
+      <p><b>4 pruebas (unos 3 minutos y medio)</b>: series, binario con bombillas, test de Stroop y examen final… con humo.</p>
       <p>Acierto <b>+100</b> y extra por racha 🔥. Fallo <b>−50</b>. Al final, tu nota.</p>
     </Ready>
   )
