@@ -29,6 +29,7 @@ const Plaza = game(() => import('./Plaza'))
 const Portero = game(() => import('./Portero'))
 const Jefe = game(() => import('./Jefe'))
 const Embolio = game(() => import('./Embolio'))
+const Paula = game(() => import('./Paula'))
 
 export const GAMES = {
   uvas: { name: 'Las 12 uvas', icon: '🍇', C: Uvas, unit: 'pts', how: 'El juego de Alvarito y Carmen: come las uvas al ritmo de las campanadas tocando su lado de la pantalla, sin comerte los cuartos. Feria, Madrugá y doble Nochevieja en Ayamonte (España y Portugal). Unos 2:20 min.' },
@@ -50,6 +51,7 @@ export const GAMES = {
   portero: { name: 'El portero del grupo', icon: '🚪', C: Portero, unit: 'pts', how: 'El juego de Pablo, gestor del grupo: nos ha echado a todos sin querer y tú decides quién vuelve a entrar revisando carnés, invitaciones y permisos. Al final, expedientes para echar a los de los audios largos. 3 turnos, unos 3,5 min.' },
   jefe: { name: 'El examen final de Miguel', icon: '👑', C: Jefe, unit: 'pts' },
   embolio: { name: 'La venganza de Embolioman', icon: '🦹', C: Embolio, unit: 'pts' },
+  paula: { name: 'Miss Paula', icon: '👩‍🏫', C: Paula, unit: 'pts', how: 'El juego de Paula en 3 fases (3:45 min): pilla las trastadas de sus alumnos y contesta sus dudas de inglés, sirve a los guiris en un chiringuito de Torre del Mar y ayuda a Mario a atrapar los antojos de Paula.' },
 }
 
 // Juegos cedidos por los alumnos de Miguel (se cargan en un iframe desde /alumnos)
