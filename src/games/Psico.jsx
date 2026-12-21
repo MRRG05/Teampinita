@@ -1,3 +1,4 @@
+import { despacho } from './amorFondos'
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary, Burst } from './common'
@@ -259,7 +260,7 @@ export default function Psico({ seed, theme, onFinish }) {
   const picked = flash?.pick
   const curSum = lit
   return (
-    <Scene variant="office">
+    <Scene variant="office" back={despacho()}>
       <HUD left={intro ? PT : left} score={score} extra={streak >= 2 ? <span className="pill fire">🔥 x{streak}</span> : <span className="pill">{ph + 1}/4 · #{n + 1}</span>} />
       <Cig frac={(intro ? PT : left) / PT} />
       <div className="ps-tribunal">

@@ -1,3 +1,4 @@
+import { amorFondo, amorObjeto } from './amorFondos'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 // Dibujos (SVG) para "Palabras de amor": Michel y Camille en chibi, sin fotos.
@@ -70,63 +71,6 @@ function CamilleSvg({ mood, sevilla }) {
   )
 }
 
-// Fondos de cada capítulo (van detrás del juego, decorativos)
-function BackdropSvg({ ch }) {
-  if (ch === 0) return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 700" preserveAspectRatio="xMidYMax slice">
-      {/* estantería de libros del historiador */}
-      {[0, 1, 2, 3].map(row => (
-        <g key={row} transform={`translate(0 ${120 + row * 150})`}>
-          <rect x="0" y="96" width="400" height="12" fill="#3a2212" />
-          {Array.from({ length: 22 }, (_, i) => {
-            const h = 60 + ((i * 37 + row * 11) % 34), w = 14 + ((i * 7 + row) % 8)
-            const x = i * 19 + ((row * 13) % 9)
-            const c = ['#6b1d1d', '#1f3f5b', '#3e5a2a', '#7a5a1d', '#4b2a55', '#8a3a1a'][(i + row * 2) % 6]
-            return <g key={i}><rect x={x} y={96 - h} width={w} height={h} rx="2" fill={c} /><rect x={x + 2} y={96 - h + 10} width={w - 4} height="3" fill="#d9b75a" opacity=".6" /></g>
-          })}
-        </g>
-      ))}
-    </svg>
-  )
-  if (ch === 1) return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 700" preserveAspectRatio="xMidYMax slice">
-      {Array.from({ length: 40 }, (_, i) => <circle key={i} cx={(i * 97) % 400} cy={(i * 53) % 380} r={(i % 3) * 0.6 + 0.6} fill="#fff" opacity=".7" />)}
-      <circle cx="70" cy="90" r="26" fill="#fff6d8" opacity=".9" />
-      {/* tejados de París */}
-      <path d="M0 610 L0 540 L40 540 L50 520 L90 520 L100 545 L150 545 L150 515 L170 500 L190 515 L190 560 L240 560 L250 535 L300 535 L300 600 L400 600 L400 700 L0 700Z" fill="#141433" />
-      {[[20, 560], [64, 545], [120, 570], [168, 530], [214, 580], [262, 556], [350, 620]].map(([x, y], i) => <rect key={i} x={x} y={y} width="9" height="12" fill="#ffd77a" opacity=".85" />)}
-      {/* Torre Eiffel */}
-      <g fill="#0b0b26" transform="translate(300 250)">
-        <path d="M48 0 L52 0 L54 60 L66 160 L80 260 L96 360 L70 360 Q50 300 30 360 L4 360 L20 260 L34 160 L46 60Z" />
-        <rect x="30" y="156" width="40" height="8" /><rect x="16" y="256" width="68" height="10" />
-      </g>
-      <path d="M0 700 L0 640 Q200 620 400 650 L400 700Z" fill="#1f2350" opacity=".8" />
-    </svg>
-  )
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 700" preserveAspectRatio="xMidYMax slice">
-      <circle cx="300" cy="200" r="60" fill="#ffd36b" opacity=".75" />
-      {/* Giralda */}
-      <g fill="#7a2f3e" transform="translate(40 230)">
-        <rect x="20" y="120" width="56" height="300" />
-        <rect x="26" y="78" width="44" height="46" />
-        <rect x="32" y="44" width="32" height="36" />
-        <path d="M36 44 Q48 8 60 44Z" />
-        <rect x="46" y="0" width="4" height="14" />
-        {[150, 200, 250, 300].map(y => <rect key={y} x="40" y={y} width="16" height="22" rx="8" fill="#5a1e2c" />)}
-      </g>
-      {/* naranjos */}
-      {[[170, 560], [260, 580], [350, 555]].map(([x, y], i) => (
-        <g key={i}><rect x={x - 4} y={y} width="8" height="60" fill="#5a3a22" />
-          <circle cx={x} cy={y - 8} r="34" fill="#2f6b35" />
-          {[[-14, -18], [10, -24], [18, 0], [-6, 4], [-20, 2], [4, -6]].map(([dx, dy], j) => <circle key={j} cx={x + dx} cy={y - 8 + dy} r="4.5" fill="#ff9a1f" />)}
-        </g>))}
-      <path d="M0 700 L0 620 Q200 600 400 625 L400 700Z" fill="#3f6fa0" opacity=".85" />
-      <path d="M0 650 Q100 640 200 652 T400 648" stroke="#9cc6ee" strokeWidth="3" fill="none" opacity=".6" />
-    </svg>
-  )
-}
-
 const cache = new Map()
 function uri(key, el) {
   let u = cache.get(key)
@@ -140,7 +84,7 @@ export function Camille({ size = 64, mood = 'ok', sevilla = false }) {
   return <img className="amor-chibi" width={size} height={size} alt="" draggable={false} src={uri(`c-${mood}-${sevilla}`, <CamilleSvg mood={mood} sevilla={sevilla} />)} />
 }
 export function Backdrop({ ch }) {
-  return <img className="amor-bd" alt="" draggable={false} src={uri(`bd-${ch}`, <BackdropSvg ch={ch} />)} />
+  return <img className="amor-bd" alt="" draggable={false} src={amorFondo(ch)} />
 }
 
 // ===== Decoración =====
@@ -209,9 +153,9 @@ function SealSvg() {
 }
 
 const PROPS = [
-  ['candle', '📜', '🌍', '📚', '⏳', 'candle'],
-  ['🥖', '🧀', '🍷', '🎄', '🥐', '☕'],
-  ['🎸', '💃', '🍊', '🫒', '🍷', '🌹'],
+  ['candle', 'scroll', 'globe', 'books', 'hourglass', 'candle'],
+  ['baguette', 'cheese', 'wine', 'tree', 'croissant', 'coffee'],
+  ['guitar', 'fan', 'orange', 'olives', 'wine', 'rose'],
 ]
 const PART = [
   { g: '✦', n: 14, dir: 'up' }, { g: '❄', n: 18, dir: 'down' }, { g: '✿', n: 14, dir: 'down' },
@@ -237,7 +181,7 @@ export function Desk({ ch }) {
       <div className="amor-desk-items">
         {PROPS[ch].map((p, i) => p === 'candle'
           ? <span key={i} className="amor-candle"><img className="amor-flame" alt="" src={uri('flame', <FlameSvg />)} /><img alt="" src={uri('candle', <CandleSvg />)} /></span>
-          : <span key={i} className="amor-prop" style={{ '--d': `${i * 0.35}s` }}>{p}</span>)}
+          : <span key={i} className="amor-prop" style={{ '--d': `${i * 0.35}s` }}><img alt="" src={amorObjeto(p)} /></span>)}
       </div>
       <div className="amor-desk-top" />
     </div>

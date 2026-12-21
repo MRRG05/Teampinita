@@ -19,9 +19,10 @@ export function useCountdown(seconds, running, onEnd) {
 }
 
 // Fondo navideño reutilizable
-export function Scene({ variant = 'night', children, className = '', ...rest }) {
+export function Scene({ variant = 'night', children, className = '', back, ...rest }) {
   return (
     <div className={`scene sc-${variant} ${className}`} {...rest}>
+      {back && <img className="sc-back" src={back} alt="" draggable={false} />}
       <div className="sc-snow" /><div className="sc-snow s2" />
       {variant === 'night' && <div className="sc-moon" />}
       {variant === 'aurora' && <div className="sc-aurora" />}

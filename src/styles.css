@@ -513,12 +513,14 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 
 /* ===== Palabras de amor (Michel y Camille) ===== */
 .amor { --serif: 'Playfair Display', Georgia, 'Times New Roman', serif; --script: 'Dancing Script', 'Snell Roundhand', 'Segoe Script', 'Brush Script MT', cursive; }
-.amor.amor-c0 { background: radial-gradient(circle at 50% 30%, #7a4a26 0%, #4a2a14 55%, #26140a 100%); }
-.amor.amor-c1 { background: linear-gradient(#0c1236 0%, #26246a 55%, #6a3a78 100%); }
-.amor.amor-c2 { background: linear-gradient(#ff9e5e 0%, #f0705e 45%, #8a3360 100%); }
+.amor.amor-c0 { background: linear-gradient(#4a2a14, #3a200f); }
+.amor.amor-c1 { background: linear-gradient(#0c1236 0%, #26246a 55%, #b8c4ec 88%); }
+.amor.amor-c2 { background: linear-gradient(#ff9e5e 0%, #f0705e 45%, #4a3470 88%); }
 .amor-bd { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.amor-c0 .amor-bd { opacity: .28; }
-.amor-c2 .amor-bd { opacity: .55; }
+.amor-c0 .amor-bd { opacity: .62; }
+.amor .amor-bd { object-fit: cover; object-position: 50% 100%; height: calc(100% - 58px); }
+.amor .amor-slots .slot2:not(.full):not(.lock) { background-color: rgba(35,14,24,.38); }
+.amor .amor-actions .btn { background: rgba(35,14,24,.62); color: #fff; }
 .amor-chibi { display: block; flex: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); }
 .amor-couple { display: flex; align-items: flex-end; gap: 2px; }
 .amor-heart { font-size: 34px; align-self: center; animation: amorBeat 1s ease-in-out infinite; }
@@ -580,7 +582,7 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .scene.sc-office { background: radial-gradient(circle at 50% 0%, #34507a 0%, #1b2a45 55%, #111a2c 100%); }
 .sc-office .sc-hills { display: none; }
 .sc-office .sc-snow { opacity: .25; }
-.sc-office::before { content: '01001010 01110101 01101110 01110100 01100001 00100000 01010000 01101111 01101100 01101111'; position: absolute; inset: 0; font: 700 13px/22px monospace; color: rgba(140,220,170,.06); word-break: break-all; letter-spacing: 3px; pointer-events: none; }
+.sc-back { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; pointer-events: none; }
 .ps-cig { position: relative; height: 12px; margin: -4px 4px 8px; display: flex; align-items: center; }
 .ps-cig-filter { width: 14%; height: 100%; border-radius: 4px 0 0 4px; background: repeating-linear-gradient(45deg, #e0a35a 0 4px, #d08e44 4px 6px); }
 .ps-cig-paper { position: relative; height: 100%; background: linear-gradient(#fff, #e9e9e9); transition: width .1s linear; }
@@ -883,6 +885,7 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .amor-desk-items { display: flex; justify-content: space-around; align-items: flex-end; padding: 0 6px; }
 .amor-prop { font-size: 30px; line-height: 1; filter: drop-shadow(0 4px 3px rgba(0,0,0,.4)); animation: amorProp 3s ease-in-out var(--d) infinite; }
 @keyframes amorProp { 50% { transform: translateY(-3px) rotate(-3deg); } }
+.amor-prop img { display: block; width: 40px; height: 42px; margin-bottom: -2px; }
 .amor-candle { position: relative; display: block; width: 24px; height: 42px; }
 .amor-candle img:last-child { width: 24px; height: 42px; display: block; }
 .amor-flame { position: absolute; left: 5px; top: -6px; width: 14px; height: 21px; transform-origin: 50% 90%; animation: amorFlame .18s ease-in-out infinite alternate; }
@@ -906,7 +909,6 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .amor .hud2-row .pill:not(.gold):not(.hot):not(.fire) { background: rgba(25,12,20,.78); color: #fff; }
 .amor .hud2-row .pill.gold { box-shadow: 0 0 0 2px rgba(0,0,0,.25); }
 /* Psicotécnico: decoración */
-.sc-office .sc-content::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 14%; background: linear-gradient(#5a3a1e, #3c2612); border-top: 4px solid #7a4f28; z-index: -1; }
 .ps-wall { flex: 1 1 112px; max-height: 150px; min-height: 0; display: flex; justify-content: center; overflow: hidden; }
 .ps-wall svg { height: 100%; width: 100%; max-width: 420px; }
 .ps-wb ellipse { animation: psBlink 1.4s steps(2) infinite; }
