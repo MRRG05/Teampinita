@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { gameFor, STUDENT_GAMES } from '../games'
 import { fmtDay, fmtLeft } from '../util'
-import { ask, notify } from '../ui'
+import { ask, notify, useWakeLock } from '../ui'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
@@ -12,6 +12,7 @@ export default function Today({ A, me }) {
   const [result, setResult] = useState(null)
   const [now, setNow] = useState(Date.now())
   const [busy, setBusy] = useState(false)
+  useWakeLock(!!playing)
   const [pushAsk, setPushAsk] = useState(() => (pushSupported() && Notification.permission === 'default') || (isIOS() && !isStandalone()))
 
   const load = () => A.today().then(setData).catch(e => setErr(e.message))
@@ -46,8 +47,11 @@ export default function Today({ A, me }) {
 
   async function play(kind, slot = 1) {
     const sc = atts.filter(a => a.kind === 'scored' && (a.slot || 1) === slot)
-    if (kind === 'scored' && !me.tester && !(await ask(`Vas a gastar el intento ${sc.length + 1} de 2 de este juego. Una vez empieces, cuenta aunque salgas. ¿Vamos?`, { ok: '¡Vamos!' }))) return
+    if (kind === 'scored' && !me.tester && !(await ask(`Vas a gastar el intento ${sc.length + 1} de 2 de este juego. Una vez empieces, cuenta aunque salgas: no cierres la app ni bloquees el móvil hasta el final. ¿Vamos?`, { ok: '¡Vamos!' }))) return
     setBusy(true)
+    // descarga el juego ANTES de gastar el intento: si no se puede, no se pierde nada
+    try { await (slot === 2 ? G2 : G).C.preload?.() }
+    catch { setBusy(false); return notify('No se ha podido cargar el juego. Revisa la conexión y vuelve a intentarlo (no has gastado ningún intento).') }
     try { const r = await A.start(kind, slot); setPlaying({ ...r, kind, slot }) }
     catch (e) { notify(e.message); load() } finally { setBusy(false) }
   }
@@ -63,7 +67,9 @@ export default function Today({ A, me }) {
     return (
       <div className="playing">
         <div className="playing-bar">{PG.name} · {playing.kind === 'practice' ? '🧪 prueba (no puntúa)' : `🎯 intento ${playing.attempt_no} de 2`}</div>
-        <PG.C seed={playing.seed} theme={playing.slot === 2 ? (t.theme2 || {}) : theme} onFinish={finish} />
+        <Suspense fallback={<div className="loading">Cargando juego…</div>}>
+          <PG.C seed={playing.seed} theme={playing.slot === 2 ? (t.theme2 || {}) : theme} onFinish={finish} />
+        </Suspense>
       </div>
     )
   }
@@ -84,6 +90,8 @@ export default function Today({ A, me }) {
           <button className="btn">Vale</button>
         </div>
       )}
+
+      <TodoStrip data={data} tester={me.tester} />
 
       <InstallBanner compact />
 
@@ -167,6 +175,31 @@ function GameCard({ slot, G, atts, busy, play, tester }) {
           ? <button className="btn primary big" disabled={busy} onClick={() => play('scored', slot)}>▶️ Jugar intento {scored.length + 1}{tester ? '' : ' de 2'}</button>
           : <p className="done-msg">✅ Ya has jugado a este. ¡Mañana más!</p>}
       </div>
+    </div>
+  )
+}
+
+// Lo que te queda por hacer hoy (también lo usa la app para el punto rojo de la pestaña "Hoy")
+export function pendingToday(data) {
+  const t = data?.today
+  if (!t) return null
+  const atts = data.my_attempts || []
+  const done = (slot) => atts.some(a => a.kind === 'scored' && (a.slot || 1) === slot)
+  const nTriv = (data.trivia || []).length
+  const answered = Object.keys(data.my_answers || {}).length
+  const items = [{ label: 'Juego 1', ok: done(1) }]
+  if (t.game2_key) items.push({ label: 'Juego 2', ok: done(2) })
+  if (nTriv) items.push({ label: `Trivial ${Math.min(answered, nTriv)}/${nTriv}`, ok: answered >= nTriv })
+  return { items, left: items.filter(i => !i.ok).length }
+}
+
+function TodoStrip({ data, tester }) {
+  const p = pendingToday(data)
+  if (!p || tester) return null
+  return (
+    <div className={`panel todo-strip ${p.left ? '' : 'all-done'}`}>
+      <b>{p.left ? 'Hoy te falta:' : '¡Todo hecho hoy! 🎉'}</b>
+      <div className="todo-items">{p.items.map(i => <span key={i.label} className={`todo-item ${i.ok ? 'ok' : ''}`}>{i.ok ? '✅' : '⏳'} {i.label}</span>)}</div>
     </div>
   )
 }

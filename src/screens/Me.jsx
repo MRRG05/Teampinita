@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { enablePush, isIOS, isStandalone, pushSupported } from '../push'
 import { notify } from '../ui'
 
-const EMOJIS = ['🎄', '🎅', '🤶', '⛄', '🦌', '🎁', '⭐', '🍪', '🧦', '🔔', '🐧', '🍷', '🥂', '🍫', '🧑‍🎄', '🌲', '❄️', '🍗', '🦃', '👑', '🤡', '😎', '🐻', '🦊']
+const EMOJIS = ['🚒', '💊', '👶', '✈️', '📜', '🥐', '🪖', '🍎', '💉', '⚡', '🏖️', '📣', '🧠', '💻', '🎄', '🎅', '🤶', '⛄', '🦌', '🎁', '⭐', '🍪', '🧦', '🔔', '🐧', '🍷', '🥂', '🍫', '🧑‍🎄', '🌲', '❄️', '🍗', '🦃', '👑', '🤡', '😎', '🐻', '🦊']
 
 export default function Me({ A, me, setMe, logout }) {
   const [pin, setPin] = useState('')

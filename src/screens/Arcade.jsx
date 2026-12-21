@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { gameFor } from '../games'
 import { fmtShort } from '../util'
+import { useWakeLock } from '../ui'
 
 // Salón de juegos: cada juego se desbloquea cuando se revelan los resultados de su día
 // (ya nadie puede cambiar esa puntuación). Se juega libre: no cuenta para la liga.
@@ -12,6 +13,7 @@ export default function Arcade({ A }) {
   const [err, setErr] = useState('')
   const [playing, setPlaying] = useState(null) // { G, theme, key, seed }
   const [result, setResult] = useState(null)
+  useWakeLock(!!playing)
   useEffect(() => { A.board().then(setB).catch(e => setErr(e.message)) }, [])
 
   if (err) return <div className="panel err">{err}</div>
@@ -46,7 +48,9 @@ export default function Arcade({ A }) {
     return (
       <div className="playing">
         <div className="playing-bar">🕹️ Salón · {playing.title} · juego libre <button className="arc-exit" onClick={() => setPlaying(null)}>✕</button></div>
-        <PG.C key={playing.seed} seed={playing.seed} theme={playing.theme} onFinish={finish} />
+        <Suspense fallback={<div className="loading">Cargando juego…</div>}>
+          <PG.C key={playing.seed} seed={playing.seed} theme={playing.theme} onFinish={finish} />
+        </Suspense>
       </div>
     )
   }
@@ -68,7 +72,7 @@ export default function Arcade({ A }) {
       {list.length === 0 && (
         <div className="panel center">
           <div className="emoji-xl">🔒</div>
-          <p>Aún no hay juegos desbloqueados. El primero se abre esta noche a las 00:00, cuando salgan los resultados.</p>
+          <p>Aún no hay juegos desbloqueados. Se abren a medianoche, cuando salen los resultados de cada jornada de la liga.</p>
         </div>
       )}
       <div className="arc-grid">

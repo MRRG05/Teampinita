@@ -7,7 +7,7 @@ export default function Wall({ A }) {
   const [text, setText] = useState('')
   const [err, setErr] = useState('')
   const end = useRef(null)
-  const load = () => A.messages().then(m => { setMsgs(m); setErr('') }).catch(e => setErr(e.message))
+  const load = () => A.messages().then(m => { setMsgs(m); setErr(''); localStorage.setItem('tp_wall_seen', String(m.reduce((a, x) => Math.max(a, x.id), 0))) }).catch(e => setErr(e.message))
   useEffect(() => { load(); const i = setInterval(load, 8000); return () => clearInterval(i) }, [])
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs.length])
   async function send(body) {

@@ -1,5 +1,5 @@
 // Envía avisos push. Lo llama pg_cron con la cabecera x-cron-secret.
-// kind: "morning" (nuevo juego + resultados), "reminder" (a quien no ha jugado hoy), "final" (resultados finales del 26)
+// kind: "morning" (nuevo juego + resultados), "reminder" (a quien le falta algo de hoy), "final" (resultados finales del 2 de enero)
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -19,20 +19,39 @@ Deno.serve(async (req) => {
   const { data: subs } = await sb.from("push_subs").select("endpoint,player_id,sub");
   let targets = subs ?? [];
   let payload: Record<string, string> | null = null;
+  let payloadFor = (_s: { player_id: number }) => payload!;
 
   if (kind === "morning") {
     if (day) {
       const ded = day.honoree ? ` · dedicado a ${day.honoree}` : "";
-      payload = { title: `🎮 Nuevo juego: ${day.title}`, body: `Ya puedes jugar${ded}. ¡Y mira cómo va el ranking de ayer! 🏆`, url: "/", tag: "morning" };
+      const extra = day.game2_key && day.title2 ? ` + ${day.title2}` : "";
+      payload = { title: `🎮 Hoy: ${day.title}${extra}`, body: `Ya puedes jugar${ded}. ¡Y mira cómo va el ranking! 🏆`, url: "/", tag: "morning" };
     } else {
       payload = { title: "🏆 Ranking actualizado", body: "Ya están los resultados de ayer.", url: "/?tab=ranking", tag: "morning" };
     }
   } else if (kind === "reminder") {
+    // Cada uno recibe lo que le falta: juego 1, juego 2 y/o trivial. Quien lo tiene todo hecho no recibe nada.
     if (!day) return new Response("no day");
-    const { data: played } = await sb.from("attempts").select("player_id").eq("day", today).eq("kind", "scored");
-    const done = new Set((played ?? []).map((r) => r.player_id));
-    targets = targets.filter((s) => !done.has(s.player_id));
-    payload = { title: "⏰ ¡Que no se te pase!", body: `Aún no has jugado a ${day.title}. Si no juegas hoy, 0 puntos 😱`, url: "/", tag: "reminder" };
+    const { data: att } = await sb.from("attempts").select("player_id,slot").eq("day", today).eq("kind", "scored");
+    const { data: ans } = await sb.from("answers").select("player_id").eq("day", today);
+    const nTriv = Array.isArray(day.trivia) && day.trivia.length ? day.trivia.length : (day.question ? 1 : 0);
+    const played = (pid: number, slot: number) => (att ?? []).some((a) => a.player_id === pid && (a.slot ?? 1) === slot);
+    const answered = (pid: number) => (ans ?? []).filter((a) => a.player_id === pid).length;
+    const perPlayer = new Map<number, Record<string, string> | null>();
+    for (const s of targets) {
+      if (perPlayer.has(s.player_id)) continue;
+      const left: string[] = [];
+      if (!played(s.player_id, 1)) left.push(day.title);
+      if (day.game2_key && !played(s.player_id, 2)) left.push(day.title2 || "el juego extra");
+      if (nTriv && answered(s.player_id) < nTriv) left.push("el trivial");
+      const list = left.length > 1 ? `${left.slice(0, -1).join(", ")} y ${left[left.length - 1]}` : left[0];
+      perPlayer.set(s.player_id, !left.length ? null : !played(s.player_id, 1) && (!day.game2_key || !played(s.player_id, 2))
+        ? { title: "⏰ ¡Que no se te pase!", body: `Hoy aún no has jugado. Te falta${left.length > 1 ? "n" : ""} ${list}. Si no juegas, 0 puntos 😱`, url: "/", tag: "reminder" }
+        : { title: "⏰ ¡Casi lo tienes!", body: `Te falta${left.length > 1 ? "n" : ""} ${list}. ¡Que son puntos gratis! 🎁`, url: "/", tag: "reminder" });
+    }
+    targets = targets.filter((s) => perPlayer.get(s.player_id));
+    payloadFor = (s) => perPlayer.get(s.player_id)!;
+    payload = { title: "", body: "" };
   } else if (kind === "final") {
     payload = { title: "🏆 ¡RESULTADOS FINALES!", body: "Ya se sabe quién se lleva los regalos. Abre el ranking 🎁", url: "/?tab=ranking", tag: "final" };
   }
@@ -40,7 +59,7 @@ Deno.serve(async (req) => {
 
   let sent = 0, gone = 0;
   await Promise.all(targets.map(async (s) => {
-    try { await webpush.sendNotification(s.sub, JSON.stringify(payload)); sent++; }
+    try { await webpush.sendNotification(s.sub, JSON.stringify(payloadFor(s))); sent++; }
     catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
       if (code === 404 || code === 410) { gone++; await sb.from("push_subs").delete().eq("endpoint", s.endpoint); }
