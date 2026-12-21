@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Summary } from './common'
 import { sfx, isMuted } from './sfx'
-import { drawChar, drawPlaza, drawEnemy, drawBook, drawCoffee, drawSolid, drawBg, drawCastle, drawPole, plazaIcon, rr } from './plazaArt'
+import { drawChar, drawPlaza, drawEnemy, drawBook, drawCoffee, drawSolid, drawBg, drawCastle, drawPole, drawProp, drawSnow, plazaIcon, rr } from './plazaArt'
 
 // Persigue la plaza (día de Claudia y Michel, que están opositando). Plataformas a lo Mario en 3 niveles:
 // 1) Claudia y el temario de la Junta (Sevilla), 2) Michel y las opos de Historia (ruinas), 3) los dos juntos de noche.
@@ -45,7 +45,7 @@ const snd = {
 // ---------- generación del nivel ----------
 function buildLevel(lvl, seed) {
   const r = makeRng(seed * 7 + lvl * 101)
-  const S = [], I = [], E = [], C = []
+  const S = [], I = [], E = [], C = [], D = []
   let x = 0, bc = 0
   const ground = (tx, n) => S.push({ x: x + tx * T, y: 0, w: n * T, h: 300, k: 'ground', ph: lvl })
   const stack = (tx, h, w = 2) => S.push({ x: x + tx * T, y: -h * T, w: w * T, h: h * T, k: 'stack', ph: lvl })
@@ -107,8 +107,13 @@ function buildLevel(lvl, seed) {
   // escalera final, mástil y castillo
   ground(0, 40); for (let i = 0; i < 5; i++) stack(1 + i, i + 1, 1); stack(6, 5, 1)
   const poleX = x + 10 * T + 16, castleX = x + 14 * T
+  // adornos sobre el suelo (sin pisar escaleras ni pilas)
+  const KINDS = [['farola', 'maceta', 'farola', 'cartel'], ['antorcha', 'anfora', 'busto', 'pergamino'], ['arbolito', 'muneco', 'regalos', 'arbolito']][lvl]
+  const SIGNS = [['OPOSICIONES →', 'JUNTA 2 km', 'TEMA 47 →', '¡ÁNIMO!'], ['TEMA 1', 'AÑO 711', 'ITÁLICA', 'TEMA 63']][lvl] || []
+  const free = (px) => S.some((s) => s.k === 'ground' && px > s.x + 20 && px < s.x + s.w - 20) && !S.some((s) => s.k === 'stack' && px > s.x - 24 && px < s.x + s.w + 24)
+  for (let px = 5 * T; px < poleX - 6 * T; px += T * (3 + r.int(0, 3))) if (free(px)) D.push({ k: r.pick(KINDS), x: px, txt: r.pick(SIGNS) })
   x += 40 * T
-  return { S, I, E, C, poleX, castleX, endX: x }
+  return { S, I, E, C, D, poleX, castleX, endX: x }
 }
 
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
@@ -138,7 +143,7 @@ export default function Plaza({ seed, theme, onFinish }) {
     const rs = makeRng(seed + 3)
     const stars = Array.from({ length: 70 }, () => ({ x: rs.next(), y: rs.next() * 0.8, s: rs.next() < 0.2 ? 2 : 1, a: 0.3 + rs.next() * 0.6 }))
     const G = { score: 0, books: 0, stomps: 0, hits: 0, falls: 0, flags: 0, timeBonus: 0, caught: false, done: false, t: 0, lvl: -1 }
-    let L, P, cam, tl, phase, seq, plaza, parts, floats, say, trail, inv, star, boost, shield, combo, ctrlLock, lastSafe, pops
+    let L, P, cam, tl, phase, seq, plaza, parts, floats, say, trail, dust, wasAir, fallLog, inv, star, boost, shield, combo, ctrlLock, lastSafe, pops
     const push = () => setHud({ score: G.score, books: G.books, lvl: G.lvl })
     const float = (x, y, txt, c = '#ffe066') => floats.push({ x, y, txt, c, t: G.t })
     const burst = (x, y, cols, n = 10) => { for (let k = 0; k < n; k++) parts.push({ x, y, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 280 - 60, t: G.t, c: cols[k % cols.length] }) }
@@ -152,7 +157,7 @@ export default function Plaza({ seed, theme, onFinish }) {
       P = { x: 3 * T, y: -44, w: 20, h: 44, vx: 0, vy: 0, onG: false, coyote: 0, buf: 0, face: 1, jumping: false }
       cam = 0; tl = LEVELS[i].time; phase = 'play'; seq = 0
       plaza = { x: 9 * T, y: -150, inCastle: false }
-      parts = []; floats = []; trail = []; pops = []; say = null
+      parts = []; floats = []; trail = []; pops = []; dust = []; wasAir = false; fallLog = []; say = null
       inv = 0; star = 0; boost = 0; shield = false; combo = 0; ctrlLock = 0; lastSafe = { x: 3 * T, y: -44 }
       setLeft(tl); push()
       setBanner({ i, name: LEVELS[i].name, desc: LEVELS[i].desc }); setTimeout(() => setBanner(null), 2300)
@@ -215,7 +220,8 @@ export default function Plaza({ seed, theme, onFinish }) {
       keys.current.j = 1
       if (P.onG || P.coyote > 0) doJump(); else P.buf = 0.13
     }
-    function doJump() { P.vy = -JUMP; P.onG = false; P.coyote = 0; P.buf = 0; P.jumping = true; snd.jump() }
+    function puff(n = 4) { for (let k = 0; k < n; k++) dust.push({ x: P.x + P.w / 2 + (k - (n - 1) / 2) * 7, y: P.y + P.h - 2, d: (k - (n - 1) / 2), t: G.t }) }
+    function doJump() { puff(3); P.vy = -JUMP; P.onG = false; P.coyote = 0; P.buf = 0; P.jumping = true; snd.jump() }
 
     function step(dt) {
       G.t += dt
@@ -238,7 +244,9 @@ export default function Plaza({ seed, theme, onFinish }) {
         if (P.jumping && !k.j && P.vy < -CUT) P.vy = -CUT
         const prevBottom = P.y + P.h
         moveBody(P, dt, true)
-        if (P.x < cam + 4) { P.x = cam + 4; if (P.vx < 0) P.vx = 0 }
+        if (P.x < 4) { P.x = 4; if (P.vx < 0) P.vx = 0 }
+        if (P.onG && wasAir) puff(4)
+        wasAir = !P.onG
         if (P.onG) {
           P.coyote = 0.09; P.jumping = false; combo = 0
           if (P.onG.k === 'ground' || P.onG.k === 'stack') { const s = P.onG; lastSafe = { x: Math.max(s.x + 4, Math.min(P.x, s.x + s.w - 70)), y: s.y - P.h } }
@@ -295,8 +303,17 @@ export default function Plaza({ seed, theme, onFinish }) {
         }
         // caída a un hueco
         if (P.y > 320) {
-          G.falls++; G.score = Math.max(0, G.score - 100); P.x = Math.max(cam + 4, lastSafe.x); P.y = lastSafe.y - 20; P.vx = 0; P.vy = 0
-          inv = 1.6; float(P.x + 10, P.y - 10, '−100', '#ff6b6b'); talk(line('bad')); sfx.bad(); push()
+          G.falls++; G.score = Math.max(0, G.score - 100)
+          // si te caes 3 veces seguidas en el mismo hueco, Pablo te deja al otro lado
+          fallLog = fallLog.filter((f) => G.t - f.t < 15 && Math.abs(f.x - lastSafe.x) < 40); fallLog.push({ t: G.t, x: lastSafe.x })
+          if (fallLog.length >= 3) {
+            const gs = L.S.filter((q) => q.k === 'ground').sort((a, b) => a.x - b.x)
+            const cur = gs.filter((q) => q.x <= lastSafe.x + 1).pop(), nx = cur && gs.find((q) => q.x >= cur.x + cur.w)
+            if (nx) { lastSafe = { x: nx.x + 10, y: -300 }; fallLog = []; talk('Pablo: respira, que te ayudo 🧘', 'p', 2.2) }
+          }
+          P.x = lastSafe.x; P.y = lastSafe.y - 20; P.vx = 0; P.vy = 0; ctrlLock = 0.25
+          for (const e of L.E) if (!e.dead && Math.abs(e.x - P.x) < 90) e.dead = -1 // que no te espere un elfo al reaparecer
+          inv = 2; float(P.x + 10, P.y - 10, '−100', '#ff6b6b'); talk(line('bad')); sfx.bad(); push()
         }
         // bandera
         if (P.x + P.w >= L.poleX - 3) {
@@ -316,8 +333,8 @@ export default function Plaza({ seed, theme, onFinish }) {
         seq += dt; P.face = 1; P.vx = 140
         if (P.x < L.castleX + 70) { moveBody(P, dt, true) } else if (!P.inside) {
           P.inside = true; const bonus = Math.round(Math.max(0, tl)) * 10; G.timeBonus += bonus; G.score += bonus; push()
-          float(L.castleX + 80, -150, `⏱️ +${bonus}`)
-          if (G.lvl === 2) { G.caught = true; G.score += 2000; float(L.castleX + 80, -190, '¡PLAZA CONSEGUIDA! +2000', '#7dffb0'); sfx.end(); push() }
+          float(L.castleX + 150, -150, `⏱️ +${bonus}`)
+          if (G.lvl === 2) { G.caught = true; G.score += 2000; float(L.castleX + 80, -235, '¡PLAZA CONSEGUIDA! +2000', '#7dffb0'); sfx.end(); push() }
           else sfx.level()
         }
         if (seq > (G.lvl === 2 ? 3.4 : 2.4)) nextLevel()
@@ -328,14 +345,19 @@ export default function Plaza({ seed, theme, onFinish }) {
 
       // la plaza vuela por delante, burlona, y al final se mete en el castillo
       const target = phase === 'play' ? Math.min(P.x + 220, L.castleX + 80, cam + viewW - 34) : L.castleX + 80
-      const ty = phase === 'play' ? -150 + Math.sin(G.t * 2.2) * 26 : phase === 'walk' && P.inside && G.lvl === 2 ? P.y - 30 : -60
+      const ty = phase === 'play' ? -150 + Math.sin(G.t * 2.2) * 26 : G.caught ? -82 : -60
       plaza.x += Math.max(-300 * dt, Math.min(320 * dt, target - plaza.x)); plaza.y += (ty - plaza.y) * Math.min(1, dt * 3)
+      if (Math.random() < dt * 14) parts.push({ x: plaza.x + (Math.random() - 0.5) * 30, y: plaza.y + 8, vx: -40 - Math.random() * 40, vy: -20, t: G.t, c: Math.random() < 0.5 ? '#ffe066' : '#fff6c8', g: 0.15 })
       if (phase === 'play' && Math.random() < dt / 9) talk(TAUNT[Math.floor(Math.random() * TAUNT.length)], 'plaza', 1.8)
 
-      cam = Math.max(cam, Math.min(P.x - viewW * 0.36, L.endX - viewW))
+      // la cámara sigue al personaje hacia delante y también hacia atrás (se puede retroceder)
+      if (P.x - cam > viewW * 0.4) cam = P.x - viewW * 0.4
+      else if (P.x - cam < viewW * 0.25) cam = P.x - viewW * 0.25
+      cam = Math.max(0, Math.min(cam, L.endX - viewW))
       trail.push({ x: P.x, y: P.y, air: !P.onG, run: Math.abs(P.vx) > 10 }); if (trail.length > 40) trail.shift()
-      for (const q of parts) { q.vy += 900 * dt; q.x += q.vx * dt; q.y += q.vy * dt }
-      if (parts.length > 120) parts.splice(0, parts.length - 120)
+      for (const q of parts) { q.vy += 900 * (q.g ?? 1) * dt; q.x += q.vx * dt; q.y += q.vy * dt }
+      if (parts.length > 160) parts.splice(0, parts.length - 160)
+      if (dust.length > 30) dust.splice(0, dust.length - 30)
     }
     function nextLevel() {
       if (G.lvl < 2) { startLevel(G.lvl + 1); return }
@@ -359,6 +381,7 @@ export default function Plaza({ seed, theme, onFinish }) {
       const x0 = cam - 60, x1 = cam + viewW + 60
       if (L.castleX < x1 + 200) drawCastle(ctx, L.castleX, lv, t, P.inside)
       if (L.poleX > x0 && L.poleX < x1 + 60) drawPole(ctx, L.poleX, L.flagY ?? -284, t)
+      for (const d of L.D) if (d.x > x0 - 40 && d.x < x1 + 40) drawProp(ctx, d, t)
       for (const s of L.S) if (s.x < x1 && s.x + s.w > x0) drawSolid(ctx, s, t, lv)
       for (const p of pops) { const a = (t - p.t) / 0.7; if (a > 1) continue; ctx.globalAlpha = 1 - a * 0.6; const y = p.y - 14 - a * 36; if (p.k === 'coffee') drawCoffee(ctx, p.x, y, t); else if (p.k === 'star' || p.k === 'books' || p.k === 'book') drawBook(ctx, p.x, y, t, 2); else { ctx.font = '18px system-ui'; ctx.textAlign = 'center'; ctx.fillText('🛡️', p.x, y) } ctx.globalAlpha = 1 }
       for (const it of L.I) if (!it.got && it.x > x0 && it.x < x1) it.k === 'book' ? drawBook(ctx, it.x, it.y, t, it.c) : drawCoffee(ctx, it.x, it.y, t)
@@ -382,6 +405,8 @@ export default function Plaza({ seed, theme, onFinish }) {
         const q = trail[trail.length - 14]
         drawChar(ctx, 'michel', q.x + P.w / 2 - 30, q.y + P.h, t - 0.12, { run: q.run, air: q.air, hurt: inv > 1.2 })
       }
+      for (const d of dust) { const a = (t - d.t) / 0.4; if (a > 1) continue; ctx.fillStyle = `rgba(255,255,255,${0.55 * (1 - a)})`; ctx.beginPath(); ctx.arc(d.x + d.d * a * 14, d.y - a * 6, 3 + a * 5, 0, 6.28); ctx.fill() }
+      if (P.onG && !P.inside) { ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(P.x + P.w / 2, P.y + P.h, 13, 3.5, 0, 0, 6.28); ctx.fill() }
       // jugador
       if (!P.inside && !(inv > 0 && Math.floor(t * 14) % 2 && phase === 'play')) {
         if (star > 0) { ctx.shadowColor = `hsl(${(t * 400) % 360},90%,60%)`; ctx.shadowBlur = 18 }
@@ -396,9 +421,9 @@ export default function Plaza({ seed, theme, onFinish }) {
         drawChar(ctx, 'claudia', cx - 22, 0, t, { mood: 'laugh' }); drawChar(ctx, 'michel', cx + 22, 0, t, { mood: 'laugh' })
         drawChar(ctx, 'miguel', cx - 70, 0, t, { mood: 'cool' }); drawChar(ctx, 'pablo', cx + 70, 0, t, {})
         if (Math.random() < 0.3) burst(cx + (Math.random() - 0.5) * 160, -120 - Math.random() * 80, ['#ffe066', '#ff5a6e', '#7dffb0', '#7fd3ff'], 3)
-        bubble(cx, -150, '¡POR FIN! 🎉', '#fffbe0')
+        bubble(cx, -165, '¡POR FIN! 🎉', '#fffbe0')
       }
-      for (const q of parts) { const a = (t - q.t) / 0.8; if (a > 1) continue; ctx.globalAlpha = 1 - a; ctx.fillStyle = q.c; ctx.fillRect(q.x - 2.5, q.y - 2.5, 5, 5) }
+      for (const q of parts) { const a = (t - q.t) / 0.8; if (a > 1) continue; ctx.globalAlpha = 1 - a; ctx.fillStyle = q.c; const z = q.g ? 3 : 5; ctx.fillRect(q.x - z / 2, q.y - z / 2, z, z) }
       ctx.globalAlpha = 1
       ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
       for (const f of floats) { const a = (t - f.t) / 1; if (a > 1) continue; ctx.globalAlpha = 1 - a; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.fillStyle = f.c; ctx.strokeText(f.txt, f.x, f.y - a * 34); ctx.fillText(f.txt, f.x, f.y - a * 34) }
@@ -411,6 +436,7 @@ export default function Plaza({ seed, theme, onFinish }) {
       }
       // barra de progreso hasta el castillo
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      if (lv === 2) drawSnow(ctx, W, H, t, sc)
       ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.strokeText(`NIVEL ${lv + 1}/3`, 12, 76); ctx.fillStyle = '#fff'; ctx.fillText(`NIVEL ${lv + 1}/3`, 12, 76)
       const bx = 78, bw = W - 92, by = 72, prog = Math.max(0, Math.min(1, (P.x - 3 * T) / (L.poleX - 3 * T)))
       ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(ctx, bx, by, bw, 8, 4); ctx.fill()
