@@ -93,12 +93,13 @@
 .gp-r { color: #d0263d; }
 .ready2 .gp-g, .sc-gp .gp-tip .gp-g { color: #7dffb0; }
 .ready2 .gp-r { color: #ff8a9a; }
-/* tinta del sello en el papel */
-.gp-ink { position: absolute; left: 66%; top: 62%; z-index: 3; pointer-events: none; transform: translate(-50%, -50%) rotate(-12deg); border: 4px solid currentColor; border-radius: 10px; padding: 2px 12px; background: rgba(255,255,255,.35); animation: gpInk .2s ease-out both; mix-blend-mode: multiply; }
-.gp-ink span { font-size: clamp(17px, 5.4vw, 26px); font-weight: 900; letter-spacing: 2px; white-space: nowrap; }
-.gp-ink.yes { color: #1f8a4c; }
+/* tinta del sello sobre la mesa (bien visible) */
+.gp-ink { position: absolute; left: 50%; top: 46%; z-index: 4; pointer-events: none; transform: translate(-50%, -50%) rotate(-10deg); padding: 6px 18px; border-radius: 12px; border: 5px solid currentColor; outline: 2px solid currentColor; outline-offset: 3px; background: rgba(255,255,255,.93); box-shadow: 0 8px 22px rgba(0,0,0,.45); animation: gpInk .22s cubic-bezier(.2,1.4,.4,1) both; }
+.gp-ink span { display: block; font-size: clamp(26px, 9vw, 42px); font-weight: 900; letter-spacing: 3px; white-space: nowrap; line-height: 1.05; }
+.gp-ink.yes { color: #138a45; }
 .gp-ink.no { color: #c81e34; }
-@keyframes gpInk { from { transform: translate(-50%, -50%) rotate(-12deg) scale(1.6); opacity: 0; } to { opacity: .9; } }
+.gp-ink.leo { color: #2f7fd6; }
+@keyframes gpInk { from { transform: translate(-50%, -50%) rotate(-10deg) scale(2.2); opacity: 0; } to { opacity: 1; } }
 /* error explicado */
 .gp-err { position: absolute; inset: 6px; z-index: 5; justify-content: center; display: flex; flex-direction: column; gap: 4px; text-align: left; border: 3px solid #e0283f; border-radius: 14px; background: #fff; color: #23304a; padding: 10px 12px; font: inherit; box-shadow: 0 8px 20px rgba(0,0,0,.45); animation: gpDoc .25s ease-out both; }
 .gp-err b { color: #c81e34; font-size: 16px; }
@@ -207,3 +208,15 @@
 .gp-ph-grid.bad { animation: shake .3s; }
 .gp-ph-snooze { border: 0; border-radius: 99px; padding: 8px 16px; font: inherit; font-size: 13px; font-weight: 800; color: #fff; background: rgba(255,255,255,.15); }
 @media (max-height: 640px) { .gp-ph-time { font-size: 32px; } .gp-ph-grid { width: min(160px, 50vw); } .gp-phone { padding: 12px 12px 10px; } }
+/* Leo, el recién nacido */
+.gp-booth.leo { box-shadow: inset 0 0 0 3px #9fd8ff, 0 0 22px rgba(127,200,255,.7); }
+.gp-hearts { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.gp-hearts i { position: absolute; bottom: -10px; font-style: normal; font-size: 18px; animation: gpFloat 2.8s ease-in infinite; }
+@keyframes gpFloat { 0% { transform: translateY(0) scale(.6); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-140px) scale(1.1) rotate(15deg); opacity: 0; } }
+.gp-birth { background: linear-gradient(135deg, #eef8ff, #d4ecff); border: 2px solid #7fc8ff; }
+.gp-birth .gp-dh { color: #2f6fb0; }
+.gp-birth-baby { flex: none; padding: 2px; border-radius: 50%; background: #fff; border: 3px solid #9fd8ff; align-self: center; }
+.gp-birth .gp-f { cursor: default; }
+.gp-birth-par b { display: flex; align-items: center; gap: 2px; white-space: nowrap; font-size: 12px; }
+.gp-st.yes.leo .gp-st-base { background: linear-gradient(#7fc8ff, #2f7fd6); }
+.gp-ink.leo span { font-size: clamp(22px, 7.4vw, 36px); letter-spacing: 1px; }

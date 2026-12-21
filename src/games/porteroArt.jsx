@@ -86,6 +86,7 @@ function Acc({ acc, hair }) {
     case 'bandana': return <g><path d="M20 32 Q22 12 50 12 Q78 12 80 32 Q50 24 20 32Z" fill="#e63946" />{[30, 42, 54, 66].map(x => <circle key={x} cx={x} cy="22" r="1.8" fill="#fff" />)}</g>
     case 'curlers': return <g>{[30, 44, 58, 72].map((x, i) => <rect key={x} x={x - 6} y={14 + (i % 2) * 4} width="12" height="8" rx="4" fill={['#ff70a6', '#7fd3ff', '#ffd166', '#7dffb0'][i]} />)}</g>
     case 'train': return <g><path d="M22 32 Q24 12 50 12 Q76 12 78 32Z" fill="#1d2d50" /><path d="M18 32 H82 l-4 5 H22z" fill="#11182e" /><rect x="40" y="18" width="20" height="7" rx="2" fill="#f4c430" /></g>
+    case 'babyhat': return <g><path d="M22 36 Q22 10 50 10 Q78 10 78 36 Q64 28 50 28 Q36 28 22 36Z" fill="#7fc8ff" /><path d="M22 36 Q50 26 78 36" stroke="#fff" strokeWidth="5" fill="none" /><circle cx="50" cy="9" r="7" fill="#fff" /></g>
     case 'laugh': return null
     default: return null
   }
