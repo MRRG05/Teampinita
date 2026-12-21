@@ -7,7 +7,7 @@ self.addEventListener('push', (e) => {
   let d = {}
   try { d = e.data.json() } catch { d = { title: 'Team Piñita', body: e.data ? e.data.text() : '' } }
   e.waitUntil(self.registration.showNotification(d.title || 'Team Piñita', {
-    body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', data: { url: d.url || '/' }, tag: d.tag || 'tp',
+    body: d.body || '', icon: '/icon2-192.png', badge: '/badge-96.png', data: { url: d.url || '/' }, tag: d.tag || 'tp',
   }))
 })
 
