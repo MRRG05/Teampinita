@@ -31,6 +31,7 @@ const SAY = {
   clot: '¡Os tapono el paso!',
   laser: '¡Rayo de antifaz!',
   suction: '¡Succión de émbolo! Ven aquí, piñita...',
+  bucket: '¡Cubo de fregona con lejía, como aquel día en el césped! 🪣',
   taunt: ['¡Ja! ¡Torpe!', 'Ese regalo es mío', '¡Sin podio para ti!', 'Embolioman 1 – Piñita 0', '¡Al carbón!'],
   ouch: ['¡Mi antifaz!', '¡Eso es anticoagulante!', '¡Ay, que me disuelvo!', '¡No vale, sois muchos!', '¡Mi botín!', '¡Llamo a mi abogado!'],
   win: '¡Noooo! Me disuelvo... Los regalos son vuestros 😭',
@@ -117,7 +118,7 @@ export default function Embolio({ seed, theme, onFinish }) {
     const S = { t: 0, hp: HP, phase: 0, rage: false, score: 0, hits: 0, phaseHits: 0, lastHit: 0, mult: 1, dmg: 0, shotDmg: 0, shield: false, inv: 0, bossInv: 3, done: false, won: false, shake: 0, flash: 0, sayText: '', sayUntil: 0, hurtFace: 0, lastOuch: 0, nextDrop: 30, nextAttack: 3.4, lastPat: '', patSeen: {}, lastTick: 0, endAt: 0, bonus: 0, noHit: 0, morph: null, bump: -1, moved: false, hose: 0, slow: 0, double: 0, triple: 0, love: 0, stun: 0, mega: 0, toast: null, helped: {}, megaGiven: false, pull: 0 }
     const P = { x: W / 2, y: H * 0.84, tx: W / 2, ty: H * 0.84 }
     const B = { x: W / 2, y: -bh }
-    const shots = [], bullets = [], beams = [], walls = [], drops = [], parts = [], floats = [], queue = [], helpers = []
+    const shots = [], bullets = [], beams = [], walls = [], zones = [], drops = [], parts = [], floats = [], queue = [], helpers = []
     const order = rng.shuffle(ALLIES)
     let allyN = 0
     const snow = Array.from({ length: 40 }, () => ({ x: fx.next() * W, y: fx.next() * H, r: 1 + fx.next() * 2.2, v: 18 + fx.next() * 30, w: fx.next() * 6 }))
@@ -193,6 +194,15 @@ export default function Embolio({ seed, theme, onFinish }) {
         })
         return n * 0.7 + 1.5
       },
+      bucket() { // cubos de fregona con lejía: caen donde estás y dejan un charco que quema
+        for (let i = 0; i < 3; i++) at(i * 0.75, () => {
+          const r = Math.min(58, W * 0.16)
+          const x = i === 1 ? r + rng.next() * (W - 2 * r) : clamp(P.x, r, W - r), y = i === 1 ? minPY + rng.next() * (maxPY - minPY) : clamp(P.y, minPY + 10, maxPY)
+          zones.push({ x, y, r, sx: B.x, sy: B.y, land: S.t + 1.1, end: S.t + 2.9, hit: false })
+          synth.tone(300, 0.3, 'triangle', 0.04, 700)
+        })
+        return 4.2
+      },
       suction() { // te aspira hacia arriba mientras escupe glóbulos
         S.pull = S.t + 3
         synth.noise(1.5, 0.12, 1200, 300)
@@ -200,8 +210,8 @@ export default function Embolio({ seed, theme, onFinish }) {
         return 3.6
       },
     }
-    const LIST = [['giftbomb', 'coal', 'hat'], ['cells', 'clones', 'clot', 'coal'], ['laser', 'suction', 'giftbomb', 'clones', 'clot']]
-    const RAGE = ['laser', 'suction', 'giftbomb', 'clones', 'clot', 'cells', 'hat']
+    const LIST = [['giftbomb', 'coal', 'bucket', 'hat'], ['cells', 'clones', 'clot', 'bucket'], ['laser', 'suction', 'giftbomb', 'clones', 'clot']]
+    const RAGE = ['laser', 'suction', 'giftbomb', 'clones', 'clot', 'cells', 'hat', 'bucket']
     const GAP = [1.05, 0.85, 0.7]
 
     function nextAttack() {
@@ -220,7 +230,7 @@ export default function Embolio({ seed, theme, onFinish }) {
     }
     function clearField(points) {
       for (const b of bullets) if (points) burst(b.x, b.y, ['#fff', '#ffe066'], 2, 0.5)
-      bullets.length = 0; beams.length = 0; walls.length = 0; queue.length = 0
+      bullets.length = 0; beams.length = 0; walls.length = 0; zones.length = 0; queue.length = 0
     }
     function phaseBonus() {
       if (S.phaseHits === 0) { S.score += 750; S.noHit++; float(W / 2, H * 0.55, '¡Fase sin un rasguño! +750', '#7dffb0', 20) }
@@ -287,7 +297,7 @@ export default function Embolio({ seed, theme, onFinish }) {
         case 'shield': S.shield = true; break
         case 'smoke':
           for (const b of bullets) burst(b.x, b.y, ['#c9c9c9', '#eee'], 3, 0.6)
-          bullets.length = 0; beams.length = 0; walls.length = 0; break
+          bullets.length = 0; beams.length = 0; walls.length = 0; zones.length = 0; break
         case 'double': S.double = t + 8; break
         case 'storks': for (let i = 0; i < 3; i++) helpers.push({ k: 'stork', x: i % 2 ? W + 40 : -40, y: minPY - 20 - i * 30, born: t + i * 0.35, dir: i % 2 ? -1 : 1 }); break
         case 'plane': helpers.push({ k: 'plane', x: -60, y: Math.max(barY + 30, B.y - bh * 0.55), born: t, bombs: 0 }); break
@@ -476,6 +486,28 @@ export default function Embolio({ seed, theme, onFinish }) {
         ctx.font = '18px system-ui'; ctx.fillText('💨', w.gx, w.y)
       }
     }
+    function drawZones() {
+      for (const z of zones) {
+        if (S.t < z.land) { // el cubo vuela hacia el sitio; abajo, el aviso
+          const k = clamp(1 - (z.land - S.t) / 1.1, 0, 1)
+          ctx.strokeStyle = 'rgba(190,255,250,.85)'; ctx.lineWidth = 3; ctx.setLineDash([7, 6]); ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r, z.r * 0.6, 0, 0, 6.28); ctx.stroke(); ctx.setLineDash([])
+          ctx.fillStyle = 'rgba(190,255,250,.18)'; ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r * k, z.r * 0.6 * k, 0, 0, 6.28); ctx.fill()
+          const bx = z.sx + (z.x - z.sx) * k, by = z.sy + (z.y - z.sy) * k - Math.sin(k * Math.PI) * 90
+          ctx.save(); ctx.translate(bx, by); ctx.rotate(k * 7)
+          ctx.fillStyle = '#3a7bd5'; ctx.beginPath(); ctx.moveTo(-11, -10); ctx.lineTo(11, -10); ctx.lineTo(8, 10); ctx.lineTo(-8, 10); ctx.fill()
+          ctx.strokeStyle = '#ccd'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -10, 10, Math.PI, 0); ctx.stroke()
+          ctx.fillStyle = '#e8fffb'; ctx.fillRect(-9, -10, 18, 4); ctx.restore()
+        } else {
+          if (!z.hit) { z.hit = true; burst(z.x, z.y, ['#e8fffb', '#bff', '#7fd3ff'], 18, 1.1); synth.noise(0.3, 0.35, 5000, 600); S.shake = Math.max(S.shake, 5) }
+          const fade = Math.min(1, (z.end - S.t) / 0.4)
+          ctx.globalAlpha = fade
+          ctx.fillStyle = 'rgba(200,255,245,.55)'; ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r, z.r * 0.6, 0, 0, 6.28); ctx.fill()
+          ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(z.x + Math.cos(S.t * 3 + k * 1.3) * z.r * 0.5, z.y + Math.sin(S.t * 4 + k) * z.r * 0.25, 3 + (k % 2) * 2, 0, 6.28); ctx.fill() }
+          ctx.font = '900 10px system-ui'; ctx.fillStyle = '#0b4a44'; ctx.fillText('LEJÍA', z.x, z.y)
+          ctx.globalAlpha = 1
+        }
+      }
+    }
     function drawStork(x, y, dir, flap) {
       ctx.save(); ctx.translate(x, y); ctx.scale(dir * 0.8, 0.8)
       const a = Math.sin(flap) * 0.9
@@ -653,6 +685,10 @@ export default function Embolio({ seed, theme, onFinish }) {
         if (w.y > H + 20) { walls.splice(i, 1); continue }
         if (Math.abs(P.y + 4 - w.y) < 8 + PR && Math.abs(P.x - w.gx) > w.gw / 2 - PR * 0.6) playerHit()
       }
+      for (let i = zones.length - 1; i >= 0; i--) {
+        const z = zones[i]; if (t > z.end) { zones.splice(i, 1); continue }
+        if (t >= z.land) { const dx = (P.x - z.x) / z.r, dy = (P.y + 4 - z.y) / (z.r * 0.6); if (dx * dx + dy * dy < 1) playerHit() }
+      }
       for (let i = drops.length - 1; i >= 0; i--) {
         const d = drops[i]; d.vy = Math.min(d.vy + 160 * dt, 100 * sp); d.x = clamp(d.x + d.vx * dt, 28, W - 28); d.y += d.vy * dt
         if (d.y > H + 20) { drops.splice(i, 1); continue }
@@ -665,6 +701,7 @@ export default function Embolio({ seed, theme, onFinish }) {
       drawBg(dt)
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
       drawHazards()
+      drawZones()
       drawBoss()
       for (const s of shots) {
         if (s.heart) { ctx.font = '16px system-ui'; ctx.fillText('💗', s.x, s.y); continue }

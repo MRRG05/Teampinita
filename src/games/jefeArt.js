@@ -1,7 +1,7 @@
 // Dibujos del jefe final: Miguel en chibi (3 trajes, normal / dolorido / furioso) y la piñita del grupo.
 // Se generan como SVG y se cargan como <img> para pintarlos en el canvas (así el modo oscuro del móvil no los toca).
 
-const SKIN = '#f6cfae', HAIR = '#3a2417', INK = '#1a1414'
+const SKIN = '#f6cfae', HAIR = '#17120f', GREY = '#a9abb3', INK = '#1a1414'
 
 // phase 0 = profe de informática (sudadera), 1 = opositor con plaza (traje), 2 = ingeniero biomédico (bata y corona)
 export function miguelSVG(phase = 0, mood = 'normal', crown = true) {
@@ -86,6 +86,10 @@ export function miguelSVG(phase = 0, mood = 'normal', crown = true) {
   <path d="M44 84 Q38 32 100 26 Q162 32 156 84 Q152 62 136 56 Q120 66 98 58 Q78 68 62 62 Q50 68 44 84Z" fill="${HAIR}"/>
   <path d="M80 34 Q92 6 128 16 Q110 20 106 38Z" fill="${HAIR}"/>
   <path d="M46 84 Q44 100 50 108 L52 86 Z M154 84 Q156 100 150 108 L148 86 Z" fill="${HAIR}"/>
+  <path d="M50 78 Q52 64 60 60 M148 76 Q148 64 140 58 M92 40 Q104 34 116 36 M70 46 Q78 40 86 40" stroke="${GREY}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/>
+  <path d="M48 90 Q50 126 100 137 Q150 126 152 90 L146 94 Q142 118 120 124 Q100 130 80 124 Q58 118 54 94 Z" fill="${HAIR}" opacity=".92"/>
+  <path d="M60 112 Q66 118 72 120 M134 110 Q130 118 124 121" stroke="${GREY}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".6"/>
+  <path d="M82 109 Q92 102 100 106 Q108 102 118 108 Q108 108 100 109 Q92 108 82 109 Z" fill="${HAIR}"/>
   ${hat}
   ${brows}
   ${eyes}
