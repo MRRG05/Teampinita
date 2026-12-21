@@ -371,11 +371,11 @@ export function drawSlot(ctx, x, y, w, h, s, now, hi) {
   if (s.kind === 'color') { ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = '11px system-ui'; ctx.fillText('♥', cx, py + plateH / 2 + 0.5) }
   else if (s.kind === 'name') {
     ctx.fillStyle = hexA(s.color, 1); rr(ctx, x + 4, py + 3, 6, plateH - 6, 3); ctx.fill()
-    ctx.fillStyle = '#2a2140'; ctx.font = `bold ${w < 62 ? 11 : 12}px system-ui`; ctx.fillText(s.name, cx + 3, py + plateH / 2 + 0.5)
+    ctx.fillStyle = '#2a2140'; ctx.font = `bold ${w < 62 ? 11 : 12}px system-ui`; ctx.fillText(s.name, cx + 3, py + plateH / 2 + 0.5, w - 14)
   } else {
     const t = s.kind === 'warm' ? ['🔥 TÉRMICA', '< 2,5 kg'] : s.kind === 'light' ? ['💡 LUZ AZUL', 'amarillitos'] : ['👑 LEO', 'reservada']
-    ctx.fillStyle = '#fff'; ctx.font = `bold ${w < 62 ? 9 : 10}px system-ui`; ctx.fillText(t[0], cx, py + 8.5)
-    ctx.font = `${w < 62 ? 9 : 10}px system-ui`; ctx.fillText(t[1], cx, py + 19)
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${w < 62 ? 9 : 10}px system-ui`; ctx.fillText(t[0], cx, py + 8.5, w - 4)
+    ctx.font = `${w < 62 ? 9 : 10}px system-ui`; ctx.fillText(t[1], cx, py + 19, w - 4)
   }
   ctx.restore()
   if (s.bad && now - s.bad < 600) { ctx.strokeStyle = '#ff3b5c'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx - 14, by - 30); ctx.lineTo(cx + 14, by - 2); ctx.moveTo(cx + 14, by - 30); ctx.lineTo(cx - 14, by - 2); ctx.stroke() }

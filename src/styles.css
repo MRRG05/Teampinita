@@ -436,7 +436,7 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .lb-gifts { position: absolute; right: 5%; bottom: 20%; font-size: 30px; }
 .lb-parents { position: absolute; top: 0; left: 0; width: min(50%, 190px); display: flex; flex-direction: column; gap: 3px; z-index: 1; }
 .lb-parents img { width: 100%; filter: drop-shadow(0 4px 6px rgba(0,0,0,.3)); }
-.lb-pinfo small { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; font-weight: 800; color: #fff; background: rgba(20,10,50,.6); border-radius: 99px; padding: 2px 8px; }
+.lb-pinfo small { display: inline-block; white-space: nowrap; font-size: 11px; font-weight: 800; color: #fff; background: rgba(20,10,50,.6); border-radius: 99px; padding: 2px 8px; }
 .lb-rest { height: 8px; border-radius: 99px; background: rgba(0,0,0,.3); overflow: hidden; margin-top: 2px; }
 .lb-rest div { height: 100%; background: linear-gradient(90deg, #7dd3fc, #c4b5fd); transition: width .3s; }
 .lb-mobile { position: absolute; left: 50%; top: 24%; width: min(34%, 140px); transform-origin: 50% 0; animation: lbSwing 3s ease-in-out infinite; z-index: 1; }

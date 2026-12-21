@@ -227,6 +227,7 @@ export default function Bombero({ seed, theme, onFinish }) {
     function update(dt) {
       const now = S.now
       const ph = phaseAt(now); if (ph !== S.ph) { S.ph = ph; showBanner({ i: ph, tag: `FASE ${ph + 1}/3`, ...PHASES[ph] }); if (ph) sfx.level() }
+      if (mAt < now - 400) mAt = now // al volver de otra app no suelta todas las notas de golpe
       while (mAt < now + 60) { // música
         const [f, d] = J[mi++ % J.length], b = [235, 205, 180][ph] * (S.boss && !S.boss.out ? 0.88 : 1)
         synth.tone(f, (d * b * 0.85) / 1000, 'square', 0.016); synth.tone(f / 2, (d * b * 0.8) / 1000, 'triangle', 0.035); mAt += d * b
