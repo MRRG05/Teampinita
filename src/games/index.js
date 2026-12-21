@@ -14,6 +14,7 @@ import Arbol from './Arbol'
 import Leo from './Leo'
 import Paritorio from './Paritorio'
 import Plaza from './Plaza'
+import Portero from './Portero'
 import External from './External'
 
 export const GAMES = {
@@ -33,6 +34,7 @@ export const GAMES = {
   leo: { name: 'Cuidar a Leo', icon: '🍼', C: Leo, unit: 'pts' },
   paritorio: { name: 'Paritorio exprés', icon: '👶', C: Paritorio, unit: 'pts' },
   plaza: { name: 'Persigue la plaza', icon: '📜', C: Plaza, unit: 'pts' },
+  portero: { name: 'El portero del grupo', icon: '🚪', C: Portero, unit: 'pts', how: 'El juego de Pablo, gestor del grupo: nos ha echado a todos sin querer y tú decides quién vuelve a entrar revisando carnés, invitaciones y permisos. Al final, expedientes para echar a los de los audios largos. 3 turnos, unos 3,5 min.' },
 }
 
 // Juegos cedidos por los alumnos de Miguel (se cargan en un iframe desde /alumnos)
