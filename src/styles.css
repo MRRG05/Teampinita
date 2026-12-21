@@ -953,3 +953,24 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .tv-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .tv-opts .btn.opt { padding: 9px 6px; font-size: 14px; }
 .tv-mini { opacity: .75; font-size: 11px; }
+
+/* Revisión general: puntos en pestañas, resumen de hoy, bienvenida, intentos en Admin */
+.tabs button span { position: relative; }
+.tab-dot { position: absolute; top: -1px; right: -6px; width: 10px; height: 10px; border-radius: 50%; background: #e8243c; box-shadow: 0 0 0 2px var(--cream); }
+.todo-strip { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; padding: 10px 14px; border: 2px solid #ffcf3f; }
+.todo-strip.all-done { border-color: #5fcf8f; }
+.todo-items { display: flex; flex-wrap: wrap; gap: 6px; }
+.todo-item { padding: 4px 9px; border-radius: 999px; background: #fff3d6; font-weight: 700; font-size: 13px; }
+.todo-item.ok { background: #e3f6ea; color: #1d6b40; }
+.welcome-bg { z-index: 90; }
+.welcome { text-align: center; display: flex; flex-direction: column; gap: 10px; }
+.welcome h2 { margin: 0; }
+.welcome .emoji-xl { margin: 0; }
+.welcome-steps { text-align: left; margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.welcome .modal p, .welcome-sub { font-size: 14px; margin: 4px 0; }
+.welcome .panel.install { box-shadow: none; border: 2px solid #f0e3d3; margin: 0; text-align: left; }
+.welcome-push { display: flex; flex-direction: column; gap: 8px; }
+.att-list { width: 100%; border-collapse: collapse; font-size: 13px; }
+.att-list td { padding: 5px 3px; border-top: 1px solid #f0e3d3; }
+.att-list tr.sus td { background: #ffe9e9; }
+.att-flag { color: #c21d33; font-weight: 800; font-size: 11px; display: block; }

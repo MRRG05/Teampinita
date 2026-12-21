@@ -1,20 +1,31 @@
-import Uvas from './Uvas'
-import Dosis from './Dosis'
-import Reflejos from './Reflejos'
-import Memoria from './Memoria'
-import Punteria from './Punteria'
-import Palabras from './Palabras'
-import Mates from './Mates'
-import Atrapa from './Atrapa'
-import Bombero from './Bombero'
-import Amor from './Amor'
-import Psico from './Psico'
-import Equipaje from './Equipaje'
-import Arbol from './Arbol'
-import Leo from './Leo'
-import Paritorio from './Paritorio'
-import Plaza from './Plaza'
+import { lazy } from 'react'
 import External from './External'
+
+// Cada juego se descarga solo cuando se va a jugar (la app abre más rápido).
+// Si falla la descarga (p. ej. hay una versión nueva publicada y el archivo viejo ya no está), se recarga la app.
+function game(load) {
+  let p = null
+  const get = () => (p ||= load().catch((e) => { p = null; throw e }))
+  const C = lazy(() => get().catch(() => { location.reload(); return new Promise(() => {}) }))
+  C.preload = get
+  return C
+}
+const Uvas = game(() => import('./Uvas'))
+const Dosis = game(() => import('./Dosis'))
+const Reflejos = game(() => import('./Reflejos'))
+const Memoria = game(() => import('./Memoria'))
+const Punteria = game(() => import('./Punteria'))
+const Palabras = game(() => import('./Palabras'))
+const Mates = game(() => import('./Mates'))
+const Atrapa = game(() => import('./Atrapa'))
+const Bombero = game(() => import('./Bombero'))
+const Amor = game(() => import('./Amor'))
+const Psico = game(() => import('./Psico'))
+const Equipaje = game(() => import('./Equipaje'))
+const Arbol = game(() => import('./Arbol'))
+const Leo = game(() => import('./Leo'))
+const Paritorio = game(() => import('./Paritorio'))
+const Plaza = game(() => import('./Plaza'))
 
 export const GAMES = {
   uvas: { name: 'Las 12 uvas', icon: '🍇', C: Uvas, unit: 'pts', how: 'El juego de Alvarito y Carmen: come las uvas al ritmo de las campanadas tocando su lado de la pantalla, sin comerte los cuartos. Feria, Madrugá y doble Nochevieja en Ayamonte (España y Portugal). Unos 2:20 min.' },

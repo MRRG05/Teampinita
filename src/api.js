@@ -45,6 +45,7 @@ export function authed(s) {
     adminAddPlayer: (name, pin) => call('admin_add_player', { ...a, p_name: name, p_new_pin: pin }),
     adminSetPin: (player, pin) => call('admin_set_pin', { ...a, p_player: player, p_new_pin: pin }),
     adminBonus: (player, points, reason) => call('admin_add_bonus', { ...a, p_player: player, p_points: points, p_reason: reason }),
+    adminVoid: (attempt) => call('admin_void_attempt', { ...a, p_attempt: attempt }),
     adminReveal: (day) => call('admin_reveal_now', { ...a, p_day: day }),
   }
 }

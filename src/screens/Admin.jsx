@@ -25,6 +25,8 @@ export default function Admin({ A }) {
         {!(o.today_results || []).some(r => r.best != null || r.best2 != null || r.answered) && <p className="hint">Nadie ha jugado aún hoy.</p>}
       </div>
 
+      <Attempts A={A} o={o} load={load} />
+
       <div className="panel">
         <h3>📅 Jornadas</h3>
         {o.days.map(d => (
@@ -174,6 +176,41 @@ function Bonus({ A, o, load }) {
       <button className="btn primary" disabled={!pid || !pts || !why} onClick={async () => {
         try { await A.adminBonus(+pid, +pts, why); notify('Puntos añadidos ✅'); setPts(''); setWhy(''); load() } catch (e) { notify(e.message) }
       }}>Añadir puntos</button>
+    </div>
+  )
+}
+
+// Intentos de hoy con su duración. La nota la manda el móvil, así que se marcan las raras para revisarlas.
+function Attempts({ A, o, load }) {
+  const list = o.today_attempts || []
+  if (!list.length) return null
+  const fmt = (s) => s == null ? '—' : s < 60 ? `${s}s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  const flags = (a) => {
+    const f = []
+    if (a.finished && a.secs != null && a.secs < 20 && a.score > 0) f.push(`muy rápida (${a.secs}s)`)
+    const others = list.filter(x => x.slot === a.slot && x.finished && x.id !== a.id).map(x => x.score || 0).sort((x, y) => y - x)
+    if (others.length >= 2 && a.score > 0 && a.score > 2 * Math.max(others[0], 1)) f.push('más del doble que el resto')
+    return f
+  }
+  return (
+    <div className="panel">
+      <h3>🕵️ Intentos de hoy</h3>
+      <p className="hint" style={{ marginTop: 0 }}>Se marcan en rojo las partidas sospechosas. «Anular» deja ese intento en 0 (sigue contando como jugado).</p>
+      <table className="att-list"><tbody>
+        {list.map(a => {
+          const f = flags(a)
+          return (
+            <tr key={a.id} className={f.length ? 'sus' : ''}>
+              <td>{a.emoji} {a.name}<small> · J{a.slot} #{a.n}</small>{f.map(x => <span key={x} className="att-flag">⚠️ {x}</span>)}</td>
+              <td className="num"><b>{a.finished ? a.score : '…'}</b></td>
+              <td className="num">{fmt(a.secs)}</td>
+              <td>{a.finished && a.score > 0 && <button className="btn small" onClick={async () => {
+                if (await ask(`¿Anular el intento ${a.n} del juego ${a.slot} de ${a.name} (${a.score} pts)? Se queda en 0.`, { ok: 'Anular' })) { await A.adminVoid(a.id).catch(e => notify(e.message)); load() }
+              }}>Anular</button>}</td>
+            </tr>
+          )
+        })}
+      </tbody></table>
     </div>
   )
 }

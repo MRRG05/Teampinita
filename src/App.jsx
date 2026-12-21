@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
-import { authed, loadSession, saveSession } from './api'
+import { Suspense, useEffect, useMemo, useState } from 'react'
+import { api, authed, loadSession, saveSession } from './api'
 import { DialogHost } from './ui'
 import Login from './screens/Login'
-import Today from './screens/Today'
+import Today, { pendingToday } from './screens/Today'
+import Welcome from './screens/Welcome'
 import Ranking from './screens/Ranking'
 import History from './screens/History'
 import Wall from './screens/Wall'
@@ -32,7 +33,7 @@ function Demo({ k }) {
   )
   let theme = {}
   try { theme = JSON.parse(new URLSearchParams(location.search).get('theme') || '{}') } catch {}
-  return <div className="playing"><div className="playing-bar">🧪 Demo · {G.name}{loadSession() && <a href="/?tab=admin" style={{ marginLeft: 10, color: 'inherit' }}>✕</a>}</div><G.C key={seed} seed={seed} theme={theme} onFinish={setScore} /></div>
+  return <div className="playing"><div className="playing-bar">🧪 Demo · {G.name}{loadSession() && <a href="/?tab=admin" style={{ marginLeft: 10, color: 'inherit' }}>✕</a>}</div><Suspense fallback={<div className="loading">Cargando juego…</div>}><G.C key={seed} seed={seed} theme={theme} onFinish={setScore} /></Suspense></div>
 }
 
 export default function App() {
@@ -46,6 +47,34 @@ function Main() {
   const [tab, setTab] = useState(() => new URLSearchParams(location.search).get('tab') || 'hoy')
   const A = useMemo(() => me && authed(me), [me?.id, me?.pin])
   const setMe = (m) => { saveSession(m); setMeState(m) }
+  const [dots, setDots] = useState({})
+  const [welcome, setWelcome] = useState(() => !localStorage.getItem('tp_welcome_done'))
+
+  // Al abrir, refresca los datos de la sesión guardada (icono, si es admin…). Si el PIN ya no vale, a la pantalla de entrada.
+  useEffect(() => {
+    if (!me) return
+    const r = me.tester ? api.secretLogin(me.pin) : api.login(me.name, me.pin)
+    r.then(p => { if (p.is_admin !== me.is_admin || p.emoji !== me.emoji || p.name !== me.name) setMe({ ...me, ...p, pin: me.pin }) })
+      .catch(e => { if (/incorrecto/i.test(e.message)) setMe(null) })
+  }, [me?.id, me?.pin])
+
+  // Puntos rojos en las pestañas: "Hoy" si te queda algo por jugar y "Muro" si hay mensajes nuevos
+  useEffect(() => {
+    if (!A) return
+    let alive = true
+    const check = () => {
+      if (document.visibilityState !== 'visible') return
+      A.today().then(d => { const p = pendingToday(d); alive && setDots(x => ({ ...x, hoy: !me.tester && !!p?.left })) }).catch(() => {})
+      A.messages().then(m => {
+        const last = m.filter(x => !x.mine).reduce((a, x) => Math.max(a, x.id), 0)
+        alive && setDots(x => ({ ...x, muro: last > (+localStorage.getItem('tp_wall_seen') || 0) }))
+      }).catch(() => {})
+    }
+    check()
+    const i = setInterval(check, 60000)
+    document.addEventListener('visibilitychange', check)
+    return () => { alive = false; clearInterval(i); document.removeEventListener('visibilitychange', check) }
+  }, [A, tab])
 
   if (!me) return <><Login onLogin={setMe} /><DialogHost /></>
   const tabs = me.is_admin ? [...TABS, ['admin', '👑', 'Admin']] : TABS
@@ -66,9 +95,10 @@ function Main() {
       </main>
       <nav className="tabs">
         {tabs.map(([k, i, l]) => (
-          <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><span>{i}</span>{l}</button>
+          <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><span>{i}{dots[k] && tab !== k && <i className="tab-dot" />}</span>{l}</button>
         ))}
       </nav>
+      {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
       <DialogHost />
     </div>
   )

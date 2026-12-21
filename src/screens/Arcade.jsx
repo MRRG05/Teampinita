@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { gameFor } from '../games'
 import { fmtShort } from '../util'
 import { useWakeLock } from '../ui'
@@ -48,7 +48,9 @@ export default function Arcade({ A }) {
     return (
       <div className="playing">
         <div className="playing-bar">🕹️ Salón · {playing.title} · juego libre <button className="arc-exit" onClick={() => setPlaying(null)}>✕</button></div>
-        <PG.C key={playing.seed} seed={playing.seed} theme={playing.theme} onFinish={finish} />
+        <Suspense fallback={<div className="loading">Cargando juego…</div>}>
+          <PG.C key={playing.seed} seed={playing.seed} theme={playing.theme} onFinish={finish} />
+        </Suspense>
       </div>
     )
   }
