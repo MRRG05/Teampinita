@@ -922,3 +922,14 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 @keyframes psStamp { from { transform: rotate(-12deg) scale(2.4); opacity: 0; } }
 .ps-intro-ico { font-size: 64px; animation: bob 1.6s ease-in-out infinite; filter: drop-shadow(0 6px 12px rgba(0,0,0,.4)); margin-bottom: 4px; }
 @media (max-height: 600px) { .ps-seat { width: 64px; height: 56px; } .ps-desk { height: 17px; } .ps-intro-ico { font-size: 48px; } }
+/* ===== Salón de juegos ===== */
+.tabs button { font-size: 10px; min-width: 0; }
+.arc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 12px 12px; }
+.arc-card { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 8px 12px; border: 0; border-radius: 18px; background: linear-gradient(160deg, #fffdf6, #f3e6cf); color: #3a2400; box-shadow: 0 5px 0 rgba(0,0,0,.18), 0 10px 20px rgba(0,0,0,.18); font: inherit; text-align: center; }
+.arc-card:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+.arc-card.alumnos { background: linear-gradient(160deg, #eef6ff, #d6e6fb); }
+.arc-icon { font-size: 40px; line-height: 1.1; }
+.arc-card b { font-size: 14px; line-height: 1.15; }
+.arc-card small { font-size: 11.5px; opacity: .7; }
+.arc-best { margin-top: 4px; font-size: 12.5px; font-weight: 800; background: #2f9a63; color: #fff; padding: 3px 10px; border-radius: 99px; }
+.arc-exit { margin-left: 8px; border: 0; background: rgba(255,255,255,.2); color: #fff; border-radius: 99px; padding: 0 8px; font: inherit; }

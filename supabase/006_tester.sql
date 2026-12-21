@@ -98,3 +98,13 @@ begin
 end $$;
 -- El usuario se crea a mano (su código no va al repo):
 -- insert into players(name, emoji, pin, is_admin, hidden) values ('Modo pruebas', '🕵️', '<código>', true, true);
+
+-- get_board devuelve también el tema de cada día revelado (para el Salón de juegos desbloqueados)
+do $$
+declare def text;
+begin
+  def := pg_get_functiondef('public.get_board(int, text)'::regprocedure);
+  if position('rd.game2_key, rd.theme' in def) = 0 then
+    execute replace(def, 'rd.game_key, rd.game2_key,', 'rd.game_key, rd.game2_key, rd.theme,');
+  end if;
+end $$;
