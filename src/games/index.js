@@ -1,3 +1,4 @@
+import Dosis from './Dosis'
 import Reflejos from './Reflejos'
 import Memoria from './Memoria'
 import Punteria from './Punteria'
@@ -6,12 +7,14 @@ import Mates from './Mates'
 import Atrapa from './Atrapa'
 import Bombero from './Bombero'
 import Amor from './Amor'
+import Equipaje from './Equipaje'
 import Arbol from './Arbol'
 import Leo from './Leo'
 import Paritorio from './Paritorio'
 import External from './External'
 
 export const GAMES = {
+  dosis: { name: 'Dosis perfecta', icon: '💉', C: Dosis, unit: 'pts', how: 'El juego de Andrea: para la aguja en la zona verde para dormir a cada paciente (ni poco ni mucho) y al final mantén dormido a Papá Noel mientras lo operan. 3 fases, 2:30 min.' },
   reflejos: { name: 'Reflejos', icon: '⚡', C: Reflejos, unit: 'pts' },
   memoria: { name: 'Memoria', icon: '🧠', C: Memoria, unit: 'pts' },
   punteria: { name: 'Puntería', icon: '🎯', C: Punteria, unit: 'pts' },
@@ -19,7 +22,8 @@ export const GAMES = {
   mates: { name: 'Mates rápidas', icon: '➗', C: Mates, unit: 'pts' },
   atrapa: { name: 'Atrapa regalos', icon: '🛷', C: Atrapa, unit: 'pts' },
   bombero: { name: 'Salvar a los renos', icon: '🚒', C: Bombero, unit: 'pts' },
-  amor: { name: 'Palabras de amor', icon: '💌', C: Amor, unit: 'pts' },
+  amor: { name: 'Palabras de amor', icon: '💌', C: Amor, unit: 'pts', how: 'El juego de Michel y Camille: ordena las letras con la pista para escribir la carta de amor. 3 capítulos (historia, francés y Sevilla), racha hasta ×2 y bonus volando. Unos 3 min.' },
+  equipaje: { name: 'Equipaje perdido', icon: '🧳', C: Equipaje, unit: 'pts' },
   arbol: { name: 'Decorar el árbol', icon: '🎄', C: Arbol, unit: 'pts' },
   leo: { name: 'Cuidar a Leo', icon: '🍼', C: Leo, unit: 'pts' },
   paritorio: { name: 'Paritorio exprés', icon: '👶', C: Paritorio, unit: 'pts' },
@@ -35,6 +39,7 @@ export const STUDENT_GAMES = {
 }
 // componentes estables (si cambiaran en cada render, el iframe se recargaría)
 for (const g of Object.values(STUDENT_GAMES)) g.C = (props) => External({ ...props, game: g })
+// El segundo juego suele ser de los alumnos, pero también puede ser uno propio (p. ej. Dosis perfecta el 28)
 export function gameFor(key, slot) {
-  return slot === 2 ? STUDENT_GAMES[key] : GAMES[key]
+  return slot === 2 ? STUDENT_GAMES[key] || GAMES[key] : GAMES[key]
 }

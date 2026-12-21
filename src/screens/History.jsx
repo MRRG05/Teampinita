@@ -18,12 +18,12 @@ export default function History({ A }) {
         return (
           <div className="panel" key={d.day}>
             <div className="hist-head" onClick={() => setOpen(isOpen ? -1 : k)}>
-              <div><div className="day-label">{fmtDay(d.day)}</div><b>{G?.icon} {d.title || G?.name}</b>{d.game2_key && <b> + {STUDENT_GAMES[d.game2_key]?.icon} {d.title2}</b>}{d.honoree && <small> · {d.honoree}</small>}</div>
+              <div><div className="day-label">{fmtDay(d.day)}</div><b>{G?.icon} {d.title || G?.name}</b>{d.game2_key && <b> + {(STUDENT_GAMES[d.game2_key] || GAMES[d.game2_key])?.icon} {d.title2}</b>}{d.honoree && <small> · {d.honoree}</small>}</div>
               <span>{isOpen ? '▲' : '▼'}</span>
             </div>
             {isOpen && <>
               <table className="rank">
-                <thead><tr><th>#</th><th></th><th className="num">{GAMES[d.game_key]?.icon}</th>{d.game2_key && <th className="num">{STUDENT_GAMES[d.game2_key]?.icon}</th>}<th className="num">Pts</th></tr></thead>
+                <thead><tr><th>#</th><th></th><th className="num">{GAMES[d.game_key]?.icon}</th>{d.game2_key && <th className="num">{(STUDENT_GAMES[d.game2_key] || GAMES[d.game2_key])?.icon}</th>}<th className="num">Pts</th></tr></thead>
                 <tbody>
                   {d.results.map((r, k) => (
                     <tr key={r.name} className={r.played || r.played2 ? '' : 'dim'}>
