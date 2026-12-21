@@ -504,6 +504,13 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .mb-pharmacy .mface.back::before { top: 26%; bottom: 26%; width: 12px; margin-left: -6px; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,.6); }
 .mb-pharmacy .mface.back::after { left: 22%; right: 22%; height: 12px; margin-top: -6px; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,.6); }
 .pill.mute { border: 0; color: inherit; font: inherit; padding: 6px 9px; }
+/* Equipaje perdido (Esther) */
+.eq-canvas { border-radius: 22px; box-shadow: inset 0 0 0 3px rgba(255,255,255,.18), 0 8px 24px rgba(0,0,0,.35); }
+.eq-pass { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 0 0 8px; padding: 6px 10px; border-radius: 10px; background: #fff; color: #1d2d5a; font-size: 12px; font-weight: 700; border-left: 6px dashed #e0473f; }
+.eq-pass b { font-size: 16px; letter-spacing: 1px; }
+.eq-pass > * { white-space: nowrap; }
+.eq-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin: 6px 0; font-size: 14px; }
+.eq-legend span { white-space: nowrap; }
 
 /* ===== Decorar el árbol (las chicas mandan) ===== */
 .dt-scene .sc-content { padding-bottom: 8px; }
@@ -632,6 +639,10 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 @keyframes cdShock { from { transform: scale(.6); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
 @keyframes cdGo { 0% { transform: scale(.3) rotate(-12deg); } 60% { transform: scale(1.25) rotate(4deg); } 100% { transform: scale(1.1); } }
 @keyframes cdConf { to { transform: rotate(var(--a)) translateY(-170px) rotate(240deg); opacity: 0; } }
+.r2-how .eq-pass { margin: 0; }
+.r2-how .eq-legend { margin: 0; padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.16); }
+.r2-how .eq-legend b { color: #ffe066; }
+.r2-how .eq-pass b { color: #1d2d5a; }
 
 /* En ordenador/tablet los juegos se juegan en una columna tipo móvil (si no, todo sale gigante) */
 @media (min-width: 620px) and (hover: hover) and (pointer: fine) {
@@ -650,6 +661,8 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .p4 .pod-block { height: 44px; background: linear-gradient(#9fd8ff, #4a90c8); font-size: 20px; }
 .p5 .pod-block { height: 34px; background: linear-gradient(#c7b3ff, #7a5fc8); font-size: 20px; }
 .p4 .pod-emoji, .p5 .pod-emoji { font-size: 22px; }
+.phase-banner.eq-boss { color: #ffdde2; text-shadow: 0 0 18px rgba(255,60,90,.9), 0 4px 0 rgba(0,0,0,.5); }
+.phase-banner.eq-boss small { color: #ff4d6d; }
 /* árbol: ambiente */
 .dt-room { position: absolute; inset: 0; pointer-events: none; }
 .dt-wallg { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 26px; }
