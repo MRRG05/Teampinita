@@ -136,16 +136,17 @@ const FONT = (w, s) => `${w} ${s}px Fredoka, system-ui, sans-serif`;
 
 /* ---------------- storage & sound ---------------- */
 let best = 0, muted = false;
-try { best = +localStorage.getItem('regalo-carbon-best') || 0; muted = localStorage.getItem('regalo-carbon-mute') === '1'; } catch (e) {}
+try { best = +localStorage.getItem('regalo-carbon-best') || 0; muted = localStorage.getItem(TALL ? 'tp_mute' : 'regalo-carbon-mute') === '1'; } catch (e) {}
 const muteBtn = document.getElementById('mute');
 function setMuteIcon(){ muteBtn.textContent = muted ? '🔇' : '🔊'; }
 setMuteIcon();
 muteBtn.addEventListener('click', () => {
   muted = !muted; setMuteIcon(); ac();
-  try { localStorage.setItem('regalo-carbon-mute', muted ? '1' : '0'); } catch (e) {}
+  try { localStorage.setItem(TALL ? 'tp_mute' : 'regalo-carbon-mute', muted ? '1' : '0'); } catch (e) {}
 });
 
 let AC = null;
+addEventListener('pointerdown', () => ac());
 function ac() {
   try {
     if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();

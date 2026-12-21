@@ -30,7 +30,8 @@ function circ(x,y,r){X.beginPath();X.arc(x,y,r,0,7);X.fill()}
 function rr(x,y,w,h,r){X.beginPath();X.roundRect?X.roundRect(x,y,w,h,r):X.rect(x,y,w,h)}
 function txt(s,x,y,z,c,a){X.font=`bold ${z}px 'Segoe UI',sans-serif`;X.textAlign=a||'center';X.shadowColor=c;X.shadowBlur=10;X.fillStyle=c;X.fillText(s,x,y);X.shadowBlur=0}
 function emo(e,x,y,z){X.fillStyle='#000';X.font=z+'px sans-serif';X.textAlign='center';X.textBaseline='middle';X.fillText(e,x,y);X.textBaseline='alphabetic'}
-function sfx(f,d,ty,v,f2){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type=ty||'sine';o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v||.12,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(AC.destination);o.start();o.stop(n+d)}catch(e){}}
+addEventListener('pointerdown',()=>{if(AC&&AC.state=='suspended')AC.resume()});
+function sfx(f,d,ty,v,f2){try{if(localStorage.tp_mute==='1')return;AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type=ty||'sine';o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v||.12,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(AC.destination);o.start();o.stop(n+d)}catch(e){}}
 function boom(x,y,cols,n,s){for(let i=0;i<n;i++)P.push({x,y,vx:rnd(-1,1)*(s||4)*60,vy:(rnd(-1,1)*(s||4)-1)*60,l:rnd(.5,1),c:cols[i%cols.length],z:rnd(2,4)})}
 function say(t){banner=t;bt=2.5}
 function build(){const s=[];let t=20;while(t<140){const p=t/140,r=(window.TPR||Math.random)();s.push({t,ty:r<p*.35?'cubo':r<p*.6?'rapido':'normal'});t+=Math.max(2.6,11-p*9)}

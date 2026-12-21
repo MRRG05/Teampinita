@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Scene, Summary, Burst } from './common'
-import { sfx, audioCtx } from './sfx'
+import { sfx, audioCtx, isMusicOff } from './sfx'
 import { personSrc, stampSrc, boothSrc } from './porteroArt'
 import { NOCHE_DE_PAZ } from './sound'
 import './portero.css'
@@ -300,7 +300,7 @@ function useOfficeMusic(active, fastRef) {
     if (!active) return
     let step = 0, at = 0
     const id = setInterval(() => {
-      const A = audioCtx(); if (!A) { at = 0; return }
+      const A = audioCtx(); if (!A || isMusicOff()) { at = 0; return }
       if (!at || at < A.currentTime) at = A.currentTime + 0.05
       while (at < A.currentTime + 0.2) {
         const fast = fastRef.current, dt = fast ? 0.13 : 0.19
@@ -798,7 +798,7 @@ export default function Portero({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title={theme.gameName || 'El portero del grupo'} icon={<Face look={PABLO.look} mood="happy" size={92} />} variant="gp" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || 'El portero del grupo'} icon={<Face look={PABLO.look} mood="happy" size={92} />} variant="gp" music="estudio" stay={false} cover={{ bg: boothSrc(), heroes: [{ src: personSrc(fill(PABLO.look), 'happy'), h: 98, z: 2 }], tint: ['#ffd98a', '#8a2440'], by: 'El juego de Pablo', time: '4:30 min', props: ['🚪', '📱', '🪪'] }} onGo={() => setStarted(true)}>
       <p>Pablo, el que gestiona las entradas y salidas del grupo, <b>nos ha echado a todos sin querer</b>. Ahora tú eres el portero.</p>
       <p><b>3 turnos (unos 4 minutos y medio)</b> con música de oficina navideña 🎶: mira los papeles y usa el sello <b className="gp-g">APROBADO</b> o <b className="gp-r">DENEGADO</b>. Las normas cambian en cada turno.</p>
       <p>Acierto <b>+100</b> y extra por racha 🔥. Fallo <b>−80</b>. Si deniegas tocando antes el dato que falla, <b>+50</b>. El reloj se para mientras lees las normas 📖.</p>

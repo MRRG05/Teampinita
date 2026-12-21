@@ -1,12 +1,14 @@
-import { lazy } from 'react'
+import { createElement, lazy, useEffect } from 'react'
 import External from './External'
+import { musica } from './musica'
 
 // Cada juego se descarga solo cuando se va a jugar (la app abre más rápido).
 // Si falla la descarga (p. ej. hay una versión nueva publicada y el archivo viejo ya no está), se recarga la app.
 function game(load) {
   let p = null
   const get = () => (p ||= load().catch((e) => { p = null; throw e }))
-  const C = lazy(() => get().catch(() => { location.reload(); return new Promise(() => {}) }))
+  const L = lazy(() => get().catch(() => { location.reload(); return new Promise(() => {}) }))
+  const C = (props) => { useEffect(() => () => musica.stop(), []); return createElement(L, props) } // al salir del juego se apaga la música
   C.preload = get
   return C
 }
@@ -63,7 +65,7 @@ export const STUDENT_GAMES = {
   'ventanilla-del-taller': { name: 'Ventanilla del Taller', icon: '🛂', file: 'ventanilla-del-taller.html', how: 'Eres el elfo de guardia de la ventanilla: revisa los papeles de cada visitante y decide si entra o no, en 3 turnos (unos 10-15 min). 250 puntos por acierto, −100 por fallo y bonus por rapidez.' },
 }
 // componentes estables (si cambiaran en cada render, el iframe se recargaría)
-for (const g of Object.values(STUDENT_GAMES)) g.C = (props) => External({ ...props, game: g })
+for (const [key, g] of Object.entries(STUDENT_GAMES)) { g.key = key; g.C = (props) => createElement(External, { ...props, game: g }) }
 // El segundo juego suele ser de los alumnos, pero también puede ser uno propio (p. ej. Dosis perfecta el 28)
 export function gameFor(key, slot) {
   return slot === 2 ? STUDENT_GAMES[key] || GAMES[key] : GAMES[key]

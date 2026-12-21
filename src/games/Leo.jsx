@@ -218,7 +218,7 @@ export default function Leo({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title={theme.gameName || `Cuidar a ${baby}`} icon={<img src={BABY.happy} alt="" width="74" height="86" draggable={false} />} variant="night" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || `Cuidar a ${baby}`} icon={<img src={BABY.happy} alt="" width="74" height="86" draggable={false} />} variant="night" music="joy" stay={false} cover={{ bg: ROOM, heroes: [{ src: bustSrc('mario', 'happy'), h: 74, x: -27, z: 1 }, { src: bustSrc('paula', 'happy'), h: 74, x: 27, z: 1 }, { src: BABY.happy, h: 66, z: 2 }], tint: ['#ffe9a0', '#5a3fa8'], by: `El juego de ${dad} y ${mom}`, time: '2:30 min', props: ['🍼', '🧸', '🌙'] }} onGo={() => setStarted(true)}>
       <p>{dad} y {mom} necesitan dormir: ¡cuida tú de {baby}!</p>
       <div className="lb-legend">{[['hambre', 'bibe'], ['panal', 'panal'], ['sueno', 'nana'], ['aburrido', 'juguete'], ['gases', 'palmas']].map(([n, t]) => <span key={n}><img src={NEED[n]} alt="" /><i>▸</i><img src={TOOL[t]} alt="" /></span>)}</div>
       <p>Dale lo que pide: <b>+100</b> (los gases, 3 palmaditas). Si fallas o llora, resta.</p>

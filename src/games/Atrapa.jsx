@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary } from './common'
 import { sfx } from './sfx'
+import { nieve, santa } from './portadaArt'
 
 const TIME = 135
 const PHASES = [
@@ -110,7 +111,7 @@ export default function Atrapa({ seed, theme, onFinish }) {
   }, [started])
 
   if (!started) return (
-    <Ready title="Atrapa regalos" icon={player} variant="night" onGo={() => setStarted(true)}>
+    <Ready title="Atrapa regalos" icon={player} variant="night" music="jingle" cover={{ bg: nieve('noche'), heroes: [{ src: santa(), h: 100 }], tint: ['#ffe066', '#b3232e'], time: '2:15 min' }} onGo={() => setStarted(true)}>
       <p>Arrastra el dedo para mover el trineo y atrapa todo lo que cae del cielo.</p>
       <p>🎁 <b>+50</b> · {star} <b>+120</b> · {bad} <b>−100</b></p>
       <p>Cada 5 seguidos sin carbón: <b>+50 extra</b> 🔥.</p>

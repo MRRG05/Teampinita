@@ -4,6 +4,7 @@ import { Ready, HUD, Summary } from './common'
 import { sfx, audioCtx } from './sfx'
 import { sound } from './sound'
 import * as A from './paritorioArt'
+import { pic } from './portadaArt'
 
 // El paritorio de Cristina (matrona, fan de Disney). 175 s en 3 fases + sorpresa final.
 // Arriba, la sala de partos: cuando la curva del monitor pasa la línea, TOCA para empujar (justo en el pico = perfecto).
@@ -85,6 +86,15 @@ const NANA = [
 ]
 
 const BELLY_BABY = { blanket: 'pink', band: '#fff', tuft: '#5a3a2a' }
+
+const PORTADA = {
+  bg: (g, w, h) => A.drawRoom(g, w, 0, h * 0.62, 0, 60),
+  heroes: [
+    { get src() { return pic('cristina', 150, 190, 4, (g) => A.drawCristina(g, 75, 72, 44, { now: 0, mood: 'cheer' })) }, h: 98, z: 2 },
+    ...[['pink', -33], ['blue', 33]].map(([c, x], i) => ({ get src() { return pic('bebe' + i, 80, 100, 4, (g) => A.drawBaby(g, 40, 52, 1.5, { color: '#e0407a', blanket: c, name: '', girl: !i }, 0, {})) }, h: 48, x, z: 3 })),
+  ],
+  tint: ['#ffd1e2', '#c23a78'], time: '3 min', props: ['🍼', '💗', '🧸'],
+}
 
 export default function Paritorio({ seed, theme, onFinish }) {
   const canvasRef = useRef(null)
@@ -662,7 +672,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
   }, [started])
 
   if (!started) return (
-    <Ready title={theme.gameName || 'El paritorio de Cristina'} icon={theme.hero || '👩‍⚕️'} variant="night" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || 'El paritorio de Cristina'} icon={theme.hero || '👩‍⚕️'} variant="night" music="deck" stay={false} cover={{ ...PORTADA, by: `El juego de ${heroName}` }} onGo={() => setStarted(true)}>
       <p>Navidad en el paritorio y {heroName} está de guardia. <b>Arriba:</b> en cada contracción un <b>aro rosa</b> se cierra sobre la barriga. <b>Toca la pantalla</b> (donde sea, arriba) justo cuando llegue al círculo. Los aros <b>grises</b> son falsas: no toques.</p>
       <p><b>Abajo:</b> arrastra cada bebé a <b>su incubadora</b>; se queda dormidito y luego se va de alta con su mamá. Primero manda el <b>color</b>, luego el <b>nombre</b>… y al final, los que pesan poco y los amarillitos tienen sitio especial.</p>
       <p>Equivocarte −80. Si se acumulan, lloran 😭. Y echa a los papás nerviosos de la puerta.</p>

@@ -435,7 +435,7 @@ export default function Paula({ seed, theme, onFinish }) {
   }, [started])
 
   if (!started) return (
-    <Ready title={theme.gameName || 'Miss Paula'} icon={<img src={paulaSrc('happy', 'teacher')} alt="" className="mp-ready-img" />} variant="cozy" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || 'Miss Paula'} icon={<img src={paulaSrc('happy', 'teacher')} alt="" className="mp-ready-img" />} variant="cozy" music="wish" cover={{ bg: fondoSrc('beach'), heroes: [{ src: paulaSrc('happy', 'teacher'), h: 102, z: 2 }], tint: ['#ffe27a', '#1f7fb0'], by: `El juego de ${hero}`, time: '3:45 min', props: ['🐟', '🇬🇧', '🥑'] }} onGo={() => setStarted(true)}>
       <p>Un día con {hero}, profe de inglés de Vélez y futura mamá. <b>3 fases · 3:45 min.</b></p>
       <p>👩‍🏫 <b>En clase</b>, vosotros sois los alumnos: toca al que haga una trastada (¡no al que se porta bien!) y contesta las manos ✋.</p>
       <p>🏖️ <b>En el chiringuito</b> de Torre del Mar los guiris piden en inglés: espetos dorados 🐟 y lo que pidan, a la mesa.</p>

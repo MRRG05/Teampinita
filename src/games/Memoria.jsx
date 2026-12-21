@@ -4,6 +4,7 @@ import { Ready, HUD, useCountdown, Scene, Summary, Burst } from './common'
 import { sfx } from './sfx'
 import { bustSrc } from './paulaArt'
 import { boticaSrc, counterSrc } from './memoriaArt'
+import { nieve } from './portadaArt'
 
 const DEFAULT = ['🎅', '🎄', '🎁', '⛄', '🦌', '🔔', '⭐', '🍪', '🧦', '🕯️']
 // 3 niveles: 6, 8 y 10 parejas. Siempre hay un vistazo inicial (cada vez más corto) y el reloj no corre hasta que acaba.
@@ -120,7 +121,7 @@ export default function Memoria({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title={theme.gameName || 'Memoria navideña'} icon={botica ? <img src={bustSrc('mabel', 'happy', true)} alt="" width="104" height="104" draggable={false} /> : theme.hero || '🧠'} variant="cozy" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || 'Memoria navideña'} icon={botica ? <img src={bustSrc('mabel', 'happy', true)} alt="" width="104" height="104" draggable={false} /> : theme.hero || '🧠'} variant="cozy" music="deck" cover={botica ? { bg: boticaSrc(), heroes: [{ src: bustSrc('mabel', 'happy', true), h: 96 }], tint: ['#ffe27a', '#1d8a52'], by: 'La farmacia de Mabel', time: '3 niveles', props: ['💊', '🧪', '🎄'] } : { bg: nieve('rojo'), tint: ['#ffe066', '#b3172e'], time: '3 niveles' }} onGo={() => setStarted(true)}>
       {theme.levels
         ? <p><b>3 niveles</b>: {theme.levels.map((l, i) => <span key={i}>{i ? ', ' : ''}<b>{l.name}</b> ({LEVELS[i].pairs})</span>)}.</p>
         : <p><b>3 niveles</b>: 6, 8 y 10 parejas.</p>}

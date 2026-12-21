@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary, Burst } from './common'
 import { sfx } from './sfx'
+import { bustSrc } from './paulaArt'
 
 // El psicotécnico de Pablo (psicólogo reconvertido en informático, opos aprobadas, fumador).
 // 4 fases de 55/55/40/55 s (≈3,5 min): series psicotécnicas, luces en binario, test de Stroop
@@ -249,7 +250,7 @@ export default function Psico({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title={theme.gameName || `El psicotécnico de ${name}`} icon={<Pablo mood="good" big />} variant="office" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || `El psicotécnico de ${name}`} icon={<Pablo mood="good" big />} variant="office" music="estudio" cover={{ bg: despacho(), heroes: [{ src: bustSrc('pablo', 'happy'), h: 98 }], tint: ['#9ff2d8', '#23558f'], by: `El juego de ${name}`, time: '3:30 min', props: ['🧠', '💡', '📋'] }} onGo={() => setStarted(true)}>
       <p>{name} (psicólogo, ahora informático y con plaza 😎) es el tribunal de tu oposición navideña.</p>
       <p><b>4 pruebas (unos 3 minutos y medio)</b>: series, binario con bombillas, test de Stroop y examen final… con humo.</p>
       <p>Acierto <b>+100</b> y extra por racha 🔥. Fallo <b>−50</b>. Al final, tu nota.</p>

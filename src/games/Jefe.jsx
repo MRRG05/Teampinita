@@ -3,8 +3,9 @@ import { makeFaces } from './caras'
 import { paintJefe } from './escenarios'
 import { makeRng } from './rng'
 import { Ready, HUD, Summary } from './common'
-import { sfx, synth } from './sfx'
+import { sfx, synth, isMusicOff } from './sfx'
 import { loadJefeArt } from './jefeArt'
+import { miguelSVG, pinaSVG } from './jefeArt'
 
 // EL JEFE FINAL (último día de la liga): derrotar a Miguel, "el putísimo amo".
 // Arrastra la piñita por la parte de abajo; dispara bolas de nieve sola. Miguel cambia de traje en 3 fases
@@ -45,6 +46,7 @@ function makeMusic() {
   const top = [783.99, 698.46, 622.25, 587.33]
   const play = () => {
     if (!on) return
+    if (isMusicOff()) { tm = setTimeout(play, 500); return } // solo efectos
     const q = [0.31, 0.27, 0.235, 0.2][level]
     ;[[466.16, 0], [440, q], [466.16, 1.5 * q], [392, 2 * q]].forEach(([f, d]) => {
       synth.tone(f, q * 0.85, 'triangle', 0.05, null, d)
@@ -68,6 +70,13 @@ function wrap(ctx, text, maxW) {
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w } else cur = t }
   if (cur) lines.push(cur)
   return lines
+}
+
+const svgSrc = (s) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s)
+const PORTADA = {
+  bg: (g, w, h) => paintJefe(g, 1, { W: w, H: h, top: 20, bot: h * 0.4, baseY: h * 0.3, bh: h * 0.24, bw: w * 0.5, minPY: h * 0.5, maxPY: h - 40 }),
+  heroes: [{ src: svgSrc(miguelSVG(2, 'normal')), h: 106, z: 1 }, { src: svgSrc(pinaSVG()), h: 44, x: -34, z: 2 }],
+  tint: ['#ffd23f', '#6a1f9a'], time: '2:50 min', props: ['📕', '👑', '☕'],
 }
 
 export default function Jefe({ seed, theme, onFinish }) {
@@ -615,7 +624,7 @@ export default function Jefe({ seed, theme, onFinish }) {
   }, [started])
 
   if (!started) return (
-    <Ready title={theme.gameName || 'El examen final de Miguel'} icon={theme.icon || '👑'} variant="aurora" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || 'El examen final de Miguel'} icon={theme.icon || '👑'} variant="aurora" music="wenceslas" stay={false} cover={{ ...PORTADA, by: `Combate contra ${boss}` }} onGo={() => setStarted(true)}>
       <p>Último examen del año: derrota a <b>{boss}, el putísimo amo</b>: profe de informática, opositor con plaza e ingeniero biomédico.</p>
       <p><b>Arrastra el dedo</b> por cualquier parte para mover la piñita. Dispara sola. Solo te daña si te tocan el <b>puntito</b> del centro.</p>
       <p>Coge ☕ café (triple disparo), 🛡️ escudo y 🎁 regalos. Sin recibir golpes, la racha sube hasta <b>x3</b>.</p>

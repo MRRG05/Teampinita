@@ -410,8 +410,7 @@ export default function Arbol({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title={theme.gameName || 'Ayuda a las chicas a decorar el árbol'} icon={<img src={treeSrc(TIERS)} alt="" width="72" height="86" draggable={false} />} variant="cozy" onGo={() => setStarted(true)}>
-      <div className="dt-girls">{G.map(g => <Chica key={g.k} g={g} size={34} />)}</div>
+    <Ready title={theme.gameName || 'Ayuda a las chicas a decorar el árbol'} icon={<img src={treeSrc(TIERS)} alt="" width="72" height="86" draggable={false} />} variant="cozy" music="abeto" cover={{ bg: roomSrc(), heroes: [{ src: treeSrc(TIERS), h: 108, z: 1 }, { src: bustSrc('mabel', 'happy'), h: 50, x: -34, z: 2 }, { src: bustSrc('claudia', 'happy'), h: 50, x: 34, z: 2 }, { src: bustSrc('cristina', 'happy'), h: 44, x: -13, z: 3 }, { src: bustSrc('esther', 'happy'), h: 44, x: 13, z: 3 }], tint: ['#ffe066', '#1c7a48'], by: 'El juego de las chicas', time: '2:30 min', props: ['⭐', '🎀', '🔔'] }} onGo={() => setStarted(true)}>
       <p>Aquí decoran <b>ellas</b>; tú eres <b>el ayudante</b>.</p>
       <p><b>1 · Bolas:</b> arrastra cada adorno al hueco que pide cada chica (<b>color y forma</b>).</p>
       <p><b>2 · Luces:</b> toca las bombillas en orden 1, 2, 3…</p>

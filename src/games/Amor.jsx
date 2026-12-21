@@ -3,6 +3,8 @@ import { makeRng } from './rng'
 import { HUD, Summary, Burst, Ready, useCountdown } from './common'
 import { sfx } from './sfx'
 import { Michel, Camille, Backdrop, Deco, Desk, Seal } from './amorArt'
+import { amorFondo } from './amorFondos'
+import { bustSrc } from './paulaArt'
 
 // Palabras de amor (día de Michel y Camille). 3 capítulos de 55 s.
 //  Michel está escribiendo la carta de amor más bonita de la historia para Camille, pero se le han
@@ -234,7 +236,7 @@ export default function Amor({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title={theme.gameName || 'Palabras de amor'} variant="night" onGo={() => setStarted(true)}
+    <Ready title={theme.gameName || 'Palabras de amor'} variant="night" music="angeles" cover={{ bg: amorFondo(1), heroes: [{ src: bustSrc('michel', 'happy'), h: 88, x: -20, z: 2 }, { src: bustSrc('camille', 'happy'), h: 86, x: 20, z: 1 }], tint: ['#ffd0dc', '#b3204a'], by: `El juego de ${him} y ${her}`, time: '3 min', props: ['💌', '❤️', '🥐'] }} onGo={() => setStarted(true)}
       icon={<div className="amor-badge"><Michel size={60} /><Camille size={60} /><span className="amor-heart">❤️</span></div>}>
       <p>{him} le está escribiendo a {her} la carta de amor más bonita de la historia… pero <b>se le han revuelto las palabras</b>.</p>
       <p><b>3 capítulos de {TIME} s</b>: 📜 historia, 🇫🇷 francés y 💃 Sevilla. Lee la pista y toca las letras en orden.</p>

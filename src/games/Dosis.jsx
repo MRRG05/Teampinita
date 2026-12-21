@@ -382,7 +382,7 @@ export default function Dosis({ seed, theme, onFinish }) {
   }, [started])
 
   if (!started) return (
-    <Ready title={theme.gameName || 'Dosis perfecta'} icon={<img src={andreaSrc('happy')} alt="" className="dp-ready-img" />} variant="night" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || 'Dosis perfecta'} icon={<img src={andreaSrc('happy')} alt="" className="dp-ready-img" />} variant="night" music="estudio" stay={false} cover={{ bg: backdropSrc(), heroes: [{ src: andreaSrc('happy'), h: 100, z: 2 }], tint: ['#a8f0e4', '#127a80'], by: `El juego de ${hero}`, time: '2:30 min', props: ['💉', '💤', '🎶'] }} onGo={() => setStarted(true)}>
       <p>Nochebuena en un hospital de Barcelona y {hero}, nuestra anestesista, está de guardia. <b>Toca cuando la aguja 💉 esté en verde</b>: poca dosis y <b>se entera</b> 😳, mucha y <b>hiberna hasta Reyes</b> 🐻.</p>
       <p>🎶 La <b>música del quirófano</b> es sagrada: cuando el cirujano pida otra (o se cuele reggaetón), <b>toca la radio 📻</b> hasta poner la que toca.</p>
       <p>Al final, <b>operamos a Papá Noel</b>: mantén pulsado para subir la dosis. <b>3 fases · 2:30 min.</b></p>

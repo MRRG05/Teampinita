@@ -45,9 +45,9 @@ let best=0;try{best=+localStorage.santaBrosBest||0}catch(e){}
 const saveBest=()=>{if(score>best){best=score;try{localStorage.santaBrosBest=best}catch(e){}}};
 let st=0,score=0,coins=0,lives=3,time=300,cx=0,fr=0,msg='',mt=0,mus=1,dt=0,wt=0,bonus=0,tk=0,lv=1,cp=0,TR=[],TXX=182*S,E,PW,BL,CO,PT,p,k={};
 const AC=new(window.AudioContext||window.webkitAudioContext)();
-function bp(f,d,ty='square',v=.04,f2){try{const o=AC.createOscillator(),a=AC.createGain(),n=AC.currentTime;o.type=ty;o.frequency.value=f;if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);a.gain.value=v;a.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(a);a.connect(AC.destination);o.start();o.stop(n+d)}catch(e){}}
+function bp(f,d,ty='square',v=.04,f2){try{if(localStorage.tp_mute==='1')return;const o=AC.createOscillator(),a=AC.createGain(),n=AC.currentTime;o.type=ty;o.frequency.value=f;if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);a.gain.value=v;a.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(a);a.connect(AC.destination);o.start();o.stop(n+d)}catch(e){}}
 const J=[[330,1],[330,1],[330,2],[330,1],[330,1],[330,2],[330,1],[392,1],[262,1.5],[294,.5],[330,4],[349,1],[349,1],[349,1.5],[349,.5],[349,1],[330,1],[330,1],[330,.5],[330,.5],[330,1],[294,1],[294,1],[330,1],[294,2],[392,2]];
-function tune(sp,m){const id=++tk;let i=0;(function n(){if(id!=tk||st!=m||(!mus&&m==1))return;if(i>=J.length){if(m==3)return;i=0}const[f,d]=J[i++],s=d*sp/1000;bp(f,s*.9,'square',m==1?.025:.06);bp(f/2,s*.9,'triangle',m==1?.04:.07);setTimeout(n,d*sp)})()}
+function tune(sp,m){const id=++tk;let i=0;(function n(){if(id!=tk||st!=m||(!mus&&m==1))return;if(i>=J.length){if(m==3)return;i=0}const[f,d]=J[i++],s=d*sp/1000;if(m!=1||localStorage.tp_music!=='0'){bp(f,s*.9,'square',m==1?.02:.06);bp(f/2,s*.9,'triangle',m==1?.034:.07)}setTimeout(n,d*sp)})()}
 const set=(x,y,v,c)=>{T[y][x]=v;if(c)C[y*W+x]=c};
 function build(){BO=null;FB=[];if(lv==2)return build2();if(lv==3)return build3();if(lv==4)return build4();if(lv==5)return build5();TXX=182*S;TR=[];
  T.forEach(r=>r.fill(0));for(const q in C)delete C[q];

@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { sfx, isMuted, setMuted } from './sfx'
+import { sfx } from './sfx'
+import { musica } from './musica'
+import { Ready, MuteBtn } from './portada'
+export { Ready, MuteBtn }
 
 export function useCountdown(seconds, running, onEnd) {
   const [left, setLeft] = useState(seconds)
@@ -40,6 +43,8 @@ export function Scene({ variant = 'night', children, className = '', back, ...re
 
 // Barra superior: tiempo (con barra), extra y puntuación
 export function HUD({ left, total, score, extra }) {
+  const last = left != null && total && left < 11
+  useEffect(() => { musica.hurry(!!last) }, [last]) // los últimos segundos, la música aprieta un poco
   return (
     <div className="hud2">
       <div className="hud2-row">
@@ -53,48 +58,13 @@ export function HUD({ left, total, score, extra }) {
   )
 }
 
-// Pantalla de presentación (portada) con cuenta atrás animada
-export function Ready({ title, icon, variant = 'night', children, onGo }) {
-  const [n, setN] = useState(null)
-  useEffect(() => {
-    if (n == null) return
-    if (n === 0) { sfx.start(); const t = setTimeout(onGo, 650); return () => clearTimeout(t) }
-    sfx.count(n)
-    const t = setTimeout(() => setN(n - 1), 800)
-    return () => clearTimeout(t)
-  }, [n])
-  return (
-    <Scene variant={variant}>
-      {n != null
-        ? <div className="cd-wrap">
-            <div key={n} className={`cd cd-${n}`}>
-              {n > 0 && <svg viewBox="0 0 120 120" className="cd-ring"><circle cx="60" cy="60" r="52" /></svg>}
-              <b>{n || '¡YA!'}</b>
-            </div>
-            <div key={'s' + n} className={`cd-shock cd-${n}`} />
-            {n === 0 && <div className="cd-confetti">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ '--a': `${i * 20}deg`, '--c': ['#ffe066', '#ff5a6e', '#7dffb0', '#7fd3ff'][i % 4] }} />)}</div>}
-            <div className="cd-title">{title}</div>
-          </div>
-        : <div className="ready2">
-            <div className="r2-badge">
-              <div className="r2-rays" />
-              <div className="r2-icon">{icon || '🎮'}</div>
-            </div>
-            <h2 className="r2-title">{title}</h2>
-            <div className="r2-how">{children}</div>
-            <button className="r2-play" onClick={() => setN(3)}><span className="r2-shine" />▶ ¡A JUGAR!</button>
-          </div>}
-    </Scene>
-  )
-}
-
 // Resumen final; llama a onFinish con el botón o tras unos segundos
 export function Summary({ rows, total, onDone, title = '¡Tiempo!' }) {
   const done = useRef(false)
   const [shown, setShown] = useState(0)
   const [canGo, setCanGo] = useState(false)
   const go = () => { if (!done.current) { done.current = true; onDone() } }
-  useEffect(() => { sfx.end() }, [])
+  useEffect(() => { musica.stop(0.6); sfx.end() }, [])
   useEffect(() => { // el total sube contando; se cierra solo a los 5 s o con el botón
     const t0 = performance.now()
     const id = setInterval(() => {
@@ -125,10 +95,4 @@ export function Burst({ x, y, color = '#ffe066', text }) {
       {text && <b style={{ color }}>{text}</b>}
     </div>
   )
-}
-
-// Botón de silencio (se recuerda entre partidas)
-export function MuteBtn() {
-  const [m, setM] = useState(isMuted())
-  return <button className="pill mute" onPointerDown={(e) => { e.stopPropagation(); setMuted(!m); setM(!m) }}>{m ? '🔇' : '🔊'}</button>
 }

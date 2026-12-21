@@ -3,6 +3,8 @@ import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Summary } from './common'
 import { sfx } from './sfx'
 import { makeGround, makeSprites, personKey } from './equipajeArt'
+import { nubes, avion, maleta } from './portadaArt'
+import { bustSrc } from './paulaArt'
 
 // Equipaje perdido (día de Esther, la azafata). 165 s en 3 fases, con 3 combates contra Embolioman sobre la mecánica de "Atrapa".
 // Se ha abierto la bodega del vuelo TP2412 Madrid → Sevilla y las maletas del Team Piñita caen en paracaídas.
@@ -468,10 +470,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
   }, [started])
 
   if (!started) return (
-    <Ready title={theme.gameName || 'Equipaje perdido'} icon={<Azafata />} variant="night" onGo={() => setStarted(true)}>
-      <div className="eq-pass">
-        <span>✈️ TP2412</span><b>MAD ✈ SVQ</b><span>{hero}</span>
-      </div>
+    <Ready title={theme.gameName || 'Equipaje perdido'} icon={<Azafata />} variant="night" music="jingle" cover={{ bg: nubes(), heroes: [{ src: avion(), h: 44, x: 16, y: 66 }, { src: bustSrc('esther', 'happy'), h: 84, x: -14, z: 2 }, { src: maleta(), h: 42, x: 31, z: 3 }, { src: maleta('#3fa0e8'), h: 30, x: -40, z: 3 }], tint: ['#ffd45a', '#1f4fa8'], by: `El juego de ${hero}`, time: '2:45 min', props: ['☁️', '⭐', '🧳'] }} onGo={() => setStarted(true)}>
       <p>¡Se ha abierto la bodega! Recoge las maletas del Team Piñita arrastrando el dedo <b>por cualquier sitio</b>.</p>
       <div className="eq-legend">
         <span>🧳 <b>+50</b></span><span>🏷️ nombre <b>+150</b></span><span>💗 {hero} <b>+300</b></span>

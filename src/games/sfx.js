@@ -2,6 +2,9 @@
 let AC = null
 export const isMuted = () => localStorage.getItem('tp_mute') === '1'
 export const setMuted = (m) => localStorage.setItem('tp_mute', m ? '1' : '0')
+// Música de fondo aparte: se puede dejar solo con los efectos
+export const isMusicOff = () => localStorage.getItem('tp_music') === '0'
+export const setMusicOff = (m) => localStorage.setItem('tp_music', m ? '0' : '1')
 function ctx() {
   try {
     if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)()
@@ -50,12 +53,22 @@ export const sfx = {
   boom: () => { noise(0.5, 0.5); tone(120, 0.4, 'sine', 0.2, 50); vib([80, 40, 80]) },
   splash: () => { noise(0.18, 0.25, 6000, 900); vib(10) },
   go: () => { tone(1046, 0.12, 'square', 0.07); vib(25) },
-  count: (n = 3) => { tone([0, 784, 659, 523][n] || 523, 0.14, 'square', 0.07); tone(([0, 784, 659, 523][n] || 523) / 2, 0.18, 'triangle', 0.08); vib(20) },
-  start: () => { tone(784, 0.1, 'square', 0.07); tone(1046, 0.25, 'square', 0.07, null, 0.1) },
+  // cuenta atrás: timbal + campana que sube en cada número y cascabeles
+  count: (n = 3) => {
+    const f = [0, 1047, 784, 659][n] || 659
+    tone(130, 0.32, 'sine', 0.32, 52); noise(0.05, 0.16, 900, 200)
+    tone(f, 0.5, 'triangle', 0.11); tone(f * 2, 0.35, 'sine', 0.05); tone(f * 3.01, 0.16, 'sine', 0.025)
+    ;[0.4, 0.5, 0.6].forEach((d) => tone(6200, 0.04, 'square', 0.008, null, d)); vib(25)
+  },
+  start: () => {
+    noise(0.7, 0.3, 9000, 700); tone(98, 0.5, 'sine', 0.34, 46)
+    ;[523, 659, 784, 1047].forEach((f, i) => tone(f, 0.6 - i * 0.05, 'triangle', 0.075, null, i * 0.035)); [1568, 2093, 2637].forEach((f, i) => tone(f, 0.2, 'sine', 0.04, null, 0.16 + i * 0.07)); vib([30, 30, 60])
+  },
   level: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, 'triangle', 0.12, null, i * 0.09)),
   end: () => [784, 659, 523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.12, null, i * 0.12)),
 }
 // Contexto de audio compartido para juegos con sonidos propios (null si está en silencio)
+export const rawCtx = ctx
 export const audioCtx = () => (isMuted() ? null : ctx())
 // Acceso a los generadores para juegos con sonidos o música propios (respetan el silencio)
 export const synth = { tone, noise }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary, Burst } from './common'
 import { sfx } from './sfx'
+import { nieve } from './portadaArt'
 
 const DEFAULT = ['TURRON', 'REGALO', 'NIEVE', 'RENO', 'ESTRELLA', 'BELEN', 'POLVORON', 'CAMPANA', 'VILLANCICO', 'ABETO',
   'GUIRNALDA', 'MAZAPAN', 'TRINEO', 'DUENDE', 'CHIMENEA', 'CALCETIN', 'LOTERIA', 'UVAS', 'COTILLON', 'PANDERETA',
@@ -79,7 +80,7 @@ export default function Palabras({ seed, theme, onFinish }) {
   }, [guess])
 
   if (!started) return (
-    <Ready title="Palabras revueltas" icon="🔤" variant="night" onGo={() => setStarted(true)}>
+    <Ready title="Palabras revueltas" icon="🔤" variant="night" music="mangas" cover={{ bg: nieve('lila'), tint: ['#ffd9f4', '#5a2c9a'], time: '3 min', props: ['🔤', '⭐', '📖'] }} onGo={() => setStarted(true)}>
       <p><b>3 rondas de {TIME} s</b>: {R.current.rounds.map(r => r.name).join(', ')}.</p>
       <p>Toca las letras <b>en orden</b> para formar la palabra. Las largas valen más.</p>
       <p>¿Atascado? Mezcla 🔀 o salta ⏭️.</p>

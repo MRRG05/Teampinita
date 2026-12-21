@@ -40,7 +40,8 @@ const sky=Array.from({length:70},()=>({x:rnd(0,W),y:rnd(0,260),r:rnd(.6,1.8),p:r
 const mts=Array.from({length:13},(_,i)=>({x:i*80-40,h:rnd(70,170)}));
 function circ(x,y,r){X.beginPath();X.arc(x,y,r,0,7);X.fill()}
 function txt(s,x,y,z,c,a){X.font=`bold ${z}px 'Segoe UI',sans-serif`;X.textAlign=a||'center';X.shadowColor=c;X.shadowBlur=12;X.fillStyle=c;X.fillText(s,x,y);X.shadowBlur=0}
-function sfx(f,d,ty,v,f2){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type=ty||'sine';o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v||.15,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(AC.destination);o.start();o.stop(n+d)}catch(e){}}
+addEventListener('pointerdown',()=>{if(AC&&AC.state=='suspended')AC.resume()});
+function sfx(f,d,ty,v,f2){try{if(localStorage.tp_mute==='1')return;AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type=ty||'sine';o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v||.15,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(AC.destination);o.start();o.stop(n+d)}catch(e){}}
 const fanfare=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sfx(f,.3,'triangle',.15),i*110));
 function boom(x,y,cols,n,sp){for(let i=0;i<n;i++)P.push({x,y,vx:rnd(-1,1)*(sp||4),vy:rnd(-1,1)*(sp||4)-1,l:rnd(30,60),c:cols[i%cols.length],g:.12,s:rnd(2,4)})}
 const windTxt=()=>lv.w==0?'sin viento':(lv.w>0?'→ ':'← ')+Math.round(Math.abs(lv.w)*400)+' km/h';

@@ -4,6 +4,7 @@ import { Ready, HUD, Summary } from './common'
 import { sfx, isMuted } from './sfx'
 import { drawChar, drawPlaza, drawEnemy, drawBook, drawCoffee, drawSolid, drawBg, drawCastle, drawPole, drawProp, drawSnow, plazaIcon, rr } from './plazaArt'
 import { plazaBg } from './plazaFondos'
+import { pic } from './portadaArt'
 
 // Persigue la plaza (día de Claudia y Michel, que están opositando). Plataformas a lo Mario en 3 niveles:
 // 1) Claudia y el temario de la Junta (Sevilla), 2) Michel y las opos de Historia (ruinas), 3) los dos juntos de noche.
@@ -118,6 +119,16 @@ function buildLevel(lvl, seed) {
 }
 
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
+
+const PORTADA = {
+  bg: (g, w, h) => { const sc = h / 520, gy = h * 0.66; const b = plazaBg(g, w, h, gy, sc, 0, 40); b.sky(); b.land(); g.fillStyle = '#c98a4e'; g.fillRect(0, gy, w, h) },
+  heroes: [
+    { get src() { return pic('p-claudia', 60, 66, 7, (g) => drawChar(g, 'claudia', 30, 63, 0.06, { run: true, mood: 'laugh' })) }, h: 76, x: -30, z: 2 },
+    { get src() { return pic('p-michel', 60, 66, 7, (g) => drawChar(g, 'michel', 30, 63, 0.2, { run: true })) }, h: 72, x: 0, z: 1 },
+    { get src() { return pic('p-plaza', 90, 90, 6, (g) => drawPlaza(g, 45, 40, 0.3, 1.7)) }, h: 46, x: 31, y: 50, z: 2 },
+  ],
+  tint: ['#ffe066', '#b8482a'], by: 'El juego de Claudia y Michel', time: '3 min', props: ['📚', '☕', '🛡️'],
+}
 
 export default function Plaza({ seed, theme, onFinish }) {
   const canvasRef = useRef(null)
@@ -500,7 +511,7 @@ export default function Plaza({ seed, theme, onFinish }) {
   })
 
   if (!started) return (
-    <Ready title={theme.gameName || 'Persigue la plaza'} icon={<img src={plazaIcon()} alt="" width="104" height="104" draggable={false} />} variant="night" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || 'Persigue la plaza'} icon={<img src={plazaIcon()} alt="" width="104" height="104" draggable={false} />} variant="night" music="nicolas" cover={PORTADA} onGo={() => setStarted(true)}>
       <p>{nameA} y {nameB} están opositando y <b>la plaza se les escapa</b>. Corre, salta y llega al castillo de cada nivel.</p>
       <p>◀ ▶ para moverte y <b>⤒ para saltar</b> (mantén = más alto). Pisa a los <b>opositores rivales</b>, que van de elfos mafiosos 🥸, y golpea los bloques ❓.</p>
       <p>📚 Temas +10 · ☕ turbo · 🛡️ escudo. Pablo y Miguel, que ya tienen plaza, te echan un cable.</p>

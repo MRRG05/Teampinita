@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Summary } from './common'
 import { sfx, audioCtx } from './sfx'
+import { nochevieja, uva } from './portadaArt'
+import { bustSrc } from './paulaArt'
 
 // Las 12 uvas (Nochevieja, día de Alvarito y Carmen). ~2:20 min en 3 fases + final.
 // Juego de ritmo a dos carriles: las uvas bajan del reloj y hay que tocar la mitad izquierda (Alvarito)
@@ -1006,7 +1008,7 @@ export default function Uvas({ seed, theme, onFinish }) {
   }, [started])
 
   if (!started) return (
-    <Ready title={theme.gameName || 'Las 12 uvas'} icon={theme.hero || '🍇'} variant="night" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || 'Las 12 uvas'} icon={theme.hero || '🍇'} variant="night" music="jingle" stay={false} cover={{ bg: nochevieja(), heroes: [{ src: bustSrc('alvarito', 'happy'), h: 80, x: -25, z: 1 }, { src: bustSrc('carmen', 'happy'), h: 80, x: 25, z: 1 }, { src: uva(), h: 62, z: 2 }], tint: ['#ffd9f4', '#6a2aa8'], by: `El juego de ${nameL} y ${nameR}`, time: '2:20 min', props: ['🔔', '✨', '🥂'] }} onGo={() => setStarted(true)}>
       <p>Nochevieja con {nameL} y {nameR}. Las uvas bajan del reloj: <b>toca la mitad izquierda ({nameL}) o la derecha ({nameR})</b> justo cuando la uva llegue al círculo, con la campanada.</p>
       <p>🔔 Antes suenan <b>los cuartos</b>: esas campanitas <b>¡no se comen!</b> Si caen dos uvas a la vez, toca con dos dedos.</p>
       <p>Encadena uvas para multiplicar (hasta <b>x3</b>). Ronda de 12 de 12 = <b>año de suerte (+400)</b>.</p>

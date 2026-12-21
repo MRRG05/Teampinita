@@ -3,9 +3,11 @@ import { makeFaces } from './caras'
 import { paintEmbolio } from './escenarios'
 import { makeRng } from './rng'
 import { Ready, HUD, Summary } from './common'
-import { sfx, synth } from './sfx'
+import { sfx, synth, isMusicOff } from './sfx'
 import { loadEmbolioArt } from './emboliomanArt'
 import { pinaSVG, miguelSVG } from './jefeArt'
+import { emboliomanSVG } from './emboliomanArt'
+import { bustSrc } from './paulaArt'
 
 // JEFE FINAL DE LA LIGA (2 de enero): LA VENGANZA DE EMBOLIOMAN.
 // El malo del día de Esther vuelve y roba los regalos del podio. Piñita va a por él… y no va sola:
@@ -71,6 +73,7 @@ function makeMusic() {
   const bass = [82.41, 65.41, 73.42, 61.74]
   const play = () => {
     if (!on) return
+    if (isMusicOff()) { tm = setTimeout(play, 500); return } // solo efectos
     const q = [0.3, 0.26, 0.225, 0.19][level]
     mel[bar % 4].forEach((f, i) => {
       synth.tone(f, q * 0.85, 'square', 0.03, null, i * q)
@@ -96,6 +99,13 @@ function wrap(ctx, text, maxW) {
   return lines
 }
 const toImg = (svg) => { const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return i }
+
+const svgSrc = (s) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s)
+const PORTADA = {
+  bg: (g, w, h) => paintEmbolio(g, 0, { W: w, H: h, barY: 30, ground: h * 0.52, minPY: h * 0.56, maxPY: h - 40 }),
+  heroes: [{ src: svgSrc(emboliomanSVG(1, 'normal')), h: 100, z: 1 }, { src: svgSrc(pinaSVG()), h: 46, z: 4 }, ...['antonio', 'mabel', 'mario', 'andrea'].map((k, i) => ({ src: bustSrc(k, 'happy'), h: 40, x: [-38, -20, 38, 20][i], z: 2 + (i % 2) }))],
+  tint: ['#ffd9a0', '#a01a3c'], by: 'El jefe final', time: '4 min', props: ['🎁', '⚡', '❄️'],
+}
 
 export default function Embolio({ seed, theme, onFinish }) {
   const canvasRef = useRef(null)
@@ -981,7 +991,7 @@ export default function Embolio({ seed, theme, onFinish }) {
   }, [started])
 
   if (!started) return (
-    <Ready title={theme.gameName || 'La venganza de Embolioman'} icon={theme.icon || '🦹'} variant="night" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || 'La venganza de Embolioman'} icon={theme.icon || '🦹'} variant="night" music="mangas" stay={false} cover={PORTADA} onGo={() => setStarted(true)}>
       <p><b>Embolioman</b>, el ex del grupo, ha vuelto y se ha llevado <b>los regalos del podio</b>. Piñita sola no puede con él…</p>
       <p><b>Arrastra el dedo</b> para moverte. Tus bolas de nieve casi no le hacen nada: <b>coge a los 14 del Team Piñita</b> cuando caigan. Cada uno tiene su habilidad.</p>
       <p>Con los 14 reunidos y él al borde, se desbloquea el <b>SÚPER ATAQUE TEAM PIÑITA</b>. ¡Salva la Navidad!</p>

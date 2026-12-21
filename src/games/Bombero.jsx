@@ -4,6 +4,7 @@ import { Ready, HUD, Summary } from './common'
 import { sfx, synth } from './sfx'
 import { bubble } from './paritorioArt'
 import { makeSprites, makeFlames, drawFlame, drawAntonio, paintVillage } from './bomberoArt'
+import { pic } from './portadaArt'
 
 // Salvar a los renos del fuego (día de Antonio, el bombero). 3 min en 3 fases + jefe + estampida.
 //  ✋ Manos: toca los renos buenos (+100, más si eres rápido). Los lobos y jabalíes disfrazados restan.
@@ -88,6 +89,12 @@ export function bomberoIcon() {
   drawFlame(g, 26, 100, 44, 1, 1); drawFlame(g, 98, 98, 38, 2, 4)
   drawAntonio(g, 60, 66, 1.35, { aim: -Math.PI / 2 + 0.75, mouth: 'big' })
   return (iconUrl = c.toDataURL())
+}
+
+const PORTADA = {
+  bg: (g, w, h) => { paintVillage(g, w, h, h * 0.3, h * 0.8); for (const [x, y, s, k] of [[0.08, 0.5, 46, 1], [0.93, 0.47, 54, 2], [0.8, 0.6, 38, 3], [0.2, 0.62, 34, 4]]) drawFlame(g, w * x, h * y, s, 0.4 * k, k) },
+  heroes: [{ get src() { return pic('antonio', 120, 100, 4, (g) => drawAntonio(g, 58, 60, 1.3, { aim: -Math.PI / 2 + 0.75, mouth: 'big' })) }, h: 98, z: 2 }],
+  tint: ['#ffd45a', '#c62a1e'], time: '3 min', props: ['🔥', '🦌', '🎁'],
 }
 
 export default function Bombero({ seed, theme, onFinish }) {
@@ -400,7 +407,7 @@ export default function Bombero({ seed, theme, onFinish }) {
   const pick = (m) => (e) => { e.preventDefault(); if (modeRef.current !== m) sfx.flip(); setMode(m) }
 
   if (!started) return (
-    <Ready title={theme.gameName || 'Salvar a los renos del fuego'} icon={custom || <img src={bomberoIcon()} alt="" width="104" height="104" draggable={false} />} variant="night" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || 'Salvar a los renos del fuego'} icon={custom || <img src={bomberoIcon()} alt="" width="104" height="104" draggable={false} />} variant="night" music="wenceslas" cover={{ ...PORTADA, by: `El juego de ${heroName}` }} onGo={() => setStarted(true)}>
       <p><b>✋ Manos:</b> toca los {target} (<b>+100</b>). Ojo: hay {decoys.join(' ')} <b>disfrazados</b> con cuernos de bazar, y restan.</p>
       <p><b>🚒 Manguera de {heroName}:</b> <b>mantén el dedo y barre</b> los 🔥 (<b>+60</b>). Si se acaba la presión, suelta un momento.</p>
       <p><b>🧝 Elfos pirómanos:</b> páralos antes de que quemen los 🎁 del Team Piñita (<b>+150</b>). Si uno arde, ¡aún puedes apagarlo!</p>

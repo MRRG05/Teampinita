@@ -1124,7 +1124,8 @@ $('vpn-next').onclick=siguiente;$('vpn-ask').onclick=preguntar;
 $('vpn-apr').onclick=function(){decidir('a');};$('vpn-den').onclick=function(){decidir('d');};
 $('vpn-insp').onclick=function(){if(S.phase==='atendiendo')inspeccion();};
 $('vpn-help').onclick=function(){if(['llamar','atendiendo'].indexOf(S.phase)>=0)como(true);};
-$('vpn-snd').onclick=function(){SND=!SND;this.textContent=SND?'🔊':'🔇';if(SND){ctx();sfx('tick');}};
+var ENAPP=window.parent!==window;if(ENAPP&&localStorage.getItem('tp_mute')==='1'){SND=false;$('vpn-snd').textContent='🔇';}
+$('vpn-snd').onclick=function(){SND=!SND;if(ENAPP)try{localStorage.setItem('tp_mute',SND?'0':'1');}catch(e){}this.textContent=SND?'🔊':'🔇';if(SND){ctx();sfx('tick');}};
 $('vpn-manbtn').onclick=function(){root.classList.toggle('man-open');};
 $('vpn-manx').onclick=function(){root.classList.remove('man-open');};
 $('vpn-pskip').onclick=function(){if(['llamar','atendiendo','cit'].indexOf(S.phase)<0)return;S.cur=null;profeHint(null);finTurno();};
