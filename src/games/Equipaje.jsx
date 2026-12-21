@@ -3,7 +3,7 @@ import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary } from './common'
 import { sfx } from './sfx'
 
-// Equipaje perdido (día de Esther, la azafata). 150 s en 3 fases sobre la mecánica de "Atrapa".
+// Equipaje perdido (día de Esther, la azafata). 165 s en 3 fases, con 3 combates contra Embolioman sobre la mecánica de "Atrapa".
 // Se ha abierto la bodega del vuelo TP2412 Madrid → Sevilla y las maletas del Team Piñita caen en paracaídas.
 // Arrastra el dedo (en cualquier parte) para pilotar el avión y recógelas; esquiva tormentas, rayos y pájaros.
 //  🧳 maleta +50 · 🏷️ maleta con nombre +150 · 💗 maleta de Esther +300 · 🎁 regalo +80 (fase 3)
