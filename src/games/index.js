@@ -6,6 +6,7 @@ import Mates from './Mates'
 import Atrapa from './Atrapa'
 import Bombero from './Bombero'
 import Psico from './Psico'
+import Leo from './Leo'
 import Paritorio from './Paritorio'
 import External from './External'
 
@@ -18,6 +19,7 @@ export const GAMES = {
   atrapa: { name: 'Atrapa regalos', icon: '🛷', C: Atrapa, unit: 'pts' },
   bombero: { name: 'Salvar a los renos', icon: '🚒', C: Bombero, unit: 'pts' },
   psico: { name: 'El psicotécnico de Pablo', icon: '🧠', C: Psico, unit: 'pts' },
+  leo: { name: 'Cuidar a Leo', icon: '🍼', C: Leo, unit: 'pts' },
   paritorio: { name: 'Paritorio exprés', icon: '👶', C: Paritorio, unit: 'pts' },
 }
 
@@ -26,8 +28,8 @@ export const STUDENT_GAMES = {
   'regalo-o-carbon': { name: '¡Regalo o Carbón!', icon: '🎁', file: 'regalo-o-carbon.html', how: 'Arrastra cada regalo al árbol y cada saco de carbón a la carbonera antes de que estallen. Si uno explota, se acaba la partida.' },
   'regalo-express': { name: 'Regalo Express', icon: '🏹', file: 'regalo-express.html', landscape: true, how: '10 niveles seguidos de tirachinas: arrastra hacia atrás y suelta para colar los regalos por las chimeneas. Cada estrella, 100 puntos. Mejor con el móvil en horizontal.' },
   'santa-bros': { name: 'Santa Bros', icon: '🍄', file: 'santa-bros.html', landscape: true, how: 'Plataformas en 5 mundos con 3 vidas. Turrones, enemigos y tiempo sobrante dan puntos. Se acaba al perder las 3 vidas o al vencer al Rey Carbón. Mejor con el móvil en horizontal.' },
-  'defensa-polo-norte': { name: 'Defensa del Polo Norte', icon: '⛄', file: 'defensa-polo-norte.html', how: 'Coloca defensas y aguanta las oleadas de muñecos de nieve zombi.' },
-  'ventanilla-del-taller': { name: 'Ventanilla del Taller', icon: '🛂', file: 'ventanilla-del-taller.html', how: 'Eres el elfo de guardia: revisa a cada visitante y decide quién entra.' },
+  'defensa-polo-norte': { name: 'Defensa del Polo Norte', icon: '⛄', file: 'defensa-polo-norte.html', landscape: true, how: 'Coloca defensas y aguanta las oleadas de muñecos de nieve zombi (unos 3 min). 100 puntos por zombi derretido, 10 por segundo aguantado y +3000 si salvas el taller.' },
+  'ventanilla-del-taller': { name: 'Ventanilla del Taller', icon: '🛂', file: 'ventanilla-del-taller.html', how: 'Eres el elfo de guardia de la ventanilla: revisa los papeles de cada visitante y decide si entra o no, en 3 turnos (unos 10-15 min). 250 puntos por acierto, −100 por fallo y bonus por rapidez.' },
 }
 // componentes estables (si cambiaran en cada render, el iframe se recargaría)
 for (const g of Object.values(STUDENT_GAMES)) g.C = (props) => External({ ...props, game: g })
