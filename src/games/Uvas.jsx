@@ -536,12 +536,157 @@ function card(ctx, W, y, small, big, alpha, col = '#ffe066') {
   ctx.globalAlpha = 1
 }
 
+// ---------- escena final: de 2026 a 2027 ----------
+// Tras el resumen: el 6 tiembla y se cae, entra el 7 de golpe, brindis de los dos, fuegos y deseos.
+// Toca para seguir (a partir de 4 s); sigue sola a los 13 s.
+const WISHES = ['🏠 Las llaves de la casa nueva', '🍀 Salud y mucha suerte', '🎉 Más planes del Team Piñita', '🍍 ¡Y que Piñita nos dure!']
+export function YearEnd({ score, nameL = 'Alvarito', nameR = 'Carmen', onDone }) {
+  const ref = useRef(null)
+  const doneRef = useRef(false)
+  const [canGo, setCanGo] = useState(false)
+  const finish = () => { if (!doneRef.current) { doneRef.current = true; onDone() } }
+  useEffect(() => {
+    const t1 = setTimeout(() => setCanGo(true), 4000), t2 = setTimeout(finish, 13000)
+    return () => { clearTimeout(t1); clearTimeout(t2) }
+  }, [])
+  useEffect(() => {
+    const cv = ref.current, ctx = cv.getContext('2d'), dpr = window.devicePixelRatio || 1
+    const W = cv.clientWidth, H = cv.clientHeight
+    cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr)
+    const logo = new Image(); logo.src = '/logo.svg'
+    const rs = makeRng(2027)
+    const stars = Array.from({ length: 90 }, () => ({ x: rs.next(), y: rs.next() * 0.7, s: rs.next() < 0.2 ? 2 : 1, p: rs.next() * 6 }))
+    const fw = [], confetti = []
+    const t0 = performance.now()
+    const DROP = 1500, LAND = 2500
+    let boomed = false, clinked = false, bellDone = false, lastFw = 0
+    const big = Math.min(W * 0.27, H * 0.17, 110)
+    const r = Math.max(30, Math.min(W * 0.12, H * 0.085, 50))
+    const firework = (now, x, y, hue, n = 36, R = 90) => fw.push({ at: now, x, y, hue, n, R })
+    let raf
+    const loop = () => {
+      const now = performance.now() - t0
+      const AC = audioCtx()
+      if (!bellDone) { bellDone = true; if (AC) bell(AC, AC.currentTime + 0.05, 196, 0.3, 2.6) }
+      // cielo
+      const g = ctx.createLinearGradient(0, 0, 0, H)
+      const k = Math.min(1, Math.max(0, (now - LAND) / 1500))
+      g.addColorStop(0, '#050b1f'); g.addColorStop(0.6, k ? `rgb(${20 + 40 * k},${20 + 10 * k},${60 + 30 * k})` : '#141a40'); g.addColorStop(1, `rgb(${40 + 80 * k},${25 + 20 * k},${70 + 20 * k})`)
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+      for (const st of stars) { ctx.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(now / 600 + st.p)); ctx.fillStyle = '#fff'; ctx.fillRect(st.x * W, st.y * H, st.s, st.s) }
+      ctx.globalAlpha = 1
+      // fuegos
+      if (now > LAND && now - lastFw > 380 && now < 12500) { lastFw = now; firework(now, W * (0.12 + rs.next() * 0.76), H * (0.08 + rs.next() * 0.3), rs.next() * 360, 30, 60 + rs.next() * 50); if (AC && rs.next() < 0.6) pop(AC, false) }
+      for (const f of fw) {
+        const a = (now - f.at) / 1600; if (a < 0 || a > 1) continue
+        for (let i = 0; i < f.n; i++) {
+          const ang = i / f.n * 6.28, d = f.R * (1 - Math.pow(1 - a, 3))
+          ctx.globalAlpha = (1 - a); ctx.fillStyle = `hsl(${(f.hue + i * 4) % 360} 95% ${60 + 20 * (1 - a)}%)`
+          ctx.beginPath(); ctx.arc(f.x + Math.cos(ang) * d, f.y + Math.sin(ang) * d + a * a * 30, 2.4 * (1 - a * 0.5), 0, 6.28); ctx.fill()
+        }
+      }
+      ctx.globalAlpha = 1
+      // número del año
+      const cy = H * 0.36
+      ctx.font = `900 ${big}px system-ui`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'
+      const wBase = ctx.measureText('202').width, wD = ctx.measureText('7').width, x0 = W / 2 - (wBase + wD) / 2
+      const gold = (y) => { const gr = ctx.createLinearGradient(0, y - big / 2, 0, y + big / 2); gr.addColorStop(0, '#fff6b0'); gr.addColorStop(0.5, '#ffd23f'); gr.addColorStop(1, '#e08a1e'); return gr }
+      const glow = 18 + (now > LAND ? 14 * Math.abs(Math.sin(now / 300)) : 0)
+      ctx.shadowColor = '#ffb300'; ctx.shadowBlur = glow
+      ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(80,30,0,.6)'
+      ctx.strokeText('202', x0, cy); ctx.fillStyle = gold(cy); ctx.fillText('202', x0, cy)
+      // el 6 tiembla y se cae
+      if (now < DROP + 1400) {
+        const shake = now < DROP ? Math.sin(now / 30) * Math.min(1, now / DROP) * 5 : 0
+        const fa = Math.max(0, now - DROP) / 1000
+        ctx.save(); ctx.translate(x0 + wBase + wD / 2 + shake + fa * 40, cy + fa * fa * H * 0.9); ctx.rotate(fa * 2.2)
+        ctx.globalAlpha = Math.max(0, 1 - fa * 0.6)
+        ctx.strokeText('6', -wD / 2, 0); ctx.fillStyle = gold(0); ctx.fillText('6', -wD / 2, 0)
+        ctx.restore(); ctx.globalAlpha = 1
+      }
+      // el 7 entra desde arriba con rebote
+      if (now > DROP + 300) {
+        const a = Math.min(1, (now - DROP - 300) / (LAND - DROP - 300))
+        const e = a < 1 ? a * a : 1
+        let y = -big + (cy + big) * e
+        if (now > LAND) y = cy - Math.abs(Math.sin((now - LAND) / 90)) * Math.exp(-(now - LAND) / 220) * 22
+        const sc = now > LAND ? 1 + Math.exp(-(now - LAND) / 200) * 0.35 : 1
+        ctx.save(); ctx.translate(x0 + wBase + wD / 2, y); ctx.scale(sc, sc)
+        ctx.strokeText('7', -wD / 2, 0); ctx.fillStyle = gold(0); ctx.fillText('7', -wD / 2, 0)
+        ctx.restore()
+      }
+      ctx.shadowBlur = 0
+      if (now > LAND && !boomed) {
+        boomed = true; sfx.star(); if (AC) pop(AC, true)
+        for (let i = 0; i < 5; i++) firework(now + i * 120, W * (0.2 + i * 0.15), H * (0.15 + (i % 2) * 0.12), i * 70, 40, 100)
+        for (let i = 0; i < 90; i++) confetti.push({ x: rs.next() * W, y: -10 - rs.next() * H * 0.5, vy: 80 + rs.next() * 110, vx: (rs.next() - 0.5) * 40, rot: rs.next() * 6, vr: (rs.next() - 0.5) * 10, c: ['#ffe066', '#ff5a6e', '#7dffb0', '#7fd3ff', '#ff9de2', '#fff'][i % 6], at: now })
+        setTimeout(() => sfx.end(), 500)
+      }
+      // destello del aterrizaje
+      if (now > LAND && now - LAND < 400) { ctx.fillStyle = `rgba(255,250,220,${0.6 * (1 - (now - LAND) / 400)})`; ctx.fillRect(0, 0, W, H) }
+      // textos
+      ctx.textAlign = 'center'
+      if (now < LAND) {
+        ctx.font = 'bold 16px system-ui'; ctx.fillStyle = 'rgba(255,255,255,.85)'
+        ctx.fillText(now < DROP ? 'Adiós, 2026…' : '¡Y llega…!', W / 2, cy - big * 0.85)
+      } else {
+        const a = Math.min(1, (now - LAND) / 500)
+        ctx.globalAlpha = a; ctx.font = '900 22px system-ui'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(60,10,40,.7)'
+        ctx.strokeText('¡FELIZ AÑO NUEVO!', W / 2, cy - big * 0.85); ctx.fillStyle = '#fff'; ctx.fillText('¡FELIZ AÑO NUEVO!', W / 2, cy - big * 0.85)
+        ctx.font = 'bold 14px system-ui'; ctx.fillStyle = '#ffe066'; ctx.fillText('Team Piñita 🍍', W / 2, cy + big * 0.68)
+        ctx.globalAlpha = 1
+        ctx.font = 'bold 14px system-ui'
+        WISHES.forEach((w, i) => {
+          const t = now - LAND - 800 - i * 550; if (t < 0) return
+          const al = Math.min(1, t / 300), dy = (1 - al) * 14
+          ctx.globalAlpha = al; ctx.fillStyle = 'rgba(0,0,0,.35)'
+          const ww = Math.min(W - 30, ctx.measureText(w).width + 24), yy = cy + big * 0.68 + 30 + i * 28 + dy
+          rr(ctx, W / 2 - ww / 2, yy - 11, ww, 22, 11); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(w, W / 2, yy + 1)
+        })
+        ctx.globalAlpha = 1
+      }
+      // los dos brindando y Piñita en medio
+      const headY = H - r * 1.6, near = r * 1.7
+      const toast = now > LAND + 400 ? Math.max(0, Math.sin((now - LAND - 400) / 260)) : 0
+      const lean = toast * r * 0.12
+      drawChibi(ctx, W / 2 - near + lean, headY, r, { who: 'alv', ph: 3, now, cheeks: 0, open: now > LAND ? 0.5 : 0, choke: 0, happy: now > LAND, bounce: 0 })
+      drawChibi(ctx, W / 2 + near - lean, headY, r, { who: 'car', ph: 3, now, cheeks: 0, open: now > LAND ? 0.5 : 0, choke: 0, happy: now > LAND, bounce: 0 })
+      if (toast > 0.95 && !clinked) { clinked = true; sfx.star() }
+      if (toast < 0.3) clinked = false
+      if (toast > 0.9) { ctx.fillStyle = '#fff6b0'; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; ctx.beginPath(); ctx.arc(W / 2 + Math.cos(a) * 12, headY + r * 0.05 + Math.sin(a) * 12, 2, 0, 6.28); ctx.fill() } }
+      if (logo.complete && logo.naturalWidth && now > LAND + 300) {
+        const a = Math.min(1, (now - LAND - 300) / 400), sz = r * 1.05, hop = Math.abs(Math.sin(now / 250)) * 6
+        ctx.globalAlpha = a; ctx.drawImage(logo, W / 2 - sz / 2, H - sz - 8 - hop + (1 - a) * 30, sz, sz); ctx.globalAlpha = 1
+      }
+      ctx.font = 'bold 12px system-ui'; ctx.fillStyle = 'rgba(0,0,0,.5)'
+      for (const [nm, x] of [[nameL, W / 2 - near], [nameR, W / 2 + near]]) { const tw = ctx.measureText(nm).width + 14; rr(ctx, x - tw / 2, H - 22, tw, 18, 9); ctx.fill() }
+      ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(nameL, W / 2 - near, H - 13); ctx.fillText(nameR, W / 2 + near, H - 13)
+      // confeti
+      for (const q of confetti) {
+        const dt = (now - q.at) / 1000, y = q.y + q.vy * dt; if (y > H + 10) continue
+        ctx.save(); ctx.translate(q.x + q.vx * dt + Math.sin(dt * 4 + q.rot) * 12, y); ctx.rotate(q.rot + q.vr * dt); ctx.fillStyle = q.c; ctx.fillRect(-4, -2.5, 8, 5); ctx.restore()
+      }
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+  return (
+    <div className="uvas-year" onPointerDown={() => canGo && finish()}>
+      <canvas ref={ref} className="uvas-canvas" />
+      <div className="uvas-year-score">🍇 {Math.round(score).toLocaleString('es-ES')} pts</div>
+      {canGo && <button className="uvas-year-go" onClick={finish}>Continuar ▶</button>}
+    </div>
+  )
+}
+
 export default function Uvas({ seed, theme, onFinish }) {
   const canvasRef = useRef(null)
   const [started, setStarted] = useState(false)
   const [hud, setHud] = useState({ score: 0, ate: 0, mult: 1 })
   const [banner, setBanner] = useState(null)
   const [end, setEnd] = useState(null)
+  const [year, setYear] = useState(false)
   const planRef = useRef(null)
   if (!planRef.current) planRef.current = buildPlan(seed)
   const TOTAL = planRef.current.total / 1000
@@ -873,7 +1018,8 @@ export default function Uvas({ seed, theme, onFinish }) {
       <div className="uvas-hud"><HUD left={left} total={TOTAL} score={hud.score} extra={<span className={`pill ${hud.mult > 1 ? 'fire' : ''}`}>🍇 {hud.ate}{hud.mult > 1 ? ` · x${hud.mult}` : ''}</span>} /></div>
       <canvas ref={canvasRef} className="uvas-canvas" />
       {banner && !end && <div className="phase-banner" key={banner.i}><small>{banner.tag}</small>{banner.name}<span>{banner.desc}</span></div>}
-      {end && <Summary rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}
+      {end && !year && <Summary rows={end.rows} total={end.total} title="¡Uvas comidas!" onDone={() => setYear(true)} />}
+      {year && <YearEnd score={end.total} nameL={nameL} nameR={nameR} onDone={() => onFinish(end.total)} />}
     </div>
   )
 }
