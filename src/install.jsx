@@ -34,7 +34,7 @@ export function InstallBanner({ compact = false }) {
   return (
     <div className="panel install">
       <div className="install-head">
-        <img src="/icon-192.png" alt="" />
+        <img src="/icon2-192.png" alt="" />
         <div><b>Instala Team Piñita</b><small>Tendrás el icono en tu pantalla de inicio, como una app.</small></div>
       </div>
       {deferred && !isIOS()
