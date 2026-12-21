@@ -113,7 +113,7 @@ export const PEOPLE = {
   michel: { name: 'Michel', hair: '#2e1b10', front: 'side', acc: ['moustache'], shirt: '#8a3b3b' },
   mario: { name: 'Mario', hair: '#4a3220', front: 'buzz', acc: ['army'], shirt: '#4f6b34' },
   alvarito: { name: 'Alvarito', hair: '#3a2416', front: 'short', acc: ['costal'], shirt: '#6b1f5a' },
-  miguel: { name: 'Miguel', hair: '#3a2416', front: 'short', acc: ['beard', 'glasses'], shirt: '#2f6fb0' },
+  miguel: { name: 'Miguel', hair: '#26211f', front: 'short', acc: ['beard', 'glasses'], shirt: '#2f6fb0' },
   esther: { name: 'Esther', hair: '#c99a5b', back: 'bun', front: 'bangs', acc: ['flight'], shirt: '#20366e' },
   claudia: { name: 'Claudia', hair: '#6b3d22', back: 'long', front: 'long', acc: [], shirt: '#ff8fb5' },
   mabel: { name: 'Mabel', hair: '#5a3420', back: 'long', front: 'bangs', acc: ['mickey'], shirt: '#e63946' },
@@ -344,8 +344,9 @@ function uri(key, el) {
 
 export const studentSrc = (k, mood = 'idle') => uri(`s-${k}-${mood}`, <StudentSvg k={k} mood={mood} />)
 // Busto de alguien del grupo para otros juegos (con bata de farmacia si se pide)
+const EXTRA = { paula: { name: 'Paula', hair: P_HAIR, back: 'long', front: 'long', acc: ['glasses'], shirt: '#f4c430' } }
 function BustSvg({ k, mood, coat }) {
-  const p = PEOPLE[k]
+  const p = PEOPLE[k] || EXTRA[k]
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 -10 120 120">
       <path d="M22 112 Q20 74 60 70 Q100 74 98 112Z" fill={coat ? '#fff' : p.shirt} stroke="#c9d3e0" strokeWidth="1.5" />
