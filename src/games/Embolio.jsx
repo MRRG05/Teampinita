@@ -506,7 +506,7 @@ export default function Embolio({ seed, theme, onFinish }) {
         const x = x0 + i * (w + gap) + w / 2, got = S.got[a.k], pop = got ? Math.max(0, 1 - (S.t - S.newAt[a.k]) / 0.5) : 0
         ctx.fillStyle = got ? (allGot() ? `hsl(${(S.t * 120 + i * 25) % 360},80%,60%)` : 'rgba(125,255,176,.85)') : 'rgba(0,0,0,.45)'
         rr(ctx, x - w / 2, stripY - w / 2 - pop * 4, w, w, 6); ctx.fill()
-        ctx.globalAlpha = got ? 1 : 0.35; ctx.font = `${Math.round(w * 0.62 * (1 + pop * 0.5))}px system-ui`; ctx.fillText(a.ico, x, stripY + 1 - pop * 4); ctx.globalAlpha = 1
+        ctx.globalAlpha = got ? 1 : 0.35; ctx.font = `${Math.round(w * 0.62 * (1 + pop * 0.5))}px system-ui`; ctx.fillStyle = '#000'; ctx.fillText(a.ico, x, stripY + 1 - pop * 4); ctx.globalAlpha = 1
       })
     }
     const ringPos = (i, a) => { const ang = -Math.PI / 2 + i * Math.PI * 2 / ALLIES.length + a * 0.8; return [P.x + Math.cos(ang) * Math.min(W * 0.4, 120), P.y - 26 + Math.sin(ang) * 58] }
@@ -534,7 +534,7 @@ export default function Embolio({ seed, theme, onFinish }) {
         const e = 1 - Math.pow(1 - k, 3), x = sx + (rx - sx) * e, y = sy + (ry - sy) * e
         ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(x, y, 16, 0, 6.28); ctx.fill()
         ctx.strokeStyle = `hsl(${i * 26},85%,55%)`; ctx.lineWidth = 3; ctx.stroke()
-        ctx.font = '20px system-ui'; ctx.fillText(al.ico, x, y + 1)
+        ctx.font = '20px system-ui'; ctx.fillStyle = '#000'; ctx.fillText(al.ico, x, y + 1)
         const age = a - t0 - 0.35
         if (age > 0 && age < 0.9) { ctx.globalAlpha = 1 - age / 0.9; ctx.font = '900 11px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.fillStyle = '#fff'; ctx.strokeText(al.who, x, y - 24); ctx.fillText(al.who, x, y - 24); ctx.globalAlpha = 1 }
         if (a > CINE.clash && !S.boomed) { ctx.strokeStyle = `hsla(${i * 26},90%,60%,.5)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(P.x, P.y - 30); ctx.stroke() }
@@ -607,7 +607,7 @@ export default function Embolio({ seed, theme, onFinish }) {
         const x = W / 2 + (col ? 8 : -8 - colW), y = y0 + 64 + row * rowH
         ctx.globalAlpha = k
         ctx.fillStyle = `hsla(${i * 26},70%,55%,.25)`; rr(ctx, x + (1 - k) * (col ? 30 : -30), y - rowH / 2 + 2, colW, rowH - 4, 8); ctx.fill()
-        ctx.textAlign = 'left'; ctx.font = `${Math.round(rowH * 0.6)}px system-ui`; ctx.fillText(al.ico, x + 8, y)
+        ctx.textAlign = 'left'; ctx.font = `${Math.round(rowH * 0.6)}px system-ui`; ctx.fillStyle = '#000'; ctx.fillText(al.ico, x + 8, y)
         ctx.font = '800 13px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText(al.who, x + 8 + rowH * 0.8, y)
         ctx.textAlign = 'center'; ctx.globalAlpha = 1
       })
@@ -797,7 +797,7 @@ export default function Embolio({ seed, theme, onFinish }) {
       ctx.globalAlpha = a
       const w = Math.min(W - 24, 300), x = (W - w) / 2, y = barY + 20
       ctx.fillStyle = tt.a.k === 'mega' ? '#ffd23f' : '#fff'; rr(ctx, x, y, w, 40, 12); ctx.fill()
-      ctx.font = '24px system-ui'; ctx.textAlign = 'left'; ctx.fillText(tt.a.ico, x + 10, y + 21)
+      ctx.font = '24px system-ui'; ctx.textAlign = 'left'; ctx.fillStyle = '#000'; ctx.fillText(tt.a.ico, x + 10, y + 21)
       ctx.fillStyle = '#1a1414'; ctx.font = '900 13px system-ui'; ctx.fillText(`¡${tt.a.who} al rescate!`, x + 44, y + 13)
       ctx.font = '700 11px system-ui'; ctx.fillStyle = '#5a4a5a'; ctx.fillText(tt.a.txt, x + 44, y + 29)
       ctx.textAlign = 'center'; ctx.globalAlpha = 1
@@ -941,7 +941,7 @@ export default function Embolio({ seed, theme, onFinish }) {
         const pulse = Math.sin(t * 8) * 2
         ctx.fillStyle = d.ally.k === 'mega' ? 'rgba(255,210,63,.55)' : 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.arc(d.x, d.y, 22 + pulse, 0, 6.28); ctx.fill()
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke()
-        ctx.font = '24px system-ui'; ctx.fillText(d.ally.ico, d.x, d.y + 1)
+        ctx.font = '24px system-ui'; ctx.fillStyle = '#000'; ctx.fillText(d.ally.ico, d.x, d.y + 1)
         ctx.font = '900 10px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.fillStyle = '#fff'; ctx.strokeText(d.ally.who, d.x, d.y + 32); ctx.fillText(d.ally.who, d.x, d.y + 32)
       }
       drawPlayer()

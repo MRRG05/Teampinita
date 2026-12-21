@@ -17,7 +17,7 @@ p{margin:6px;text-align:center}
 #tc button{width:64px;height:64px;border-radius:50%;border:2px solid #9be0ff;background:#0a1030cc;color:#fff;font:700 22px system-ui;touch-action:none}
 #tc button.on{background:#9be0ff;color:#0a1030}
 @media (pointer:coarse){#tc{display:flex}#w{width:min(100vw,calc((100vh - 130px)*256/224))}}
-</style><style>html.tp-embed p{display:none}
+</style><style>html.tp-embed p{display:none}html.tp-embed{--bg:linear-gradient(#0a1030,#1b2a5c);--tx:#cde}html.tp-embed body{background:linear-gradient(#0a1030,#1b2a5c)}
 @media (pointer:coarse) and (orientation:landscape){html.tp-embed #w{width:min(100vw,calc(100vh*256/224))}html.tp-embed #tc{position:fixed;left:0;right:0;bottom:6px;width:100%;pointer-events:none;padding:0 8px}html.tp-embed #tc button{pointer-events:auto;opacity:.8}}
 @media (pointer:coarse) and (orientation:portrait){html.tp-embed #w{width:100vw}}</style>
 <script>if (window.parent !== window) document.documentElement.classList.add('tp-embed')</script>
@@ -26,6 +26,7 @@ p{margin:6px;text-align:center}
 <div id="tc"><div><button data-k="l">◀</button><button data-k="r">▶</button></div><div><button data-k="x" title="Correr / lanzar bola de nieve">❄</button><button data-k="j" title="Saltar">⤒</button></div></div>
 <p>← → mover · ESPACIO / Z saltar · X / Mayús correr y lanzar bolas de nieve · P pausa · M música</p>
 <script>
+const TACT=matchMedia('(pointer:coarse)').matches;
 const W=224,H=14,S=16,cv=document.getElementById('c'),g=cv.getContext('2d');
 g.imageSmoothingEnabled=false;
 const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.floor(x),Math.floor(y),w,h)};
@@ -216,8 +217,8 @@ function draw(){
  if(lv!=3){const em=lv==5;for(let i=0;i<(em?30:50);i++){const yy=(i*29+fr*(.5+i%4*.3))%224;R(((i*61+Math.sin(fr/40+i)*6+fr*.1)%256+256)%256,em?224-yy:yy,1+(i%3==0),1+(i%3==0),em?(i%2?'#ff8a3a':'#ffd24a'):'#fff')}}
  if(st==0){g.fillStyle='rgba(5,8,25,.6)';g.fillRect(0,0,256,224);
   TX('SANTA BROS',128,80,'#ff4040','center',30);TX('1-1 · OPERACIÓN NOCHEBUENA',128,100,'#9be0ff','center',10);
-  if(fr%60<40)TX('PULSA ENTER O TOCA LA PANTALLA',128,140,'#fff','center',11);
-  TX('← → mover   ESPACIO saltar   X correr / disparar',128,176,'#ccd','center',7);
+  if(fr%60<40)TX(TACT?'TOCA LA PANTALLA':'PULSA ENTER O TOCA LA PANTALLA',128,140,'#fff','center',11);
+  TX(TACT?'◀ ▶ mover   ⤒ saltar   ❄ correr / lanzar':'← → mover   ESPACIO saltar   X correr / disparar',128,176,'#ccd','center',7);
   TX('¡Llega al Gran Árbol antes de medianoche!',128,192,'#fd0','center',7);if(best)TX('RÉCORD '+String(best).padStart(6,'0'),128,212,'#9be0ff','center',7);return}
  TX('SANTA',8,12);TX(String(score).padStart(6,'0'),8,22);
  cookie(84,17,4);TX('x'+String(coins).padStart(2,'0'),90,22);
@@ -229,7 +230,7 @@ function draw(){
  if(st==4){g.fillStyle='rgba(5,8,25,.55)';g.fillRect(0,0,256,224);TX('PAUSA',128,105,'#9be0ff','center',20);TX('Pulsa P para seguir',128,125,'#fff','center',9)}
  if(st==3&&(lv!=LAST||wt>380)){for(let i=0;i<40;i++)R((i*37+wt)%256,(i*23+wt*2)%224,2,2,['#f33','#fd0','#3cf','#fff'][i%4]);
   TX('¡FELIZ NAVIDAD!',128,90,'#fd0','center',18);TX('Bonus +'+bonus,128,110,'#fff','center',10);
-  if(wt>(lv==LAST?560:120)&&fr%60<40)TX(lv==LAST?'ENTER para volver a empezar':'ENTER: ¡a '+NEXT[lv]+'!',128,140,'#9be0ff','center',9)}
+  if(wt>(lv==LAST?560:120)&&fr%60<40)TX(lv==LAST?(TACT?'TOCA para volver a empezar':'ENTER para volver a empezar'):(TACT?'TOCA: ¡a ':'ENTER: ¡a ')+NEXT[lv]+'!',128,140,'#9be0ff','center',9)}
 }
 const canGo=()=>st==0||(st==3&&wt>(lv==LAST?560:120));
 function pause(){if(st==1){st=4;tk++;bp(300,.1,'triangle',.05)}else if(st==4){st=1;bp(500,.1,'triangle',.05);tune(TEMPO[lv],1)}}

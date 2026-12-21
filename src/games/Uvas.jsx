@@ -550,7 +550,7 @@ export function YearEnd({ score, nameL = 'Alvarito', nameR = 'Carmen', onDone })
     return () => { clearTimeout(t1); clearTimeout(t2) }
   }, [])
   useEffect(() => {
-    const cv = ref.current, ctx = cv.getContext('2d'), dpr = window.devicePixelRatio || 1
+    const cv = ref.current, ctx = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1)
     const W = cv.clientWidth, H = cv.clientHeight
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr)
     const logo = new Image(); logo.src = '/logo.svg'
@@ -697,7 +697,7 @@ export default function Uvas({ seed, theme, onFinish }) {
     if (!started) return
     const cv = canvasRef.current
     const ctx = cv.getContext('2d')
-    const dpr = window.devicePixelRatio || 1
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
     const W = cv.clientWidth, H = cv.clientHeight
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr)
     const plan = buildPlan(seed), { notes, rounds, banners, sounds, rockets } = plan

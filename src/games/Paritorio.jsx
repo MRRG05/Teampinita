@@ -18,7 +18,7 @@ const P2 = 55000, P3 = 115000, PAULA = 148000
 const PHASES = [
   { at: 0, name: 'Primeros partos', desc: 'Cada bebé a la incubadora de SU COLOR' },
   { at: P2, name: '¡Manda el nombre!', desc: 'Ahora el color no cuenta: mira el NOMBRE' },
-  { at: P3, name: 'Guardia de Nochebuena', desc: '🔥 < 2,5 kg a la térmica · 💡 amarillitos a la luz' },
+  { at: P3, name: 'Guardia de Navidad', desc: '🔥 < 2,5 kg a la térmica · 💡 amarillitos a la luz' },
 ]
 const phaseAt = (t) => (t < P2 ? 0 : t < P3 ? 1 : 2)
 
@@ -97,7 +97,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
     if (!started) return
     const cv = canvasRef.current
     const ctx = cv.getContext('2d')
-    const dpr = window.devicePixelRatio || 1
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
     const W = cv.clientWidth, H = cv.clientHeight
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr)
 
@@ -371,8 +371,9 @@ export default function Paritorio({ seed, theme, onFinish }) {
       const p = pos(e), now = clock()
       sound.unlock()
       if (p.y >= split - 4) {
+        if (drag) return // ya lleva un bebé con otro dedo
         const b = hitBaby(p)
-        if (b) { drag = { b, sx: p.x, sy: p.y, moved: false }; b.state = 'drag'; b.x = p.x; b.y = p.y - 6; sfx.flip(); cv.setPointerCapture?.(e.pointerId); return }
+        if (b) { drag = { id: e.pointerId, b, sx: p.x, sy: p.y, moved: false }; b.state = 'drag'; b.x = p.x; b.y = p.y - 6; sfx.flip(); cv.setPointerCapture?.(e.pointerId); return }
         if (sel) { const s = hitSlot(p); if (s) { const b2 = sel; sel = null; place(b2, s, now); return } }
         sel = null; return
       }
@@ -386,13 +387,13 @@ export default function Paritorio({ seed, theme, onFinish }) {
       doPush(now)
     }
     function onMove(e) {
-      if (!drag) return
+      if (!drag || e.pointerId !== drag.id) return
       const p = pos(e)
       if (Math.hypot(p.x - drag.sx, p.y - drag.sy) > 9) drag.moved = true
       drag.b.x = p.x; drag.b.y = p.y - 6
     }
     function onUp(e) {
-      if (!drag) return
+      if (!drag || e.pointerId !== drag.id) return
       const p = pos(e), now = clock(), b = drag.b
       const moved = drag.moved; drag = null
       if (b.state !== 'drag') return
@@ -594,7 +595,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
         ctx.fillStyle = 'rgba(42,33,64,.85)'; A.rr(ctx, x - w / 2, y - 12, w, 24, 12); ctx.fill()
         ctx.fillStyle = '#ffe066'; ctx.fillText(txt, x, y + 0.5); ctx.restore()
       }
-      if (labor && momN <= 1 && now < 14000) hint('👆 Toca (donde sea) cuando el aro rosa llegue al círculo', W / 2, roomTop + 18)
+      if (labor && momN <= 1 && now < 14000) hint('👆 Toca cuando el aro rosa llegue al círculo', W / 2, roomTop + 18)
       if (S.placed === 0 && babies.some(b => b.state === 'cart')) hint(sel ? '👇 Ahora toca su incubadora' : '👇 Arrástralo a la incubadora de su color', W / 2, incTop + incH * 0.3)
       // altas: el bebé se va con su mamá
       for (const al of altas) {
@@ -661,7 +662,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
 
   if (!started) return (
     <Ready title={theme.gameName || 'El paritorio de Cristina'} icon={theme.hero || '👩‍⚕️'} variant="night" onGo={() => setStarted(true)}>
-      <p>Nochebuena en el paritorio y {heroName} está de guardia. <b>Arriba:</b> en cada contracción un <b>aro rosa</b> se cierra sobre la barriga. <b>Toca la pantalla</b> (donde sea, arriba) justo cuando llegue al círculo. Los aros <b>grises</b> son falsas: no toques.</p>
+      <p>Navidad en el paritorio y {heroName} está de guardia. <b>Arriba:</b> en cada contracción un <b>aro rosa</b> se cierra sobre la barriga. <b>Toca la pantalla</b> (donde sea, arriba) justo cuando llegue al círculo. Los aros <b>grises</b> son falsas: no toques.</p>
       <p><b>Abajo:</b> arrastra cada bebé a <b>su incubadora</b>; se queda dormidito y luego se va de alta con su mamá. Primero manda el <b>color</b>, luego el <b>nombre</b>… y al final, los que pesan poco y los amarillitos tienen sitio especial.</p>
       <p>Equivocarte −80. Si se acumulan, lloran 😭. Y echa a los papás nerviosos de la puerta.</p>
       <p><b>3 fases · 2:55 min.</b> Al final… ¡sorpresa! 👶</p>

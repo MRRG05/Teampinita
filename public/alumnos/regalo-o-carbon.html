@@ -52,7 +52,7 @@
     .btn{font-size:16px;padding:9px 22px;margin-top:6px}.pill{font-size:13px;padding:5px 10px}
   }
 </style>
-<style>html.tp-embed #app{width:min(100vw,calc((100vh - 64px) * 4 / 3))}html.tp-embed .hint,html.tp-embed #againBtn{display:none}html.tp-embed #startScreen .card>p{display:none}html.tp-embed .card{padding:8px 12px}html.tp-embed .card h2{font-size:22px}html.tp-embed .legend{margin:4px 0}html.tp-embed .legend canvas{width:38px;height:38px}html.tp-embed .btn{margin-top:4px}</style>
+<style>html.tp-embed #app{width:min(calc(100vw - 16px),calc((100vh - 64px) * 4 / 3))}html.tp-embed h1{font-size:19px}html.tp-embed header{flex-wrap:nowrap;gap:6px}html.tp-embed .stats{gap:5px}html.tp-embed .pill{padding:5px 8px}html.tp-embed .hint,html.tp-embed #againBtn{display:none}html.tp-embed #startScreen .card>p{display:none}html.tp-embed .card{padding:8px 12px}html.tp-embed .card h2{font-size:22px}html.tp-embed .legend{margin:4px 0}html.tp-embed .legend canvas{width:38px;height:38px}html.tp-embed .btn{margin-top:4px}</style>
 <script>if (window.parent !== window) document.documentElement.classList.add('tp-embed')</script>
 </head>
 <body>
@@ -636,6 +636,7 @@ function setupMenu() {
 }
 
 /* ---------------- input ---------------- */
+let heldId = null;
 function toCanvas(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
 function pickAt(p, extra) {
   let bestIt = null, bd = Infinity;
@@ -648,22 +649,23 @@ function pickAt(p, extra) {
 }
 cv.addEventListener('pointerdown', e => {
   ac();
-  if (state !== 'play') return;
+  if (state !== 'play' || held) return; // con un segundo dedo se perdía el primero y estallaba
   const p = toCanvas(e), it = pickAt(p, e.pointerType === 'touch' ? 16 : 6);
   if (!it) return;
   e.preventDefault();
-  held = it; it.state = 'held'; it.vx = it.vy = 0;
+  held = it; heldId = e.pointerId; it.state = 'held'; it.vx = it.vy = 0;
   heldOff = { x: it.x - p.x, y: it.y - p.y }; heldTarget = { x: it.x, y: it.y };
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   cv.style.cursor = 'grabbing'; sfx.pick();
 });
 cv.addEventListener('pointermove', e => {
+  if (held && e.pointerId !== heldId) return;
   const p = toCanvas(e);
   if (held) { heldTarget = { x: clamp(p.x + heldOff.x, 18, W - 18), y: clamp(p.y + heldOff.y, 30, H - 18) }; return; }
   if (state === 'play') cv.style.cursor = pickAt(p, 6) ? 'grab' : 'default';
 });
-function release() {
-  if (!held) return;
+function release(e) {
+  if (!held || (e && e.pointerId !== heldId)) return;
   const it = held; held = null; cv.style.cursor = 'default';
   if (state !== 'play') return;
   it.x = heldTarget.x; it.y = heldTarget.y;

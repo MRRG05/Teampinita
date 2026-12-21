@@ -299,14 +299,14 @@ export default function Equipaje({ seed, theme, onFinish }) {
     const P = { x: W / 2, y: H - 70, tx: W / 2, ty: H - 70, bank: 0, inv: 0, magnet: 0, shield: 0, shake: 0 }
     const minY = H * 0.5, maxY = H - 48
     let last = null
-    const down = (e) => { last = { x: e.clientX, y: e.clientY }; cv.setPointerCapture?.(e.pointerId) }
+    const down = (e) => { if (last) return; last = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture?.(e.pointerId) }
     const move = (e) => {
-      if (!last) return
+      if (!last || e.pointerId !== last.id) return
       P.tx = Math.max(30, Math.min(W - 30, P.tx + (e.clientX - last.x) * 1.25))
       P.ty = Math.max(minY, Math.min(maxY, P.ty + (e.clientY - last.y) * 1.25))
-      last = { x: e.clientX, y: e.clientY }
+      last.x = e.clientX; last.y = e.clientY
     }
-    const up = () => { last = null }
+    const up = (e) => { if (last && e.pointerId === last.id) last = null }
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move)
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up)
     const clouds = Array.from({ length: 9 }, (_, i) => ({ x: ((i * 0.37) % 1) * W, y: (i / 9) * (H + 160) - 80, s: 0.7 + (i % 3) * 0.35, v: 0.035 + (i % 3) * 0.02 }))
@@ -425,7 +425,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
           x = it.x * W + Math.sin(e / 400 + it.wob) * (it.kind === 'storm' ? 22 : 10)
           if (P.magnet > now && it.kind !== 'storm') {
             const ddx = P.x - x, ddy = P.y - y, d = Math.hypot(ddx, ddy)
-            if (d < 170) { it.mx = (it.mx || 0) + ddx * 0.08; it.my = (it.my || 0) + ddy * 0.08 }
+            if (d < 170) { it.mx = (it.mx || 0) + ddx * 0.08 * (dt / 16.7); it.my = (it.my || 0) + ddy * 0.08 * (dt / 16.7) }
           }
           x += it.mx || 0; y += it.my || 0
           if (y > H + 60) { it.taken = true; if (it.kind === 'named' || it.kind === 'esther') s.missed++; continue }

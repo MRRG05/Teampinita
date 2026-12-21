@@ -257,6 +257,10 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .tbar { height: 6px; background: rgba(255,255,255,.15); border-radius: 99px; margin-top: 8px; overflow: hidden; }
 .tbar div { height: 100%; background: linear-gradient(90deg, #ffe066, #2f9a63); transition: width .1s linear; }
 .summary-wrap { position: absolute; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); transform: translateZ(200px); }
+.sum-go { position: relative; overflow: hidden; display: block; width: 100%; margin-top: 12px; padding: 11px; border: 0; border-radius: 14px; background: #23935a; color: #fff; font: 900 17px system-ui; }
+.sum-go i { position: absolute; inset: 0; background: #3cc07b; transform-origin: left; animation: sumGo 5s linear forwards; z-index: 0; mix-blend-mode: soft-light; }
+.sum-go:disabled { opacity: .55; }
+@keyframes sumGo { from { transform: scaleX(0); } }
 .summary { min-width: 270px; animation: sumIn .3s ease-out; background: rgba(25,12,30,.88); }
 @keyframes sumIn { from { transform: scale(.85); } }
 .summary h3 { text-align: center; font-size: 26px; margin-bottom: 10px; }
@@ -365,6 +369,15 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 @keyframes bannerIn { 0% { transform: scale(.6); opacity: 0; } 12% { transform: scale(1.05); opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 .ext-wrap { position: relative; flex: 1; display: flex; background: #000; }
 .ext-frame { flex: 1; width: 100%; border: 0; background: #111; }
+.ext-stage { position: relative; flex: 1; display: flex; min-width: 0; min-height: 0; }
+.ext-stage.turned { position: absolute; top: 0; flex: none; transform-origin: 0 0; transform: rotate(90deg); background: #05061a; padding-right: 46px; }
+.ext-stage.turned .ext-quit { right: 5px; }
+.ext-turn { position: absolute; z-index: 5; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 10px 18px; border: 0; border-radius: 99px; background: #f4c04e; color: #3a2400; font: 800 15px system-ui; white-space: nowrap; }
+.ext-stage.turned .ext-turn { left: auto; right: 5px; bottom: 8px; transform: none; width: 36px; height: 36px; padding: 0; background: rgba(255,255,255,.18); color: #fff; font-size: 20px; }
+.turn-hint { position: absolute; left: 50%; top: 50%; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 26px; border-radius: 22px; background: rgba(244,192,78,.96); color: #3a2400; font-weight: 900; font-size: 19px; white-space: nowrap; pointer-events: none; animation: turnHint 2.6s ease-in-out forwards; }
+.turn-hint b { font-size: 46px; line-height: 1; animation: turnPhone 1.2s ease-in-out 2; }
+@keyframes turnHint { 0% { transform: translate(-50%,-50%) scale(.7); opacity: 0; } 10%, 82% { transform: translate(-50%,-50%); opacity: 1; } 100% { transform: translate(-50%,-50%); opacity: 0; visibility: hidden; } }
+@keyframes turnPhone { 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 .ext-quit { position: absolute; top: 8px; right: 8px; z-index: 5; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 18px; }
 .game-card.alumnos { border: 3px solid #f4c04e; }
 .alumnos-tag { display: inline-block; background: #f4c04e; color: #3a2400; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 99px; margin-bottom: 6px; }
@@ -372,6 +385,8 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 @media (orientation: portrait) { .rotate-hint { display: block; } }
 @media (orientation: landscape) and (max-height: 500px) { .playing-bar { padding: 3px; font-size: 12px; } }
 
+@keyframes bbIn { from { transform: translate(-50%, -20%) scale(.3); opacity: 0; } }
+@keyframes bbWalk { to { margin-top: -6px; } }
 /* ===== Bombero (renos y fuego) ===== */
 .bb-wrap { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; background: #0b1433; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .bb-canvas { flex: 1; width: 100%; min-height: 0; touch-action: none; display: block; }
@@ -399,9 +414,6 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
   .ready .how p { margin: 4px 0; }
 }
 @media (max-height: 640px) {
-  .bb-ent { font-size: 40px; }
-  .bb-tool { font-size: 24px; padding: 5px; }
-  .bb-gifts span { font-size: 30px; }
 }
 
 /* ===== Cuidar a Leo ===== */
@@ -424,7 +436,7 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .lb-gifts { position: absolute; right: 5%; bottom: 20%; font-size: 30px; }
 .lb-parents { position: absolute; top: 0; left: 0; width: min(50%, 190px); display: flex; flex-direction: column; gap: 3px; z-index: 1; }
 .lb-parents img { width: 100%; filter: drop-shadow(0 4px 6px rgba(0,0,0,.3)); }
-.lb-pinfo small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; font-weight: 800; opacity: .95; }
+.lb-pinfo small { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; font-weight: 800; color: #fff; background: rgba(20,10,50,.6); border-radius: 99px; padding: 2px 8px; }
 .lb-rest { height: 8px; border-radius: 99px; background: rgba(0,0,0,.3); overflow: hidden; margin-top: 2px; }
 .lb-rest div { height: 100%; background: linear-gradient(90deg, #7dd3fc, #c4b5fd); transition: width .3s; }
 .lb-mobile { position: absolute; left: 50%; top: 24%; width: min(34%, 140px); transform-origin: 50% 0; animation: lbSwing 3s ease-in-out infinite; z-index: 1; }

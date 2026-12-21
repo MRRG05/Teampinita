@@ -153,7 +153,7 @@ export default function Dosis({ seed, theme, onFinish }) {
   useEffect(() => {
     if (!started) return
     const cv = gaugeRef.current, ctx = cv.getContext('2d')
-    const dpr = window.devicePixelRatio || 1
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
     let W = 0, H = 0
     const fit = () => { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0) }
     fit(); window.addEventListener('resize', fit)
@@ -221,7 +221,7 @@ export default function Dosis({ seed, theme, onFinish }) {
     function finishPatient(now) { P.state = 'react'; P.at = now }
 
     function inject(now) {
-      if (!P || P.state !== 'wait') return
+      if (!P || P.state !== 'wait' || now < (P.lock || 0)) return // el candado evita pinchar la 2.ª dosis con un doble toque
       const d = Math.abs(needle - P.c), w = P.w
       const quick = Math.max(0, 1 - (now - P.born) / P.patience)
       let kind
@@ -245,7 +245,7 @@ export default function Dosis({ seed, theme, onFinish }) {
       push()
       // dosis doble: si la primera ha ido bien, toca la segunda
       if (P.two && P.dose === 1 && kind !== 'under' && kind !== 'over') {
-        P.dose = 2; P.c0 = P.second; P.c = P.second; P.born = now - P.patience * 0.25; u = r.next() * 2
+        P.dose = 2; P.lock = now + 280; P.c0 = P.second; P.c = P.second; P.born = now - P.patience * 0.25; u = r.next() * 2
         say('double', 'happy'); setPat((p) => ({ ...p, hint: 'Dosis 2/2: analgésico 💊' }))
         return
       }

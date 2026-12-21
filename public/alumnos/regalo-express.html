@@ -59,10 +59,10 @@ const obs=()=>(lv.obs||[]).map(o=>({x:o.x,y:o.y+(o.my?Math.sin(t*o.sp)*o.my:0),w
 function solids(){const cx=chX();return[...obs(),{x:cx,y:lv.cy,w:50,h:50},{x:cx-70,y:lv.cy+50,w:190,h:GR-lv.cy-50}]}
 function pos(e){const r=C.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
 function vel(){let dx=(aim.sx-aim.x)*.12,dy=(aim.sy-aim.y)*.12,m=Math.hypot(dx,dy);if(m>MAXV){dx*=MAXV/m;dy*=MAXV/m}return[dx,dy]}
-C.onpointerdown=e=>{if(st!='play')return;const q=pos(e);if(q.x<60&&q.y<60)return showMenu();if(p||sh<=0)return;aim={sx:q.x,sy:q.y,x:q.x,y:q.y};C.setPointerCapture(e.pointerId)};
-C.onpointercancel=()=>{aim=null};C.onlostpointercapture=()=>{if(aim&&st!='play')aim=null};
-C.onpointermove=e=>{if(aim){const q=pos(e);aim.x=q.x;aim.y=q.y}};
-C.onpointerup=()=>{if(!aim||st!='play')return;const[vx,vy]=vel();aim=null;if(Math.hypot(vx,vy)<2)return;p={x:L0.x,y:L0.y,vx,vy,r:0,life:0};sh--;TRL=[TRL[1],[]];
+C.onpointerdown=e=>{if(st!='play')return;const q=pos(e);if(q.x<60&&q.y<60)return showMenu();if(p||sh<=0||aim)return;aim={id:e.pointerId,sx:q.x,sy:q.y,x:q.x,y:q.y};C.setPointerCapture(e.pointerId)};
+C.onpointercancel=e=>{if(aim&&aim.id===e.pointerId)aim=null};C.onlostpointercapture=()=>{if(aim&&st!='play')aim=null};
+C.onpointermove=e=>{if(aim&&aim.id===e.pointerId){const q=pos(e);aim.x=q.x;aim.y=q.y}};
+C.onpointerup=e=>{if(!aim||aim.id!==e.pointerId||st!='play')return;const[vx,vy]=vel();aim=null;if(Math.hypot(vx,vy)<2)return;p={x:L0.x,y:L0.y,vx,vy,r:0,life:0};sh--;TRL=[TRL[1],[]];
  info=`Último lanzamiento: ángulo ${Math.round(Math.atan2(-vy,vx)*180/Math.PI)}° · fuerza ${Math.round(Math.hypot(vx,vy)/MAXV*100)}% · viento ${windTxt()}`;sfx(250,.35,'sawtooth',.07,900)};
 
 addEventListener('keydown',e=>{if(e.code=='KeyR'&&lv&&(st=='play'||st=='res'))play(li);if(e.code=='Escape'&&st!='menu')showMenu()});

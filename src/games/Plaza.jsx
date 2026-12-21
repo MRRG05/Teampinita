@@ -133,14 +133,14 @@ export default function Plaza({ seed, theme, onFinish }) {
     const cv = canvasRef.current, ctx = cv.getContext('2d')
     let W, H, dpr, sc, gy, viewW
     const fit = () => {
-      dpr = window.devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight
+      dpr = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight
       cv.width = W * dpr; cv.height = H * dpr
       gy = H - Math.min(104, H * 0.2)
       sc = Math.min(W / 320, gy / 330)
       viewW = W / sc
     }
     fit()
-    const rs = makeRng(seed + 3)
+    const rs = makeRng(seed + 3), ra = makeRng(seed + 17)
     const stars = Array.from({ length: 70 }, () => ({ x: rs.next(), y: rs.next() * 0.8, s: rs.next() < 0.2 ? 2 : 1, a: 0.3 + rs.next() * 0.6 }))
     const G = { score: 0, books: 0, stomps: 0, hits: 0, falls: 0, flags: 0, timeBonus: 0, caught: false, done: false, t: 0, lvl: -1 }
     let L, P, cam, tl, phase, seq, plaza, parts, floats, say, trail, dust, wasAir, fallLog, inv, star, boost, shield, combo, ctrlLock, lastSafe, pops
@@ -282,8 +282,8 @@ export default function Plaza({ seed, theme, onFinish }) {
             for (const s of solidsNear(e.x, e.x + e.w)) if (overlap(e, s) && e.vy > 0) { e.y = s.y - e.h; e.vy = 0 }
             e.cd -= dt
             if (e.cd <= 0 && e.x - P.x < 420 && e.x > P.x) {
-              e.cd = 2 + Math.random() * 0.8; e.vy = -260
-              L.E.push({ k: 'chuleta', x: e.x, y: e.y + 8, w: 16, h: 10, vx: -150 - Math.random() * 40, vy: -320 })
+              e.cd = 2 + ra.next() * 0.8; e.vy = -260
+              L.E.push({ k: 'chuleta', x: e.x, y: e.y + 8, w: 16, h: 10, vx: -150 - ra.next() * 40, vy: -320 })
               beep(700, 0.1, 'triangle', 0.05, 300)
             }
           } else {

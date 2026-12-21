@@ -237,8 +237,8 @@ export default function Arbol({ seed, theme, onFinish }) {
       }
       if (p) pts.push(p)
     }
-    if (!zig) pts.sort(() => s.r.next() - .5)
-    s.garland = { id: s.id++, pts, next: 0, born: s.now, ttl: 4500 + pts.length * 900, hue: s.r.pick(['#ffe066', '#ff9ecb', '#8fe3ff', '#b9ff9e']) }
+    // (nada de sort con azar: cada navegador ordena distinto y saldrían tableros diferentes)
+    s.garland = { id: s.id++, pts: zig ? pts : s.r.shuffle(pts), next: 0, born: s.now, ttl: 4500 + pts.length * 900, hue: s.r.pick(['#ffe066', '#ff9ecb', '#8fe3ff', '#b9ff9e']) }
   }
 
   function spawnBoy() {
@@ -372,22 +372,23 @@ export default function Arbol({ seed, theme, onFinish }) {
   }
   function trayDown(e, item) {
     e.stopPropagation()
-    if (s.done || s.star) return
+    if (s.done || s.star || s.drag) return
     sfx.tap()
-    s.drag = { item, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, moved: false }
+    s.drag = { pid: e.pointerId, item, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, moved: false }
     s.sel = s.sel?.id === item.id ? null : item
   }
   useEffect(() => {
     const move = (e) => {
       const d = s.drag
-      if (!d) return
+      if (!d || e.pointerId !== d.pid) return
       d.cx = e.clientX; d.cy = e.clientY
       if (Math.hypot(d.cx - d.x0, d.cy - d.y0) > 12) { d.moved = true; s.sel = d.item }
     }
     const up = (e) => {
       const d = s.drag
+      if (!d || e.pointerId !== d.pid) return
       s.drag = null
-      if (!d || !d.moved) return
+      if (!d.moved) return
       const p = toTree(e.clientX, e.clientY)
       let best = null, bd = 13
       if (p) for (const sl of s.slots) { const dd = Math.hypot(sl.x - p.x, sl.y - p.y); if (dd < bd) { bd = dd; best = sl } }

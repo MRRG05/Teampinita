@@ -87,17 +87,30 @@ export function Ready({ title, icon, variant = 'night', children, onGo }) {
   )
 }
 
-// Resumen final; llama a onFinish tras unos segundos
+// Resumen final; llama a onFinish con el botón o tras unos segundos
 export function Summary({ rows, total, onDone, title = '¡Tiempo!' }) {
   const done = useRef(false)
+  const [shown, setShown] = useState(0)
+  const [canGo, setCanGo] = useState(false)
+  const go = () => { if (!done.current) { done.current = true; onDone() } }
   useEffect(() => { sfx.end() }, [])
-  useEffect(() => { const t = setTimeout(() => { if (!done.current) { done.current = true; onDone() } }, 3000); return () => clearTimeout(t) }, [])
+  useEffect(() => { // el total sube contando; se cierra solo a los 5 s o con el botón
+    const t0 = performance.now()
+    const id = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / 900)
+      setShown(Math.round(total * (1 - (1 - k) ** 3)))
+      if (k >= 1) clearInterval(id)
+    }, 40)
+    const t1 = setTimeout(() => setCanGo(true), 900), t2 = setTimeout(go, 5000)
+    return () => { clearInterval(id); clearTimeout(t1); clearTimeout(t2) }
+  }, [])
   return (
     <div className="summary-wrap">
       <div className="summary glass">
         <h3>{title}</h3>
         {rows.map(([k, v], i) => <div key={i} className="sum-row"><span>{k}</span><b>{v}</b></div>)}
-        <div className="sum-total"><span>Total</span><b>{Math.round(total)}</b></div>
+        <div className="sum-total"><span>Total</span><b>{shown}</b></div>
+        <button className="sum-go" disabled={!canGo} onClick={go}><i />Continuar ▶</button>
       </div>
     </div>
   )
