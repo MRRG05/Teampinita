@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
-import { Ready, HUD, useCountdown, Scene, Summary } from './common'
+import { Ready, HUD, useCountdown, Summary } from './common'
 import { sfx } from './sfx'
+import { makeGround, makeSprites, personKey } from './equipajeArt'
 
 // Equipaje perdido (día de Esther, la azafata). 165 s en 3 fases, con 3 combates contra Embolioman sobre la mecánica de "Atrapa".
 // Se ha abierto la bodega del vuelo TP2412 Madrid → Sevilla y las maletas del Team Piñita caen en paracaídas.
@@ -16,7 +17,7 @@ const BOSS_AT = 40000 // en cada fase, los últimos 15 s son el combate contra E
 const PHASES = [
   { at: 0, name: 'Embarque en Barajas', desc: '¡Se ha abierto la bodega!' },
   { at: PH, name: 'Tormenta en Despeñaperros', desc: 'Nubes negras y rayos ⚡' },
-  { at: PH * 2, name: 'Nochebuena en Sevilla', desc: 'Regalos, palomas… ¡y aterrizaje!' },
+  { at: PH * 2, name: 'Navidad en Sevilla', desc: 'Regalos, palomas… ¡y aterrizaje!' },
 ]
 const BOSSES = [
   { hp: 28, bonus: 400, name: 'Embolioman', desc: '¡Viene a robar la Navidad! Tu avión dispara solo' },
@@ -26,10 +27,14 @@ const BOSSES = [
 const inBossWindow = (t) => t % PH >= BOSS_AT
 const NAMES = ['Mabel', 'Cristina', 'Pablo', 'Antonio', 'Michel', 'Mario', 'Paula', 'Andrea', 'Alvarito', 'Carmen', 'Camille', 'Miguel', 'Claudia']
 const BAGS = ['#e0473f', '#2f7de1', '#2fae6b', '#8a52d6', '#f08a24', '#1fb3b3', '#d64f8f', '#556070']
-const SKY = [
-  ['#3d9bff', '#bfe4ff'],
-  ['#232a45', '#5b6584'],
-  ['#160f3d', '#ff8f57'],
+// color del horizonte y tinte de la hora del día en cada fase
+const SKY = ['#7cc4ff', '#2a3154', '#3a1f66']
+const TINT = [[238, 246, 255], [104, 120, 172], [120, 88, 182]] // se multiplica sobre el suelo
+const SPEED = 0.07 // píxeles de suelo por milisegundo
+// lo que va diciendo la azafata por megafonía
+const RADIO = [
+  [900, 'Señores pasajeros, hemos perdido… todo.'], [7500, 'Debajo, Madrid. Saluden a las Cuatro Torres.'], [31000, 'Molinos. O gigantes, según Michel.'],
+  [57500, 'Despeñaperros. Abróchense hasta las orejas.'], [74000, 'Las bolsitas de mareo son una por persona.'], [113000, 'Sevilla a la vista. ¡Huele a pestiños!'], [131000, 'A su izquierda, las Setas. No se comen.'],
 ]
 const phaseAt = (t) => (t < PH ? 0 : t < PH * 2 ? 1 : 2)
 const TOTAL = TIME * 1000
@@ -77,121 +82,6 @@ function mix(c1, c2, f) {
 }
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h) }
 
-function drawCloud(ctx, x, y, s, fill) {
-  ctx.fillStyle = fill
-  ctx.beginPath()
-  ctx.arc(x - 22 * s, y + 4 * s, 16 * s, 0, 7); ctx.arc(x, y - 6 * s, 22 * s, 0, 7)
-  ctx.arc(x + 22 * s, y + 2 * s, 17 * s, 0, 7); ctx.arc(x + 4 * s, y + 10 * s, 18 * s, 0, 7)
-  ctx.fill()
-}
-function drawStorm(ctx, x, y, s, now, wob) {
-  ctx.save(); ctx.translate(x, y)
-  ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 14
-  drawCloud(ctx, 0, 0, s, '#3d4257'); ctx.shadowBlur = 0
-  drawCloud(ctx, 0, -4 * s, s * 0.82, '#555b74')
-  // cara enfadada
-  ctx.strokeStyle = '#11131c'; ctx.lineWidth = 3 * s; ctx.lineCap = 'round'
-  ctx.beginPath(); ctx.moveTo(-14 * s, -10 * s); ctx.lineTo(-4 * s, -5 * s); ctx.moveTo(14 * s, -10 * s); ctx.lineTo(4 * s, -5 * s); ctx.stroke()
-  ctx.fillStyle = '#ffe066'; ctx.beginPath(); ctx.arc(-8 * s, -1 * s, 2.6 * s, 0, 7); ctx.arc(8 * s, -1 * s, 2.6 * s, 0, 7); ctx.fill()
-  ctx.beginPath(); ctx.moveTo(-7 * s, 9 * s); ctx.quadraticCurveTo(0, 4 * s, 7 * s, 9 * s); ctx.stroke()
-  // rayito que parpadea
-  if (Math.sin(now / 90 + wob * 3) > 0.6) {
-    ctx.fillStyle = '#ffe14a'; ctx.beginPath()
-    ctx.moveTo(4 * s, 18 * s); ctx.lineTo(-4 * s, 32 * s); ctx.lineTo(2 * s, 32 * s); ctx.lineTo(-4 * s, 44 * s); ctx.lineTo(10 * s, 28 * s); ctx.lineTo(4 * s, 28 * s); ctx.lineTo(10 * s, 18 * s); ctx.fill()
-  }
-  // lluvia
-  ctx.strokeStyle = 'rgba(160,190,255,.6)'; ctx.lineWidth = 1.5
-  for (let i = 0; i < 5; i++) { const rx = (-20 + i * 10) * s, ry = 20 * s + ((now / 4 + i * 13) % 26); ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 8); ctx.stroke() }
-  ctx.restore()
-}
-function drawChute(ctx, x, y, w, col) {
-  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1
-  ctx.beginPath(); ctx.moveTo(x - w / 2, y); ctx.lineTo(x - w * 0.8, y - 26); ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w * 0.8, y - 26); ctx.moveTo(x, y); ctx.lineTo(x, y - 30); ctx.stroke()
-  ctx.beginPath(); ctx.moveTo(x - w * 0.95, y - 24); ctx.quadraticCurveTo(x, y - 62, x + w * 0.95, y - 24)
-  ctx.quadraticCurveTo(x + w * 0.5, y - 30, x, y - 26); ctx.quadraticCurveTo(x - w * 0.5, y - 30, x - w * 0.95, y - 24); ctx.fillStyle = col; ctx.fill()
-  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.moveTo(x - 6, y - 27); ctx.quadraticCurveTo(x, y - 52, x + 6, y - 27); ctx.fill()
-}
-function drawBag(ctx, x, y, col, label, special) {
-  const w = 34, h = 26
-  drawChute(ctx, x, y - h / 2, w, special === 'esther' ? '#ff7eb6' : special === 'named' ? '#ffd23f' : '#ff5a5a')
-  if (special) { ctx.shadowColor = special === 'esther' ? '#ff7eb6' : '#ffd23f'; ctx.shadowBlur = 18 }
-  ctx.fillStyle = col; rr(ctx, x - w / 2, y - h / 2, w, h, 6); ctx.fill(); ctx.shadowBlur = 0
-  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x - w / 2 + 7, y - h / 2, 4, h); ctx.fillRect(x + w / 2 - 11, y - h / 2, 4, h)
-  ctx.strokeStyle = '#2b2b33'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 7, y - h / 2); ctx.lineTo(x - 7, y - h / 2 - 5); ctx.lineTo(x + 7, y - h / 2 - 5); ctx.lineTo(x + 7, y - h / 2); ctx.stroke()
-  ctx.fillStyle = 'rgba(255,255,255,.25)'; rr(ctx, x - w / 2 + 3, y - h / 2 + 3, w - 6, 5, 3); ctx.fill()
-  if (special === 'esther') {
-    ctx.fillStyle = '#fff'; ctx.font = '13px system-ui'; ctx.fillText('💗', x, y + 1)
-  }
-  if (label) {
-    ctx.font = 'bold 12px system-ui'
-    const tw = ctx.measureText(label).width + 10
-    ctx.fillStyle = special === 'esther' ? '#ff7eb6' : '#ffe066'; rr(ctx, x - tw / 2, y + h / 2 + 3, tw, 16, 5); ctx.fill()
-    ctx.fillStyle = '#3a2400'; ctx.fillText(label, x, y + h / 2 + 11.5)
-  }
-}
-function drawGift(ctx, x, y, col) {
-  drawChute(ctx, x, y - 13, 30, '#46c46e')
-  ctx.fillStyle = col; rr(ctx, x - 15, y - 13, 30, 26, 4); ctx.fill()
-  ctx.fillStyle = '#ffe066'; ctx.fillRect(x - 3, y - 13, 6, 26); ctx.fillRect(x - 15, y - 3, 30, 6)
-  ctx.beginPath(); ctx.ellipse(x - 6, y - 16, 6, 4, -0.5, 0, 7); ctx.ellipse(x + 6, y - 16, 6, 4, 0.5, 0, 7); ctx.fill()
-}
-function drawBubble(ctx, x, y, emoji, label, now, col) {
-  const p = 1 + Math.sin(now / 160) * 0.06
-  ctx.save(); ctx.translate(x, y); ctx.scale(p, p)
-  ctx.shadowColor = col; ctx.shadowBlur = 16
-  ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.strokeStyle = col; ctx.lineWidth = 3
-  ctx.beginPath(); ctx.arc(0, 0, 22, 0, 7); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0
-  ctx.fillStyle = '#fff'; ctx.font = '24px system-ui'; ctx.fillText(emoji, 0, 1)
-  ctx.font = 'bold 10px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText(label, 0, 32)
-  ctx.restore()
-}
-function drawBird(ctx, x, y, dir, now, wob, dark) {
-  const f = Math.sin(now / 70 + wob * 5) * 9
-  ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1)
-  ctx.fillStyle = dark ? '#d9dde8' : '#fff'
-  ctx.beginPath(); ctx.ellipse(0, 0, 13, 7, 0, 0, 7); ctx.fill()
-  ctx.beginPath(); ctx.arc(11, -4, 6, 0, 7); ctx.fill()
-  ctx.fillStyle = '#f29a2e'; ctx.beginPath(); ctx.moveTo(16, -4); ctx.lineTo(23, -2); ctx.lineTo(16, -1); ctx.fill()
-  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(13, -5, 1.6, 0, 7); ctx.fill()
-  ctx.fillStyle = dark ? '#b9bfd0' : '#e6ecf5'
-  ctx.beginPath(); ctx.moveTo(-4, -2); ctx.quadraticCurveTo(-2, -14 - f, 8, -18 - f); ctx.quadraticCurveTo(4, -6, 4, -2); ctx.fill()
-  ctx.restore()
-}
-function drawPlane(ctx, x, y, bank, blink, shield, now) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(bank * 0.35)
-  if (blink) ctx.globalAlpha = 0.45
-  // sombra
-  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(10, 30, 36, 10, 0, 0, 7); ctx.fill()
-  const sx = 1 - Math.abs(bank) * 0.25
-  ctx.save(); ctx.scale(sx, 1)
-  // alas
-  ctx.fillStyle = '#dfe6f0'
-  ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(-44, 12); ctx.lineTo(-44, 18); ctx.lineTo(-6, 10); ctx.lineTo(6, 10); ctx.lineTo(44, 18); ctx.lineTo(44, 12); ctx.lineTo(6, -4); ctx.fill()
-  ctx.fillStyle = '#e0473f'; ctx.fillRect(-44, 12, 4, 6); ctx.fillRect(40, 12, 4, 6)
-  // motores
-  ctx.fillStyle = '#9aa6b8'; rr(ctx, -27, 4, 9, 15, 4); ctx.fill(); rr(ctx, 18, 4, 9, 15, 4); ctx.fill()
-  ctx.fillStyle = '#4b5568'; ctx.fillRect(-26, 3, 7, 3); ctx.fillRect(19, 3, 7, 3)
-  // estabilizadores
-  ctx.fillStyle = '#dfe6f0'; ctx.beginPath(); ctx.moveTo(-4, 30); ctx.lineTo(-18, 38); ctx.lineTo(-18, 42); ctx.lineTo(18, 42); ctx.lineTo(18, 38); ctx.lineTo(4, 30); ctx.fill()
-  ctx.restore()
-  // fuselaje
-  const g = ctx.createLinearGradient(-9, 0, 9, 0); g.addColorStop(0, '#c9d3e2'); g.addColorStop(0.5, '#ffffff'); g.addColorStop(1, '#c9d3e2')
-  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 6, 9, 38, 0, 0, 7); ctx.fill()
-  ctx.fillStyle = '#e0473f'; ctx.fillRect(-2, -18, 4, 52)
-  // cabina
-  ctx.fillStyle = '#1f2a44'; ctx.beginPath(); ctx.ellipse(0, -24, 6, 5, 0, Math.PI, 0); ctx.fill()
-  // cola con piña
-  ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.ellipse(0, 38, 4.5, 6, 0, 0, 7); ctx.fill()
-  ctx.fillStyle = '#2fae6b'; ctx.beginPath(); ctx.moveTo(-3, 33); ctx.lineTo(0, 27); ctx.lineTo(3, 33); ctx.fill()
-  // luces
-  if (Math.floor(now / 500) % 2) { ctx.fillStyle = '#ff4040'; ctx.beginPath(); ctx.arc(-44 * sx, 15, 2.5, 0, 7); ctx.fill(); ctx.fillStyle = '#3cff7a'; ctx.beginPath(); ctx.arc(44 * sx, 15, 2.5, 0, 7); ctx.fill() }
-  ctx.globalAlpha = 1
-  if (shield) {
-    ctx.strokeStyle = `rgba(125,220,255,${0.55 + Math.sin(now / 120) * 0.25})`; ctx.lineWidth = 4
-    ctx.beginPath(); ctx.arc(0, 6, 52, 0, 7); ctx.stroke()
-  }
-  ctx.restore()
-}
 // Piñita, la mascota del Team Piñita (piña amarilla kawaii con gorro de Papá Noel)
 function drawPinita(ctx, x, y, s, now) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s)
@@ -223,7 +113,7 @@ function drawBoss(ctx, x, y, now, flash, dead, cage) {
     ctx.strokeStyle = '#d4a017'; ctx.lineWidth = 2.5
     rr(ctx, -20, 42, 40, 44, 6); ctx.stroke()
     ctx.beginPath(); for (let k = -10; k <= 10; k += 10) { ctx.moveTo(k, 42); ctx.lineTo(k, 86) } ctx.stroke()
-    ctx.font = '900 9px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText('¡SOCORRO!', 0, 96 + Math.sin(now / 150) * 2)
+    ctx.font = '900 11px system-ui'; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2f2338'; ctx.strokeText('¡SOCORRO!', 0, 98 + Math.sin(now / 150) * 2); ctx.fillStyle = '#fff'; ctx.fillText('¡SOCORRO!', 0, 98 + Math.sin(now / 150) * 2)
   }
   // capa
   ctx.fillStyle = '#4b1a7a'; ctx.beginPath(); ctx.moveTo(-26, -14); ctx.quadraticCurveTo(-60 + Math.sin(now / 200) * 6, 30, -40, 40); ctx.lineTo(40, 40); ctx.quadraticCurveTo(60 - Math.sin(now / 200) * 6, 30, 26, -14); ctx.fill()
@@ -248,26 +138,6 @@ function drawBoss(ctx, x, y, now, flash, dead, cage) {
   ctx.fillStyle = '#fff'; rr(ctx, -26, -32, 50, 9, 4); ctx.fill(); ctx.beginPath(); ctx.arc(31, -46, 5, 0, 7); ctx.fill()
   ctx.restore()
 }
-function drawSkyline(ctx, W, base) {
-  // Cuatro Torres de Madrid
-  ctx.fillStyle = 'rgba(40,60,100,.55)'
-  const xs = [0.18, 0.3, 0.42, 0.54]
-  xs.forEach((f, i) => { const h = [150, 160, 170, 140][i]; ctx.fillRect(f * W, base - h, 26, h) })
-  ctx.fillRect(0.54 * W + 6, base - 170, 14, 30)
-  ctx.fillStyle = 'rgba(40,60,100,.4)'
-  for (let i = 0; i < 9; i++) ctx.fillRect(i * W / 8 - 10, base - 40 - (i * 37) % 50, W / 9, 60)
-}
-function drawGiralda(ctx, x, base, s) {
-  ctx.fillStyle = 'rgba(70,30,40,.85)'
-  ctx.fillRect(x - 16 * s, base - 140 * s, 32 * s, 140 * s)
-  ctx.fillRect(x - 12 * s, base - 180 * s, 24 * s, 40 * s)
-  ctx.fillRect(x - 8 * s, base - 205 * s, 16 * s, 25 * s)
-  ctx.beginPath(); ctx.moveTo(x - 6 * s, base - 205 * s); ctx.lineTo(x, base - 225 * s); ctx.lineTo(x + 6 * s, base - 205 * s); ctx.fill()
-  ctx.fillStyle = 'rgba(255,210,120,.8)'
-  for (let i = 0; i < 4; i++) { ctx.fillRect(x - 8 * s, base - (125 - i * 30) * s, 4 * s, 9 * s); ctx.fillRect(x + 4 * s, base - (125 - i * 30) * s, 4 * s, 9 * s) }
-  ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x, base - 229 * s, 3 * s, 0, 7); ctx.fill()
-}
-
 export default function Equipaje({ seed, theme, onFinish }) {
   const hero = theme.heroName || 'Esther'
   const names = theme.names?.length ? theme.names : NAMES
@@ -278,13 +148,13 @@ export default function Equipaje({ seed, theme, onFinish }) {
   const [banner, setBanner] = useState(null)
   const S = useRef({ score: 0, streak: 0, bags: 0, named: 0, esther: 0, gifts: 0, hits: 0, missed: 0, bosses: 0, freed: false, done: false })
   const left = useCountdown(TIME, started, () => {
-    const s = S.current; s.done = true
+    const s = S.current; s.done = true; sfx.level()
     const bonus = s.hits === 0 ? 400 : s.hits <= 2 ? 250 : s.hits <= 5 ? 100 : 0
     s.score += bonus
-    setEnd({
+    setTimeout(() => setEnd({
       total: s.score,
       rows: [['🧳 Maletas recogidas', s.bags], ['🏷️ Con nombre', s.named], [`💗 Maletas de ${hero}`, s.esther], ['🦹 Embolioman derrotado', `${s.bosses}/3`], ['🍍 Piñita rescatada', s.freed ? '¡Sí! 💛' : 'No 😢'], ['⛈️ Golpes', s.hits], [`🛬 Puntualidad`, `+${bonus}`]],
-    })
+    }), 3200)
   })
 
   useEffect(() => {
@@ -296,21 +166,26 @@ export default function Equipaje({ seed, theme, onFinish }) {
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr)
     const { items, bolts } = buildPlan(seed, names)
     const s = S.current
-    const P = { x: W / 2, y: H - 70, tx: W / 2, ty: H - 70, bank: 0, inv: 0, magnet: 0, shield: 0, shake: 0 }
-    const minY = H * 0.5, maxY = H - 48
+    const TOP = 58 // hueco de la barra de tiempo y puntos
+    const art = makeSprites(dpr), pilot = personKey(hero)
+    const ground = makeGround(W, H, TOTAL * SPEED, Math.min(1.6, dpr)); ground.warm()
+    const P = { x: W / 2, y: H - 76, tx: W / 2, ty: H - 76, joy: 0, bank: 0, inv: 0, magnet: 0, shield: 0, shake: 0 }
+    const BY = Math.max(TOP + 92, H * 0.21) // altura a la que se planta el jefe
+    const minY = H * 0.5, maxY = H - 60
     let last = null
     const down = (e) => { if (last) return; last = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture?.(e.pointerId) }
     const move = (e) => {
       if (!last || e.pointerId !== last.id) return
-      P.tx = Math.max(30, Math.min(W - 30, P.tx + (e.clientX - last.x) * 1.25))
+      P.tx = Math.max(34, Math.min(W - 34, P.tx + (e.clientX - last.x) * 1.25))
       P.ty = Math.max(minY, Math.min(maxY, P.ty + (e.clientY - last.y) * 1.25))
       last.x = e.clientX; last.y = e.clientY
     }
     const up = (e) => { if (last && e.pointerId === last.id) last = null }
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move)
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up)
-    const clouds = Array.from({ length: 9 }, (_, i) => ({ x: ((i * 0.37) % 1) * W, y: (i / 9) * (H + 160) - 80, s: 0.7 + (i % 3) * 0.35, v: 0.035 + (i % 3) * 0.02 }))
-    const stars = Array.from({ length: 40 }, (_, i) => ({ x: ((i * 0.618) % 1) * W, y: ((i * 0.377) % 1) * H * 0.6 }))
+    const clouds = Array.from({ length: 6 }, (_, i) => ({ x: ((i * 0.37 + 0.08) % 1) * W, y: (i / 6) * (H + 220), s: 0.75 + (i % 3) * 0.3, v: 0.1 + (i % 3) * 0.035 }))
+    let radio = null, ri = 0, doneAt = 0
+    const say = (txt, mood = 'idle', ms = 3200) => { radio = { txt, mood, from: prev, to: prev + ms } }
     const floats = [], parts = [], trail = [], shots = [], foes = []
     const bosses = BOSSES.map(b => ({ hp: b.hp, x: W / 2, y: -100, next: 0, lastShot: 0, n: 0 }))
     let freed = null
@@ -326,16 +201,18 @@ export default function Equipaje({ seed, theme, onFinish }) {
       s.hits++; s.streak = 0; s.score = Math.max(0, s.score + pts)
       P.inv = prev + 1300; P.shake = prev + 500
       pop(x, y, `${pts} ${what}`, false); burst(P.x, P.y, '#9aa6c8', 10); sfx.bad(); sync()
+      if (s.hits === 1 || s.hits % 4 === 0) say('¡Turbulencias! Solo son turbulencias.', 'oops', 2200)
     }
     const collect = (it, x, y) => {
       let pts = 50, col = '#ffe066', txt
       if (it.kind === 'coffee') { P.magnet = prev + 6000; pop(x, y, '☕ ¡Imán de maletas!', true, true); sfx.star(); burst(x, y, '#c98a4b'); sync(); return }
       if (it.kind === 'belt') { P.shield = prev + 7000; pop(x, y, '💺 ¡Cinturones abrochados!', true, true); sfx.star(); burst(x, y, '#7ddcff'); sync(); return }
       if (it.kind === 'named') { pts = 150; s.named++; txt = `+150 ¡Maleta de ${it.name}!`; sfx.star() }
-      else if (it.kind === 'esther') { pts = 300; s.esther++; txt = `+300 ¡La de ${hero}! 💗`; col = '#ff7eb6'; sfx.star() }
+      else if (it.kind === 'esther') { pts = 300; s.esther++; txt = `+300 ¡La de ${hero}! 💗`; col = '#ff7eb6'; sfx.star(); say('¡La mía! ¡Con mis tacones!', 'happy', 2200) }
       else if (it.kind === 'gift') { pts = 80; s.gifts++; col = '#46c46e'; sfx.good() }
       else { s.bags++; sfx.good() }
       if (it.kind === 'named' || it.kind === 'esther') s.bags++
+      if (pts >= 150) P.joy = prev + 1100
       s.streak++
       if (s.streak % 5 === 0) { pts += 50; txt = (txt || `+${pts}`) + ' 🔥' }
       s.score += pts
@@ -353,33 +230,27 @@ export default function Equipaje({ seed, theme, onFinish }) {
       P.bank = Math.max(-1, Math.min(1, dx / 50))
       ctx.save()
       if (P.shake > now) ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 8)
-      // cielo (mezcla suave entre fases)
+      // el suelo pasa por debajo; al acabar, frena en la pista
       const into = now % PH, f = ph < 2 && into > PH - 3000 ? (into - (PH - 3000)) / 3000 : 0
-      const c0 = SKY[ph], c1 = SKY[Math.min(2, ph + 1)]
-      const g = ctx.createLinearGradient(0, 0, 0, H)
-      g.addColorStop(0, mix(c0[0], c1[0], f)); g.addColorStop(1, mix(c0[1], c1[1], f))
-      ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, H + 20)
+      if (s.done && !doneAt) { doneAt = now; say('Bienvenidos a Sevilla. Aplaudir es opcional.', 'happy', 6000) }
+      const land = doneAt ? Math.min(1, (now - doneAt) / 2600) : 0
+      if (doneAt) { P.tx = W / 2; P.ty = lerp(H - 76, H * 0.62, land) }
+      const dist = Math.min(now, TOTAL) * SPEED + (doneAt ? 230 * (1 - (1 - land) ** 2) : 0)
+      ground.draw(ctx, dist)
+      const n1 = Math.min(2, ph + 1), tint = TINT[ph].map((v, k) => lerp(v, TINT[n1][k], f)), sky = mix(SKY[ph], SKY[n1], f)
+      ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgb(${tint.map(Math.round).join(',')})`; ctx.fillRect(-10, -10, W + 20, H + 20); ctx.globalCompositeOperation = 'source-over'
+      if (ph === 2) ground.lights(ctx, dist, Math.min(1, into / 5000))
+      const g = ctx.createLinearGradient(0, 0, 0, H * 0.4)
+      g.addColorStop(0, sky); g.addColorStop(0.25, sky.replace('rgb', 'rgba').replace(')', ',.72)')); g.addColorStop(1, sky.replace('rgb', 'rgba').replace(')', ',0)'))
+      ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, H * 0.4 + 10)
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-      if (ph === 2) {
-        const a = Math.min(1, into / 3000)
-        for (const st of stars) { ctx.globalAlpha = a * (0.4 + 0.6 * Math.abs(Math.sin(now / 600 + st.x))); ctx.fillStyle = '#fff'; ctx.fillRect(st.x, st.y, 2, 2) }
-        ctx.globalAlpha = 1
-      }
-      if (now < 9000) drawSkyline(ctx, W, H + now * 0.035)
-      if (now > TOTAL - 14000) {
-        const gs = Math.min(1, H / 520), pr = Math.min(1, (now - (TOTAL - 14000)) / 12000)
-        const base = H + 250 * gs * (1 - pr)
-        drawGiralda(ctx, W * 0.7, base, gs)
-        // tejados de Sevilla con luces de Navidad
-        ctx.fillStyle = 'rgba(70,30,40,.9)'
-        for (let i = 0; i < 9; i++) { const hx = i * W / 8 - 12; if (Math.abs(hx + W / 18 - W * 0.7) > 30) ctx.fillRect(hx, base - 26 - (i * 17) % 22, W / 9 + 2, 60) }
-        for (let i = 0; i < 16; i++) { ctx.fillStyle = ['#ff4d4d', '#ffd23f', '#4dd2ff', '#7dff9a'][(i + Math.floor(now / 300)) % 4]; ctx.beginPath(); ctx.arc(i * W / 15, base - 30 + Math.sin(i) * 4, 3, 0, 7); ctx.fill() }
-      }
-      // nubes de fondo
+      // sombra del avión en el suelo: cuanto más cerca, más bajo vamos
+      { const alt = 1 - land; art.shadow(ctx, P.x + 34 * alt + 3, P.y + 46 * alt + 4, 0.62 + 0.24 * land, 0.24) }
+      // nubes por debajo de las maletas
       for (const c of clouds) {
-        const y = ((c.y + now * c.v) % (H + 160)) - 80
-        ctx.globalAlpha = ph === 1 ? 0.35 : 0.55
-        drawCloud(ctx, c.x, y, c.s, ph === 1 ? '#8a93b0' : ph === 2 ? '#ffc9a8' : '#ffffff')
+        const y = ((c.y + now * c.v) % (H + 220)) - 110
+        ctx.globalAlpha = (ph === 1 ? 0.55 : ph === 2 ? 0.36 : 0.62) * (1 - land)
+        art.cloud(ctx, c.x, y, c.s, ph)
       }
       ctx.globalAlpha = 1
       // lluvia en la tormenta
@@ -389,7 +260,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
         ctx.stroke()
       }
       // estela
-      trail.push({ x: P.x - 25 * (1 - Math.abs(P.bank) * 0.25), y: P.y + 12, at: now }, { x: P.x + 25 * (1 - Math.abs(P.bank) * 0.25), y: P.y + 12, at: now })
+      if (!doneAt) trail.push({ x: P.x - 23 * (1 - Math.abs(P.bank) * 0.25), y: P.y + 26, at: now }, { x: P.x + 23 * (1 - Math.abs(P.bank) * 0.25), y: P.y + 26, at: now })
       while (trail.length && now - trail[0].at > 500) trail.shift()
       for (const t of trail) { const a = (now - t.at) / 500; ctx.globalAlpha = (1 - a) * 0.5; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(t.x, t.y + a * 70, 3 + a * 4, 0, 7); ctx.fill() }
       ctx.globalAlpha = 1
@@ -400,13 +271,12 @@ export default function Equipaje({ seed, theme, onFinish }) {
         const bx = b.x * W
         if (e < 1100) {
           const blink = Math.floor(e / 120) % 2
-          ctx.fillStyle = `rgba(255,220,60,${blink ? 0.22 : 0.1})`; ctx.fillRect(bx - 22, 0, 44, H)
-          ctx.font = '26px system-ui'; ctx.globalAlpha = blink ? 1 : 0.5; ctx.fillText('⚡', bx, 22); ctx.globalAlpha = 1
+          ctx.fillStyle = `rgba(255,220,60,${blink ? 0.3 : 0.14})`; ctx.fillRect(bx - 24, 0, 48, H)
+          ctx.save(); ctx.translate(bx, TOP + 28); ctx.scale(blink ? 1.15 : 1, blink ? 1.15 : 1); ctx.beginPath(); for (const [a, b] of [[4, -18], [-11, 3], [-2, 3], [-6, 18], [11, -4], [2, -4], [8, -18]]) ctx.lineTo(a, b)
+          ctx.closePath(); ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#3a2400'; ctx.stroke(); ctx.fillStyle = blink ? '#fff3a0' : '#ffd23f'; ctx.fill(); ctx.restore()
         } else {
-          ctx.save(); ctx.shadowColor = '#fff6a8'; ctx.shadowBlur = 24; ctx.strokeStyle = '#fffbe0'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(bx, 0)
-          for (let yy = 0; yy < H; yy += 28) ctx.lineTo(bx + Math.sin(yy * 0.7 + b.at) * 16, yy)
-          ctx.stroke(); ctx.restore()
-          ctx.fillStyle = 'rgba(255,255,230,.12)'; ctx.fillRect(0, 0, W, H)
+          art.bolt(ctx, bx, H, Math.round(b.at))
+          ctx.fillStyle = 'rgba(255,255,230,.16)'; ctx.fillRect(0, 0, W, H)
           if (!b.hit && Math.abs(P.x - bx) < 30) { b.hit = true; hit(-150, P.x, P.y - 40, '⚡ ¡Rayo!') }
           if (!b.snd) { b.snd = true; sfx.boom() }
         }
@@ -437,12 +307,22 @@ export default function Equipaje({ seed, theme, onFinish }) {
             if (Math.abs(x - P.x) < 34 && Math.abs(y - P.y) < 22) { it.taken = true; hit(-60, x, y, '🐦'); continue }
           } else if (Math.abs(x - P.x) < 42 && y > P.y - 44 && y < P.y + 26) { it.taken = true; collect(it, x, y); continue }
         }
-        if (it.kind === 'storm') drawStorm(ctx, x, y, it.size, now, it.wob)
-        else if (it.kind === 'bird') drawBird(ctx, x, y, it.dir, now, it.wob, ph === 2)
-        else if (it.kind === 'coffee') drawBubble(ctx, x, y, '☕', 'IMÁN', now, '#ffb36b')
-        else if (it.kind === 'belt') drawBubble(ctx, x, y, '💺', 'ESCUDO', now, '#7ddcff')
-        else if (it.kind === 'gift') drawGift(ctx, x, y, it.color)
-        else drawBag(ctx, x, y, it.kind === 'esther' ? '#ff4f9a' : it.kind === 'named' ? '#d4a017' : it.color, it.kind === 'named' ? it.name : it.kind === 'esther' ? hero : null, it.kind === 'bag' ? null : it.kind)
+        const sway = Math.sin(e / 400 + it.wob) * 0.1
+        if (it.kind === 'storm') art.storm(ctx, x, y, it.size, now, it.wob)
+        else if (it.kind === 'bird') art.bird(ctx, x, y, it.dir, now, it.wob)
+        else if (it.kind === 'coffee' || it.kind === 'belt') art.bubble(ctx, x, y, it.kind, now)
+        else if (it.kind === 'gift') art.gift(ctx, x, y, it.color, sway)
+        else {
+          const who = it.kind === 'esther' ? hero : it.kind === 'named' ? it.name : null
+          if (who) { ctx.fillStyle = it.kind === 'esther' ? 'rgba(255,120,190,.35)' : 'rgba(255,214,80,.32)'; ctx.beginPath(); ctx.arc(x, y - 8, 36 + Math.sin(now / 150) * 3, 0, 7); ctx.fill() }
+          art.bag(ctx, x, y, it.kind === 'esther' ? '#ff4f9a' : it.kind === 'named' ? '#c98a12' : it.color, BAGS.indexOf(it.color) % 3 < 0 ? 0 : BAGS.indexOf(it.color) % 3, who && it.kind, sway)
+          if (who) {
+            const k = personKey(who); if (k) art.drawFace(ctx, k, 'happy', x, y + 1, 11.5)
+            ctx.font = '900 12px system-ui'; const tw = ctx.measureText(who).width + 14
+            ctx.fillStyle = it.kind === 'esther' ? '#ff5fa8' : '#ffe066'; rr(ctx, x - tw / 2, y + 18, tw, 18, 9); ctx.lineWidth = 2.4; ctx.strokeStyle = '#2f2338'; ctx.stroke(); ctx.fill()
+            ctx.fillStyle = it.kind === 'esther' ? '#fff' : '#3a2400'; ctx.fillText(who, x, y + 27.5)
+          }
+        }
       }
       // ---- Embolioman ----
       const bw = ph * PH + BOSS_AT, B = bosses[ph]
@@ -455,7 +335,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
         if (!B.dead) {
           const dash = ph === 2 ? Math.sin(e / 2300) * 0.25 : 0
           B.x = W / 2 + Math.sin(e / (1300 - ph * 200)) * (W / 2 - 60) * (0.75 + dash)
-          B.y = fleeing ? H * 0.2 - (now - ((ph + 1) * PH - 1200)) * 0.4 : lerp(-90, H * 0.2, enter) + Math.sin(e / 400) * 8
+          B.y = fleeing ? BY - (now - ((ph + 1) * PH - 1200)) * 0.4 : lerp(-90, BY, enter) + Math.sin(e / 400) * 8
         } else if (ph < 2) B.y -= dt * 0.3
         else B.y += dt * 0.25
         // disparos del avión (solo contra el jefe)
@@ -490,7 +370,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
               B.dead = true; s.bosses++; s.score += cfg.bonus; burst(B.x, B.y, '#ff4d6d', 30); burst(B.x, B.y, '#ffe066', 20); sfx.boom(); setTimeout(() => sfx.level(), 300)
               pop(B.x, B.y, `+${cfg.bonus} ¡Embolioman KO!`, true, true)
               if (ph < 2) pop(B.x, B.y + 40, '«¡Volveré!» 😤', false)
-              if (ph === 2) { s.freed = true; s.score += 1000; freed = { x: B.x, y: B.y + 62, at: now }; pop(W / 2, H * 0.45, '+1000 ¡Piñita rescatada! 💛', true, true) }
+              if (ph === 2) { s.freed = true; s.score += 1000; freed = { x: B.x, y: B.y + 62, at: now }; pop(W / 2, H * 0.45, '+1000 ¡Piñita rescatada! 💛', true, true); setTimeout(() => say('¡Piñita a bordo! Rumbo a casa.', 'happy', 3600), 1200) }
               // botín: lluvia de maletas con nombre
               const left = (ph + 1) * PH - now
               for (let k = 0; k < 6 && left > 2500; k++) items.push({ at: now + 300 + k * 350, kind: k === 5 ? 'esther' : 'named', name: names[(k * 5 + ph * 3) % names.length], x: 0.15 + ((k * 0.37) % 0.7), k: 0.42, wob: k, color: '#d4a017', taken: false })
@@ -504,18 +384,15 @@ export default function Equipaje({ seed, theme, onFinish }) {
           f.x += f.vx * dt; f.y += f.vy * dt
           if (f.y > H + 20 || f.x < -20 || f.x > W + 20) { f.dead = true; continue }
           if (!s.done && Math.hypot(f.x - P.x, f.y - P.y) < 22) { f.dead = true; hit(-80, P.x, P.y - 40, '💥'); continue }
-          const pul = 1 + Math.sin(now / 80) * 0.15
-          ctx.fillStyle = '#7a0019'; ctx.beginPath(); ctx.arc(f.x, f.y, 10 * pul, 0, 7); ctx.fill()
-          ctx.fillStyle = '#ff4d6d'; ctx.beginPath(); ctx.arc(f.x - 2, f.y - 2, 6 * pul, 0, 7); ctx.fill()
+          art.goo(ctx, f.x, f.y, now)
         }
-        ctx.fillStyle = '#fff6a8'
-        for (const b of shots) if (!b.dead) { ctx.fillRect(b.x - 2, b.y - 8, 4, 14) }
+        for (const b of shots) if (!b.dead) { ctx.fillStyle = '#ff9d2e'; rr(ctx, b.x - 4, b.y - 10, 8, 20, 4); ctx.fill(); ctx.fillStyle = '#fffbe0'; rr(ctx, b.x - 2, b.y - 8, 4, 13, 2); ctx.fill() }
         if (B.y < H + 120 && B.y > -140) drawBoss(ctx, B.x, B.y, now, B.flash > now, B.dead, !(ph === 2 && B.dead))
         if (!B.dead && !fleeing) {
-          const bwid = Math.min(220, W - 120)
-          ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(ctx, W / 2 - bwid / 2 - 4, 8, bwid + 8, 22, 11); ctx.fill()
-          ctx.fillStyle = '#ff4d6d'; rr(ctx, W / 2 - bwid / 2, 12, bwid * Math.max(0, B.hp / cfg.hp), 14, 7); ctx.fill()
-          ctx.font = '900 11px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText('EMBOLIOMAN', W / 2, 20)
+          const bwid = Math.min(230, W - 110), y = TOP + 6
+          ctx.fillStyle = 'rgba(20,8,36,.75)'; rr(ctx, W / 2 - bwid / 2 - 4, y, bwid + 8, 22, 11); ctx.fill()
+          const q = Math.max(0, B.hp / cfg.hp); if (q > 0) { ctx.fillStyle = q < 0.3 ? '#ff9d2e' : '#ff3d63'; rr(ctx, W / 2 - bwid / 2, y + 4, Math.max(14, bwid * q), 14, 7); ctx.fill() }
+          ctx.font = '900 11px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText('EMBOLIOMAN', W / 2, y + 11.5)
         }
         if (now >= (ph + 1) * PH - 1 || B.y < -160 || B.y > H + 140) { B.gone = true; shots.length = 0; foes.length = 0 }
       }
@@ -526,7 +403,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
         if (a >= 1) { freed.x = P.x; freed.y = P.y - 70; freed.at = now - 1500 }
       }
       // avión
-      drawPlane(ctx, P.x, P.y, P.bank, P.inv > now && Math.floor(now / 90) % 2 === 0, P.shield > now, now)
+      art.plane(ctx, P.x, P.y, P.bank, P.inv > now && Math.floor(now / 90) % 2 === 0, P.shield > now, now, P.inv > now ? 'oops' : P.joy > now || doneAt ? 'happy' : 'idle', 0.9 - 0.12 * land, pilot)
       if (P.magnet > now) { ctx.strokeStyle = `rgba(255,179,107,${0.25 + Math.sin(now / 100) * 0.15})`; ctx.lineWidth = 2; ctx.setLineDash([6, 8]); ctx.beginPath(); ctx.arc(P.x, P.y, 150, 0, 7); ctx.stroke(); ctx.setLineDash([]) }
       // partículas y textos
       for (const p of parts) {
@@ -546,6 +423,21 @@ export default function Equipaje({ seed, theme, onFinish }) {
       }
       ctx.globalAlpha = 1
       while (floats.length && now - floats[0].at > 1200) floats.shift()
+      // megafonía
+      while (ri < RADIO.length && now >= RADIO[ri][0]) say(RADIO[ri++][1], 'idle', 3600)
+      if (radio && now < radio.to) {
+        const a = Math.min(1, (now - radio.from) / 180, (radio.to - now) / 250), y = TOP + (into > BOSS_AT && !bosses[ph].dead ? 54 : 26)
+        ctx.globalAlpha = Math.max(0, a); ctx.font = '800 13px system-ui'
+        const x0 = pilot ? 46 : 12, tw = Math.min(W - x0 - 14, ctx.measureText(radio.txt).width + 22)
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2f2338'; ctx.lineWidth = 2.6; rr(ctx, x0, y - 15, tw, 30, 13); ctx.stroke(); ctx.fill()
+        ctx.fillStyle = '#25305a'; ctx.textAlign = 'left'; ctx.fillText(radio.txt, x0 + 11, y + 1, tw - 20); ctx.textAlign = 'center'
+        if (pilot) art.drawFace(ctx, pilot, radio.mood, 26, y, 18, '#2f2338')
+        ctx.globalAlpha = 1
+      }
+      if (doneAt && land > 0.35) {
+        const a = Math.min(1, (land - 0.35) / 0.2); ctx.globalAlpha = a; ctx.lineJoin = 'round'
+        ctx.font = `900 ${Math.min(34, W / 11)}px system-ui`; ctx.strokeStyle = '#2f2338'; ctx.lineWidth = 9; ctx.strokeText('¡Aterrizaje perfecto!', W / 2, H * 0.3); ctx.fillStyle = '#ffe066'; ctx.fillText('¡Aterrizaje perfecto!', W / 2, H * 0.3); ctx.globalAlpha = 1
+      }
       ctx.restore()
       if (Math.floor(now / 250) !== Math.floor((now - dt) / 250)) sync()
       raf = requestAnimationFrame(loop)
@@ -573,14 +465,14 @@ export default function Equipaje({ seed, theme, onFinish }) {
     </Ready>
   )
   return (
-    <Scene variant="night">
-      <HUD left={left} total={TIME} score={hud.score} extra={(hud.streak >= 3 || hud.magnet || hud.shield)
+    <div className="bb-wrap eq-full">
+      <div className="pz-hud"><HUD left={left} total={TIME} score={hud.score} extra={(hud.streak >= 3 || hud.magnet || hud.shield)
         ? <span className={`pill ${hud.streak >= 3 ? 'fire' : ''}`}>{hud.streak >= 3 && `🔥x${hud.streak}`}{hud.magnet && '☕'}{hud.shield && '💺'}</span>
-        : null} />
-      <canvas ref={canvasRef} className="catch-canvas2 eq-canvas" />
+        : null} /></div>
+      <canvas ref={canvasRef} className="bb-canvas" />
       {banner && !end && <div className={`phase-banner ${banner.boss ? 'eq-boss' : ''}`} key={banner.i}><small>{banner.boss ? '⚠️ ¡JEFE! ⚠️' : `FASE ${banner.i + 1}/3 · TP2412`}</small>{banner.name}<span>{banner.desc}</span></div>}
       {end && <Summary title="🛬 ¡Aterrizamos en Sevilla!" rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}
-    </Scene>
+    </div>
   )
 }
 
