@@ -1,3 +1,4 @@
+import Uvas from './Uvas'
 import Dosis from './Dosis'
 import Reflejos from './Reflejos'
 import Memoria from './Memoria'
@@ -16,6 +17,7 @@ import Plaza from './Plaza'
 import External from './External'
 
 export const GAMES = {
+  uvas: { name: 'Las 12 uvas', icon: '🍇', C: Uvas, unit: 'pts', how: 'El juego de Alvarito y Carmen: come las uvas al ritmo de las campanadas tocando su lado de la pantalla, sin comerte los cuartos. Feria, Madrugá y doble Nochevieja en Ayamonte (España y Portugal). Unos 2:20 min.' },
   dosis: { name: 'Dosis perfecta', icon: '💉', C: Dosis, unit: 'pts', how: 'El juego de Andrea: para la aguja en la zona verde para dormir a cada paciente (ni poco ni mucho) y al final mantén dormido a Papá Noel mientras lo operan. 3 fases, 2:30 min.' },
   reflejos: { name: 'Reflejos', icon: '⚡', C: Reflejos, unit: 'pts' },
   memoria: { name: 'Memoria', icon: '🧠', C: Memoria, unit: 'pts' },
