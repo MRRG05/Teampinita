@@ -231,7 +231,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
       ctx.save()
       if (P.shake > now) ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 8)
       // el suelo pasa por debajo; al acabar, frena en la pista
-      const into = now % PH, f = ph < 2 && into > PH - 3000 ? (into - (PH - 3000)) / 3000 : 0
+      const into = now >= TOTAL ? PH - 1 : now % PH, f = ph < 2 && into > PH - 3000 ? (into - (PH - 3000)) / 3000 : 0
       if (s.done && !doneAt) { doneAt = now; say('Bienvenidos a Sevilla. Aplaudir es opcional.', 'happy', 6000) }
       const land = doneAt ? Math.min(1, (now - doneAt) / 2600) : 0
       if (doneAt) { P.tx = W / 2; P.ty = lerp(H - 76, H * 0.62, land) }

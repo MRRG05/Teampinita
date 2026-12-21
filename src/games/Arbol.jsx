@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Scene, Summary, Burst } from './common'
 import { sfx } from './sfx'
+import { bustSrc } from './paulaArt'
+import { junkSrc, ornSrc, roomSrc, starSrc, treeSrc } from './arbolArt'
 
 // Decorar el árbol con las chicas del Team Piñita (en el grupo decoran ellas; tú eres "el ayudante").
 // 150 s en 4 tramos:
@@ -64,18 +66,18 @@ const GIRLS = [
 ]
 // Lo que cuelgan los chicos "para ayudar"
 const BOYS = [
-  { name: 'Alvarito', e: '🕯️', what: 'un cirio de Semana Santa' },
-  { name: 'Pablo', e: '🚬', what: 'su cigarro' },
-  { name: 'Antonio', e: '🧯', what: 'un extintor "por si acaso"' },
-  { name: 'Mario', e: '🎖️', what: 'una medalla del ejército' },
-  { name: 'Michel', e: '📜', what: 'un pergamino de historia' },
-  { name: 'Miguel', e: '💾', what: 'un disquete' },
-  { name: 'Alvarito', e: '🎡', what: 'la noria de la Feria' },
-  { name: 'Pablo', e: '🧠', what: 'un test psicotécnico' },
-  { name: 'Antonio', e: '🧦', what: 'un calcetín sudado' },
-  { name: 'Mario', e: '🪖', what: 'su casco' },
-  { name: 'Michel', e: '🥸', what: 'un bigote postizo' },
-  { name: 'Miguel', e: '🖱️', what: 'un ratón del ordenador' },
+  { name: 'Alvarito', k: 'alvarito', j: 'cirio', what: 'un cirio de Semana Santa' },
+  { name: 'Pablo', k: 'pablo', j: 'cigarro', what: 'su cigarro' },
+  { name: 'Antonio', k: 'antonio', j: 'extintor', what: 'un extintor "por si acaso"' },
+  { name: 'Mario', k: 'mario', j: 'medalla', what: 'una medalla del ejército' },
+  { name: 'Michel', k: 'michel', j: 'pergamino', what: 'un pergamino de historia' },
+  { name: 'Miguel', k: 'miguel', j: 'disquete', what: 'un disquete' },
+  { name: 'Alvarito', k: 'alvarito', j: 'noria', what: 'la noria de la Feria' },
+  { name: 'Pablo', k: 'pablo', j: 'test', what: 'un test psicotécnico' },
+  { name: 'Antonio', k: 'antonio', j: 'calcetin', what: 'un calcetín sudado' },
+  { name: 'Mario', k: 'mario', j: 'casco', what: 'su casco' },
+  { name: 'Michel', k: 'michel', j: 'bigote', what: 'un bigote postizo' },
+  { name: 'Miguel', k: 'miguel', j: 'raton', what: 'un ratón del ordenador' },
 ]
 
 // Árbol en un lienzo de 100 × 120
@@ -94,72 +96,15 @@ function freeSpot(r, taken, minD = 11, busy = [], busyD = 16) {
 }
 
 // ---------- dibujos ----------
-export function Orn({ k, c, size = 40, ghost }) {
-  const col = COLORS[c] || c
-  const g = `og-${c}`
-  return (
-    <svg viewBox="-20 -24 40 44" width={size} height={size} className={`dt-orn ${ghost ? 'ghost' : ''}`}>
-      <defs>
-        <radialGradient id={g} cx="35%" cy="30%" r="75%">
-          <stop offset="0" stopColor="#fff" stopOpacity=".95" /><stop offset=".25" stopColor={col} /><stop offset="1" stopColor={col} stopOpacity=".55" />
-        </radialGradient>
-      </defs>
-      {k === 'bola' && <>
-        <rect x="-5" y="-21" width="10" height="7" rx="2" fill="#d9b44a" />
-        <circle r="15" cy="1" fill={`url(#${g})`} stroke="rgba(0,0,0,.25)" />
-        <path d="M-13 3 Q0 9 13 3" stroke="#fff" strokeOpacity=".6" strokeWidth="2.4" fill="none" />
-      </>}
-      {k === 'campana' && <>
-        <circle cy="-17" r="3" fill="#d9b44a" />
-        <path d="M0 -15 C-10 -15 -11 -4 -12 6 L-16 12 H16 L12 6 C11 -4 10 -15 0 -15Z" fill={`url(#${g})`} stroke="rgba(0,0,0,.25)" />
-        <circle cy="14" r="4" fill="#d9b44a" />
-      </>}
-      {k === 'baston' && <>
-        <path d="M5 18 V-8 A8 8 0 0 0 -11 -8" stroke="#fff" strokeWidth="8" fill="none" strokeLinecap="round" />
-        <path d="M5 18 V-8 A8 8 0 0 0 -11 -8" stroke={col} strokeWidth="8" fill="none" strokeLinecap="round" strokeDasharray="4 4" />
-      </>}
-      {k === 'copo' && <g stroke={col} strokeWidth="3.4" strokeLinecap="round">
-        {[0, 60, 120].map(a => <g key={a} transform={`rotate(${a})`}><path d="M0 -16 V16" /><path d="M-5 -11 L0 -7 L5 -11 M-5 11 L0 7 L5 11" fill="none" /></g>)}
-        <circle r="3.5" fill="#fff" stroke="none" />
-      </g>}
-    </svg>
-  )
-}
-
-export function Chica({ g, mood = 'ok', size = 52 }) {
-  const skin = g.skin || '#ffd9be'
-  const laugh = g.acc === 'laugh' || mood === 'ok'
-  return (
-    <svg viewBox="0 0 60 60" width={size} height={size} className="dt-chica">
-      {/* pelo de atrás */}
-      {g.style === 'long' && <path d="M10 28 Q8 54 16 56 H44 Q52 54 50 28Z" fill={g.hair} />}
-      {g.style === 'bob' && <path d="M9 28 Q8 46 14 46 H46 Q52 46 51 28Z" fill={g.hair} />}
-      {g.style === 'pony' && <path d="M46 20 Q60 30 52 50 Q48 40 44 30Z" fill={g.hair} />}
-      {g.style === 'bun' && <circle cx="30" cy="7" r="8" fill={g.hair} />}
-      <ellipse cx="30" cy="31" rx="19" ry="18" fill={skin} />
-      {/* flequillo */}
-      <path d="M11 28 Q12 10 30 10 Q48 10 49 28 Q42 18 33 20 Q24 15 18 22 Q14 24 11 28Z" fill={g.hair} />
-      {/* ojos */}
-      {mood === 'bad'
-        ? <g stroke="#3a2a20" strokeWidth="2.2" strokeLinecap="round"><path d="M19 29 l6 2" /><path d="M41 29 l-6 2" /><circle cx="22" cy="34" r="2" fill="#3a2a20" /><circle cx="38" cy="34" r="2" fill="#3a2a20" /></g>
-        : laugh
-          ? <g stroke="#3a2a20" strokeWidth="2.4" strokeLinecap="round" fill="none"><path d="M18 33 q4 -5 8 0" /><path d="M34 33 q4 -5 8 0" /></g>
-          : <g fill="#3a2a20"><ellipse cx="22" cy="33" rx="2.6" ry="3.4" /><ellipse cx="38" cy="33" rx="2.6" ry="3.4" /></g>}
-      <circle cx="16" cy="39" r="3.4" fill="#ff8fa3" opacity=".5" /><circle cx="44" cy="39" r="3.4" fill="#ff8fa3" opacity=".5" />
-      {mood === 'bad'
-        ? <path d="M25 44 q5 -4 10 0" stroke="#7a2a2a" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-        : <path d={laugh ? 'M24 41 q6 8 12 0z' : 'M26 42 q4 3 8 0'} fill={laugh ? '#c8455a' : 'none'} stroke="#7a2a2a" strokeWidth="1.8" strokeLinecap="round" />}
-      {/* complementos */}
-      {g.acc === 'mickey' && <><circle cx="14" cy="9" r="7" fill="#1b1b1b" /><circle cx="46" cy="9" r="7" fill="#1b1b1b" /><path d="M24 12 l6 3 l6 -3 v7 l-6 -3 l-6 3z" fill="#e63946" /></>}
-      {g.acc === 'bow' && <path d="M38 12 l8 -5 v11z M38 12 l-7 -5 v11z" fill="#ff70a6" />}
-      {g.acc === 'glasses' && <g stroke="#2a2a2a" strokeWidth="1.8" fill="rgba(255,255,255,.25)"><circle cx="22" cy="33" r="5.5" /><circle cx="38" cy="33" r="5.5" /><path d="M27.5 33 h5" /></g>}
-      {g.acc === 'cap' && <path d="M10 24 Q12 4 30 4 Q48 4 50 24 Q40 18 30 18 Q20 18 10 24Z" fill="#3fa7d6" stroke="#2a83ad" />}
-      {g.acc === 'flower' && <g transform="translate(46 18)"><circle r="5" fill="#d62839" /><circle r="5" cx="-5" cy="3" fill="#e63946" /><circle r="5" cx="3" cy="5" fill="#c1121f" /><circle r="2" cx="-1" cy="3" fill="#ffd166" /></g>}
-      {g.acc === 'beret' && <path d="M12 16 Q18 2 38 4 Q52 6 48 14 Q30 10 12 16Z" fill="#1d2d50" />}
-      {g.acc === 'flight' && <><path d="M17 12 h26 v6 h-26z" fill="#1d3557" /><path d="M17 15 h26" stroke="#f4c430" strokeWidth="2" /></>}
-    </svg>
-  )
-}
+const Orn = ({ k, c, size, ghost }) => <img src={ornSrc(k, c)} width={size} height={size} alt="" draggable={false} className={`dt-orn ${ghost ? 'ghost' : ''}`} />
+const MOOD = { ok: 'happy', bad: 'angry', ask: 'idle', calm: 'idle' }
+const Chica = ({ g, mood = 'ok', size = 52 }) => <img src={bustSrc(g.k, MOOD[mood] || mood)} width={size} height={size} alt="" draggable={false} className="dt-chica" />
+// luces del encendido final: se reparten por el árbol y suben de abajo arriba
+const FAIRY = (() => {
+  const r = makeRng(5), out = []
+  for (let k = 0; k < 900 && out.length < 54; k++) { const x = 6 + r.next() * 88, y = 18 + r.next() * 82; if (inTree(x, y, 2) && out.every(p => Math.hypot(p.x - x, p.y - y) > 7)) out.push({ x, y, c: ['#ffe066', '#ff7a8a', '#7fd8ff', '#9dff9a', '#ffb0e6'][out.length % 5] }) }
+  return out
+})()
 
 // ---------- el juego ----------
 export default function Arbol({ seed, theme, onFinish }) {
@@ -328,15 +273,22 @@ export default function Arbol({ seed, theme, onFinish }) {
         const bonus = s.placed.length * 15
         s.score += bonus
         const st = s.st
-        setEnd({
+        s.finale = now; s.end = {
           total: s.score, rows: [
             ['🎄 Adornos colgados', st.ok], ['🙄 Broncas de las chicas', st.bad + st.miss],
             ['💡 Guirnaldas', `${st.gar} (${st.bulbs} 💡)`], ['🧦 Chorradas quitadas', st.boys],
             ['🫴 Bolas salvadas / rotas', `${st.saved} / ${st.broken}`], ['⭐ Estrella', st.star],
             [`✨ Árbol final (+${bonus})`, `${s.placed.length} adornos`],
           ],
-        })
-        return
+        }
+        setBanner(null); sfx.tap(); say(G[0], 'Apagad la luz… ¡y enchufa, ayudante!', 'ok')
+      }
+      // encendido: se apaga el salón, suben las luces y se ilumina la estrella
+      if (s.finale) {
+        const f = now - s.finale
+        if (f > 900 && !s.on) { s.on = true; sfx.star() }
+        if (f > 2300 && !s.cheer) { s.cheer = true; sfx.level(); say(G[s.gi % G.length], '¡¡OOOHHH!! ¡Feliz Navidad, Team Piñita!', 'ok') }
+        if (f > 5200) { setEnd(s.end); return }
       }
       setTick(x => x + 1)
       raf = requestAnimationFrame(loop)
@@ -444,7 +396,7 @@ export default function Arbol({ seed, theme, onFinish }) {
   function dropStar() {
     const st = s.star
     if (!st || st.placed || s.done) return
-    st.placed = true; st.y = -14
+    st.placed = true; st.y = -3
     const diff = Math.abs(st.x - 50)
     const pts = diff < 2.5 ? 500 : Math.max(0, Math.round(500 * (1 - diff / 22)))
     s.st.star = pts
@@ -458,7 +410,7 @@ export default function Arbol({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title={theme.gameName || 'Ayuda a las chicas a decorar el árbol'} icon="🎄" variant="cozy" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || 'Ayuda a las chicas a decorar el árbol'} icon={<img src={treeSrc(TIERS)} alt="" width="72" height="86" draggable={false} />} variant="cozy" onGo={() => setStarted(true)}>
       <div className="dt-girls">{G.map(g => <Chica key={g.k} g={g} size={34} />)}</div>
       <p>Aquí decoran <b>ellas</b>; tú eres <b>el ayudante</b>.</p>
       <p><b>1 · Bolas:</b> arrastra cada adorno al hueco que pide cada chica (<b>color y forma</b>).</p>
@@ -474,60 +426,41 @@ export default function Arbol({ seed, theme, onFinish }) {
   const drag = s.drag?.moved ? s.drag : null
   const gl = s.garland
   return (
-    <Scene variant="cozy" className={`dt-scene ${s.st.star === 500 ? 'dt-win' : ''}`}>
+    <Scene variant="cozy" className={`dt-scene ${s.finale ? 'dt-dark' : ''} ${s.on ? 'dt-on' : ''}`}>
       <HUD left={Math.max(0, TIME - now / 1000)} total={TIME} score={s.score}
         extra={s.combo > 2 ? <span className="pill fire">🔥 x{s.combo}</span> : <span className="pill">🎄 {s.placed.length}</span>} />
       <div className="dt-boss">
         {sp && <>
-          <div className="dt-face" key={sp.g.k}><Chica g={sp.g} mood={sp.mood} /><small>{sp.g.name}</small></div>
+          <div className="dt-face" key={sp.g.k}><Chica g={sp.g} mood={sp.mood} size={54} /><small>{sp.g.name}</small></div>
           <div className={`dt-bubble ${sp.mood}`} key={sp.id}>{sp.text}</div>
         </>}
       </div>
       <div className="dt-field">
         <div className="dt-room" aria-hidden="true">
+          <img className="dt-bg" src={roomSrc()} alt="" draggable={false} />
+          <i className="dt-fire" />
+          {s.finale && <i className="dt-night" />}
           <svg className="dt-wallg" viewBox="0 0 200 24" preserveAspectRatio="none">
             <path d="M0 4 Q25 20 50 6 Q75 20 100 6 Q125 20 150 6 Q175 20 200 4" fill="none" stroke="#1f6b45" strokeWidth="4" />
             {Array.from({ length: 15 }, (_, i) => { const x = 6 + i * 13.2, k = (x % 50) / 50, y = 6 + Math.sin(k * Math.PI) * 9; return <circle key={i} cx={x} cy={y + 3} r="2.3" fill={['#ffe066', '#ff5a6e', '#7fd3ff', '#7dffb0'][i % 4]} className="dt-wb" style={{ animationDelay: `${(i % 3) * .4}s` }} /> })}
           </svg>
           <div className="dt-frame"><img src="/logo.svg" alt="" /><small>Team Piñita</small></div>
         </div>
-        <div className="dt-crowd l">{G.slice(0, Math.ceil(G.length / 2)).map((g, i) => <span key={g.k} className={sp?.g.k === g.k ? 'talk' : ''} style={{ '--i': i }}><Chica g={g} size={40} mood={sp?.g.k === g.k ? sp.mood : 'calm'} /></span>)}</div>
-        <div className="dt-crowd r">{G.slice(Math.ceil(G.length / 2)).map((g, i) => <span key={g.k} className={sp?.g.k === g.k ? 'talk' : ''} style={{ '--i': i }}><Chica g={g} size={40} mood={sp?.g.k === g.k ? sp.mood : 'calm'} /></span>)}</div>
+        <div className={`dt-crowd l ${s.cheer ? 'cheer' : ''}`}>{G.slice(0, Math.ceil(G.length / 2)).map((g, i) => <span key={g.k} className={sp?.g.k === g.k ? 'talk' : ''} style={{ '--i': i }}><Chica g={g} size={62} mood={s.cheer ? 'ok' : sp?.g.k === g.k ? sp.mood : 'calm'} /></span>)}</div>
+        <div className={`dt-crowd r ${s.cheer ? 'cheer' : ''}`}>{G.slice(Math.ceil(G.length / 2)).map((g, i) => <span key={g.k} className={sp?.g.k === g.k ? 'talk' : ''} style={{ '--i': i }}><Chica g={g} size={62} mood={s.cheer ? 'ok' : sp?.g.k === g.k ? sp.mood : 'calm'} /></span>)}</div>
         <div className="dt-tree" ref={treeRef}>
+          <img className="dt-tree-img" src={treeSrc(TIERS)} alt="" draggable={false} />
           <svg viewBox={`0 0 ${BOX_W} ${BOX_H}`} className="dt-tree-svg">
-            <defs>
-              <linearGradient id="dt-g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#3fa66a" /><stop offset="1" stopColor="#14532d" /></linearGradient>
-              <filter id="dt-glow"><feGaussianBlur stdDeviation="1.2" /></filter>
-            </defs>
-            <ellipse cx="50" cy="116" rx="40" ry="4" fill="rgba(0,0,0,.35)" />
-            <rect x="44" y="98" width="12" height="12" fill="#6b3d1f" />
-            <path d="M34 106 H66 L62 118 H38Z" fill="#c1272d" stroke="#f4c430" strokeWidth="1.2" />
-            {/* regalos al pie */}
-            <g stroke="rgba(0,0,0,.25)" strokeWidth=".5">
-              <rect x="14" y="104" width="14" height="11" rx="1" fill="#3a86ff" /><path d="M21 104 v11 M14 109 h14" stroke="#ffe066" strokeWidth="1.6" />
-              <rect x="70" y="102" width="16" height="13" rx="1" fill="#ff70a6" /><path d="M78 102 v13 M70 108 h16" stroke="#fff" strokeWidth="1.6" />
-              <rect x="86" y="108" width="9" height="7" rx="1" fill="#2ec4b6" /><path d="M90.5 108 v7" stroke="#e63946" strokeWidth="1.4" />
-              <rect x="6" y="109" width="8" height="6" rx="1" fill="#f4c430" /><path d="M10 109 v6" stroke="#e63946" strokeWidth="1.4" />
-            </g>
-            {TIERS.slice().reverse().map((t, i) => {
-              const d = `M50 ${t.top} L${50 + t.half} ${t.bot} Q${50 + t.half * .5} ${t.bot + 4} 50 ${t.bot - 1} Q${50 - t.half * .5} ${t.bot + 4} ${50 - t.half} ${t.bot}Z`
-              return (
-                <g key={i}>
-                  <path fill="url(#dt-g)" stroke="#0f3d22" strokeWidth=".8" d={d} />
-                  <path fill="rgba(255,255,255,.07)" d={`M50 ${t.top} L${50 - t.half} ${t.bot} Q${50 - t.half * .5} ${t.bot + 4} 50 ${t.bot - 1}Z`} />
-                  {[0.35, 0.6, 0.82].map(f => { const y = t.top + (t.bot - t.top) * f, h = t.half * f; return <path key={f} d={`M${50 - h * .8} ${y} q${h * .4} 3 ${h * .8} 0 q${h * .4} 3 ${h * .8} 0`} fill="none" stroke="rgba(0,40,15,.35)" strokeWidth=".7" /> })}
-                  <path d={`M${50 - t.half} ${t.bot} Q${50 - t.half * .5} ${t.bot + 4} 50 ${t.bot - 1} Q${50 + t.half * .5} ${t.bot + 4} ${50 + t.half} ${t.bot}`} fill="none" stroke="#f4fbff" strokeOpacity=".75" strokeWidth="1.6" strokeLinecap="round" />
-                </g>
-              )
-            })}
+            <defs><filter id="dt-glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="1.5" /></filter></defs>
             {[[38, 30], [62, 52], [30, 76], [70, 86], [50, 62], [44, 92]].map(([x, y], i) => <path key={i} className="dt-glint" style={{ animationDelay: `${i * .55}s` }} d={`M${x} ${y - 3} L${x + .7} ${y - .7} L${x + 3} ${y} L${x + .7} ${y + .7} L${x} ${y + 3} L${x - .7} ${y + .7} L${x - 3} ${y} L${x - .7} ${y - .7}Z`} fill="#fff" />)}
             {s.lit.map((g, gi) => (
               <g key={g.id}>
-                <polyline points={g.pts.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#0b2a18" strokeOpacity=".55" strokeWidth=".5" />
-                {g.pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="1.6" fill={g.hue} filter="url(#dt-glow)" className="dt-twinkle" style={{ animationDelay: `${(i * 0.23 + gi * 0.4) % 1.6}s` }} />)}
+                <polyline points={g.pts.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#06281a" strokeOpacity=".7" strokeWidth=".7" />
+                {g.pts.map((p, i) => <g key={i} className="dt-twinkle" style={{ animationDelay: `${(i * 0.23 + gi * 0.4) % 1.6}s` }}><circle cx={p.x} cy={p.y} r="3.4" fill={g.hue} opacity=".4" /><circle cx={p.x} cy={p.y} r="1.7" fill={g.hue} stroke="#fff" strokeWidth=".5" /></g>)}
               </g>
             ))}
             {gl && gl.next > 0 && <polyline points={gl.pts.slice(0, gl.next).map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke={gl.hue} strokeWidth="1" opacity=".8" />}
+            {s.on && FAIRY.map((p, i) => <g key={i} className="dt-fairy" style={{ animationDelay: `${((100 - p.y) / 82) * 1.3}s` }}><circle cx={p.x} cy={p.y} r="4.2" fill={p.c} opacity=".35" /><circle cx={p.x} cy={p.y} r="1.6" fill="#fff" stroke={p.c} strokeWidth=".9" /></g>)}
             {s.star?.placed ? null : <path d="M50 3 l2 4 h4 l-3 3 l1 4 l-4 -2 l-4 2 l1 -4 l-3 -3 h4z" fill="none" stroke="rgba(255,230,102,.35)" strokeDasharray="1.5 1.5" strokeWidth=".6" />}
           </svg>
           {s.placed.map(o => <div key={o.id} className="dt-put" style={{ left: px(o.x), top: py(o.y), '--d': `${(o.id % 7) * -.4}s` }}><Orn k={o.k} c={o.c} /></div>)}
@@ -551,7 +484,8 @@ export default function Arbol({ seed, theme, onFinish }) {
             const a = (now - b.born) / b.ttl
             return (
               <button key={b.id} className={`dt-boy ${a > .65 ? 'shake' : ''}`} style={{ left: px(b.x), top: py(b.y) }} onPointerDown={(e) => boyDown(e, b)}>
-                <span>{b.b.e}</span><small>{b.b.name}</small>
+                <img className="dt-junk" src={junkSrc(b.b.j)} alt="" draggable={false} />
+                <img className={`dt-guy ${b.x < 50 ? 'l' : 'r'}`} src={bustSrc(b.b.k, a > 0.65 ? 'naughty' : 'happy')} alt="" draggable={false} /><small>{b.b.name}</small>
               </button>
             )
           })}
@@ -559,13 +493,14 @@ export default function Arbol({ seed, theme, onFinish }) {
             <button key={f.id} className="dt-fall" style={{ left: px(f.x), top: py(f.y), transform: `translate(-50%,-50%) rotate(${f.rot}deg)` }} onPointerDown={(e) => fallDown(e, f)}><Orn k={f.k} c={f.c} size={44} /></button>
           ))}
           {s.star && (
-            <div className={`dt-star ${s.star.placed ? 'placed' : ''} ${s.star.miss ? 'miss' : ''}`} style={{ left: px(s.star.x), top: py(s.star.placed ? s.star.y : -12) }}>⭐</div>
+            <div className={`dt-star ${s.star.placed ? 'placed' : ''} ${s.star.miss ? 'miss' : ''}`} style={{ left: px(s.star.x), top: py(s.star.placed ? s.star.y : -1) }}><img src={starSrc()} alt="" draggable={false} /></div>
           )}
+          {s.cheer && <div className="dt-confetti">{Array.from({ length: 34 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, background: ['#ffe066', '#ff7a8a', '#7fd8ff', '#9dff9a', '#ffb0e6'][i % 5], animationDelay: `${(i % 9) * 0.13}s` }} />)}</div>}
           {s.fx.map(f => <Burst key={f.id} x={(f.x / BOX_W) * 100} y={(f.y / BOX_H) * 100} color={f.color} text={f.text} />)}
         </div>
       </div>
       {ph === 3 && s.star
-        ? <button className="dt-drop" disabled={s.star.placed} onPointerDown={(e) => { e.stopPropagation(); dropStar() }}>{s.star.placed ? (s.star.miss ? '¡Ups! 🙈' : '⭐ ¡Colocada!') : '⭐ ¡Soltar la estrella!'}</button>
+        ? <button className="dt-drop" disabled={s.star.placed || s.done} onPointerDown={(e) => { e.stopPropagation(); dropStar() }}>{s.cheer ? '🎄 ¡Feliz Navidad!' : s.finale ? '🔌 Enchufando…' : s.star.placed ? (s.star.miss ? '¡Ups! 🙈' : '⭐ ¡Colocada!') : '⭐ ¡Soltar la estrella!'}</button>
         : ph === 1
           ? <div className="dt-tray hint">💡 Toca las bombillas en orden: <b>{gl ? gl.next + 1 : '…'}</b> {gl ? `de ${gl.pts.length}` : ''}</div>
           : <div className="dt-tray">

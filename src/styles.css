@@ -724,8 +724,6 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .dt-girls { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 320px; }
 .dt-girls .dt-chica:nth-child(odd) { animation: bob 2s ease-in-out infinite; }
 .dt-girls .dt-chica:nth-child(even) { animation: bob 2s ease-in-out infinite .5s; }
-.dt-field::before { content: ''; position: absolute; left: 4%; top: 2%; width: 26%; aspect-ratio: 3/4; border-radius: 40% 40% 6px 6px; border: 5px solid #5e2f14; background: radial-gradient(circle at 70% 25%, #fff8d6 0 9%, transparent 10%), linear-gradient(#0b1a3a, #2c5d8f); opacity: .55; box-shadow: inset 0 0 0 2px rgba(255,255,255,.1); }
-.dt-field::after { content: ''; position: absolute; left: -10px; right: -10px; bottom: -8px; height: 14%; background: repeating-linear-gradient(90deg, #6b3a1c 0 46px, #5a3017 46px 48px); opacity: .55; border-top: 3px solid rgba(0,0,0,.25); }
 .dt-tree { z-index: 1; }
 /* ===== Paritorio exprés ===== */
 .pt-wrap { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; background: #0b1433; }
@@ -996,3 +994,48 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 /* La venganza de Embolioman: botón del súper ataque */
 .emb-super { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 8; border: 3px solid #fff; border-radius: 999px; padding: 14px 18px; font-size: 16px; font-weight: 900; color: #3a1a00; background: linear-gradient(90deg, #ff5a6e, #ffe066, #7dffb0, #7fd3ff, #b48cff, #ff5a6e); background-size: 300% 100%; box-shadow: 0 0 24px rgba(255,224,102,.8); animation: embSuper 1.2s linear infinite; touch-action: none; white-space: nowrap; }
 @keyframes embSuper { 0% { background-position: 0% 0; } 100% { background-position: 300% 0; } }
+
+/* árbol de las chicas: salón dibujado, los chicos asomados y encendido final */
+.dt-field { margin: 0 -14px; overflow: hidden; border-radius: 16px 16px 0 0; }
+.dt-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.dt-tree-img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 6px 10px rgba(30,5,20,.45)); }
+.dt-orn { display: block; }
+.dt-fire { position: absolute; right: -8%; bottom: 4%; width: 44%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255,170,70,.5), rgba(255,130,40,0) 68%); animation: dtFire .9s ease-in-out infinite alternate; }
+@keyframes dtFire { from { opacity: .55; transform: scale(.94); } to { opacity: 1; transform: scale(1.05); } }
+.dt-night { position: absolute; inset: 0; background: rgba(12,6,40,.72); animation: dtFade .8s both; }
+@keyframes dtFade { from { opacity: 0; } }
+.dt-frame { opacity: 1; }
+.dt-crowd { bottom: -10px; }
+.dt-crowd span { margin: 0 -15px; }
+.dt-crowd.l { left: 6px; } .dt-crowd.r { right: 6px; }
+.dt-crowd.cheer span { animation: dtJump .42s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.13s); }
+@keyframes dtJump { from { transform: translateY(4px); } to { transform: translateY(-16px) rotate(4deg); } }
+.dt-boy { width: 21%; aspect-ratio: 1; justify-content: center; }
+.dt-boy .dt-junk { width: 100%; filter: drop-shadow(0 3px 3px rgba(0,0,0,.4)); z-index: 1; }
+.dt-boy .dt-guy { position: absolute; width: 96%; top: -6%; }
+.dt-boy .dt-guy.l { right: 62%; transform: rotate(-12deg); animation: dtPeekL .4s cubic-bezier(.3,1.6,.5,1); }
+.dt-boy .dt-guy.r { left: 62%; transform: rotate(12deg); animation: dtPeekR .4s cubic-bezier(.3,1.6,.5,1); }
+@keyframes dtPeekL { from { transform: translateX(60%) scale(.3); } }
+@keyframes dtPeekR { from { transform: translateX(-60%) scale(.3); } }
+.dt-boy small { position: absolute; bottom: -12%; z-index: 2; margin: 0; font-size: 11px; }
+.dt-boy.shake .dt-junk { animation: dtShake .15s infinite alternate; }
+.dt-star img { display: block; width: 58px; }
+.dt-star::before { content: ''; position: absolute; left: 50%; bottom: 78%; width: 2px; height: 300px; background: #ffe9a8; opacity: .8; }
+.dt-star.placed::before { display: none; }
+.dt-fairy { animation: dtFairy .5s both; transform-box: fill-box; transform-origin: center; }
+@keyframes dtFairy { 0% { opacity: 0; transform: scale(0); } 60% { opacity: 1; transform: scale(1.7); } 100% { opacity: 1; transform: scale(1); } }
+.dt-on .dt-tree-img { filter: drop-shadow(0 0 26px rgba(255,220,120,.75)) brightness(1.12); transition: filter 1.6s; }
+.dt-on .dt-star.placed img { filter: drop-shadow(0 0 22px #fff3a0) brightness(1.1); }
+.dt-confetti { position: absolute; inset: -10% -30% 0; pointer-events: none; z-index: 6; }
+.dt-confetti i { position: absolute; top: -6%; width: 8px; height: 13px; border-radius: 2px; animation: dtConf 2.2s linear infinite; }
+@keyframes dtConf { to { top: 104%; transform: rotate(620deg) translateX(18px); } }
+.dt-tray { border-color: #ffd23f; background: linear-gradient(#a8683a, #7a4526); }
+.dt-item { background: rgba(50,20,10,.4); border-color: rgba(255,225,170,.35); }
+.dt-item .dt-orn { width: 84%; height: 84%; }
+.dt-face small { margin-top: -11px; position: relative; background: rgba(40,10,20,.85); }
+/* el árbol mide siempre 100×120: así huecos y bombillas caen justo sobre las ramas en móviles altos */
+.dt-field { container-type: size; align-items: flex-end; }
+.dt-tree { height: min(93cqh, 118cqw); max-width: none; margin-bottom: 1.5%; }
+.dt-star { z-index: 5; }
+@media (max-height: 600px) { .dt-star img { width: 46px; } .dt-crowd { bottom: -2px; } .dt-crowd span { margin: 0 -13px !important; } .dt-crowd .dt-chica { width: 48px !important; height: 48px !important; } }
+.dt-tree { margin-bottom: clamp(4px, calc(100cqh - 118cqw - 46px), 56px); }
