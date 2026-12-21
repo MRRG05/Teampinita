@@ -667,8 +667,8 @@ export default function Jefe({ seed, theme, onFinish }) {
   }, [started])
 
   if (!started) return (
-    <Ready title={theme.gameName || 'El jefe final'} icon={theme.icon || '👑'} variant="aurora" onGo={() => setStarted(true)}>
-      <p>Último día. Solo queda derrotar a <b>{boss}, el putísimo amo</b>: profe de informática, opositor con plaza e ingeniero biomédico.</p>
+    <Ready title={theme.gameName || 'El examen final de Miguel'} icon={theme.icon || '👑'} variant="aurora" onGo={() => setStarted(true)}>
+      <p>Último examen del año: derrota a <b>{boss}, el putísimo amo</b>: profe de informática, opositor con plaza e ingeniero biomédico.</p>
       <p><b>Arrastra el dedo</b> por cualquier parte para mover la piñita. Dispara sola. Solo te daña si te tocan el <b>puntito</b> del centro.</p>
       <p>Coge ☕ café (triple disparo), 🛡️ escudo y 🎁 regalos. Sin recibir golpes, la racha sube hasta <b>x3</b>.</p>
       <p><b>3 fases · 2:50 min.</b> Si lo tumbas antes, bonus por cada segundo que sobre.</p>
