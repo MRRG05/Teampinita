@@ -6,6 +6,7 @@ import Mates from './Mates'
 import Atrapa from './Atrapa'
 import Bombero from './Bombero'
 import Amor from './Amor'
+import Arbol from './Arbol'
 import Leo from './Leo'
 import Paritorio from './Paritorio'
 import External from './External'
@@ -19,6 +20,7 @@ export const GAMES = {
   atrapa: { name: 'Atrapa regalos', icon: '🛷', C: Atrapa, unit: 'pts' },
   bombero: { name: 'Salvar a los renos', icon: '🚒', C: Bombero, unit: 'pts' },
   amor: { name: 'Palabras de amor', icon: '💌', C: Amor, unit: 'pts' },
+  arbol: { name: 'Decorar el árbol', icon: '🎄', C: Arbol, unit: 'pts' },
   leo: { name: 'Cuidar a Leo', icon: '🍼', C: Leo, unit: 'pts' },
   paritorio: { name: 'Paritorio exprés', icon: '👶', C: Paritorio, unit: 'pts' },
 }
