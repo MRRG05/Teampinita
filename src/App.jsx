@@ -8,11 +8,13 @@ import History from './screens/History'
 import Wall from './screens/Wall'
 import Me from './screens/Me'
 import Admin from './screens/Admin'
+import Arcade from './screens/Arcade'
 import { GAMES, STUDENT_GAMES } from './games'
 
 const TABS = [
   ['hoy', '🎮', 'Hoy'],
   ['ranking', '🏆', 'Ranking'],
+  ['salon', '🕹️', 'Salón'],
   ['historico', '📜', 'Histórico'],
   ['muro', '💬', 'Muro'],
   ['yo', '🙂', 'Yo'],
@@ -56,6 +58,7 @@ function Main() {
       <main key={tab}>
         {tab === 'hoy' && <Today A={A} me={me} />}
         {tab === 'ranking' && <Ranking A={A} me={me} />}
+        {tab === 'salon' && <Arcade A={A} />}
         {tab === 'historico' && <History A={A} />}
         {tab === 'muro' && <Wall A={A} />}
         {tab === 'yo' && <Me A={A} me={me} setMe={setMe} logout={() => setMe(null)} />}

@@ -6,6 +6,7 @@ export function useCountdown(seconds, running, onEnd) {
   const endRef = useRef(onEnd); endRef.current = onEnd
   useEffect(() => {
     if (!running) return
+    setLeft(seconds)
     const start = performance.now()
     const id = setInterval(() => {
       const l = Math.max(0, seconds - (performance.now() - start) / 1000)

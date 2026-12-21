@@ -1,4 +1,5 @@
 import Uvas from './Uvas'
+import Dosis from './Dosis'
 import Reflejos from './Reflejos'
 import Memoria from './Memoria'
 import Punteria from './Punteria'
@@ -6,11 +7,18 @@ import Palabras from './Palabras'
 import Mates from './Mates'
 import Atrapa from './Atrapa'
 import Bombero from './Bombero'
+import Amor from './Amor'
+import Psico from './Psico'
+import Equipaje from './Equipaje'
+import Arbol from './Arbol'
+import Leo from './Leo'
 import Paritorio from './Paritorio'
+import Plaza from './Plaza'
 import External from './External'
 
 export const GAMES = {
-  uvas: { name: 'Las 12 uvas', icon: '🍇', C: Uvas, unit: 'pts' },
+  uvas: { name: 'Las 12 uvas', icon: '🍇', C: Uvas, unit: 'pts', how: 'El juego de Alvarito y Carmen: come las uvas al ritmo de las campanadas tocando su lado de la pantalla, sin comerte los cuartos. Feria, Madrugá y doble Nochevieja en Ayamonte (España y Portugal). Unos 2:20 min.' },
+  dosis: { name: 'Dosis perfecta', icon: '💉', C: Dosis, unit: 'pts', how: 'El juego de Andrea: para la aguja en la zona verde para dormir a cada paciente (ni poco ni mucho) y al final mantén dormido a Papá Noel mientras lo operan. 3 fases, 2:30 min.' },
   reflejos: { name: 'Reflejos', icon: '⚡', C: Reflejos, unit: 'pts' },
   memoria: { name: 'Memoria', icon: '🧠', C: Memoria, unit: 'pts' },
   punteria: { name: 'Puntería', icon: '🎯', C: Punteria, unit: 'pts' },
@@ -18,19 +26,26 @@ export const GAMES = {
   mates: { name: 'Mates rápidas', icon: '➗', C: Mates, unit: 'pts' },
   atrapa: { name: 'Atrapa regalos', icon: '🛷', C: Atrapa, unit: 'pts' },
   bombero: { name: 'Salvar a los renos', icon: '🚒', C: Bombero, unit: 'pts' },
+  amor: { name: 'Palabras de amor', icon: '💌', C: Amor, unit: 'pts', how: 'El juego de Michel y Camille: ordena las letras con la pista para escribir la carta de amor. 3 capítulos (historia, francés y Sevilla), racha hasta ×2 y bonus volando. Unos 3 min.' },
+  psico: { name: 'El psicotécnico de Pablo', icon: '🧠', C: Psico, unit: 'pts' },
+  equipaje: { name: 'Equipaje perdido', icon: '🧳', C: Equipaje, unit: 'pts' },
+  arbol: { name: 'Decorar el árbol', icon: '🎄', C: Arbol, unit: 'pts' },
+  leo: { name: 'Cuidar a Leo', icon: '🍼', C: Leo, unit: 'pts' },
   paritorio: { name: 'Paritorio exprés', icon: '👶', C: Paritorio, unit: 'pts' },
+  plaza: { name: 'Persigue la plaza', icon: '📜', C: Plaza, unit: 'pts' },
 }
 
 // Juegos cedidos por los alumnos de Miguel (se cargan en un iframe desde /alumnos)
 export const STUDENT_GAMES = {
   'regalo-o-carbon': { name: '¡Regalo o Carbón!', icon: '🎁', file: 'regalo-o-carbon.html', how: 'Arrastra cada regalo al árbol y cada saco de carbón a la carbonera antes de que estallen. Si uno explota, se acaba la partida.' },
   'regalo-express': { name: 'Regalo Express', icon: '🏹', file: 'regalo-express.html', landscape: true, how: '10 niveles seguidos de tirachinas: arrastra hacia atrás y suelta para colar los regalos por las chimeneas. Cada estrella, 100 puntos. Mejor con el móvil en horizontal.' },
-  'santa-bros': { name: 'Santa Bros', icon: '🍄', file: 'santa-bros.html', landscape: true, how: 'Plataformas: llega lo más lejos posible. Mejor con el móvil en horizontal.' },
-  'defensa-polo-norte': { name: 'Defensa del Polo Norte', icon: '⛄', file: 'defensa-polo-norte.html', how: 'Coloca defensas y aguanta las oleadas de muñecos de nieve zombi.' },
-  'ventanilla-del-taller': { name: 'Ventanilla del Taller', icon: '🛂', file: 'ventanilla-del-taller.html', how: 'Eres el elfo de guardia: revisa a cada visitante y decide quién entra.' },
+  'santa-bros': { name: 'Santa Bros', icon: '🍄', file: 'santa-bros.html', landscape: true, how: 'Plataformas en 5 mundos con 3 vidas. Turrones, enemigos y tiempo sobrante dan puntos. Se acaba al perder las 3 vidas o al vencer al Rey Carbón. Mejor con el móvil en horizontal.' },
+  'defensa-polo-norte': { name: 'Defensa del Polo Norte', icon: '⛄', file: 'defensa-polo-norte.html', landscape: true, how: 'Coloca defensas y aguanta las oleadas de muñecos de nieve zombi (unos 3 min). 100 puntos por zombi derretido, 10 por segundo aguantado y +3000 si salvas el taller.' },
+  'ventanilla-del-taller': { name: 'Ventanilla del Taller', icon: '🛂', file: 'ventanilla-del-taller.html', how: 'Eres el elfo de guardia de la ventanilla: revisa los papeles de cada visitante y decide si entra o no, en 3 turnos (unos 10-15 min). 250 puntos por acierto, −100 por fallo y bonus por rapidez.' },
 }
 // componentes estables (si cambiaran en cada render, el iframe se recargaría)
 for (const g of Object.values(STUDENT_GAMES)) g.C = (props) => External({ ...props, game: g })
+// El segundo juego suele ser de los alumnos, pero también puede ser uno propio (p. ej. Dosis perfecta el 28)
 export function gameFor(key, slot) {
-  return slot === 2 ? STUDENT_GAMES[key] : GAMES[key]
+  return slot === 2 ? STUDENT_GAMES[key] || GAMES[key] : GAMES[key]
 }
