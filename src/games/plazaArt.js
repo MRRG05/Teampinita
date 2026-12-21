@@ -1,3 +1,4 @@
+import { plazaBg, plazaSuelo } from './plazaFondos'
 // Dibujos en canvas para "Persigue la plaza" (sin fotos: chibis por rasgos).
 // Todo se dibuja en coordenadas del mundo: (x, y) = pies del personaje, y crece hacia abajo.
 const SKIN = '#f6d2b0', SKIN_D = '#e8b892'
@@ -181,13 +182,12 @@ export function drawCoffee(ctx, x, y, t) {
 }
 
 // Bloques y suelo
+const suelo = []
 export function drawSolid(ctx, s, t, ph) {
   const T = 32
   if (s.k === 'ground') {
-    const top = ['#f2c14e', '#cbb89a', '#f4f8ff'][s.ph], body = ['#c98a3c', '#8a7358', '#5b4a6e'][s.ph], tile = ['#b5762f', '#7a644b', '#4d3e5f'][s.ph]
-    ctx.fillStyle = body; ctx.fillRect(s.x, s.y, s.w, 260)
-    ctx.fillStyle = tile
-    for (let x = s.x; x < s.x + s.w; x += T) for (let r = 0; r < 4; r++) ctx.fillRect(x + (r % 2 ? T / 2 : 0) + 2, s.y + 16 + r * 18, T - 6, 12)
+    const top = ['#f2c14e', '#cbb89a', '#f4f8ff'][s.ph]
+    ctx.save(); ctx.translate(s.x, s.y); ctx.fillStyle = suelo[s.ph] ||= plazaSuelo(ctx, s.ph); ctx.fillRect(0, 0, s.w, 260); ctx.restore()
     ctx.fillStyle = top; ctx.fillRect(s.x, s.y, s.w, 9)
     if (s.ph === 2) { ctx.fillStyle = '#fff'; for (let x = s.x; x < s.x + s.w; x += 12) { ctx.beginPath(); ctx.arc(x + 6, s.y + 9, 5, 0, Math.PI); ctx.fill() } }
     if (s.ph === 0) { ctx.fillStyle = '#e0a93a'; for (let x = s.x + 8; x < s.x + s.w; x += 16) ctx.fillRect(x, s.y + 3, 6, 2) }
@@ -226,71 +226,18 @@ function layer(ctx, W, camX, f, w, fn) {
   const off = camX * f, i0 = Math.floor(off / w) - 1
   for (let i = i0; i < i0 + W / w + 3; i++) fn(i * w - off, i)
 }
-function giralda(ctx, x, b, s, c) {
-  ctx.fillStyle = c
-  ctx.fillRect(x - 14 * s, b - 150 * s, 28 * s, 150 * s)
-  ctx.fillRect(x - 11 * s, b - 182 * s, 22 * s, 32 * s)
-  ctx.fillRect(x - 8 * s, b - 200 * s, 16 * s, 18 * s)
-  ctx.beginPath(); ctx.moveTo(x - 8 * s, b - 200 * s); ctx.quadraticCurveTo(x, b - 222 * s, x + 8 * s, b - 200 * s); ctx.fill()
-  ctx.fillRect(x - 1 * s, b - 236 * s, 2 * s, 18 * s)
-}
-function torreOro(ctx, x, b, s, c) {
-  ctx.fillStyle = c
-  ctx.fillRect(x - 26 * s, b - 70 * s, 52 * s, 70 * s)
-  ctx.fillRect(x - 17 * s, b - 104 * s, 34 * s, 34 * s)
-  ctx.fillRect(x - 9 * s, b - 124 * s, 18 * s, 20 * s)
-  ctx.beginPath(); ctx.moveTo(x - 9 * s, b - 124 * s); ctx.quadraticCurveTo(x, b - 142 * s, x + 9 * s, b - 124 * s); ctx.fill()
-  for (let k = -2; k <= 2; k++) ctx.fillRect(x + k * 10 * s - 3 * s, b - 76 * s, 6 * s, 6 * s)
-}
 export function drawBg(ctx, W, H, ph, camX, t, gy, sc, stars) {
-  const g = ctx.createLinearGradient(0, 0, 0, gy)
-  const skies = [['#5b8fd6', '#ffb36b', '#ff8a7a'], ['#2b1d4f', '#8a3f78', '#e07a6a'], ['#050b22', '#14204d', '#2c3b7a']][ph]
-  g.addColorStop(0, skies[0]); g.addColorStop(0.65, skies[1]); g.addColorStop(1, skies[2])
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
-  const base = gy + 4
+  const bg = plazaBg(ctx, W, H, gy, sc, ph, camX), base = gy + 4
+  ctx.fillStyle = ['#8a4550', '#4a2850', '#0c1236'][ph]; ctx.fillRect(0, gy, W, H - gy) // lo que asoma por los huecos del suelo
+  bg.sky()
+  if (ph) { for (const s of stars) { ctx.globalAlpha = ph === 1 ? s.a * 0.5 : s.a * (0.6 + 0.4 * Math.sin(t * 2 + s.x * 30)); ctx.fillStyle = '#fff'; ctx.fillRect(s.x * W, s.y * gy * (ph === 1 ? 0.5 : 1), s.s, s.s) } ctx.globalAlpha = 1 }
   skyDecor(ctx, W, gy, ph, camX, t, sc)
-  if (ph === 0) {
-    layer(ctx, W, camX, 0.12, 700 * sc, (x, i) => giralda(ctx, x + 300 * sc, base, sc * 0.9, '#c77a6a'))
-    layer(ctx, W, camX, 0.35, 90 * sc, (x, i) => {
-      const h = (50 + hash(i) * 50) * sc
-      ctx.fillStyle = '#fbf3e4'; ctx.fillRect(x, base - h, 84 * sc, h)
-      ctx.fillStyle = '#d8743f'; ctx.fillRect(x - 3 * sc, base - h - 6 * sc, 90 * sc, 7 * sc)
-      ctx.fillStyle = '#e9b949'
-      for (let r = 0; r < h / (22 * sc) - 1; r++) for (let c = 0; c < 3; c++) ctx.fillRect(x + (10 + c * 26) * sc, base - h + (12 + r * 22) * sc, 12 * sc, 12 * sc)
-    })
-    layer(ctx, W, camX, 0.6, 140 * sc, (x, i) => {
-      ctx.fillStyle = '#6b4a2a'; ctx.fillRect(x + 30 * sc, base - 30 * sc, 6 * sc, 30 * sc)
-      circle(ctx, x + 33 * sc, base - 40 * sc, 20 * sc, '#3f8f4a')
-      for (let k = 0; k < 5; k++) circle(ctx, x + (22 + hash(i * 9 + k) * 24) * sc, base - (30 + hash(i * 7 + k) * 22) * sc, 2.6 * sc, '#ff9a1f')
-    })
-  } else if (ph === 1) {
-    for (const s of stars) { ctx.globalAlpha = s.a * 0.5; ctx.fillStyle = '#fff'; ctx.fillRect(s.x * W, s.y * gy * 0.5, s.s, s.s) } ctx.globalAlpha = 1
-    layer(ctx, W, camX, 0.08, 600 * sc, (x) => { ctx.fillStyle = '#6a3d6a'; ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x + 110 * sc, base - 120 * sc); ctx.lineTo(x + 220 * sc, base); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + 170 * sc, base); ctx.lineTo(x + 240 * sc, base - 75 * sc); ctx.lineTo(x + 310 * sc, base); ctx.fill() })
-    layer(ctx, W, camX, 0.3, 64 * sc, (x) => { // acueducto
-      ctx.fillStyle = '#a0705a'; ctx.fillRect(x, base - 120 * sc, 64 * sc, 18 * sc); ctx.fillRect(x, base - 102 * sc, 12 * sc, 102 * sc)
-      ctx.fillRect(x, base - 102 * sc, 64 * sc, 8 * sc)
-    })
-    layer(ctx, W, camX, 0.55, 170 * sc, (x, i) => { // columnas rotas
-      const h = (60 + hash(i) * 50) * sc
-      ctx.fillStyle = '#e6d8bd'; ctx.fillRect(x + 20 * sc, base - h, 22 * sc, h); ctx.fillRect(x + 14 * sc, base - 10 * sc, 34 * sc, 10 * sc)
-      ctx.fillStyle = '#cbbb9c'; for (let k = 0; k < 3; k++) ctx.fillRect(x + (24 + k * 6) * sc, base - h, 2 * sc, h - 10 * sc)
-      if (hash(i * 3) > 0.5) ctx.fillRect(x + 12 * sc, base - h - 8 * sc, 38 * sc, 8 * sc)
-    })
-  } else {
-    for (const s of stars) { ctx.globalAlpha = s.a * (0.6 + 0.4 * Math.sin(t * 2 + s.x * 30)); ctx.fillStyle = '#fff'; ctx.fillRect(s.x * W, s.y * gy, s.s, s.s) } ctx.globalAlpha = 1
-    circle(ctx, W * 0.2, gy * 0.3, 18 * sc, '#fff6d0')
-    layer(ctx, W, camX, 0.12, 640 * sc, (x) => torreOro(ctx, x + 260 * sc, base, sc, '#1d2550'))
-    layer(ctx, W, camX, 0.35, 90 * sc, (x, i) => {
-      const h = (55 + hash(i) * 45) * sc
-      ctx.fillStyle = '#232a58'; ctx.fillRect(x, base - h, 84 * sc, h)
-      for (let r = 0; r < h / (22 * sc) - 1; r++) for (let c = 0; c < 3; c++) { ctx.fillStyle = hash(i * 31 + r * 7 + c) > 0.45 ? '#ffd27a' : '#151a3a'; ctx.fillRect(x + (10 + c * 26) * sc, base - h + (12 + r * 22) * sc, 11 * sc, 11 * sc) }
-    })
-    layer(ctx, W, camX, 0.6, 180 * sc, (x, i) => { // guirnaldas de luces
-      ctx.strokeStyle = '#0d1230'; ctx.lineWidth = 3 * sc; ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x, base - 120 * sc); ctx.stroke()
-      ctx.lineWidth = 1.2 * sc; ctx.beginPath(); ctx.moveTo(x, base - 115 * sc); ctx.quadraticCurveTo(x + 90 * sc, base - 70 * sc, x + 180 * sc, base - 115 * sc); ctx.stroke()
-      for (let k = 1; k < 9; k++) { const u = k / 9, px = x + 180 * sc * u, py = base - 115 * sc + (1 - Math.pow(2 * u - 1, 2)) * 22 * sc; circle(ctx, px, py + 3 * sc, 3 * sc, ['#ff5a6e', '#ffe066', '#7dffb0', '#7fd3ff'][(k + i + Math.floor(t * 3)) % 4]) }
-    })
-  }
+  bg.land()
+  if (ph === 2) layer(ctx, W, camX, 0.6, 180 * sc, (x, i) => { // guirnaldas de luces
+    ctx.strokeStyle = '#0d1230'; ctx.lineWidth = 3 * sc; ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x, base - 160 * sc); ctx.stroke()
+    ctx.lineWidth = 1.2 * sc; ctx.beginPath(); ctx.moveTo(x, base - 155 * sc); ctx.quadraticCurveTo(x + 90 * sc, base - 110 * sc, x + 180 * sc, base - 155 * sc); ctx.stroke()
+    for (let k = 1; k < 9; k++) { const u = k / 9, px = x + 180 * sc * u, py = base - 155 * sc + (1 - Math.pow(2 * u - 1, 2)) * 22 * sc, c = (k + i + Math.floor(t * 3)) % 4; circle(ctx, px, py + 3 * sc, 7 * sc, ['rgba(255,90,110,.25)', 'rgba(255,224,102,.25)', 'rgba(125,255,176,.25)', 'rgba(127,211,255,.25)'][c]); circle(ctx, px, py + 3 * sc, 3 * sc, ['#ff5a6e', '#ffe066', '#7dffb0', '#7fd3ff'][c]) }
+  })
 }
 
 // Meta de cada nivel: el "castillo" donde se esconde la plaza
@@ -334,7 +281,7 @@ function cloud(ctx, x, y, s, c) {
   ctx.arc(x, y, 16 * s, 0, TAU); ctx.arc(x + 18 * s, y - 8 * s, 20 * s, 0, TAU); ctx.arc(x + 40 * s, y, 15 * s, 0, TAU); ctx.rect(x, y, 40 * s, 15 * s); ctx.fill()
 }
 function skyDecor(ctx, W, gy, ph, camX, t, sc) {
-  if (ph === 0) circle(ctx, W * 0.78, gy * 0.42, 26 * sc, 'rgba(255,240,190,.9)')
+  if (ph === 0) circle(ctx, W * 0.78, gy * 0.42, 26 * sc, 'rgba(255,246,206,.95)')
   if (ph < 2) {
     const c = ph === 0 ? 'rgba(255,255,255,.75)' : 'rgba(255,190,210,.35)'
     layer(ctx, W, camX + t * 12 * sc, 0.05, 260 * sc, (x, i) => cloud(ctx, x + hash(i) * 80 * sc, gy * (0.22 + hash(i * 5) * 0.35), sc * (0.8 + hash(i * 3) * 0.6), c))
@@ -349,7 +296,7 @@ function skyDecor(ctx, W, gy, ph, camX, t, sc) {
         circle(ctx, px, py + 4 * sc, (on ? 3.2 : 2.4) * sc, on ? '#fff3b0' : '#e0b060')
       }
       const cx = x + 115 * sc, cy = y + 30 * sc // estrella central
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.sin(t + i) * 0.15); ctx.fillStyle = '#ffe066'; ctx.shadowColor = '#fff3b0'; ctx.shadowBlur = 10
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.sin(t + i) * 0.15); ctx.fillStyle = '#ffe066'
       ctx.beginPath(); for (let k = 0; k < 10; k++) { const r = (k % 2 ? 4 : 10) * sc, a = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) } ctx.fill(); ctx.restore()
     })
   }

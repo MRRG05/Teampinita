@@ -3,6 +3,7 @@ import { makeRng } from './rng'
 import { Ready, HUD, Summary } from './common'
 import { sfx, isMuted } from './sfx'
 import { drawChar, drawPlaza, drawEnemy, drawBook, drawCoffee, drawSolid, drawBg, drawCastle, drawPole, drawProp, drawSnow, plazaIcon, rr } from './plazaArt'
+import { plazaBg } from './plazaFondos'
 
 // Persigue la plaza (día de Claudia y Michel, que están opositando). Plataformas a lo Mario en 3 niveles:
 // 1) Claudia y el temario de la Junta (Sevilla), 2) Michel y las opos de Historia (ruinas), 3) los dos juntos de noche.
@@ -130,7 +131,7 @@ export default function Plaza({ seed, theme, onFinish }) {
 
   useEffect(() => {
     if (!started) return
-    const cv = canvasRef.current, ctx = cv.getContext('2d')
+    const cv = canvasRef.current, ctx = cv.getContext('2d', { alpha: false })
     let W, H, dpr, sc, gy, viewW
     const fit = () => {
       dpr = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight
@@ -139,7 +140,7 @@ export default function Plaza({ seed, theme, onFinish }) {
       sc = Math.min(W / 320, gy / 330)
       viewW = W / sc
     }
-    fit()
+    fit(); plazaBg(ctx, W, H, gy, sc) // los tres niveles quedan pintados antes de empezar
     const rs = makeRng(seed + 3), ra = makeRng(seed + 17)
     const stars = Array.from({ length: 70 }, () => ({ x: rs.next(), y: rs.next() * 0.8, s: rs.next() < 0.2 ? 2 : 1, a: 0.3 + rs.next() * 0.6 }))
     const G = { score: 0, books: 0, stomps: 0, hits: 0, falls: 0, flags: 0, timeBonus: 0, caught: false, done: false, t: 0, lvl: -1 }
