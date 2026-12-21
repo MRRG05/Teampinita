@@ -6,11 +6,14 @@ import Palabras from './Palabras'
 import Mates from './Mates'
 import Atrapa from './Atrapa'
 import Bombero from './Bombero'
+import Amor from './Amor'
+import Psico from './Psico'
 import Equipaje from './Equipaje'
 import Arbol from './Arbol'
 import Leo from './Leo'
 import Paritorio from './Paritorio'
 import Jefe from './Jefe'
+import Plaza from './Plaza'
 import External from './External'
 
 export const GAMES = {
@@ -22,10 +25,13 @@ export const GAMES = {
   mates: { name: 'Mates rápidas', icon: '➗', C: Mates, unit: 'pts' },
   atrapa: { name: 'Atrapa regalos', icon: '🛷', C: Atrapa, unit: 'pts' },
   bombero: { name: 'Salvar a los renos', icon: '🚒', C: Bombero, unit: 'pts' },
+  amor: { name: 'Palabras de amor', icon: '💌', C: Amor, unit: 'pts', how: 'El juego de Michel y Camille: ordena las letras con la pista para escribir la carta de amor. 3 capítulos (historia, francés y Sevilla), racha hasta ×2 y bonus volando. Unos 3 min.' },
+  psico: { name: 'El psicotécnico de Pablo', icon: '🧠', C: Psico, unit: 'pts' },
   equipaje: { name: 'Equipaje perdido', icon: '🧳', C: Equipaje, unit: 'pts' },
   arbol: { name: 'Decorar el árbol', icon: '🎄', C: Arbol, unit: 'pts' },
   leo: { name: 'Cuidar a Leo', icon: '🍼', C: Leo, unit: 'pts' },
   paritorio: { name: 'Paritorio exprés', icon: '👶', C: Paritorio, unit: 'pts' },
+  plaza: { name: 'Persigue la plaza', icon: '📜', C: Plaza, unit: 'pts' },
   jefe: { name: 'El jefe final', icon: '👑', C: Jefe, unit: 'pts' },
 }
 
