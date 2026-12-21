@@ -12,6 +12,7 @@ import Arbol from './Arbol'
 import Leo from './Leo'
 import Paritorio from './Paritorio'
 import Plaza from './Plaza'
+import Paula from './Paula'
 import External from './External'
 
 export const GAMES = {
@@ -29,6 +30,7 @@ export const GAMES = {
   leo: { name: 'Cuidar a Leo', icon: '🍼', C: Leo, unit: 'pts' },
   paritorio: { name: 'Paritorio exprés', icon: '👶', C: Paritorio, unit: 'pts' },
   plaza: { name: 'Persigue la plaza', icon: '📜', C: Plaza, unit: 'pts' },
+  paula: { name: 'Miss Paula', icon: '👩‍🏫', C: Paula, unit: 'pts', how: 'El juego de Paula en 3 fases (3:45 min): pilla las trastadas de sus alumnos y contesta sus dudas de inglés, sirve a los guiris en un chiringuito de Torre del Mar y ayuda a Mario a atrapar los antojos de Paula.' },
 }
 
 // Juegos cedidos por los alumnos de Miguel (se cargan en un iframe desde /alumnos)
