@@ -295,25 +295,40 @@ export default function Embolio({ seed, theme, onFinish }) {
       if (S.superReady || S.done || !allGot() || S.hp > HP * FLOOR + 0.01) return
       S.superReady = true; setSuperReady(true); say(SAY.ready, 3); sfx.level()
     }
-    // El súper ataque: los 14 rodean a Piñita y lanzan un rayo arcoíris
+    // El súper ataque: cinemática final (unos 16 s). Etapas, en segundos desde que se pulsa:
+    // 0-0.6 oscurece · 0.6-2.6 llegan los 14 · 2.6-5.6 carga a toques · 5.6-7.8 choque de rayos · 7.8 ¡BOOM!
+    // 7.8-11.5 la estrella vuelve al árbol y llueven regalos al podio · 11.5-16 créditos
+    const CINE = { fly: 0.6, charge: 2.6, clash: 5.6, boom: 7.8, credits: 11.5, end: 16.5 }
+    const NOTES = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5, 1174.66, 1318.51, 1396.91, 1567.98, 1760, 1975.53]
     superRef.current = () => {
       if (!S.superReady || S.superAt || S.done) return
       S.superAt = S.t; S.superReady = false; setSuperReady(false); S.sayUntil = 0
-      clearField(true); S.stun = S.t + 10; S.shake = 10; sfx.level()
-      ALLIES.forEach((a, i) => setTimeout(() => synth.tone(523 * Math.pow(2, i / 12), 0.25, 'triangle', 0.06), i * 90))
-      setTimeout(() => { sfx.boom(); S.flash = 1; S.shake = 26 }, 1700)
-      setTimeout(() => victory(), 2900)
+      S.superSecs = Math.max(0, TIME - S.t); S.taps = 0; S.charge = 0; S.boomed = false
+      clearField(true); S.stun = S.t + 60; S.shake = 10; music.stop(); drops.length = 0; helpers.length = 0
+      S.hose = S.mega = S.triple = S.quill = S.slow = S.croissant = 0
+      for (let i = 0; i < 10; i++) setTimeout(() => synth.noise(0.08, 0.18 + i * 0.02, 900, 120), i * 60)
+      say('¿Qué...? ¿Los 14 a la vez? ¡NO, NO, NO!', 2.4)
+      ALLIES.forEach((a, i) => setTimeout(() => { synth.tone(NOTES[i], 0.35, 'triangle', 0.07); synth.tone(NOTES[i] / 2, 0.35, 'sine', 0.05) }, (CINE.fly + i * 0.14 + 0.35) * 1000))
+      setTimeout(() => { sfx.level(); S.flash = 0.4 }, CINE.charge * 1000)
+      setTimeout(() => { say('¡NOOOOOOOOO! 😱', 2.2); S.shake = 12 }, CINE.clash * 1000)
+      setTimeout(() => boom(), CINE.boom * 1000)
     }
-    function victory() {
+    function boom() {
+      S.boomed = true; S.boomAt = S.t
       S.done = true; S.won = true; S.hp = 0
       phaseBonus()
-      const secs = Math.max(0, TIME - S.t)
-      S.bonus = 5000 + Math.round(secs * 40); S.score += S.bonus
-      clearField(true); music.stop(); say(SAY.win, 9); S.shake = 24; S.flash = 0.8; S.winAt = S.t
-      for (let k = 0; k < 6; k++) setTimeout(() => { sfx.boom(); burst(B.x + (fx.next() - 0.5) * bw, B.y + (fx.next() - 0.5) * bh, ['#ff5a6e', '#c8102e', '#fff', '#ffd23f'], 24, 1.5) }, k * 260)
-      setTimeout(() => { sfx.star(); float(W / 2, minPY - 10, '🎁 ¡Navidad salvada! Podio recuperado', '#ffd23f', 17) }, 1600)
-      S.endAt = S.t + 4.5
+      S.bonus = 5000 + Math.round(S.superSecs * 40); S.score += S.bonus
+      S.flash = 1.2; S.shake = 32; sfx.boom(); synth.noise(1.2, 0.5, 2500, 40)
+      for (let k = 0; k < 8; k++) setTimeout(() => { sfx.boom(); burst(B.x + (fx.next() - 0.5) * bw * 1.4, B.y + (fx.next() - 0.5) * bh, ['#ff5a6e', '#ffe066', '#7dffb0', '#7fd3ff', '#b48cff', '#fff'], 30, 1.8) }, 120 + k * 180)
+      setTimeout(() => say(SAY.win, 3.4), 900)
+      // fanfarria: "Joy to the World" (tradicional)
+      const jt = [[587.33, 1], [554.37, 0.75], [493.88, 0.25], [440, 1.5], [392, 0.5], [369.99, 1], [329.63, 1], [293.66, 2]]
+      let at0 = 1.4
+      for (const [f, d] of jt) { const q = 0.3; synth.tone(f, d * q * 0.95, 'square', 0.05, null, at0); synth.tone(f * 0.75, d * q * 0.95, 'triangle', 0.05, null, at0); at0 += d * q }
+      for (let k = 0; k < 12; k++) setTimeout(() => { const x = 30 + fx.next() * (W - 60), y = barY + 40 + fx.next() * H * 0.35; burst(x, y, [['#ff5a6e', '#ffe066'], ['#7dffb0', '#7fd3ff'], ['#b48cff', '#ff9de2']][k % 3], 26, 1.6); synth.noise(0.2, 0.15, 4000, 300) }, 1500 + k * 280)
+      S.endAt = S.superAt + CINE.end
     }
+
     function timeUp() { S.done = true; phaseBonus(); clearField(false); music.stop(); say(SAY.lose, 9); S.endAt = S.t + 2.4; sfx.bad(); setSuperReady(false) }
 
     // ---------- los amigos: se coleccionan y cada uno tiene su habilidad ----------
@@ -365,7 +380,9 @@ export default function Embolio({ seed, theme, onFinish }) {
 
     // ---------- control ----------
     let drag = null
-    const onDown = (e) => { if (drag) return; drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, px: P.tx, py: P.ty }; try { cv.setPointerCapture(e.pointerId) } catch {} }
+    const onDown = (e) => {
+      if (S.superAt) { const a = S.t - S.superAt; if (a >= CINE.charge && a < CINE.clash) { S.taps++; S.charge = Math.min(1, S.taps / 35); if (S.taps <= 60) S.score += 30 * S.mult; synth.tone(300 + Math.min(60, S.taps) * 18, 0.06, 'square', 0.05); burst(P.x + (fx.next() - 0.5) * 60, P.y - 20, ['#ffe066', '#fff', '#7fd3ff'], 4, 0.8) } return }
+      if (drag) return; drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, px: P.tx, py: P.ty }; try { cv.setPointerCapture(e.pointerId) } catch {} }
     const onMove = (e) => {
       if (!drag || e.pointerId !== drag.id) return
       if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 12) S.moved = true
@@ -465,7 +482,11 @@ export default function Embolio({ seed, theme, onFinish }) {
       const img = S.won ? set.hurt : rageImg ? set.rage : S.t < S.hurtFace ? set.hurt : set.normal
       let x = B.x, y = B.y, sc = 1
       const bump = 1 + 0.05 * Math.max(0, 1 - (S.t - S.bump) / 0.08)
-      if (S.won) { const k = Math.min(1, (S.t - S.winAt) / 2.6); x += (fx.next() - 0.5) * 10 * (1 - k); sc = 1 - k * 0.85; ctx.globalAlpha = 1 - k * 0.7 }
+      if (S.superAt && !S.boomed) { B.x += (W / 2 - B.x) * 0.06; const a = S.t - S.superAt; if (a > CINE.clash) { x += (fx.next() - 0.5) * 8; y += (fx.next() - 0.5) * 6 } if (a > CINE.charge) sc = 1 + Math.min(0.25, (a - CINE.charge) * 0.06) }
+      if (S.boomed) { // se queda en una gotita llorona
+        const k = Math.min(1, (S.t - S.boomAt) / 0.6); sc = 1 - k * 0.7; y += k * bh * 0.2 + Math.sin(S.t * 3) * 3
+        if (k >= 1) { ctx.font = '14px system-ui'; ctx.fillText('💧', x + bw * 0.12, y + 4 + ((S.t * 40) % 20)) }
+      }
       if (S.stun > S.t) { y += Math.sin(S.t * 20) * 2; ctx.font = '20px system-ui'; for (let i = 0; i < 3; i++) ctx.fillText('⭐', x + Math.cos(S.t * 4 + i * 2.1) * bw * 0.4, y - bh * 0.5 + Math.sin(S.t * 4 + i * 2.1) * 8) }
       if (img.complete && img.naturalWidth) {
         if (blink) ctx.globalAlpha = 0.5
@@ -488,23 +509,111 @@ export default function Embolio({ seed, theme, onFinish }) {
         ctx.globalAlpha = got ? 1 : 0.35; ctx.font = `${Math.round(w * 0.62 * (1 + pop * 0.5))}px system-ui`; ctx.fillText(a.ico, x, stripY + 1 - pop * 4); ctx.globalAlpha = 1
       })
     }
-    function drawSuper() {
+    const ringPos = (i, a) => { const ang = -Math.PI / 2 + i * Math.PI * 2 / ALLIES.length + a * 0.8; return [P.x + Math.cos(ang) * Math.min(W * 0.4, 120), P.y - 26 + Math.sin(ang) * 58] }
+    function drawSuperDim() { // oscurece el fondo durante la cinemática
       if (!S.superAt) return
       const a = S.t - S.superAt
-      // los 14 giran alrededor de Piñita
-      const R = 40 + Math.min(1, a / 0.8) * 30
-      ctx.font = '22px system-ui'
-      ALLIES.forEach((al, i) => { const ang = a * 3 + i * Math.PI * 2 / ALLIES.length; ctx.fillText(al.ico, P.x + Math.cos(ang) * R, P.y - 10 + Math.sin(ang) * R * 0.7) })
-      if (a > 1.2) { // rayo arcoíris
-        const w = 30 + Math.min(1, (a - 1.2) / 0.4) * 50
-        for (let k = 0; k < 6; k++) { ctx.fillStyle = `hsla(${(k * 60 + S.t * 400) % 360},90%,60%,.55)`; ctx.fillRect(P.x - w / 2 + k * w / 6, B.y, w / 6, P.y - B.y) }
-        ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(P.x - w / 6, B.y, w / 3, P.y - B.y)
-        if (fx.next() < 0.6) burst(B.x + (fx.next() - 0.5) * bw, B.y + (fx.next() - 0.5) * bh, ['#ff5a6e', '#ffe066', '#7dffb0', '#7fd3ff', '#b48cff'], 6, 1.2)
-        B.x += (P.x - B.x) * 0.1
-      }
-      ctx.font = '900 20px system-ui'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.fillStyle = '#ffe066'
-      const ty = Math.min(H - 22, P.y + 64); ctx.strokeText('¡SÚPER ATAQUE TEAM PIÑITA!', W / 2, ty); ctx.fillText('¡SÚPER ATAQUE TEAM PIÑITA!', W / 2, ty)
+      ctx.fillStyle = `rgba(5,0,15,${Math.min(0.55, a * 0.9) * (S.boomed ? Math.max(0, 1 - (S.t - S.boomAt) / 1.5) : 1)})`; ctx.fillRect(0, 0, W, H)
     }
+    function drawSuper() {
+      if (!S.superAt) return
+      const t = S.t, a = t - S.superAt
+      const spin = Math.max(0, a - CINE.charge)
+      // aura de Piñita según la carga
+      if (a > CINE.fly && !S.boomed) {
+        const g = ctx.createRadialGradient(P.x, P.y - 10, 4, P.x, P.y - 10, 50 + S.charge * 50)
+        g.addColorStop(0, 'rgba(255,240,150,.9)'); g.addColorStop(1, 'rgba(255,200,60,0)')
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y - 10, 50 + S.charge * 50, 0, 6.28); ctx.fill()
+      }
+      // los 14 llegan volando y se colocan en corro
+      ALLIES.forEach((al, i) => {
+        const t0 = CINE.fly + i * 0.14, k = Math.min(1, (a - t0) / 0.35)
+        if (k <= 0 || (S.boomed && t - S.boomAt > 3)) return
+        const [rx, ry] = ringPos(i, spin)
+        const ang = -Math.PI / 2 + i * Math.PI * 2 / ALLIES.length, sx = P.x + Math.cos(ang) * W, sy = P.y + Math.sin(ang) * H * 0.6
+        const e = 1 - Math.pow(1 - k, 3), x = sx + (rx - sx) * e, y = sy + (ry - sy) * e
+        ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(x, y, 16, 0, 6.28); ctx.fill()
+        ctx.strokeStyle = `hsl(${i * 26},85%,55%)`; ctx.lineWidth = 3; ctx.stroke()
+        ctx.font = '20px system-ui'; ctx.fillText(al.ico, x, y + 1)
+        const age = a - t0 - 0.35
+        if (age > 0 && age < 0.9) { ctx.globalAlpha = 1 - age / 0.9; ctx.font = '900 11px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.fillStyle = '#fff'; ctx.strokeText(al.who, x, y - 24); ctx.fillText(al.who, x, y - 24); ctx.globalAlpha = 1 }
+        if (a > CINE.clash && !S.boomed) { ctx.strokeStyle = `hsla(${i * 26},90%,60%,.5)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(P.x, P.y - 30); ctx.stroke() }
+      })
+      const big = (txt, y, col = '#ffe066', size = 20, x = W / 2) => { ctx.font = `900 ${size}px system-ui`; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.fillStyle = col; ctx.strokeText(txt, x, y); ctx.fillText(txt, x, y) }
+      const ringTop = P.y - 26 - 58 - 18
+      if (a > CINE.fly && a < CINE.charge) big('¡TEAM PIÑITA, AL COMPLETO!', ringTop - 16, '#7dffb0', 19)
+      // carga a toques
+      if (a >= CINE.charge && a < CINE.clash) {
+        const pulse = 1 + Math.sin(t * 18) * 0.06
+        ctx.save(); ctx.translate(W / 2, ringTop - 40); ctx.scale(pulse, pulse); big('👆 ¡TOCA SIN PARAR! 👆', 0, '#fff', 20, 0); ctx.restore()
+        const bwid = Math.min(260, W - 60), bx = (W - bwid) / 2, by = ringTop - 22
+        ctx.fillStyle = 'rgba(0,0,0,.6)'; rr(ctx, bx, by, bwid, 14, 7); ctx.fill()
+        const gr = ctx.createLinearGradient(bx, 0, bx + bwid, 0); ['#ff5a6e', '#ffe066', '#7dffb0', '#7fd3ff', '#b48cff'].forEach((c, k) => gr.addColorStop(k / 4, c))
+        ctx.fillStyle = gr; rr(ctx, bx + 2, by + 2, Math.max(10, (bwid - 4) * S.charge), 10, 5); ctx.fill()
+        ctx.font = '900 10px system-ui'; ctx.fillStyle = '#1a1414'; ctx.fillText(`CARGA ${Math.min(100, Math.round(S.charge * 100))} %`, W / 2, by + 7.5)
+      }
+      // choque de rayos
+      if (a >= CINE.clash && !S.boomed) {
+        const k = Math.min(1, (a - CINE.clash) / (CINE.boom - CINE.clash))
+        const top = B.y + bh * 0.25, mid = (P.y - 30 + top) / 2
+        const cy = mid + (top - mid) * Math.pow(k, 1.5) * (0.6 + S.charge * 0.4) + Math.sin(t * 25) * 8 * (1 - k)
+        const w = 26 + S.charge * 46
+        ctx.fillStyle = 'rgba(255,30,40,.75)'; ctx.fillRect(B.x - 14, top, 28, cy - top) // rayo rojo de Embolioman
+        ctx.fillStyle = 'rgba(255,200,200,.9)'; ctx.fillRect(B.x - 5, top, 10, cy - top)
+        for (let j = 0; j < 6; j++) { ctx.fillStyle = `hsla(${(j * 60 + t * 500) % 360},90%,60%,.7)`; ctx.fillRect(P.x - w / 2 + j * w / 6, cy, w / 6, P.y - 30 - cy) }
+        ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(P.x - w / 6, cy, w / 3, P.y - 30 - cy)
+        const g = ctx.createRadialGradient(P.x, cy, 2, P.x, cy, 40 + S.charge * 30); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,220,120,0)')
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, cy, 40 + S.charge * 30, 0, 6.28); ctx.fill()
+        burst(P.x, cy, ['#fff', '#ffe066', '#ff5a6e', '#7fd3ff'], 2, 1.2)
+        if (Math.floor(a * 8) !== S.clashTick) { S.clashTick = Math.floor(a * 8); synth.noise(0.12, 0.12, 3000 + k * 3000, 500); S.shake = Math.max(S.shake, 4 + k * 8) }
+      }
+      // tras la explosión: ondas, estrella de vuelta al árbol y regalos al podio
+      if (S.boomed) {
+        const b = t - S.boomAt
+        for (let r = 0; r < 3; r++) { const k = (b - r * 0.15) / 0.9; if (k > 0 && k < 1) { ctx.strokeStyle = `rgba(255,255,255,${1 - k})`; ctx.lineWidth = 6 * (1 - k); ctx.beginPath(); ctx.arc(B.x, B.y, k * W, 0, 6.28); ctx.stroke() } }
+        const sk = Math.min(1, Math.max(0, (b - 0.8) / 1.4)), e = sk * sk * (3 - 2 * sk)
+        const sx = B.x, sy = B.y - bh * 0.4, tx = W / 2, ty = stripY + 30
+        const x = sx + (tx - sx) * e, y = sy + (ty - sy) * e - Math.sin(e * Math.PI) * 40
+        if (sk >= 1) { ctx.save(); ctx.translate(tx, ty); ctx.rotate(t * 0.8); ctx.fillStyle = 'rgba(255,224,102,.25)'; for (let i = 0; i < 10; i++) { ctx.rotate(Math.PI / 5); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-10, -70); ctx.lineTo(10, -70); ctx.fill() } ctx.restore() }
+        ctx.font = `${28 + (sk >= 1 ? Math.sin(t * 6) * 3 : 0)}px system-ui`; ctx.fillText('⭐', x, y)
+        if (sk >= 1 && !S.starSaid) { S.starSaid = true; sfx.star(); float(W / 2, ty + 30, '⭐ ¡La estrella vuelve al árbol!', '#ffe066', 15) }
+        const pw = Math.min(46, W * 0.12), py = maxPY + 10
+        for (let i = 0; i < 9; i++) {
+          const k = Math.min(1, Math.max(0, (b - 1.6 - i * 0.18) / 0.9)); if (k <= 0) continue
+          const px = W / 2 + [-pw, 0, pw][i % 3] + (Math.floor(i / 3) - 1) * 10, ph = [26, 38, 18][i % 3]
+          const gx = B.x + (px - B.x) * k, gy = B.y + (py - ph - 12 - Math.floor(i / 3) * 12 - B.y) * k - Math.sin(k * Math.PI) * 80
+          ctx.font = '20px system-ui'; ctx.fillText(['🎁', '🎀', '🎁'][i % 3], gx, gy)
+        }
+      }
+    }
+    function drawCredits() {
+      if (!S.superAt) return
+      const c = S.t - S.superAt - CINE.credits
+      if (c < 0) return
+      ctx.fillStyle = `rgba(8,4,24,${Math.min(0.88, c * 1.2)})`; ctx.fillRect(0, 0, W, H)
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      const y0 = Math.max(barY - 10, H * 0.12)
+      const t1 = Math.min(1, c * 2)
+      ctx.globalAlpha = t1
+      ctx.font = '900 28px system-ui'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.6)'
+      const g = ctx.createLinearGradient(W / 2 - 140, 0, W / 2 + 140, 0); ['#ff5a6e', '#ffe066', '#7dffb0', '#7fd3ff', '#b48cff'].forEach((col, k) => g.addColorStop(k / 4, col))
+      ctx.fillStyle = g; ctx.strokeText('¡NAVIDAD SALVADA!', W / 2, y0); ctx.fillText('¡NAVIDAD SALVADA!', W / 2, y0)
+      ctx.font = '800 14px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText('Liga Team Piñita 2026 · los 14 + Piñita 🍍', W / 2, y0 + 30)
+      ctx.globalAlpha = 1
+      const colW = Math.min(170, W / 2 - 10), rowH = Math.min(30, (H - y0 - 120) / 7)
+      ALLIES.forEach((al, i) => {
+        const k = Math.min(1, Math.max(0, (c - 0.4 - i * 0.12) / 0.3)); if (k <= 0) return
+        const col = i % 2, row = Math.floor(i / 2)
+        const x = W / 2 + (col ? 8 : -8 - colW), y = y0 + 64 + row * rowH
+        ctx.globalAlpha = k
+        ctx.fillStyle = `hsla(${i * 26},70%,55%,.25)`; rr(ctx, x + (1 - k) * (col ? 30 : -30), y - rowH / 2 + 2, colW, rowH - 4, 8); ctx.fill()
+        ctx.textAlign = 'left'; ctx.font = `${Math.round(rowH * 0.6)}px system-ui`; ctx.fillText(al.ico, x + 8, y)
+        ctx.font = '800 13px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText(al.who, x + 8 + rowH * 0.8, y)
+        ctx.textAlign = 'center'; ctx.globalAlpha = 1
+      })
+      if (c > 2.4) { ctx.globalAlpha = Math.min(1, (c - 2.4) * 2); ctx.font = '900 16px system-ui'; ctx.fillStyle = '#ffe066'; ctx.fillText('¡Nos vemos en la comida! 🎄🥂', W / 2, Math.min(H - 30, y0 + 64 + 7 * rowH + 14)); ctx.globalAlpha = 1 }
+    }
+
     function drawBossBar() {
       const x = 14, w = W - 28
       ctx.font = '900 11px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
@@ -681,7 +790,6 @@ export default function Embolio({ seed, theme, onFinish }) {
       if (S.shield) { ctx.strokeStyle = 'rgba(127,211,255,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(P.x, P.y, 34, 0, 6.28); ctx.stroke(); ctx.fillStyle = 'rgba(127,211,255,.15)'; ctx.fill() }
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(P.x, P.y + 4, 4, 0, 6.28); ctx.fill()
       ctx.strokeStyle = '#ff3b5c'; ctx.lineWidth = 2; ctx.stroke()
-      if (S.won && S.t - S.winAt > 1.4) { ctx.font = '22px system-ui'; ctx.fillText('🎁', P.x - 30, P.y + 10); ctx.fillText('🥇', P.x + 30, P.y + 10) }
     }
     function drawToast() {
       const tt = S.toast; if (!tt || S.t - tt.at > 2.4) return
@@ -740,7 +848,8 @@ export default function Embolio({ seed, theme, onFinish }) {
         if (S.pull > t && !drag) P.ty = Math.max(minPY, P.ty - 70 * dt)
         if (S.pull > t && drag) P.ty = Math.max(minPY, P.ty - 45 * dt)
         P.x += (P.tx - P.x) * Math.min(1, dt * 16); P.y += (P.ty - P.y) * Math.min(1, dt * 16)
-        if (t > 2.6 && t >= nextShot) {
+        if (S.superAt) { P.tx = W / 2; P.ty = maxPY - 14 }
+        if (t > 2.6 && t >= nextShot && !S.superAt) {
           const tri = S.triple > t
           nextShot = t + (tri ? 0.12 : 0.14)
           for (const o of tri ? [-0.16, 0, 0.16] : [0]) shots.push({ x: P.x + o * 30, y: P.y - 30, vx: Math.sin(o) * 560 * sp, vy: -Math.cos(o) * 560 * sp, quill: S.quill > t, power: S.triple > t || S.quill > t })
@@ -816,6 +925,7 @@ export default function Embolio({ seed, theme, onFinish }) {
       ctx.save()
       if (S.shake > 0.3) { ctx.translate((fx.next() - 0.5) * S.shake, (fx.next() - 0.5) * S.shake); S.shake *= Math.pow(0.02, dt) }
       drawBg(dt)
+      drawSuperDim()
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
       drawHazards()
       drawZones()
@@ -843,7 +953,7 @@ export default function Embolio({ seed, theme, onFinish }) {
         ctx.globalAlpha = 1 - a; ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(q.x + q.vx * (t - q.at), q.y + q.vy * (t - q.at) + 120 * (t - q.at) ** 2, q.r, 0, 6.28); ctx.fill()
       }
       ctx.globalAlpha = 1
-      if (S.won && S.t - S.winAt > 1.2 && fx.next() < 0.35) parts.push({ x: fx.next() * W, y: -5, vx: 0, vy: 80, at: t, life: 3, c: ['#ffd23f', '#ff5a6e', '#7dffb0', '#7fd3ff'][Math.floor(fx.next() * 4)], r: 4 })
+      if (S.boomed && S.t - S.boomAt > 1.2 && fx.next() < 0.35) parts.push({ x: fx.next() * W, y: -5, vx: 0, vy: 80, at: t, life: 3, c: ['#ffd23f', '#ff5a6e', '#7dffb0', '#7fd3ff'][Math.floor(fx.next() * 4)], r: 4 })
       for (let i = floats.length - 1; i >= 0; i--) {
         const f = floats[i], a = (t - f.at) / 1.1
         if (a > 1) { floats.splice(i, 1); continue }
@@ -856,12 +966,13 @@ export default function Embolio({ seed, theme, onFinish }) {
       drawStrip()
       drawSpeech()
       drawToast()
+      drawCredits()
       if (S.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(0.8, S.flash)})`; ctx.fillRect(0, 0, W, H); S.flash -= dt * 1.6 }
 
       const h = `${Math.round(S.score)}|${S.mult}`
       if (h !== lastHud) { lastHud = h; setHud({ score: S.score, mult: S.mult }) }
 
-      if (!S.done && t >= TIME) timeUp()
+      if (!S.done && !S.superAt && t >= TIME) timeUp()
       if (S.done && t >= S.endAt) {
         const friends = Object.keys(S.got)
         setEnd({
