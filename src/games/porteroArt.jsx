@@ -13,6 +13,7 @@ export function PersonSvg({ look: L, mood = 'ok' }) {
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
       {/* pelo de atrás */}
       {long && <path d="M20 44 Q16 88 28 92 H72 Q84 88 80 44Z" fill={hair} />}
+      {style === 'wavy' && <path transform="translate(0 -5)" d="M50 13 Q23 11 19 33 Q11 39 15 49 Q7 57 14 66 Q8 76 17 83 Q17 95 30 93 Q37 99 45 94 H55 Q63 99 70 93 Q83 95 83 83 Q92 76 86 66 Q93 57 85 49 Q89 39 81 33 Q77 11 50 13Z" fill={hair} />}
       {bob && <path d="M19 44 Q17 72 26 74 H74 Q83 72 81 44Z" fill={hair} />}
       {style === 'pony' && <path d="M72 30 Q94 44 84 76 Q78 60 72 46Z" fill={hair} />}
       {style === 'bun' && <circle cx="50" cy="14" r="11" fill={hair} />}
@@ -32,6 +33,7 @@ export function PersonSvg({ look: L, mood = 'ok' }) {
       {style === 'buzz' && <path d="M23 40 Q23 17 50 17 Q77 17 77 40 Q70 28 50 27 Q30 28 23 40Z" fill={hair} opacity=".92" />}
       {style === 'curly' && <g fill={hair}>{[[28, 30], [36, 22], [46, 18], [56, 18], [66, 22], [73, 31], [24, 40], [77, 40]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="9" />)}</g>}
       {(long || bob || style === 'bun' || style === 'pony') && <path d="M21 46 Q22 16 50 16 Q78 16 79 46 Q70 30 56 32 Q44 24 32 34 Q26 38 21 46Z" fill={hair} />}
+      {style === 'wavy' && <path transform="translate(0 -5)" d="M21 51 Q14 43 20 35 Q18 23 32 20 Q40 11 52 15 Q65 10 71 20 Q82 23 80 35 Q86 43 79 51 Q79 42 73 41 Q74 34 66 34 Q60 28 53 32 Q48 37 41 35 Q33 35 32 41 Q25 42 21 51Z" fill={hair} />}
       {style === 'bald' && <path d="M30 26 Q50 14 70 26" stroke={hair} strokeWidth="3" fill="none" opacity=".5" />}
       {/* ojos */}
       <Eyes mood={mood} />

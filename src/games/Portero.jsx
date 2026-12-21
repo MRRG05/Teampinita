@@ -26,7 +26,7 @@ export const MEMBERS = [
     hi: ['¡Holiii! ¿Pablo nos ha echado a todos? 🏰', 'Traigo receta para entrar 💊'], msg: '¿Peli de Disney esta noche? 🏰', typo: ['Mabell', 'Maribel', 'Mable'] },
   { k: 'cristina', name: 'Cristina', job: 'Matrona', look: { hair: '#7a4a28', style: 'bun', acc: 'bow', shirt: '#8fd3c8' },
     hi: ['Rápido, que tengo un parto a las cinco 👶', 'Vengo de guardia, déjame pasar'], msg: 'Hoy han nacido seis, estoy muerta 😴', typo: ['Cristna', 'Christina', 'Crisitna'] },
-  { k: 'paula', name: 'Paula', job: 'Profe de inglés', look: { hair: '#3b2416', style: 'long', glasses: true, shirt: '#3a86ff' },
+  { k: 'paula', name: 'Paula', job: 'Profe de inglés', look: { hair: '#2a1710', style: 'wavy', shirt: '#3a86ff' },
     hi: ['Hello! Can I come in, please? 🇬🇧', 'Desde Vélez con amor 💛'], msg: 'Happy Christmas, guys! 🎄', typo: ['Paola', 'Pualla', 'Paulla'] },
   { k: 'andrea', name: 'Andrea', job: 'Anestesista', look: { hair: '#2e1d14', style: 'pony', acc: 'scrub', shirt: '#3fa7d6' },
     hi: ['Vengo desde Barcelona solo para esto 💉', 'Ábreme o te duermo 😴'], msg: 'Os veo dormidos, y no es cosa mía 💉', typo: ['Andra', 'Andreá', 'Adrea'] },

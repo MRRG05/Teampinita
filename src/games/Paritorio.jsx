@@ -42,7 +42,7 @@ const MOMS = {
 }
 const NAMES = ['Ariel', 'Aurora', 'Bella', 'Jasmín', 'Mulán', 'Tiana', 'Elsa', 'Anna', 'Blanca', 'Mérida', 'Moana']
 const SIMILAR = { Anna: 'Ana', Ana: 'Anna', Elsa: 'Ella', Ella: 'Elsa', Bella: 'Belle', Belle: 'Bella' }
-const PAULA_LOOK = { hair: '#3b2416', style: 'long', acc: ['glasses'] }
+const PAULA_LOOK = { hair: '#2a1710', style: 'wavy' }
 const DADS = [
   { name: 'Pablo', hair: '#2a1a14', style: 'short', acc: ['cig'], line: '¿Puedo fumar aquí?' },
   { name: 'Antonio', hair: '#3b2618', style: 'short', acc: ['helmet'], line: '¿Apago algo?' },

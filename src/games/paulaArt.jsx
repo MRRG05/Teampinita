@@ -31,7 +31,9 @@ const Cheeks = ({ o = 0.45, c = BLUSH }) => <g fill={c} opacity={o}><ellipse cx=
 const Ears = ({ c = SKIN_D }) => <g fill={c}><ellipse cx="21" cy="52" rx="5" ry="7" /><ellipse cx="79" cy="52" rx="5" ry="7" /></g>
 
 // ---------- peinados ----------
+const curls = (d) => <path d={d} stroke="#fff" strokeOpacity=".2" strokeWidth="1.8" fill="none" strokeLinecap="round" />
 const HAIR_BACK = {
+  wavy: (c) => <g><path d="M50 13 Q23 11 19 33 Q11 39 15 49 Q7 57 14 66 Q8 76 17 83 Q17 95 30 93 Q37 99 45 94 H55 Q63 99 70 93 Q83 95 83 83 Q92 76 86 66 Q93 57 85 49 Q89 39 81 33 Q77 11 50 13Z" fill={c} />{curls('M18 58 q5 5 0 10 q-3 6 3 11 M82 58 q-5 5 0 10 q3 6 -3 11 M27 82 q5 2 6 7 M73 82 q-5 2 -6 7')}</g>,
   long: (c) => <path d="M20 46 Q16 92 30 96 H70 Q84 92 80 46Z" fill={c} />,
   bob: (c) => <path d="M19 44 Q17 74 26 76 H74 Q83 74 81 44Z" fill={c} />,
   pony: (c) => <path d="M74 30 Q98 40 90 74 Q84 62 78 46Z" fill={c} />,
@@ -39,6 +41,7 @@ const HAIR_BACK = {
   braids: (c) => <g fill={c}><path d="M22 48 Q16 76 22 92 Q28 92 28 76 Q28 60 28 48Z" /><path d="M78 48 Q84 76 78 92 Q72 92 72 76 Q72 60 72 48Z" /></g>,
 }
 const HAIR_FRONT = {
+  wavy: (c) => <g><path d="M21 51 Q14 43 20 35 Q18 23 32 20 Q40 11 52 15 Q65 10 71 20 Q82 23 80 35 Q86 43 79 51 Q79 42 73 41 Q74 34 66 34 Q60 28 53 32 Q48 37 41 35 Q33 35 32 41 Q25 42 21 51Z" fill={c} />{curls('M28 30 q6 -8 15 -7 M57 21 q8 -2 13 6 q5 3 5 9 M24 36 q-3 4 0 8')}</g>,
   short: (c) => <path d="M20 46 Q16 18 48 16 Q82 16 80 44 Q76 32 64 30 Q56 36 44 31 Q32 34 24 48Z" fill={c} />,
   messy: (c) => <path d="M20 46 Q12 18 46 14 Q84 12 82 42 Q78 38 74 40 Q72 28 60 28 Q62 34 54 32 Q48 24 40 30 Q36 26 30 32 Q24 34 24 48Z" fill={c} />,
   long: (c) => <path d="M21 50 Q20 22 50 20 Q80 22 79 50 Q72 34 60 32 Q52 40 40 34 Q28 38 21 50Z" fill={c} />,
@@ -153,17 +156,17 @@ function StudentSvg({ k, mood }) {
 }
 
 // ---------- Paula ----------
-const P_HAIR = '#4a2c1a'
+const P_HAIR = '#2a1710' // morena, un poco rizada y sin gafas (Miguel, 21-dic)
 function PaulaSvg({ mood, outfit }) {
   const top = outfit === 'beach' ? '#ff8fb5' : outfit === 'home' ? '#c8283b' : '#f4c430'
   const top2 = outfit === 'beach' ? '#ffd166' : outfit === 'home' ? '#fff' : '#fff8e6'
   const skirt = outfit === 'beach' ? '#ff8fb5' : outfit === 'home' ? '#2f6f4a' : '#3a5a9a'
-  const acc = outfit === 'beach' ? ['glasses', 'sunhat'] : outfit === 'home' ? ['glasses', 'xmas'] : ['glasses']
+  const acc = outfit === 'beach' ? ['sunhat'] : outfit === 'home' ? ['xmas'] : []
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="120" height="180" viewBox="0 0 120 180">
       <ellipse cx="60" cy="176" rx="34" ry="4" fill="#000" opacity=".25" />
       {/* pelo de atrás */}
-      <path d="M24 50 Q18 104 34 110 H86 Q102 104 96 50Z" fill={P_HAIR} />
+      <g transform="translate(60 53) scale(1.12 1.24) translate(-50 -50)">{HAIR_BACK.wavy(P_HAIR)}</g>
       {/* piernas */}
       <rect x="44" y="140" width="13" height="30" rx="5" fill={SKIN} /><rect x="63" y="140" width="13" height="30" rx="5" fill={SKIN} />
       <ellipse cx="49" cy="171" rx="10" ry="5" fill={outfit === 'home' ? '#c8283b' : '#7a3b2a'} /><ellipse cx="71" cy="171" rx="10" ry="5" fill={outfit === 'home' ? '#c8283b' : '#7a3b2a'} />
@@ -187,7 +190,7 @@ function PaulaSvg({ mood, outfit }) {
       {outfit === 'home' && <g><path d="M84 96 Q98 108 92 124" stroke={top} strokeWidth="11" fill="none" strokeLinecap="round" /><circle cx="90" cy="126" r="6" fill={SKIN} /></g>}
       {/* cabeza */}
       <g transform="translate(60 52) scale(1.12) translate(-50 -50)">
-        <Head p={{ hair: P_HAIR, front: 'long', acc }} mood={mood} />
+        <Head p={{ hair: P_HAIR, front: 'wavy', acc }} mood={mood} />
       </g>
     </svg>
   )
@@ -349,7 +352,7 @@ function uri(key, el) {
 
 export const studentSrc = (k, mood = 'idle') => uri(`s-${k}-${mood}`, <StudentSvg k={k} mood={mood} />)
 // Busto de alguien del grupo para otros juegos (con bata de farmacia si se pide)
-const EXTRA = { paula: { name: 'Paula', hair: P_HAIR, back: 'long', front: 'long', acc: ['glasses'], shirt: '#f4c430' } }
+const EXTRA = { paula: { name: 'Paula', hair: P_HAIR, back: 'wavy', front: 'wavy', acc: [], shirt: '#f4c430' } }
 function BustSvg({ k, mood, coat }) {
   const p = PEOPLE[k] || EXTRA[k]
   return (

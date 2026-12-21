@@ -18,6 +18,7 @@ export function drawHead(ctx, x, y, r, o) {
   // pelo de atrás
   ctx.fillStyle = hair
   if (o.style === 'long') { rr(ctx, -r * 1.12, -r * 0.55, r * 2.24, r * 2.05, r * 0.55); ctx.fill() }
+  if (o.style === 'wavy') { rr(ctx, -r * 1.05, -r * 0.6, r * 2.1, r * 1.95, r * 0.5); ctx.fill(); for (const s of [-1, 1]) for (let k = 0; k < 5; k++) circ(ctx, s * r * (1.0 + (k % 2) * 0.1), -r * 0.35 + k * r * 0.38, r * 0.27) }
   if (o.style === 'bob') { rr(ctx, -r * 1.12, -r * 0.55, r * 2.24, r * 1.45, r * 0.5); ctx.fill() }
   if (o.style === 'bun') circ(ctx, 0, -r * 1.05, r * 0.42)
   if (o.style === 'pony') { ctx.beginPath(); ctx.moveTo(r * 0.7, -r * 0.7); ctx.quadraticCurveTo(r * 1.7, -r * 0.4, r * 1.25, r * 1.2); ctx.quadraticCurveTo(r * 1.0, r * 0.3, r * 0.6, -r * 0.2); ctx.fill() }
@@ -36,8 +37,9 @@ export function drawHead(ctx, x, y, r, o) {
     ctx.quadraticCurveTo(r * 0.75, -r * 0.3, r * 0.5, -r * 0.48); ctx.quadraticCurveTo(r * 0.25, -r * 0.3, 0, -r * 0.52)
     ctx.quadraticCurveTo(-r * 0.3, -r * 0.32, -r * 0.55, -r * 0.48); ctx.quadraticCurveTo(-r * 0.8, -r * 0.3, -r * 1.02, -r * 0.05); ctx.fill()
   } else if (o.style !== 'none' && o.style !== 'capped') {
-    ctx.beginPath(); ctx.moveTo(-r * 1.05, r * 0.15); ctx.bezierCurveTo(-r * 1.15, -r * 1.15, r * 1.15, -r * 1.2, r * 1.05, r * 0.2)
+    ctx.beginPath(); ctx.moveTo(-r * 1.05, r * 0.15); ctx.bezierCurveTo(-r * 1.2, -r * 1.42, r * 1.2, -r * 1.45, r * 1.05, r * 0.2)
     ctx.quadraticCurveTo(r * 0.85, -r * 0.45, r * 0.1, -r * 0.5); ctx.quadraticCurveTo(-r * 0.55, -r * 0.45, -r * 0.8, -r * 0.1); ctx.closePath(); ctx.fill()
+    if (o.style === 'wavy') for (let k = 0; k < 6; k++) circ(ctx, -r * 0.82 + k * r * 0.33, -r * (0.42 + Math.sin(k / 5 * Math.PI) * 0.16), r * 0.19)
     if (o.style === 'curly') for (let k = 0; k < 5; k++) circ(ctx, -r * 0.7 + k * r * 0.35, -r * 0.62 - (k % 2) * r * 0.08, r * 0.2)
   }
   // ojos

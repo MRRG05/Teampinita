@@ -45,7 +45,7 @@ const GIRLS = [
   { k: 'cristina', name: 'Cristina', hair: '#7a4a28', style: 'bun', acc: 'bow',
     ok: ['¡Con mimo, como a un recién nacido! 👶', 'Perfecto, un parto sin epidural', '¡Muy bien! Respira y sigue'],
     bad: ['¡Empuja menos y mira más! 😤', 'Así no se coge, que se te cae', 'Ay, que me lo rompes'] },
-  { k: 'paula', name: 'Paula', hair: '#3b2416', style: 'long', acc: 'glasses',
+  { k: 'paula', name: 'Paula', hair: '#2a1710', style: 'wavy', acc: '',
     ok: ['Good job! 👏', 'Excellent! Gold star for you ⭐', 'Very nice, darling!'],
     bad: ['No, no, NO! Wrong! ❌', 'Pay attention, please!', 'Eso en Vélez no pasa 🙄'] },
   { k: 'andrea', name: 'Andrea', hair: '#2e1d14', style: 'pony', acc: 'cap',
