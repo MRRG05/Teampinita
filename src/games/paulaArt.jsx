@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { miguelHead } from './miguelArt'
 
 // Dibujos (SVG) para "Miss Paula", el juego de Paula (profe de inglés de Vélez-Málaga, futura mamá).
 // Sin fotos: chibis por rasgos. Se pintan como <img> (data URI) para que el modo oscuro forzado de
@@ -97,6 +98,7 @@ const Mane = ({ p }) => (p.back ? <g transform="translate(60 40) scale(0.86) tra
 const Neck = ({ c }) => <path d="M52 58 h16 v13 q-8 8 -16 0z" fill={c} />
 function Head({ p, mood }) {
   const skin = p.skin || SKIN
+  if (p.own) return <g dangerouslySetInnerHTML={{ __html: p.own(mood) }} />
   const mouthHidden = (p.acc || []).includes('santa')
   return <g>
     {p.back && HAIR_BACK[p.back](p.hair)}
@@ -119,7 +121,7 @@ export const PEOPLE = {
   michel: { name: 'Michel', hair: '#2e1b10', front: 'side', acc: ['moustache'], shirt: '#8a3b3b' },
   mario: { name: 'Mario', hair: '#4a3220', front: 'buzz', acc: ['army'], shirt: '#4f6b34' },
   alvarito: { name: 'Alvarito', hair: '#3a2416', front: 'short', acc: ['costal'], shirt: '#6b1f5a' },
-  miguel: { name: 'Miguel', hair: '#26211f', front: 'short', acc: ['beard', 'glasses'], shirt: '#2f6fb0' },
+  miguel: { name: 'Miguel', own: miguelHead, skinD: '#dfa67c', shirt: '#2f6fb0' },
   esther: { name: 'Esther', hair: '#c99a5b', back: 'bun', front: 'bangs', acc: ['flight'], shirt: '#20366e' },
   claudia: { name: 'Claudia', hair: '#6b3d22', back: 'long', front: 'long', acc: [], shirt: '#ff8fb5' },
   mabel: { name: 'Mabel', hair: '#5a3420', back: 'long', front: 'bangs', acc: ['mickey'], shirt: '#e63946' },

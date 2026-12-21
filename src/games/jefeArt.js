@@ -1,7 +1,9 @@
 // Dibujos del jefe final: Miguel en chibi (3 trajes, normal / dolorido / furioso) y la piñita del grupo.
 // Se generan como SVG y se cargan como <img> para pintarlos en el canvas (así el modo oscuro del móvil no los toca).
 
-const SKIN = '#f6cfae', HAIR = '#17120f', GREY = '#a9abb3', INK = '#1a1414'
+import { miguelHead } from './miguelArt'
+
+const SKIN = '#f3c8a2'
 
 // phase 0 = profe de informática (sudadera), 1 = opositor con plaza (traje), 2 = ingeniero biomédico (bata y corona)
 export function miguelSVG(phase = 0, mood = 'normal', crown = true) {
@@ -36,7 +38,7 @@ export function miguelSVG(phase = 0, mood = 'normal', crown = true) {
     `<g transform="rotate(12 160 118)"><rect x="144" y="96" width="34" height="42" rx="4" fill="#b8862b" stroke="#6e4c12" stroke-width="2.5"/><rect x="148" y="100" width="26" height="12" fill="#fff4d6"/><text x="161" y="110" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="9" fill="#9c1b2c">BOE</text><text x="161" y="128" text-anchor="middle" font-family="system-ui" font-weight="800" font-size="7" fill="#fff4d6">TEMARIO</text></g>`,
     `<g transform="rotate(-50 160 120)"><rect x="152" y="96" width="14" height="34" rx="3" fill="#e9f6ff" stroke="#7a8b9c" stroke-width="2"/><rect x="154" y="108" width="10" height="20" fill="#7fffd4" opacity=".8"/><rect x="157" y="84" width="4" height="12" fill="#7a8b9c"/><rect x="151" y="80" width="16" height="5" rx="2" fill="#7a8b9c"/><path d="M158.5 130 v16" stroke="#c0c8d2" stroke-width="2"/></g>`,
   ][phase]
-  const hat = !crown ? `<path d="M70 40 Q78 24 90 36 M104 34 Q116 20 124 38" stroke="${HAIR}" stroke-width="6" fill="none" stroke-linecap="round"/>`
+  const hat = !crown ? ''
     : phase < 2
     ? `<path d="M46 56 Q58 6 118 6 Q160 8 176 44 Q160 34 150 48 Z" fill="#d62839"/>
        <path d="M128 8 Q160 6 176 44" stroke="#a51a2a" stroke-width="4" fill="none"/>
@@ -45,24 +47,7 @@ export function miguelSVG(phase = 0, mood = 'normal', crown = true) {
     : `<path d="M60 44 L66 8 L84 30 L100 0 L116 30 L134 8 L140 44 Z" fill="#ffd23f" stroke="#c98a00" stroke-width="3" stroke-linejoin="round"/>
        <rect x="58" y="40" width="84" height="10" rx="4" fill="#ffcc1a" stroke="#c98a00" stroke-width="3"/>
        <circle cx="100" cy="28" r="5" fill="#e0283f"/><circle cx="76" cy="34" r="4" fill="#2f7bff"/><circle cx="124" cy="34" r="4" fill="#2f9a63"/>`
-  let eyes
-  if (mood === 'hurt') eyes = `
-    <path d="M70 80 L86 88 L70 96 M130 80 L114 88 L130 96" stroke="${INK}" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
-  else eyes = `
-    <ellipse cx="79" cy="87" rx="10" ry="11" fill="#fff"/><ellipse cx="121" cy="87" rx="10" ry="11" fill="#fff"/>
-    <circle cx="81" cy="89" r="6" fill="${rage ? '#ff1f3d' : '#3b2a1e'}"/><circle cx="119" cy="89" r="6" fill="${rage ? '#ff1f3d' : '#3b2a1e'}"/>
-    <circle cx="81" cy="89" r="2.6" fill="${rage ? '#ffe066' : INK}"/><circle cx="119" cy="89" r="2.6" fill="${rage ? '#ffe066' : INK}"/>
-    <circle cx="84" cy="85" r="2.2" fill="#fff"/><circle cx="122" cy="85" r="2.2" fill="#fff"/>`
-  const brows = mood === 'hurt'
-    ? `<path d="M66 70 L90 64 M134 70 L110 64" stroke="${HAIR}" stroke-width="6" stroke-linecap="round"/>`
-    : `<path d="M64 66 L92 76 M136 66 L108 76" stroke="${HAIR}" stroke-width="${rage ? 8 : 6.5}" stroke-linecap="round"/>`
-  const mouth = mood === 'hurt'
-    ? `<ellipse cx="100" cy="117" rx="9" ry="10" fill="#6a1f1f"/><ellipse cx="100" cy="121" rx="5" ry="4" fill="#ff7a8a"/>
-       <path d="M150 64 Q156 74 150 80 Q144 74 150 64Z" fill="#7fd3ff"/>`
-    : rage
-      ? `<path d="M78 108 Q100 134 122 108 Z" fill="#5a1414"/><path d="M80 109 L120 109 L117 115 L83 115 Z" fill="#fff"/>`
-      : `<path d="M84 114 Q102 124 118 109" stroke="#6a2a1a" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-         <path d="M117 106 Q122 108 121 113" stroke="#6a2a1a" stroke-width="3" fill="none" stroke-linecap="round"/>`
+  const face = { normal: 'boss', hurt: 'hurt', rage: 'rage' }[mood]
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 230" width="400" height="460">
   <defs>
     <radialGradient id="au" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe066" stop-opacity=".85"/><stop offset=".6" stop-color="#ff8a00" stop-opacity=".35"/><stop offset="1" stop-color="#ff3d00" stop-opacity="0"/></radialGradient>
@@ -80,25 +65,10 @@ export function miguelSVG(phase = 0, mood = 'normal', crown = true) {
   <circle cx="56" cy="184" r="8" fill="${SKIN}"/>
   ${prop}
   <circle cx="158" cy="122" r="8" fill="${SKIN}"/>
-  <rect x="90" y="116" width="20" height="14" fill="#e9b58f"/>
-  <circle cx="45" cy="88" r="10" fill="${SKIN}"/><circle cx="155" cy="88" r="10" fill="${SKIN}"/>
-  <ellipse cx="100" cy="84" rx="56" ry="51" fill="${SKIN}"/>
-  <path d="M44 84 Q38 32 100 26 Q162 32 156 84 Q152 62 136 56 Q120 66 98 58 Q78 68 62 62 Q50 68 44 84Z" fill="${HAIR}"/>
-  <path d="M80 34 Q92 6 128 16 Q110 20 106 38Z" fill="${HAIR}"/>
-  <path d="M46 84 Q44 100 50 108 L52 86 Z M154 84 Q156 100 150 108 L148 86 Z" fill="${HAIR}"/>
-  <path d="M50 78 Q52 64 60 60 M148 76 Q148 64 140 58 M92 40 Q104 34 116 36 M70 46 Q78 40 86 40" stroke="${GREY}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/>
-  <path d="M48 90 Q50 126 100 137 Q150 126 152 90 L146 94 Q142 118 120 124 Q100 130 80 124 Q58 118 54 94 Z" fill="${HAIR}" opacity=".92"/>
-  <path d="M60 112 Q66 118 72 120 M134 110 Q130 118 124 121" stroke="${GREY}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".6"/>
-  <path d="M82 109 Q92 102 100 106 Q108 102 118 108 Q108 108 100 109 Q92 108 82 109 Z" fill="${HAIR}"/>
+  <path d="M86 118 h28 v10 q-14 10 -28 0z" fill="#dfa67c"/>
+  <g transform="translate(100 81) scale(1.76) translate(-50 -50)">${miguelHead(face, { hat: crown })}</g>
   ${hat}
-  ${brows}
-  ${eyes}
-  <rect x="62" y="74" width="35" height="27" rx="10" fill="rgba(200,230,255,.16)" stroke="#151515" stroke-width="4"/>
-  <rect x="103" y="74" width="35" height="27" rx="10" fill="rgba(200,230,255,.16)" stroke="#151515" stroke-width="4"/>
-  <path d="M97 85 Q100 81 103 85 M62 84 L48 80 M138 84 L152 80" stroke="#151515" stroke-width="4" fill="none" stroke-linecap="round"/>
-  <path d="M68 79 L76 76" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/><path d="M109 79 L117 76" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
-  <ellipse cx="66" cy="106" rx="8" ry="5" fill="#ff8a9a" opacity=".45"/><ellipse cx="134" cy="106" rx="8" ry="5" fill="#ff8a9a" opacity=".45"/>
-  ${mouth}
+  ${mood === 'hurt' ? '<path d="M152 62 Q158 72 152 78 Q146 72 152 62Z" fill="#7fd3ff"/>' : ''}
 </svg>`
 }
 

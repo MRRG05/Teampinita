@@ -1,4 +1,5 @@
 import { plazaBg, plazaSuelo } from './plazaFondos'
+import { miguelCanvas } from './miguelArt'
 // Dibujos en canvas para "Persigue la plaza" (sin fotos: chibis por rasgos).
 // Todo se dibuja en coordenadas del mundo: (x, y) = pies del personaje, y crece hacia abajo.
 const SKIN = '#f6d2b0', SKIN_D = '#e8b892'
@@ -17,6 +18,11 @@ const LOOK = {
   michel: { hair: '#2e1b10', top: '#7a5233', top2: '#f4efe6', legs: '#3b3b48', shoe: '#2a1a10' },
   pablo: { hair: '#4a3426', top: '#3c4b6e', top2: '#2a3552', legs: '#2c2c36', shoe: '#111' },
   miguel: { hair: '#1f1612', top: '#16a394', top2: '#0e7a6f', legs: '#26324a', shoe: '#eee' },
+}
+
+const corona = (ctx, hy) => { // corona de "el amo"
+  ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(-8, hy - 14); ctx.lineTo(-9, hy - 23); ctx.lineTo(-4, hy - 18); ctx.lineTo(0, hy - 25); ctx.lineTo(4, hy - 18); ctx.lineTo(9, hy - 23); ctx.lineTo(8, hy - 14); ctx.closePath(); ctx.fill()
+  circle(ctx, 0, hy - 17, 1.5, '#ff3b5c')
 }
 
 // Personaje chibi. st: { run, air, hurt, mood: 'laugh'|'ok'|'ouch'|'cool', t }
@@ -51,6 +57,11 @@ export function drawChar(ctx, who, x, y, t, st = {}) {
     ctx.fillStyle = L.hair; ctx.beginPath(); ctx.moveTo(-15, hy - 2); ctx.quadraticCurveTo(-19, hy + 16, -13, hy + 22); ctx.lineTo(13, hy + 22); ctx.quadraticCurveTo(19, hy + 16, 15, hy - 2); ctx.closePath(); ctx.fill()
     if (st.run) { ctx.beginPath(); ctx.moveTo(-14, hy + 4); ctx.quadraticCurveTo(-24, hy + 10 + Math.sin(t * 14) * 3, -26, hy + 18); ctx.quadraticCurveTo(-18, hy + 16, -12, hy + 14); ctx.fill() }
   }
+  if (who === 'miguel') {
+    const m = st.hurt ? 'hurt' : st.mood, c = miguelCanvas(m === 'laugh' || m === 'cool' ? 'happy' : m === 'hurt' ? 'hurt' : 'idle', { shades: m === 'cool' })
+    if (c) ctx.drawImage(c, -29, hy - 29, 58, 58)
+    corona(ctx, hy - 9); ctx.restore(); return
+  }
   circle(ctx, 0, hy, 15, SKIN)
   ell(ctx, -14.5, hy + 2, 3, 4, SKIN_D); ell(ctx, 14.5, hy + 2, 3, 4, SKIN_D)
   // pelo de delante
@@ -68,7 +79,6 @@ export function drawChar(ctx, who, x, y, t, st = {}) {
   else { ell(ctx, -6, hy, 2.4, 3, '#1d120b'); ell(ctx, 6, hy, 2.4, 3, '#1d120b'); circle(ctx, -5.2, hy - 1.2, 0.9, '#fff'); circle(ctx, 6.8, hy - 1.2, 0.9, '#fff') }
   ell(ctx, -10, hy + 6, 3, 1.8, 'rgba(245,140,140,.55)'); ell(ctx, 10, hy + 6, 3, 1.8, 'rgba(245,140,140,.55)')
   if (who === 'pablo') { ctx.strokeStyle = '#222'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(-6, hy, 5, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(6, hy, 5, 0, TAU); ctx.stroke(); line(ctx, -1, hy, 1, hy, '#222', 1.3) }
-  if (who === 'miguel' && mood === 'cool') { ctx.fillStyle = '#111'; rr(ctx, -11, hy - 3, 9, 5, 2); ctx.fill(); rr(ctx, 2, hy - 3, 9, 5, 2); ctx.fill(); line(ctx, -2, hy - 1, 2, hy - 1, '#111', 1.5) }
   // boca
   ctx.strokeStyle = '#7a2e1e'; ctx.lineWidth = 1.8
   if (mood === 'laugh' || (who === 'claudia' && mood !== 'ouch')) { ctx.fillStyle = '#8a2a2a'; ctx.beginPath(); ctx.moveTo(-4.5, hy + 6); ctx.quadraticCurveTo(0, hy + 13, 4.5, hy + 6); ctx.closePath(); ctx.fill(); ell(ctx, 0, hy + 9.6, 2.2, 1.2, '#ff8a9a') }
@@ -83,10 +93,6 @@ export function drawChar(ctx, who, x, y, t, st = {}) {
   if (who === 'pablo') { // su cigarro
     ctx.save(); ctx.translate(4, hy + 8); ctx.rotate(-0.25); ctx.fillStyle = '#fff'; ctx.fillRect(0, -1.2, 9, 2.4); ctx.fillStyle = '#e0a35a'; ctx.fillRect(0, -1.2, 2.5, 2.4); circle(ctx, 9.5, 0, 1.4, '#ff6a2a'); ctx.restore()
     for (let i = 0; i < 3; i++) { const k = ((t * 0.7 + i / 3) % 1); circle(ctx, 16 + k * 6 + Math.sin(k * 8 + i) * 2, hy + 4 - k * 22, 2 + k * 4, `rgba(225,232,240,${0.7 * (1 - k)})`) }
-  }
-  if (who === 'miguel') { // corona de "el amo"
-    ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(-8, hy - 14); ctx.lineTo(-9, hy - 23); ctx.lineTo(-4, hy - 18); ctx.lineTo(0, hy - 25); ctx.lineTo(4, hy - 18); ctx.lineTo(9, hy - 23); ctx.lineTo(8, hy - 14); ctx.closePath(); ctx.fill()
-    circle(ctx, 0, hy - 17, 1.5, '#ff3b5c')
   }
   ctx.restore()
 }

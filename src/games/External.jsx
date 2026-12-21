@@ -40,7 +40,7 @@ export default function External({ game, onFinish }) {
   return (
     <div className="ext-wrap" ref={wrap}>
       <div className={`ext-stage ${turned ? 'turned' : ''}`} style={turned ? { width: box.h, height: box.w, left: box.w } : undefined}>
-        <iframe ref={ref} src={`/alumnos/${game.file}?v=6`} title={game.name} className="ext-frame" allow="autoplay; fullscreen" />
+        <iframe ref={ref} src={`/alumnos/${game.file}?v=7`} title={game.name} className="ext-frame" allow="autoplay; fullscreen" />
         {!done && <button className="ext-quit" onClick={quit} aria-label="Salir">✕</button>}
         {game.turn && upright && !done && <button className="ext-turn" onClick={() => setTurn(!turn)}>{turned ? '↻' : '📱↻ Jugar en grande'}</button>}
       </div>

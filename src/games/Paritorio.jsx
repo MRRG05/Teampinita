@@ -48,7 +48,7 @@ const DADS = [
   { name: 'Antonio', hair: '#3b2618', style: 'short', acc: ['helmet'], line: '¿Apago algo?' },
   { name: 'Michel', hair: '#2a1a14', style: 'short', acc: ['mustache'], line: 'En 1789 esto era en casa' },
   { name: 'Alvarito', hair: '#3b2618', style: 'short', acc: ['cirio'], line: '¿Esto es la Madrugá?' },
-  { name: 'Miguel', hair: '#4a3020', style: 'short', acc: ['glasses'], line: '¿Probáis a reiniciarla?' },
+  { name: 'Miguel', face: 'miguel', acc: [], line: '¿Probáis a reiniciarla?' },
 ]
 const SAY = {
   perfect: ['¡Eso es, empuja!', '¡Muy bien, cariño!', '¡Así, así!', '¡Perfecto!'],

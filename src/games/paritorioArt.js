@@ -7,6 +7,7 @@ export function rr(ctx, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2)
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath()
 }
+import { miguelCanvas } from './miguelArt'
 const circ = (ctx, x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill() }
 
 // ---------- cabeza chibi genérica (centro 0,0; radio r) ----------
@@ -15,6 +16,10 @@ export function drawHead(ctx, x, y, r, o) {
   const hair = o.hair || '#3b2618', skin = o.skin || SKIN, acc = o.acc || []
   ctx.save(); ctx.translate(x, y)
   if (o.rot) ctx.rotate(o.rot)
+  if (o.face === 'miguel') {
+    const c = miguelCanvas({ x: 'dizzy', squeeze: 'hurt', wide: 'oops', happy: 'happy' }[o.eyes] || 'idle')
+    if (c) { ctx.drawImage(c, -r * 1.75, -r * 1.8, r * 3.5, r * 3.5); for (const a of acc) drawAcc(ctx, r, a, hair, o); ctx.restore(); return }
+  }
   // pelo de atrás
   ctx.fillStyle = hair
   if (o.style === 'long') { rr(ctx, -r * 1.12, -r * 0.55, r * 2.24, r * 2.05, r * 0.55); ctx.fill() }

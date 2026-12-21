@@ -46,7 +46,7 @@ export const MEMBERS = [
     hi: ['¡Permiso para entrar, mi admin! 🎖️', 'A la orden. ¿Por dónde se entra?'], msg: '¡Buenos días, Team! 🇪🇸', typo: ['Marío', 'Mairo', 'Marco'] },
   { k: 'alvarito', name: 'Alvarito', job: 'Ingeniero electrónico', look: { hair: '#2d2018', style: 'short', acc: 'cordobes', shirt: '#f4f1ea', collar: true },
     hi: ['Vengo de la caseta, no me hagas esperar 🎡', 'Que me pierdo la Madrugá 🕯️'], msg: 'Ya queda menos para la Madrugá 🕯️', typo: ['Albarito', 'Alvaro', 'Alvarrito'] },
-  { k: 'miguel', name: 'Miguel', job: 'Profe de informática', look: { hair: '#1b1b1b', style: 'short', grey: true, beard: true, glasses: true, shirt: '#1f6b45' },
+  { k: 'miguel', name: 'Miguel', job: 'Profe de informática', look: { face: 'miguel', hair: '#1b1614', style: 'short', grey: true, beard: true, glasses: true, shirt: '#1f6b45' },
     hi: ['Que soy el de la app, ¡déjame pasar! 💻', 'Ya te vale, Pablo… 🙄'], msg: 'Mirad el ranking, que hay sorpresas 🏆', typo: ['Migel', 'Miguél', 'Miquel'] },
 ]
 const PABLO = { name: 'Pablo', job: 'Informático', look: { hair: '#4a3426', style: 'short', glasses: true, cig: true, shirt: '#3c4b6e', badge: true } }
