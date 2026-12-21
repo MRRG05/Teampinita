@@ -343,6 +343,18 @@ function uri(key, el) {
 }
 
 export const studentSrc = (k, mood = 'idle') => uri(`s-${k}-${mood}`, <StudentSvg k={k} mood={mood} />)
+// Busto de alguien del grupo para otros juegos (con bata de farmacia si se pide)
+function BustSvg({ k, mood, coat }) {
+  const p = PEOPLE[k]
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 -10 120 120">
+      <path d="M22 112 Q20 74 60 70 Q100 74 98 112Z" fill={coat ? '#fff' : p.shirt} stroke="#c9d3e0" strokeWidth="1.5" />
+      {coat && <g><path d="M46 72 L60 96 L74 72Z" fill={p.shirt} /><path d="M46 72 L60 96 L56 112 M74 72 L60 96 L64 112" fill="none" stroke="#c9d3e0" strokeWidth="2" /><rect x="74" y="88" width="15" height="13" rx="2" fill="#1d9a5b" /><path d="M81.5 90v9M77 94.5h9" stroke="#fff" strokeWidth="2.6" /></g>}
+      <g transform="translate(60 40) scale(0.86) translate(-50 -50)"><Head p={p} mood={mood} /></g>
+    </svg>
+  )
+}
+export const bustSrc = (k, mood = 'idle', coat = false) => uri(`b-${k}-${mood}-${coat}`, <BustSvg k={k} mood={mood} coat={coat} />)
 export const paulaSrc = (mood = 'idle', outfit = 'teacher') => uri(`p-${mood}-${outfit}`, <PaulaSvg mood={mood} outfit={outfit} />)
 export const guiriSrc = (k, mood = 'wait') => uri(`g-${k}-${mood}`, <GuiriSvg k={k} mood={mood} />)
 export const marioSrc = (mood = 'idle') => uri(`m-${mood}`, <MarioSvg mood={mood} />)

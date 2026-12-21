@@ -352,7 +352,7 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .lvl-intro small { font-size: 16px; letter-spacing: 4px; color: #ffe066; }
 .lvl-intro span { font-size: 17px; font-weight: 600; opacity: .85; margin-top: 6px; }
 .memory-grid2.n20 { gap: 7px; }
-.memory-grid2.n20 .mcard { aspect-ratio: 4/5; }
+.memory-grid2.n20 .mcard { aspect-ratio: 5/6; }
 .memory-grid2.n20 .mface.front { font-size: 34px; }
 .memory-grid2.n12 .mcard { aspect-ratio: 3/4; }
 .lvl-intro.abs { position: absolute; inset: 0; z-index: 3; }
@@ -781,9 +781,29 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 /* Memoria: el tablero nunca más alto que la pantalla */
 .mem-wrap { justify-content: center; }
 .memory-grid2 { margin: 0 auto; }
-.memory-grid2.n12 { width: min(100%, calc(100dvh - 170px)); }
-.memory-grid2.n16 { width: min(100%, calc((100dvh - 170px) * .75)); }
-.memory-grid2.n20 { width: min(100%, calc((100dvh - 170px) * .64)); }
+.memory-grid2.n12 { width: min(100%, calc(100dvh - 262px)); }
+.memory-grid2.n16 { width: min(100%, calc((100dvh - 262px) * .92)); }
+.memory-grid2.n16 .mcard { aspect-ratio: 9/10; }
+.memory-grid2.n20 { width: min(100%, calc(100dvh - 262px)); grid-template-columns: repeat(5, 1fr); }
+.mem-scene .hud2 { position: relative; z-index: 3; }
+.mem-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; z-index: 0; pointer-events: none; }
+.mem-foot { position: relative; flex-shrink: 0; height: 92px; margin: 0 -10px -10px; z-index: 2; display: flex; justify-content: center; align-items: center; pointer-events: none; }
+.mem-counter { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 26px; }
+.mem-mabel { position: absolute; left: 6px; bottom: 16px; width: 88px; height: 88px; }
+.mem-mabel.happy { animation: memHop .45s ease-out; }
+.mem-mabel.oops { animation: mshake2 .3s; }
+@keyframes memHop { 40% { transform: translateY(-9px); } }
+@keyframes mshake2 { 25% { transform: translateX(4px); } 75% { transform: translateX(-4px); } }
+.mem-say { position: absolute; left: 92px; bottom: 58px; max-width: calc(100% - 226px); background: #fff; color: #3a2400; font-weight: 800; font-size: 13px; line-height: 1.15; padding: 6px 10px; border-radius: 14px 14px 14px 3px; box-shadow: 0 3px 8px rgba(0,0,0,.35); animation: dtPopIn .2s ease-out, memOut .3s 2.4s forwards; }
+@keyframes dtPopIn { from { transform: scale(.5); opacity: 0; } }
+@keyframes memOut { to { opacity: 0; } }
+.mem-recipe { position: relative; min-width: 112px; padding: 6px 12px 7px; background: #fffdf3; color: #3a2400; border-radius: 6px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,.4); border-top: 5px solid #e0283f; opacity: .75; }
+.mem-recipe.on { opacity: 1; animation: dtPopIn .25s ease-out; }
+.mem-recipe small { display: block; font-size: 10px; font-weight: 900; letter-spacing: .5px; color: #8a6a4a; }
+.mem-recipe b { font-size: 22px; line-height: 1.25; }
+.mem-recipe i { font-style: normal; font-size: 30px; vertical-align: -3px; }
+.mem-recipe em { position: absolute; right: -8px; top: -12px; font-style: normal; font-weight: 900; font-size: 12px; background: #2f9a63; color: #fff; padding: 2px 7px; border-radius: 99px; }
+.mb-pharmacy .mem-recipe { position: absolute; right: 14px; bottom: 14px; transform: rotate(2deg); border-top-color: #1d9a5b; }
 .podium { gap: 5px; }
 .pod-emoji { font-size: 28px; }
 .pod-name { font-size: 12.5px; }

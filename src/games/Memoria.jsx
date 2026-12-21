@@ -2,127 +2,170 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary, Burst } from './common'
 import { sfx } from './sfx'
+import { bustSrc } from './paulaArt'
+import { boticaSrc, counterSrc } from './memoriaArt'
 
 const DEFAULT = ['🎅', '🎄', '🎁', '⛄', '🦌', '🔔', '⭐', '🍪', '🧦', '🕯️']
-// 3 niveles: 6, 8 y 10 parejas. Siempre hay un vistazo inicial (cada vez más corto).
+// 3 niveles: 6, 8 y 10 parejas. Siempre hay un vistazo inicial (cada vez más corto) y el reloj no corre hasta que acaba.
 const LEVELS = [
-  { pairs: 6, time: 60, peek: 2000, cols: 4 },
-  { pairs: 8, time: 80, peek: 1500, cols: 4 },
-  { pairs: 10, time: 100, peek: 1200, cols: 4 },
+  { pairs: 6, time: 60, peek: 2000 },
+  { pairs: 8, time: 80, peek: 1500 },
+  { pairs: 10, time: 100, peek: 1200 },
 ]
-// Puntos por nivel: 150 por pareja; si lo completas, +1000 + 20 por segundo sobrante − 40 por fallo (nunca menos que lo de las parejas).
+// Puntos por nivel: 150 por pareja, +50 por cada pareja seguida sin fallar (hasta +200) y +150 si es la que pide la receta.
+// Si lo completas, +1000 + 20 por segundo sobrante − 40 por fallo (nunca menos que lo de las parejas).
 // Si se acaba el tiempo en un nivel, la partida termina ahí.
+const SAY = {
+  hi: ['¡Buenas! ¿Trae receta?', 'Hoy viene mucha gente…', '¡Última tanda y cerramos!'],
+  recipe: ['¡Receta lista! 💊', '¡Marchando, con sello y todo!', '¡Eso es atención farmacéutica!'],
+  pair: ['¡Esa al cajetín!', '¡Bien vista!', 'Una menos'],
+  combo: ['¡Qué memoria, ni con vitaminas!', '¡Te contrato para Navidad!', '¡Magia pura! ✨'],
+  bad: ['Eso no venía en la receta…', '¿Genérico o de marca?', 'Eso, cada ocho horas, no', 'Uy, contraindicado'],
+  hurry: '¡Corre, que bajo la persiana!',
+}
+const any = (a) => a[Math.floor(Math.random() * a.length)]
 
 export default function Memoria({ seed, theme, onFinish }) {
   const pool = useRef(null)
   if (!pool.current) {
     const base = theme.emojis && theme.emojis.length >= 6 ? theme.emojis : []
     const all = [...base, ...DEFAULT.filter(e => !base.includes(e))].slice(0, 10)
-    const rng = makeRng(seed)
+    const rng = makeRng(seed), ro = makeRng(seed + 5)
     pool.current = LEVELS.map((L, i) => {
       const own = theme.levels?.[i]?.emojis
       const src = own && own.length >= L.pairs ? own : all
-      const em = rng.shuffle(src).slice(0, L.pairs); return rng.shuffle([...em, ...em])
+      const em = rng.shuffle(src).slice(0, L.pairs)
+      return { deck: rng.shuffle([...em, ...em]), order: ro.shuffle(em) }
     })
   }
+  const botica = theme.cardBack === 'pharmacy'
   const [started, setStarted] = useState(false)
   const [lvl, setLvl] = useState(0)
-  const [intro, setIntro] = useState(true)
-  const [peek, setPeek] = useState(false)
+  const [stage, setStage] = useState('intro') // intro → peek → play
   const [open, setOpen] = useState([])
   const [done, setDone] = useState([])
   const [bad, setBad] = useState([])
   const [misses, setMisses] = useState(0)
-  const [combo, setCombo] = useState(0)
+  const [pts, setPts] = useState(0)
   const [bursts, setBursts] = useState([])
-  const [results, setResults] = useState([])
+  const [banked, setBanked] = useState(0)
+  const [say, setSay] = useState(null)
   const [end, setEnd] = useState(null)
   const lock = useRef(true)
   const settled = useRef(false)
+  const st = useRef({ combo: 0, best: 0, recipes: 0, results: [], timers: [], missTimer: 0 })
   const L = LEVELS[lvl]
   const lname = theme.levels?.[lvl]?.name
-  const deck = pool.current[lvl]
-  const running = started && !intro && !end
-  const left = useCountdown(L.time, running, () => levelDone(false))
+  const { deck, order } = pool.current[lvl]
+  const left = useCountdown(L.time, started && stage === 'play' && !end, () => levelDone(false))
   const pairs = done.length / 2
-  const banked = results.reduce((a, r) => a + r.pts, 0)
+  const want = order.find(e => !done.some(i => deck[i] === e))
+  const later = (f, ms) => { const t = setTimeout(f, ms); st.current.timers.push(t); return t }
+  const talk = (t, mood) => setSay({ t, mood, id: Math.random() })
 
+  useEffect(() => () => st.current.timers.forEach(clearTimeout), [])
   useEffect(() => {
     if (!started) return
-    setIntro(true); setOpen([]); setDone([]); setMisses(0); setCombo(0); setBursts([]); lock.current = true; settled.current = false
-    const t1 = setTimeout(() => {
-      setIntro(false)
-      if (L.peek) { setPeek(true); setTimeout(() => { setPeek(false); lock.current = false }, L.peek) } else lock.current = false
+    setStage('intro'); setOpen([]); setDone([]); setBad([]); setMisses(0); setPts(0); setBursts([])
+    lock.current = true; settled.current = false; st.current.combo = 0
+    talk(SAY.hi[lvl], 'happy')
+    later(() => {
+      setStage('peek'); sfx.flip()
+      later(() => { setStage('play'); lock.current = false }, L.peek)
     }, 1600)
-    return () => clearTimeout(t1)
   }, [started, lvl])
+  const hurry = stage === 'play' && left < 12
+  useEffect(() => { if (hurry) talk(SAY.hurry, 'oops') }, [hurry])
 
-  function levelDone(win) {
-    if (end || intro || settled.current) return
+  function levelDone(win, live = { pts, misses, pairs, left }) {
+    if (settled.current) return
     settled.current = true; lock.current = true
-    const pts = win ? Math.max(pairs * 150, L.pairs * 150 + 1000 + Math.round(left) * 20 - misses * 40) : pairs * 150
-    const r = { lvl: lvl + 1, win, pts, pairs: win ? L.pairs : pairs, misses }
-    const all = [...results, r]
-    setResults(all)
-    if (win && lvl < LEVELS.length - 1) setTimeout(() => setLvl(lvl + 1), 700)
-    else setEnd({ total: all.reduce((a, x) => a + x.pts, 0), rows: all.map(x => [`Nivel ${x.lvl} ${x.win ? '✅' : '⏰'}`, `${x.pairs} parejas · ${x.misses} fallos · ${x.pts}`]) })
+    const extra = win ? Math.max(0, 1000 + Math.round(live.left) * 20 - live.misses * 40) : 0
+    const r = { lvl: lvl + 1, win, pts: live.pts + extra, pairs: live.pairs, misses: live.misses }
+    const all = st.current.results = [...st.current.results, r]
+    const total = all.reduce((a, x) => a + x.pts, 0)
+    if (win && lvl < LEVELS.length - 1) { sfx.level(); later(() => { setBanked(total); setPts(0); setLvl(lvl + 1) }, 900) }
+    else later(() => { setBanked(total); setPts(0); setEnd({ total, all: all.length === 3 && win, rows: [...all.map(x => [`Nivel ${x.lvl} ${x.win ? '✅' : '⏰'}`, `${x.pairs} parejas · ${x.misses} ${x.misses === 1 ? 'fallo' : 'fallos'} · ${x.pts}`]), [botica ? '💊 Recetas servidas' : '🎯 Objetivos', st.current.recipes], ['⚡ Mejor racha', st.current.best]] }) }, win ? 700 : 0)
   }
-  useEffect(() => { if (started && !intro && done.length === L.pairs * 2) setTimeout(() => levelDone(true), 400) }, [done])
 
   function flip(i) {
-    if (lock.current || end || open.includes(i) || done.includes(i)) return
+    if (settled.current || end || stage !== 'play' || open.includes(i) || done.includes(i)) return
+    if (lock.current) return
     const o = [...open, i]
     setOpen(o)
-    if (o.length === 2) {
-      lock.current = true
-      if (deck[o[0]] === deck[o[1]]) {
-        setCombo(c => c + 1)
-        setTimeout(() => {
-          setDone(d => [...d, ...o]); setOpen([]); lock.current = false
-          const rows = Math.ceil(deck.length / L.cols)
-          const col = (o[1] % L.cols) * (100 / L.cols) + 50 / L.cols, row = Math.floor(o[1] / L.cols) * (100 / rows) + 50 / rows
-          setBursts(b => [...b.slice(-3), { id: Date.now(), x: col, y: row, text: combo >= 1 ? `¡Combo x${combo + 1}!` : (theme.matchText || '¡Pareja!') }])
-          sfx.good()
-        }, 280)
-      } else {
-        setMisses(m => m + 1); setCombo(0); setBad(o)
-        setTimeout(() => { setOpen([]); setBad([]); lock.current = false }, 700)
-      }
+    if (o.length === 1) { sfx.flip(); return }
+    lock.current = true
+    const s = st.current
+    if (deck[o[0]] === deck[o[1]]) {
+      const recipe = deck[i] === want
+      s.combo++; s.best = Math.max(s.best, s.combo); if (recipe) s.recipes++
+      const gain = 150 + Math.min(200, (s.combo - 1) * 50) + (recipe ? 150 : 0)
+      const live = { pts: pts + gain, misses, pairs: pairs + 1, left }
+      setPts(live.pts)
+      const last = live.pairs === L.pairs
+      if (last) levelDone(true, live) // se da por hecho al destapar la última, aunque el reloj llegue a 0
+      later(() => {
+        setDone(d => [...d, ...o]); setOpen([]); if (!last) lock.current = false
+        const cols = deck.length === 20 ? 5 : 4, rows = Math.ceil(deck.length / cols)
+        const col = (i % cols) * (100 / cols) + 50 / cols, row = Math.floor(i / cols) * (100 / rows) + 50 / rows
+        setBursts(b => [...b.slice(-3), { id: Math.random(), x: Math.max(22, Math.min(78, col)), y: row, color: recipe ? '#7dffb0' : '#ffe066', text: `+${gain}${recipe ? (botica ? ' ¡receta!' : ' 🎯') : s.combo > 1 ? ` ×${s.combo}` : ''}` }])
+        recipe ? sfx.star() : sfx.good()
+        talk(recipe ? (s.recipes === 1 && theme.matchText) || any(SAY.recipe) : any(s.combo > 2 ? SAY.combo : SAY.pair), 'happy')
+      }, 260)
+    } else {
+      setMisses(m => m + 1); s.combo = 0; setBad(o); sfx.tap()
+      if (Math.random() < 0.4) talk(any(SAY.bad), 'oops')
+      later(() => { setOpen([]); setBad([]); if (!settled.current) lock.current = false }, 680)
     }
   }
 
   if (!started) return (
-    <Ready title={theme.gameName || 'Memoria navideña'} icon={theme.hero || '🧠'} variant="cozy" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || 'Memoria navideña'} icon={botica ? <img src={bustSrc('mabel', 'happy', true)} alt="" width="104" height="104" draggable={false} /> : theme.hero || '🧠'} variant="cozy" onGo={() => setStarted(true)}>
       {theme.levels
         ? <p><b>3 niveles</b>: {theme.levels.map((l, i) => <span key={i}>{i ? ', ' : ''}<b>{l.name}</b> ({LEVELS[i].pairs})</span>)}.</p>
         : <p><b>3 niveles</b>: 6, 8 y 10 parejas.</p>}
-      <p>Al empezar cada nivel verás las cartas un momento (2 s, 1,5 s y 1,2 s): ¡memoriza!</p>
-      <p>Completar un nivel da +1000 y bonus por tiempo. Cada fallo resta 40. Si se acaba el tiempo, se acaba la partida.</p>
+      <p>Al empezar verás las cartas un momento: ¡memoriza! El reloj no corre hasta que se tapan.</p>
+      <p>{botica ? <><b>📋 La receta:</b> si haces la pareja que pide Mabel, <b>+150</b>.</> : <><b>🎯 Objetivo:</b> si haces la pareja que se pide, <b>+150</b>.</>} Seguidas sin fallar suman <b>racha</b>.</p>
+      <p>Completar un nivel da +1000 y bonus por tiempo; cada fallo resta 40. Si se acaba el tiempo, se acaba la partida.</p>
     </Ready>
   )
+  const mood = say?.mood || 'idle'
   return (
-    <Scene variant="cozy" className={theme.cardBack ? `mb-${theme.cardBack}` : ''}>
-      <HUD left={intro ? L.time : left} total={L.time} score={banked + (results.length > lvl ? 0 : pairs * 150)} extra={<span className="pill">N{lvl + 1} · 🧩{pairs}/{L.pairs} · ❌{misses}</span>} />
-      {intro && !end ? (
-        <div className="lvl-intro"><small>NIVEL {lvl + 1}{lname ? ` · ${L.pairs} parejas` : ''}</small>{lname || `${L.pairs} parejas`}<span>{L.peek ? `Vistazo de ${L.peek / 1000} s` : 'Sin vistazo 😈'} · {L.time} s</span></div>
+    <Scene variant="cozy" className={`mem-scene ${theme.cardBack ? `mb-${theme.cardBack}` : ''}`}>
+      {botica && <img className="mem-bg" src={boticaSrc()} alt="" draggable={false} />}
+      <HUD left={stage === 'play' ? left : L.time} total={L.time} score={banked + pts} extra={<span className="pill">N{lvl + 1} · 🧩{pairs}/{L.pairs} · ❌{misses}</span>} />
+      {stage === 'intro' && !end ? (
+        <div className="lvl-intro"><small>NIVEL {lvl + 1}{lname ? ` · ${L.pairs} parejas` : ''}</small>{lname || `${L.pairs} parejas`}<span>Vistazo de {String(L.peek / 1000).replace('.', ',')} s · {L.time} s</span></div>
       ) : (
         <div className="mem-wrap" style={{ visibility: end ? 'hidden' : 'visible' }}>
-          {peek && <div className="mem-peek">👀 ¡Memoriza!</div>}
+          {stage === 'peek' && <div className="mem-peek">👀 ¡Memoriza!</div>}
           <div className={`memory-grid2 n${deck.length}`}>
             {deck.map((e, i) => {
-              const shown = peek || open.includes(i) || done.includes(i)
+              const shown = stage === 'peek' || open.includes(i) || done.includes(i)
               return (
-                <button key={lvl + '-' + i} className={`mcard ${shown ? 'flip' : ''} ${done.includes(i) ? 'done' : ''} ${bad.includes(i) ? 'bad' : ''}`} onClick={() => flip(i)}>
+                <button key={lvl + '-' + i} className={`mcard ${shown ? 'flip' : ''} ${done.includes(i) ? 'done' : ''} ${bad.includes(i) ? 'bad' : ''}`} onPointerDown={() => flip(i)}>
                   <span className="mface back"><span>{theme.back ?? '🎀'}</span></span>
                   <span className="mface front">{e}</span>
                 </button>
               )
             })}
-            {bursts.map(b => <Burst key={b.id} x={b.x} y={b.y} text={b.text} />)}
+            {bursts.map(b => <Burst key={b.id} x={b.x} y={b.y} text={b.text} color={b.color} />)}
           </div>
         </div>
       )}
-      {end && <Summary title={end.rows.length === 3 && results[2]?.win ? '¡Todo completado! 🎉' : '¡Fin!'} rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}
+      <div className="mem-foot">
+        {botica && <>
+          <img className={`mem-mabel ${mood}`} key={mood + (say?.id || '')} src={bustSrc('mabel', mood, true)} alt="Mabel" draggable={false} />
+          <img className="mem-counter" src={counterSrc()} alt="" draggable={false} />
+          {say && <div className="mem-say" key={say.id}>{say.t}</div>}
+        </>}
+        <div className={`mem-recipe ${stage === 'play' ? 'on' : ''}`} key={want || 'fin'}>
+          <small>{botica ? 'RECETA · Dr. Noel' : '🎯 OBJETIVO'}</small>
+          <b>{want && stage === 'play' ? <>2 × <i>{want}</i></> : pairs === L.pairs ? '✅' : '…'}</b>
+          <em>+150</em>
+        </div>
+      </div>
+      {end && <Summary title={end.all ? (botica ? '¡Botica cerrada! 🎉' : '¡Todo completado! 🎉') : '¡Fin!'} rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}
     </Scene>
   )
 }
