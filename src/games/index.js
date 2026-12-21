@@ -11,6 +11,7 @@ import Equipaje from './Equipaje'
 import Arbol from './Arbol'
 import Leo from './Leo'
 import Paritorio from './Paritorio'
+import Plaza from './Plaza'
 import External from './External'
 
 export const GAMES = {
@@ -27,6 +28,7 @@ export const GAMES = {
   arbol: { name: 'Decorar el árbol', icon: '🎄', C: Arbol, unit: 'pts' },
   leo: { name: 'Cuidar a Leo', icon: '🍼', C: Leo, unit: 'pts' },
   paritorio: { name: 'Paritorio exprés', icon: '👶', C: Paritorio, unit: 'pts' },
+  plaza: { name: 'Persigue la plaza', icon: '📜', C: Plaza, unit: 'pts' },
 }
 
 // Juegos cedidos por los alumnos de Miguel (se cargan en un iframe desde /alumnos)
