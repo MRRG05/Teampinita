@@ -328,7 +328,18 @@ export function drawSlot(ctx, x, y, w, h, s, now, hi) {
   // botones
   ctx.fillStyle = '#7ee0a0'; circ(ctx, x + w * 0.25, by + bh * 0.55, 2.5); ctx.fillStyle = '#ff8fa8'; circ(ctx, x + w * 0.37, by + bh * 0.55, 2.5)
   // bebé dentro
-  if (s.show && now - s.show < 1400) drawBaby(ctx, cx, by - 14, 0.62, s.showBaby, now)
+  const occ = s.occ || []
+  const shown = occ.slice(-2)
+  shown.forEach((o, k) => {
+    const ox = shown.length > 1 ? (k ? 1 : -1) * w * 0.17 : 0
+    const pop = Math.min(1, (now - o.at) / 250)
+    drawBaby(ctx, cx + ox, by - 13, 0.58 * (0.6 + 0.4 * pop), o.b, now)
+  })
+  if (occ.length) { // zZ
+    ctx.fillStyle = 'rgba(90,110,160,.8)'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+    for (let k = 0; k < 2; k++) { const t = (now / 1400 + k / 2) % 1; ctx.globalAlpha = 1 - t; ctx.fillText('z', cx + w * 0.22 + t * 8, by - 26 - t * 16) }
+    ctx.globalAlpha = 1
+  }
   // cúpula
   const dy = y + 2, dh = by - dy
   ctx.fillStyle = s.kind === 'name' ? hexA(s.color, 0.22) : s.kind === 'warm' ? 'rgba(255,140,60,.22)' : s.kind === 'light' ? 'rgba(80,140,255,.25)' : s.kind === 'leo' ? 'rgba(255,215,90,.3)' : 'rgba(210,235,255,.28)'
@@ -347,9 +358,12 @@ export function drawSlot(ctx, x, y, w, h, s, now, hi) {
   }
   if (s.kind === 'leo') { ctx.font = `${Math.round(w * 0.24)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('👑', cx, dy - 2) }
   if (s.need > 1 && s.kind === 'name') { ctx.fillStyle = '#ff5a8e'; rr(ctx, x + w - 26, dy + 3, 22, 14, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`${s.got}/${s.need}`, x + w - 15, dy + 10.5) }
-  if (special && s.count) { ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(ctx, x + 4, dy + 3, 24, 14, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`×${s.count}`, x + 16, dy + 10.5) }
+  if (special && occ.length > 1) { ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(ctx, x + 4, dy + 3, 24, 14, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`×${occ.length}`, x + 16, dy + 10.5) }
   // placa
   const py = y + bodyH + 2
+  const flip = s.relabelAt != null && now - s.relabelAt < 500 ? (now - s.relabelAt) / 500 : null
+  ctx.save()
+  if (flip != null) { ctx.translate(0, py + plateH / 2); ctx.scale(1, Math.max(0.05, Math.abs(Math.cos(flip * Math.PI)))); ctx.translate(0, -(py + plateH / 2)); ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 14 }
   const plateCol = s.kind === 'color' ? s.color : s.kind === 'warm' ? '#ff7a2a' : s.kind === 'light' ? '#3a7bff' : s.kind === 'leo' ? '#e0a400' : '#ffffff'
   ctx.fillStyle = plateCol; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.2
   rr(ctx, x + 1, py, w - 2, plateH, 7); ctx.fill(); ctx.stroke()
@@ -363,6 +377,7 @@ export function drawSlot(ctx, x, y, w, h, s, now, hi) {
     ctx.fillStyle = '#fff'; ctx.font = `bold ${w < 62 ? 9 : 10}px system-ui`; ctx.fillText(t[0], cx, py + 8.5)
     ctx.font = `${w < 62 ? 9 : 10}px system-ui`; ctx.fillText(t[1], cx, py + 19)
   }
+  ctx.restore()
   if (s.bad && now - s.bad < 600) { ctx.strokeStyle = '#ff3b5c'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx - 14, by - 30); ctx.lineTo(cx + 14, by - 2); ctx.moveTo(cx + 14, by - 30); ctx.lineTo(cx - 14, by - 2); ctx.stroke() }
   ctx.restore()
 }
@@ -378,7 +393,7 @@ export function contractionValue(list, t) {
   for (const c of list) { const d = (t - c.peak) / c.w; if (d > -3.2 && d < 3.2) v += c.amp * Math.exp(-d * d) }
   return v
 }
-export function drawMonitor(ctx, x, y, w, h, now, list, nowFrac, span, active) {
+export function drawMonitor(ctx, x, y, w, h, now, list, nowFrac, span, active, mini) {
   ctx.fillStyle = '#c9d2e3'; rr(ctx, x - 3, y - 3, w + 6, h + 6, 10); ctx.fill()
   ctx.fillStyle = '#0d1b24'; rr(ctx, x, y, w, h, 8); ctx.fill()
   ctx.save(); rr(ctx, x, y, w, h, 8); ctx.clip()
@@ -392,9 +407,9 @@ export function drawMonitor(ctx, x, y, w, h, now, list, nowFrac, span, active) {
   const Y = (v) => y + h - 5 - Math.min(1.15, v) / 1.15 * (h - 12)
   const ty = Y(THRESH)
   // zona de empujar
-  ctx.fillStyle = active ? 'rgba(80,255,150,.10)' : 'rgba(255,255,255,.04)'; ctx.fillRect(x, y, w, ty - y)
-  ctx.setLineDash([5, 4]); ctx.strokeStyle = active ? 'rgba(120,255,170,.75)' : 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5
-  ctx.beginPath(); ctx.moveTo(x, ty); ctx.lineTo(x + w, ty); ctx.stroke(); ctx.setLineDash([])
+  if (!mini) ctx.fillStyle = active ? 'rgba(80,255,150,.10)' : 'rgba(255,255,255,.04)'
+  if (!mini) { ctx.fillRect(x, y, w, ty - y); ctx.setLineDash([5, 4]); ctx.strokeStyle = active ? 'rgba(120,255,170,.75)' : 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5
+  ctx.beginPath(); ctx.moveTo(x, ty); ctx.lineTo(x + w, ty); ctx.stroke(); ctx.setLineDash([]) }
   // curva
   ctx.beginPath()
   for (let px = 0; px <= w; px += 2) { const t = t0 + px / w * span; const v = contractionValue(list, t); px ? ctx.lineTo(x + px, Y(v)) : ctx.moveTo(x + px, Y(v)) }
@@ -403,13 +418,14 @@ export function drawMonitor(ctx, x, y, w, h, now, list, nowFrac, span, active) {
   const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(255,111,168,.35)'); g.addColorStop(1, 'rgba(255,111,168,0)')
   ctx.fillStyle = g; ctx.fill()
   // tramos por encima de la línea, en verde
-  if (active) {
+  if (active && !mini) {
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, ty - y); ctx.clip()
     ctx.beginPath()
     for (let px = 0; px <= w; px += 2) { const t = t0 + px / w * span; const v = contractionValue(list, t); px ? ctx.lineTo(x + px, Y(v)) : ctx.moveTo(x + px, Y(v)) }
     ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = 3.5; ctx.shadowColor = '#7dffb0'; ctx.shadowBlur = 8; ctx.stroke()
     ctx.restore()
   }
+  if (mini) { ctx.restore(); ctx.fillStyle = '#ff5a6e'; ctx.font = 'bold 8px system-ui'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(`${(now % 430) < 90 ? '♥' : '♡'} ${140 + Math.round(8 * Math.sin(now / 1500))}`, x + w - 4, y + 3); return }
   // marcas de pico
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   for (const c of list) {
