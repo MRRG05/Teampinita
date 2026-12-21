@@ -31,13 +31,13 @@ export default function Admin({ A }) {
           <div key={d.day} className="admin-day">
             <div>
               <b>{fmtDay(d.day)}</b>{!d.counts && ' 🧪'}<br />
-              <small>{GAMES[d.game_key]?.icon} {d.title}{d.game2_key ? ` + 🎓 ${d.title2}` : ''} {d.honoree ? `· ${d.honoree}` : '· sin dedicar'} {d.question ? '· ❓' : '· sin pregunta'}</small><br />
+              <small>{GAMES[d.game_key]?.icon} {d.title}{d.game2_key ? ` + 🎓 ${d.title2}` : ''} {d.honoree ? `· ${d.honoree}` : '· sin dedicar'} {d.trivia?.length ? `· 🧠${d.trivia.length}` : d.question ? '· ❓1' : '· sin trivial'}</small><br />
               <small>Resultados: {new Date(d.reveal_at).toLocaleString('es-ES', { timeZone: 'Europe/Madrid' })}</small>
             </div>
             <div className="col">
               <button className="btn" onClick={() => setEdit(toForm(d))}>Editar</button>
               <button className="btn" onClick={() => { location.href = `/?demo=${d.game_key}&theme=${encodeURIComponent(JSON.stringify(d.theme || {}))}` }}>▶️ Probar</button>
-              {d.game2_key && <button className="btn" onClick={() => { location.href = `/?demo=${d.game2_key}` }}>▶️ Probar 🎓</button>}
+              {d.game2_key && <button className="btn" onClick={() => { location.href = `/?demo=${d.game2_key}${d.theme2 ? '&theme=' + encodeURIComponent(JSON.stringify(d.theme2)) : ''}` }}>▶️ Probar 2º</button>}
               <button className="btn" onClick={async () => { if (await ask(`¿Revelar ya los resultados del ${fmtDay(d.day)}? Se cierra el juego de ese día.`)) { await A.adminReveal(d.day).catch(e => notify(e.message)); load() } }}>Revelar ya</button>
             </div>
           </div>
