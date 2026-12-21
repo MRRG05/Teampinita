@@ -1,138 +1,93 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Summary } from './common'
-import { sfx } from './sfx'
+import { sfx, audioCtx } from './sfx'
+import { sound } from './sound'
+import * as A from './paritorioArt'
 
-// Paritorio exprés (día de Cristina, la matrona). 135 s en 3 fases.
-// Cigüeñas cruzan el cielo con bebés: tócalas para que suelten al bebé en el hospital.
-// Gemelos y trillizos necesitan 2-3 toques. Los cuervos restan. En la fase 3 llegan las cigüeñas doradas "Dumbo".
-// Racha: cada 5 entregas seguidas sube el multiplicador (x1 → x3). Fallar o dejar escapar a un bebé lo reinicia.
-const TIME = 135
+// El paritorio de Cristina (matrona, fan de Disney). 175 s en 3 fases + sorpresa final.
+// Arriba, la sala de partos: cuando la curva del monitor pasa la línea, TOCA para empujar (justo en el pico = perfecto).
+// Si empujas sin contracción, -30 y se pierde la racha. Cuando nace, el bebé va al carrito con su pulsera.
+// Abajo, el nido: arrastra (o toca y toca) cada bebé a SU incubadora. Equivocarse -80.
+//  F1 (0-55 s): manda el COLOR de la pulsera.
+//  F2 (55-115 s): manda el NOMBRE de la mamá (el color ya no vale: es una trampa). Contracciones falsas, gemelos y papás nerviosos en la puerta.
+//  F3 (115-175 s): prematuros (< 2,5 kg) a la TÉRMICA y amarillitos a la LUZ AZUL, sea cual sea el nombre. Nombres parecidos e incubadoras que cambian de sitio.
+//  Desde 2:28, Paula se pone de parto: nace Leo y Mario se desmaya.
+const TIME = 175
+const P2 = 55000, P3 = 115000, PAULA = 148000
 const PHASES = [
-  { at: 0, name: 'Primeras entregas', desc: 'Toca las cigüeñas 🍼' },
-  { at: 45000, name: '¡Gemelos y trillizos!', desc: 'Algunas necesitan 2 o 3 toques' },
-  { at: 90000, name: 'Magia Disney', desc: '¡Atrapa las cigüeñas doradas! ✨' },
+  { at: 0, name: 'Primeros partos', desc: 'Cada bebé a la incubadora de SU COLOR' },
+  { at: P2, name: '¡Manda el nombre!', desc: 'Ahora el color no cuenta: mira el NOMBRE' },
+  { at: P3, name: 'Guardia de Nochebuena', desc: '🔥 < 2,5 kg a la térmica · 💡 amarillitos a la luz' },
 ]
-const phaseAt = (t) => (t < 45000 ? 0 : t < 90000 ? 1 : 2)
+const phaseAt = (t) => (t < P2 ? 0 : t < P3 ? 1 : 2)
 
-function buildPlan(seed) {
-  const r = makeRng(seed)
-  const list = []
-  let t = 900
-  while (t < TIME * 1000 - 2500) {
-    const ph = phaseAt(t)
-    const x = r.next()
-    let kind = 'stork', hp = 1
-    if (x < [0.15, 0.22, 0.25][ph]) kind = 'crow'
-    else if (ph === 2 && x < 0.25 + 0.14) kind = 'gold'
-    else if (ph >= 1 && x < 0.55) { hp = r.next() < 0.75 ? 2 : 3 }
-    list.push({
-      at: t, kind, hp, dir: r.next() < 0.5 ? 1 : -1, y: 0.12 + r.next() * 0.55,
-      dur: ([5600, 4600, 4100][ph] - (t % 45000) / 30) * (kind === 'gold' ? 0.75 : kind === 'crow' ? 0.85 : 1) * (0.9 + r.next() * 0.25),
-      wave: 8 + r.next() * 18, ph: r.next() * 6, pink: r.next() < 0.5,
-    })
-    t += [1250, 1000, 880][ph] + r.next() * 450
-  }
-  return list
+const PALETTE = ['#e63946', '#ff8c1a', '#f4c430', '#2fbf71', '#8e5be8', '#16b5c9']
+// Mamás con guiño Disney (por Cristina)
+const MOMS = {
+  Ariel: { hair: '#d8322a', style: 'long', acc: ['shell'] },
+  Aurora: { hair: '#f2c94c', style: 'long', acc: ['tiara'] },
+  Bella: { hair: '#7a4a28', style: 'bun', acc: ['bow'] },
+  Belle: { hair: '#8a5a30', style: 'long', acc: ['bow'] },
+  Jasmín: { hair: '#1d1626', style: 'pony', acc: ['band'], skin: '#e3b07e' },
+  Mulán: { hair: '#15121a', style: 'bun', acc: ['flower'] },
+  Tiana: { hair: '#2a1a14', style: 'curly', acc: ['lily'], skin: '#b07a52' },
+  Elsa: { hair: '#f1ecd9', style: 'braid', acc: ['snow'] },
+  Ella: { hair: '#e8c46a', style: 'bob', acc: ['bowpink'] },
+  Anna: { hair: '#b5562b', style: 'braid', acc: [] },
+  Ana: { hair: '#6b3d22', style: 'bob', acc: ['flower'] },
+  Blanca: { hair: '#121018', style: 'bob', acc: ['bowred'] },
+  Mérida: { hair: '#e2672a', style: 'curly', acc: [] },
+  Moana: { hair: '#241812', style: 'long', acc: ['flowerred'], skin: '#c88a5a' },
 }
+const NAMES = ['Ariel', 'Aurora', 'Bella', 'Jasmín', 'Mulán', 'Tiana', 'Elsa', 'Anna', 'Blanca', 'Mérida', 'Moana']
+const SIMILAR = { Anna: 'Ana', Ana: 'Anna', Elsa: 'Ella', Ella: 'Elsa', Bella: 'Belle', Belle: 'Bella' }
+const PAULA_LOOK = { hair: '#3b2416', style: 'long', acc: ['glasses'] }
+const DADS = [
+  { name: 'Pablo', hair: '#2a1a14', style: 'short', acc: ['cig'], line: '¿Puedo fumar aquí?' },
+  { name: 'Antonio', hair: '#3b2618', style: 'short', acc: ['helmet'], line: '¿Apago algo?' },
+  { name: 'Michel', hair: '#2a1a14', style: 'short', acc: ['mustache'], line: 'En 1789 esto era en casa' },
+  { name: 'Alvarito', hair: '#3b2618', style: 'short', acc: ['cirio'], line: '¿Esto es la Madrugá?' },
+  { name: 'Miguel', hair: '#4a3020', style: 'short', acc: ['glasses'], line: '¿Probáis a reiniciarla?' },
+]
+const SAY = {
+  perfect: ['¡Eso es, empuja!', '¡Muy bien, cariño!', '¡Así, así!', '¡Perfecto!'],
+  off: ['¡Ahora no, respira!', '¡Espera a la contracción!', '¡Respira, respira! 🌬️'],
+  born: ['¡Bienvenido al mundo!', '¡Qué cosita más bonita!', '¡Hakuna matata! 🦁', '¡Bibidi babidi bu! ✨', '¡Hasta el infinito y más allá!', '¡Es un tesoro! 💖'],
+  wrong: ['¡Ese no es su sitio!', '¡Mira bien la pulsera!', '¡Que me los cambias!'],
+  cry: ['¡Que lloran! ¡A la incubadora!', '¡Esos bebés, que se enfrían!'],
+  wait: ['¡Libera una incubadora!', 'Coloca a los bebés, que no caben'],
+}
+const PUSH = { perfect: [40, 60], good: [30, 40], ok: [20, 20] }
 
-// ---------- dibujo ----------
-function drawBg(ctx, W, H, stars) {
-  const g = ctx.createLinearGradient(0, 0, 0, H)
-  g.addColorStop(0, '#0b1433'); g.addColorStop(0.6, '#24356e'); g.addColorStop(1, '#5a4a8a')
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
-  ctx.fillStyle = '#fff'
-  for (const s of stars) { ctx.globalAlpha = s.a; ctx.fillRect(s.x * W, s.y * H, s.s, s.s) }
-  ctx.globalAlpha = 1
-  // luna
-  ctx.fillStyle = '#fff6d0'; ctx.shadowColor = '#fff6d0'; ctx.shadowBlur = 30
-  ctx.beginPath(); ctx.arc(W * 0.82, H * 0.1, 22, 0, 6.28); ctx.fill(); ctx.shadowBlur = 0
+// --- sonidos propios (respetan el silencio de sfx.js) ---
+function osc(AC, f, d, type, v, f2, delay = 0, filter) {
+  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain()
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d)
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d)
+  let node = o
+  if (filter) { const b = AC.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = filter; b.Q.value = 1.4; o.connect(b); node = b }
+  node.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.05)
+  return o
 }
-function drawTown(ctx, W, H, tNow) {
-  const base = H - 8
-  ctx.fillStyle = '#1b1838'
-  for (let i = 0; i < 9; i++) { const x = i * W / 8 - 20, h = 40 + ((i * 37) % 30); ctx.fillRect(x, base - h, W / 9, h) }
-  // hospital
-  const hw = Math.min(170, W * 0.46), hx = W / 2 - hw / 2, hh = 96, hy = base - hh
-  ctx.fillStyle = '#e9e4f5'; ctx.fillRect(hx, hy, hw, hh)
-  ctx.fillStyle = '#c9c0e3'; ctx.fillRect(hx, hy, hw, 10)
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
-    const on = ((c + r + Math.floor(tNow / 900)) % 5) !== 0
-    ctx.fillStyle = on ? '#ffe9a8' : '#8b86a8'
-    ctx.fillRect(hx + 12 + c * (hw - 24) / 4, hy + 24 + r * 30, (hw - 24) / 4 - 10, 18)
-  }
-  // puerta + cartel
-  ctx.fillStyle = '#9fd8ff'; ctx.fillRect(W / 2 - 14, base - 26, 28, 26)
-  ctx.fillStyle = '#ff5c8a'; roundRect(ctx, W / 2 - 52, hy - 22, 104, 20, 8); ctx.fill()
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-  ctx.fillText('PARITORIO', W / 2, hy - 12)
-  // cruz
-  ctx.fillStyle = '#ff3b5c'; ctx.fillRect(hx + hw - 26, hy + 2, 6, 18); ctx.fillRect(hx + hw - 32, hy + 8, 18, 6)
-  // suelo nevado
-  ctx.fillStyle = '#eef3ff'; ctx.beginPath(); ctx.moveTo(0, base); ctx.quadraticCurveTo(W / 2, base - 10, W, base); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill()
-  return { x: W / 2, y: hy - 4 }
+const snd = {
+  cry: () => { const AC = audioCtx(); if (!AC) return; try { for (let i = 0; i < 2; i++) { const o = osc(AC, 560, 0.42, 'sawtooth', 0.07, 420, i * 0.5, 1300); const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 7; lg.gain.value = 25; l.connect(lg).connect(o.frequency); l.start(AC.currentTime + i * 0.5); l.stop(AC.currentTime + i * 0.5 + 0.5) } } catch {} },
+  push: () => { const AC = audioCtx(); if (!AC) return; try { osc(AC, 150, 0.22, 'sawtooth', 0.06, 95, 0, 600) } catch {} },
+  beep: () => { const AC = audioCtx(); if (!AC) return; try { osc(AC, 990, 0.07, 'sine', 0.05) } catch {} },
 }
-function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath() }
-
-function drawBundle(ctx, x, y, pink, s = 1, gold = false) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s)
-  ctx.fillStyle = gold ? '#ffd23f' : pink ? '#ffb3cf' : '#a9d8ff'
-  ctx.beginPath(); ctx.moveTo(-14, -6); ctx.quadraticCurveTo(0, 26, 14, -6); ctx.quadraticCurveTo(0, -2, -14, -6); ctx.fill()
-  ctx.beginPath(); ctx.moveTo(-14, -6); ctx.lineTo(0, -16); ctx.lineTo(14, -6); ctx.fill()
-  if (gold) { // bebé elefante
-    ctx.fillStyle = '#b9c3d6'; ctx.beginPath(); ctx.arc(0, 2, 8, 0, 6.28); ctx.fill()
-    ctx.beginPath(); ctx.ellipse(-9, 0, 6, 8, -0.3, 0, 6.28); ctx.ellipse(9, 0, 6, 8, 0.3, 0, 6.28); ctx.fill()
-    ctx.strokeStyle = '#b9c3d6'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 5); ctx.quadraticCurveTo(3, 12, 7, 10); ctx.stroke()
-  } else {
-    ctx.fillStyle = '#ffd9b8'; ctx.beginPath(); ctx.arc(0, 2, 7.5, 0, 6.28); ctx.fill()
-  }
-  ctx.fillStyle = '#2a1a10'; ctx.beginPath(); ctx.arc(-2.6, 1, 1.2, 0, 6.28); ctx.arc(2.6, 1, 1.2, 0, 6.28); ctx.fill()
-  ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 3.6, 2, 0.2, 2.9); ctx.stroke()
-  ctx.restore()
-}
-function drawStork(ctx, x, y, dir, flap, gold) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1)
-  const body = gold ? '#ffe680' : '#ffffff', tip = gold ? '#e0a400' : '#20202a'
-  // patas
-  ctx.strokeStyle = '#ff8a3d'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-18, 4); ctx.lineTo(-40, 8); ctx.moveTo(-18, 7); ctx.lineTo(-38, 13); ctx.stroke()
-  // ala de atrás
-  const a = Math.sin(flap) * 0.9
-  ctx.save(); ctx.rotate(-a * 0.6); ctx.fillStyle = gold ? '#f7d24a' : '#e8ebf5'
-  ctx.beginPath(); ctx.moveTo(-6, -2); ctx.quadraticCurveTo(-4, -34, 12, -40); ctx.quadraticCurveTo(8, -16, 8, -2); ctx.fill(); ctx.restore()
-  // cuerpo
-  ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(-4, 0, 22, 11, 0, 0, 6.28); ctx.fill()
-  ctx.fillStyle = tip; ctx.beginPath(); ctx.moveTo(-26, -2); ctx.lineTo(-38, -6); ctx.lineTo(-24, 4); ctx.fill()
-  // cuello y cabeza
-  ctx.strokeStyle = body; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(14, -4); ctx.quadraticCurveTo(24, -10, 24, -20); ctx.stroke()
-  ctx.fillStyle = body; ctx.beginPath(); ctx.arc(25, -22, 6.5, 0, 6.28); ctx.fill()
-  ctx.fillStyle = '#20202a'; ctx.beginPath(); ctx.arc(27, -23.5, 1.6, 0, 6.28); ctx.fill()
-  // pico
-  ctx.fillStyle = '#ff8a3d'; ctx.beginPath(); ctx.moveTo(30, -24); ctx.lineTo(50, -18); ctx.lineTo(30, -19); ctx.fill()
-  // ala delantera
-  ctx.save(); ctx.rotate(a * 0.5); ctx.fillStyle = body
-  ctx.beginPath(); ctx.moveTo(-10, -2); ctx.quadraticCurveTo(-8, -36, 10, -44 + a * 6); ctx.quadraticCurveTo(6, -18, 6, 0); ctx.fill()
-  ctx.fillStyle = tip; ctx.beginPath(); ctx.moveTo(-9, -24); ctx.quadraticCurveTo(-6, -38, 10, -44 + a * 6); ctx.quadraticCurveTo(0, -32, -9, -24); ctx.fill()
-  ctx.restore()
-  if (gold) { ctx.fillStyle = '#3a2a8a'; ctx.beginPath(); ctx.ellipse(25, -29, 6, 2.5, 0, 0, 6.28); ctx.fill(); ctx.fillRect(22, -36, 6, 7) } // sombrerito de Dumbo
-  ctx.restore()
-}
-function drawCrow(ctx, x, y, dir, flap) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1)
-  const a = Math.sin(flap * 1.4)
-  ctx.fillStyle = '#15121c'
-  ctx.beginPath(); ctx.ellipse(0, 0, 18, 9, 0, 0, 6.28); ctx.fill()
-  ctx.beginPath(); ctx.arc(17, -5, 7, 0, 6.28); ctx.fill()
-  ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-28, -6); ctx.lineTo(-26, 6); ctx.fill()
-  ctx.beginPath(); ctx.moveTo(-6, -2); ctx.quadraticCurveTo(0, -30 * a, 14, -26 * a); ctx.quadraticCurveTo(6, -6, 6, 0); ctx.fill()
-  ctx.fillStyle = '#ffb300'; ctx.beginPath(); ctx.moveTo(23, -6); ctx.lineTo(32, -3); ctx.lineTo(23, -1); ctx.fill()
-  ctx.fillStyle = '#ff3355'; ctx.beginPath(); ctx.arc(19, -7, 1.8, 0, 6.28); ctx.fill()
-  ctx.restore()
-}
+// Nana de Brahms (1868, dominio público) para la caja de música
+const C4 = 261.63, D4 = 293.66, E4 = 329.63, F4 = 349.23, G4 = 392, A4 = 440, B4 = 493.88, C5 = 523.25
+const NANA = [
+  [E4, 0.5], [E4, 0.5], [G4, 2], [E4, 0.5], [E4, 0.5], [G4, 2], [E4, 0.5], [G4, 0.5], [C5, 1], [B4, 1.5], [A4, 0.5], [A4, 1], [G4, 1],
+  [D4, 0.5], [E4, 0.5], [F4, 1], [D4, 1], [D4, 0.5], [E4, 0.5], [F4, 2], [D4, 0.5], [F4, 0.5], [B4, 0.5], [A4, 0.5], [G4, 1], [B4, 1], [C5, 2],
+  [C4, 0.5], [C4, 0.5], [C5, 2], [A4, 0.5], [F4, 0.5], [G4, 2], [E4, 0.5], [C4, 0.5], [F4, 1], [G4, 1], [A4, 1], [G4, 2],
+  [C4, 0.5], [C4, 0.5], [C5, 2], [A4, 0.5], [F4, 0.5], [G4, 2], [E4, 0.5], [C4, 0.5], [F4, 1], [E4, 1], [D4, 1], [C4, 3], [0, 2],
+]
 
 export default function Paritorio({ seed, theme, onFinish }) {
   const canvasRef = useRef(null)
   const [started, setStarted] = useState(false)
-  const [hud, setHud] = useState({ score: 0, babies: 0, mult: 1 })
+  const [hud, setHud] = useState({ score: 0, born: 0, mult: 1 })
   const [banner, setBanner] = useState(null)
   const [end, setEnd] = useState(null)
   const [left, setLeft] = useState(TIME)
@@ -145,137 +100,586 @@ export default function Paritorio({ seed, theme, onFinish }) {
     const dpr = window.devicePixelRatio || 1
     const W = cv.clientWidth, H = cv.clientHeight
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr)
-    const rs = makeRng(seed + 7)
-    const stars = Array.from({ length: 60 }, () => ({ x: rs.next(), y: rs.next() * 0.6, s: rs.next() < 0.2 ? 2 : 1, a: 0.3 + rs.next() * 0.6 }))
-    const plan = buildPlan(seed)
-    const S = { score: 0, babies: 0, streak: 0, mult: 1, crows: 0, lost: 0, gold: 0, done: false }
-    const birds = [], drops = [], floats = [], parts = []
-    let pi = 0, door = { x: W / 2, y: H - 100 }
-    const t0 = performance.now()
-    const push = () => setHud({ score: S.score, babies: S.babies, mult: S.mult })
-    const multOf = (st) => (st >= 15 ? 3 : st >= 10 ? 2.5 : st >= 5 ? 2 : st >= 3 ? 1.5 : 1)
-    const posOf = (b, now) => {
-      const a = (now - b.born) / b.dur
-      const x = b.dir > 0 ? -60 + a * (W + 120) : W + 60 - a * (W + 120)
-      const y = b.y * H + Math.sin(a * 6 + b.ph) * b.wave * (b.kind === 'gold' ? 2 : 1)
-      return { x, y, a }
-    }
-    const burst = (x, y, cols, n = 12) => { for (let k = 0; k < n; k++) parts.push({ x, y, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 5 - 1, at: performance.now() - t0, c: cols[k % cols.length] }) }
-    const float = (x, y, txt, good) => floats.push({ x, y, txt, good, at: performance.now() - t0 })
 
-    function onDown(e) {
-      if (S.done) return
-      const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top
-      const now = performance.now() - t0
-      let best = null, bd = 1e9
-      for (const b of birds) {
-        if (b.gone) continue
-        const p = posOf(b, now)
-        const d = Math.min(Math.hypot(px - p.x, py - (p.y - 6)), b.kind === 'crow' ? 1e9 : Math.hypot(px - (p.x + b.dir * 40), py - (p.y + 10)))
-        const rad = b.kind === 'crow' ? 34 : 46
-        if (d < rad && d < bd) { bd = d; best = { b, p } }
+    // ---------- distribución ----------
+    const topY = 54
+    const split = Math.round(topY + (H - topY) * 0.52)
+    const roomTop = topY + 2, floorY = split - 12
+    const roomH = floorY - roomTop
+    const bed = { x: W * 0.05, w: W * 0.58, h: Math.min(roomH * 0.58, W * 0.34) }
+    bed.y = floorY - bed.h
+    const cr = Math.max(15, Math.min(24, roomH * 0.15))
+    const cris = { x: W * 0.765, y: floorY - cr * 2.45, r: cr }
+    const door = { w: Math.min(40, W * 0.1), h: roomH * 0.72 }
+    door.x = W - door.w - 6; door.y = floorY - door.h
+    const incH = Math.round(Math.max(84, Math.min(150, H - split - 96)))
+    const incTop = H - incH - 6
+    const cartY = Math.round(Math.max(split + 30, incTop - 80))
+    const momHead = () => ({ x: bed.x + bed.w * 0.2, y: bed.y + bed.h * 0.3, r: Math.min(bed.h * 0.22, bed.w * 0.12) })
+    const mh0 = momHead()
+    const belly = { x: mh0.x + mh0.r * 2.25, y: mh0.y - mh0.r * 0.15, r: Math.max(18, mh0.r * 0.85) }
+    const mini = { w: Math.min(80, W * 0.21), h: 44 }
+    mini.x = door.x - mini.w - 10; mini.y = roomTop + 16
+
+    // ---------- estado ----------
+    const rng = makeRng(seed)          // contracciones
+    const rm = makeRng(seed + 1000)    // mamás y bebés
+    const rsl = makeRng(seed + 2000)   // incubadoras
+    const rd = makeRng(seed + 3000)    // papás
+    const S = { score: 0, streak: 0, mult: 1, born: 0, placed: 0, wrong: 0, offs: 0, perfect: 0, dads: 0, faints: 0, cry: 0, leo: false, done: false }
+    const contr = []
+    let nextPeak = 1600
+    let mom = null, waitMomAt = 700, momN = 0, waitSaid = 0
+    const babies = []
+    let slots = []
+    let dad = null, nextDad = P2 + 7000, dadN = Math.floor(rd.next() * DADS.length)
+    let paula = null, phase = 0
+    let cris_ = null, momB = null, dadB = null
+    const floats = [], parts = [], altas = []
+    let drag = null, sel = null, uid = 1, lastCry = 0, cryTick = 0, lastBeep = 0, cheerUntil = 0, angryUntil = 0
+    const t0 = performance.now()
+    const clock = () => performance.now() - t0
+
+    const push = () => setHud({ score: S.score, born: S.born, mult: S.mult })
+    const multOf = (st) => (st >= 22 ? 3 : st >= 14 ? 2.5 : st >= 8 ? 2 : st >= 3 ? 1.5 : 1)
+    const good = () => { S.streak++; S.mult = multOf(S.streak) }
+    const bad = () => { S.streak = 0; S.mult = 1 }
+    const add = (n) => { S.score = Math.max(0, S.score + n) }
+    const say = (who, arr, now, dur = 1500) => { const txt = Array.isArray(arr) ? arr[Math.floor(Math.random() * arr.length)] : arr; const b = { txt, at: now, dur }; if (who === 'c') cris_ = b; else if (who === 'm') momB = b; else dadB = b }
+    const float = (x, y, txt, ok) => floats.push({ x, y, txt, ok, at: clock() })
+    const burst = (x, y, cols, n = 12) => { const at = clock(); for (let k = 0; k < n; k++) parts.push({ x, y, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 5 - 1, at, c: cols[k % cols.length] }) }
+
+    // ---------- incubadoras ----------
+    // Son muebles fijos: el bebé se queda dormido dentro un rato y luego se va de alta con su mamá.
+    // Entonces la placa cambia al nombre (o color) de la siguiente mamá.
+    const STAY = [9000, 9000, 8000]
+    const visibleNames = () => slots.filter(s => s.kind === 'name' && !s.leaveAt).map(s => s.name)
+    function setLabel(s, kind) {
+      s.kind = kind
+      if (kind === 'color') {
+        const used = slots.filter(o => o !== s && o.kind === 'color' && !o.leaveAt).map(o => o.color)
+        const free = PALETTE.filter(c => !used.includes(c) && c !== s.color)
+        s.color = free[Math.floor(rsl.next() * free.length)] || PALETTE[0]
+      } else if (kind === 'name') {
+        const vis = slots.filter(o => o !== s && o.kind === 'name' && !o.leaveAt).map(o => o.name)
+        let pool = NAMES.filter(n => !vis.includes(n) && n !== s.name)
+        if (phase === 2 && rsl.next() < 0.55) { const sim = vis.map(n => SIMILAR[n]).filter(n => n && !vis.includes(n)); if (sim.length) pool = sim }
+        s.name = pool[Math.floor(rsl.next() * pool.length)]
+        s.color = PALETTE[Math.floor(rsl.next() * PALETTE.length)]
       }
-      if (!best) { if (S.streak) { S.streak = 0; S.mult = 1; push() } sfx.tap(); return }
-      const { b, p } = best
-      if (b.kind === 'crow') {
-        b.gone = true; S.crows++; S.streak = 0; S.mult = 1
-        S.score = Math.max(0, S.score - 150); float(p.x, p.y - 20, '−150 ¡cuervo!', false); burst(p.x, p.y, ['#333', '#555'], 10); sfx.bad(); push(); return
+    }
+    function newSlot(kind, now) {
+      const s = { id: uid++, kind, arriveAt: now, need: 1, got: 0, occ: [], x: null }
+      setLabel(s, kind)
+      return s
+    }
+    for (let i = 0; i < 4; i++) { const s = newSlot('color', 0); s.arriveAt = -1000; slots.push(s) }
+    const busy = (s) => (s.kind === 'name' || s.kind === 'color') && s.occ.length > 0
+    const relabel = (s, now) => { s.id = uid++; s.got = 0; s.need = 1; s.res = false; setLabel(s, phase === 0 ? 'color' : 'name'); s.relabelAt = now }
+    const slotW = () => Math.min(86, (W - 10) / slots.length - 5)
+    function layoutSlots(now, dt) {
+      const sw = slotW(), gap = 5, tot = slots.length * sw + (slots.length - 1) * gap
+      slots.forEach((s, i) => {
+        const tx = (W - tot) / 2 + i * (sw + gap)
+        s.x = s.x == null ? tx : s.x + (tx - s.x) * Math.min(1, dt * 9)
+        s.w = sw
+        let off = 0
+        if (s.leaveAt) { const a = Math.min(1, (now - s.leaveAt) / 450); off = a * a * (incH + 30) }
+        else if (now - s.arriveAt < 450) { const a = (now - s.arriveAt) / 450; off = (1 - a) * (1 - a) * (incH + 30) }
+        s.y = incTop + off
+      })
+    }
+    function slotStep(now) {
+      for (let i = 0; i < slots.length; i++) {
+        const s = slots[i]
+        if (s.leaveAt) { if (now - s.leaveAt > 450) { slots.splice(i, 1); i-- } continue }
+        if (s.shake) s.shake = Math.max(0, s.shake - 0.05)
+        // altas
+        for (let k = 0; k < s.occ.length; k++) {
+          const o = s.occ[k]
+          if (now < o.until) continue
+          s.occ.splice(k, 1); k--
+          altas.push({ x: s.x + s.w / 2, y: s.y + incH * 0.3, b: o.b, at: now, mom: MOMS[o.b.name] || PAULA_LOOK })
+          sfx.flip()
+        }
+        if ((s.kind === 'name' || s.kind === 'color') && !s.occ.length && s.got >= s.need && s.got > 0) {
+          if (s.retire) s.leaveAt = now
+          else relabel(s, now)
+        }
       }
-      b.hp--; b.hits++
-      if (b.hp > 0) { float(p.x, p.y - 30, `¡Uno! Faltan ${b.hp}`, true); burst(p.x, p.y + 14, ['#ffb3cf', '#a9d8ff'], 6); sfx.flip(); return }
-      b.gone = true
-      S.streak++; S.mult = multOf(S.streak)
-      const n = b.hits
-      const base = b.kind === 'gold' ? 300 : 100 * n + (n > 1 ? 50 * n : 0)
-      const speedBonus = Math.round(60 * (1 - p.a))
-      const pts = Math.round((base + speedBonus) * S.mult)
-      S.score += pts; S.babies += b.kind === 'gold' ? 1 : n; if (b.kind === 'gold') S.gold++
-      float(p.x, p.y - 30, `+${pts}${S.mult > 1 ? ` x${S.mult}` : ''}`, true)
-      for (let k = 0; k < (b.kind === 'gold' ? 1 : n); k++) drops.push({ x: p.x + (k - (n - 1) / 2) * 22, y: p.y + 12, at: now, pink: (b.pink + k) % 2 === 0, gold: b.kind === 'gold' })
-      burst(p.x, p.y, b.kind === 'gold' ? ['#ffd23f', '#fff6a0', '#ff9de2'] : ['#ffb3cf', '#a9d8ff', '#fff'], b.kind === 'gold' ? 22 : 12)
-      b.kind === 'gold' ? sfx.star() : sfx.good()
+    }
+    function onPhase(p, now) {
+      phase = p
+      if (p === 1) for (const s of slots) if (s.kind === 'color' && !s.res && !busy(s)) relabel(s, now)
+      if (p === 2) {
+        const free = slots.find(s => s.kind === 'name' && !s.res && !busy(s))
+        const victim = free || slots.find(s => s.kind === 'name' || s.kind === 'color')
+        if (victim) { victim.retire = true; if (victim === free) victim.leaveAt = now }
+        for (const k of ['warm', 'light']) slots.splice(Math.floor(rsl.next() * (slots.length + 1)), 0, newSlot(k, now))
+      }
+    }
+
+    // ---------- contracciones ----------
+    function genContr(now) {
+      while (nextPeak < now + 6500) {
+        const ph = phaseAt(nextPeak)
+        const fake = ph >= 1 && rng.next() < [0, 0.25, 0.32][ph]
+        const c = { peak: nextPeak, w: [430, 380, 340][ph] * (0.85 + rng.next() * 0.3), amp: fake ? 0.36 + rng.next() * 0.12 : 0.78 + rng.next() * 0.22, fake }
+        contr.push(c)
+        nextPeak += [1750, 1500, 1300][ph] + rng.next() * [650, 550, 500][ph]
+      }
+      while (contr.length && contr[0].peak < now - 4000) contr.shift()
+    }
+
+    // ---------- mamás ----------
+    function startMom(now) {
+      const ph = phase
+      if (ph === 2 && now >= PAULA && !paula) {
+        paula = { at: now }
+        const s = newSlot('leo', now); slots.push(s)
+        mom = { name: 'Paula', look: PAULA_LOOK, special: 'leo', twins: false, need: 120, prog: 0, state: 'in', at: now, band: '#f4c430', paula: true }
+        setBanner({ i: 'P', tag: '¡SORPRESA!', name: '¡Paula se ha puesto de parto!', desc: 'Nace Leo… y Mario se ha desmayado' }); sfx.level()
+        setTimeout(() => setBanner(null), 2600)
+        say('m', 'PUSH? I\'m pushing, darling!', now + 600, 2200); say('c', '¡Vamos, Paula, que es Leo!', now, 2000)
+        return true
+      }
+      if (cartList().length >= 5) { if (now - waitSaid > 4000) { waitSaid = now; say('c', '¡El carrito está lleno!', now, 1600) } return false }
+      const r = makeRng(seed + 5000 + momN * 17)
+      const twins = ph >= 1 && r.next() < 0.22
+      let special = null
+      if (ph === 2) { const x = r.next(); special = x < 0.3 ? 'prem' : x < 0.52 ? 'jaund' : null }
+      const kind = ph === 0 ? 'color' : 'name'
+      let slot = null
+      if (!special) {
+        const cand = slots.filter(s => s.kind === kind && !s.res && !busy(s) && !s.leaveAt && !s.retire)
+        if (!cand.length) {
+          if (ph === 2) special = r.next() < 0.5 ? 'prem' : 'jaund'
+          else { if (now - waitSaid > 4000) { waitSaid = now; say('c', SAY.wait, now, 1800) } return false }
+        } else slot = cand[Math.floor(r.next() * cand.length)]
+      }
+      momN++
+      let name, band
+      if (slot) {
+        slot.res = true; slot.need = twins ? 2 : 1; slot.got = 0
+        if (kind === 'color') { band = slot.color; name = NAMES[Math.floor(r.next() * NAMES.length)] }
+        else {
+          name = slot.name
+          // trampa: pulsera del color de otra incubadora
+          const others = slots.filter(s => s !== slot && s.kind === 'name' && s.color !== slot.color)
+          band = others.length && r.next() < 0.6 ? others[Math.floor(r.next() * others.length)].color : PALETTE[Math.floor(r.next() * PALETTE.length)]
+        }
+      } else {
+        const vis = visibleNames()
+        name = vis.length && r.next() < 0.6 ? vis[Math.floor(r.next() * vis.length)] : NAMES[Math.floor(r.next() * NAMES.length)]
+        band = PALETTE[Math.floor(r.next() * PALETTE.length)]
+      }
+      mom = { mode: slot && kind === 'color' ? 'color' : ph === 1 ? 'name' : 'full', name, look: MOMS[name] || MOMS.Ariel, special, twins, need: twins ? 150 : 100, prog: 0, state: 'in', at: now, band, slotId: slot?.id, seedR: r }
+      if (twins) say('m', '¿¡Cómo que dos!?', now + 300, 1500)
+      return true
+    }
+    function birth(now) {
+      mom.state = 'born'; mom.at = now; mom.mood = 'happy'
+      const n = mom.twins ? 2 : 1
+      const r = mom.seedR || makeRng(seed + 9)
+      for (let k = 0; k < n; k++) {
+        const prem = mom.special === 'prem'
+        const kg = prem ? 1.5 + r.next() * 0.85 : 2.7 + r.next() * 1.2
+        babies.push({
+          id: uid++, state: 'fly', at: now + k * 220, fx: bed.x + bed.w * 0.86, fy: bed.y + bed.h * 0.25,
+          x: bed.x + bed.w * 0.86, y: bed.y + bed.h * 0.25,
+          name: mom.name, band: mom.band, special: mom.special, slotId: mom.slotId, mode: mom.special === 'leo' ? 'name' : mom.mode,
+          kg: `${kg.toFixed(1).replace('.', ',')} kg`, blanket: mom.special === 'leo' ? 'blue' : r.next() < 0.5 ? 'pink' : 'blue',
+          tuft: mom.look.hair, skin: mom.look.skin && mom.look.skin !== A.SKIN ? shade(mom.look.skin) : undefined,
+        })
+      }
+      S.born += mom.special === 'leo' ? 1 : n
+      const pts = mom.special === 'leo' ? 500 : n === 2 ? 300 : 150
+      add(Math.round(pts * S.mult))
+      float(bed.x + bed.w * 0.62, bed.y + bed.h * 0.55, `${mom.special === 'leo' ? '¡LEO! ' : n === 2 ? '¡Gemelos! ' : ''}+${Math.round(pts * S.mult)}`, true)
+      burst(bed.x + bed.w * 0.8, bed.y + bed.h * 0.3, ['#ff8fc7', '#ffe066', '#7fd3ff', '#fff'], 20)
+      sfx.star(); setTimeout(snd.cry, 250)
+      cheerUntil = now + 1400
+      if (mom.special === 'leo') { S.leo = true; say('c', '¡Bienvenido, Leo! 💙', now, 2000); say('m', 'Oh my God… ¡qué bonito! 😍', now + 200, 2000) }
+      else { say('c', SAY.born, now, 1500); say('m', n === 2 ? '¡Mis bebés! 😍' : '¡Mi bebé! 😍', now + 150, 1300) }
       push()
     }
-    cv.addEventListener('pointerdown', onDown)
 
-    let raf, lastSec = TIME
+    // ---------- carrito ----------
+    const cartList = () => babies.filter(b => b.state === 'cart' || b.state === 'fly' || b.state === 'drag')
+    function cartTarget(b) {
+      const list = babies.filter(o => o.state === 'cart' || o.state === 'fly' || o.state === 'drag')
+      const i = list.indexOf(b), n = Math.max(4, list.length)
+      const sp = (W - 16) / n
+      return { x: 8 + sp * (i + 0.5), y: cartY }
+    }
+    function place(b, s, now) {
+      const ok = b.special === 'prem' ? s.kind === 'warm' : b.special === 'jaund' ? s.kind === 'light' : b.special === 'leo' ? s.kind === 'leo' : s.id === b.slotId
+      if (!ok) {
+        bad(); S.wrong++; add(-80); s.bad = now; s.shake = 1; b.state = 'cart'
+        float(s.x + s.w / 2, s.y - 10, '−80', false); sfx.bad(); angryUntil = now + 900
+        const why = b.special === 'prem' ? '¡Pesa poquito! A la térmica 🔥' : b.special === 'jaund' ? '¡Está amarillito! A la luz 💡' : SAY.wrong
+        say('c', why, now, 1700)
+        push(); return
+      }
+      good(); S.placed++; if (sel === b) sel = null
+      const wait = now - (b.landed || now)
+      const base = b.special === 'leo' ? 300 : 100
+      const pts = Math.round((base + Math.round(60 * Math.max(0, 1 - wait / 6000))) * S.mult)
+      add(pts); float(s.x + s.w / 2, s.y - 10, `+${pts}${S.mult > 1 ? ` x${S.mult}` : ''}`, true)
+      burst(s.x + s.w / 2, s.y + 20, b.special === 'leo' ? ['#ffe066', '#fff6a0', '#7fd3ff'] : ['#ff8fc7', '#7fd3ff', '#fff'], 14)
+      b.state = 'in'
+      s.occ.push({ b, at: now, until: s.kind === 'leo' ? Infinity : now + STAY[phase] })
+      if (s.kind === 'name' || s.kind === 'color') { s.got++; if (s.got >= s.need) s.res = false }
+      if (s.kind === 'leo') say('c', '¡Leo, calentito! 👑', now, 1500)
+      if (S.placed % 4 === 0) say('c', ['¡Ahí, calentito!', '¡Qué bien se te da!', '¡Eres un hada madrina!'], now, 1300)
+      b.special === 'leo' ? sfx.star() : sfx.good()
+      push()
+    }
+
+    // ---------- entrada ----------
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
+    const hitBaby = (p) => { let best = null, bd = 34; for (const b of babies) { if (b.state !== 'cart') continue; const d = Math.hypot(p.x - b.x, p.y - (b.y + 4)); if (d < bd) { bd = d; best = b } } return best }
+    const hitSlot = (p, pad = 8) => slots.find(s => !s.leaveAt && p.x >= s.x - pad / 2 && p.x <= s.x + s.w + pad / 2 && p.y >= s.y - 24 && p.y <= H)
+    function doPush(now) {
+      sound.unlock()
+      if (!mom || mom.state !== 'labor') { sfx.tap(); return }
+      let best = null, bd = 421
+      for (const c of contr) { if (c.fake || c.hit) continue; const d = Math.abs(now - c.peak); if (d < bd) { bd = d; best = c } }
+      const hx = belly.x, hy = belly.y - belly.r - 10
+      if (best) {
+        const g = bd <= 130 ? 'perfect' : bd <= 260 ? 'good' : 'ok'
+        best.hit = g; best.hitAt = now; good()
+        const [pr, pts] = PUSH[g]
+        mom.prog += pr; add(Math.round(pts * S.mult))
+        if (g === 'perfect') { S.perfect++; if (Math.random() < 0.45) say('c', SAY.perfect, now, 1000) }
+        float(hx, hy, g === 'perfect' ? '¡PERFECTO!' : g === 'good' ? '¡Bien!' : 'Vale', true)
+        burst(hx, hy + 20, g === 'perfect' ? ['#ffe066', '#fff'] : ['#7dffb0', '#fff'], g === 'perfect' ? 12 : 6)
+        snd.push(); g === 'perfect' ? sfx.good() : sfx.flip()
+        if (mom.prog >= mom.need) birth(now)
+        push(); return
+      }
+      const used = contr.some(c => c.hit && Math.abs(now - c.peak) < 460)
+      if (used) { say('c', '¡Una vez por contracción!', now, 900); sfx.tap(); return }
+      const fake = contr.some(c => c.fake && Math.abs(now - c.peak) < 500)
+      bad(); S.offs++; add(-30); angryUntil = now + 900
+      float(hx, hy, '−30', false); sfx.bad()
+      say('c', fake ? '¡Era una falsa! ✋ Las grises no' : SAY.off, now, 1300); say('m', mom.paula ? 'Not yet!! 😤' : '¡Que aún no! 😤', now, 1000)
+      push()
+    }
+    function onDown(e) {
+      if (S.done) return
+      const p = pos(e), now = clock()
+      sound.unlock()
+      if (p.y >= split - 4) {
+        const b = hitBaby(p)
+        if (b) { drag = { b, sx: p.x, sy: p.y, moved: false }; b.state = 'drag'; b.x = p.x; b.y = p.y - 6; sfx.flip(); cv.setPointerCapture?.(e.pointerId); return }
+        if (sel) { const s = hitSlot(p); if (s) { const b2 = sel; sel = null; place(b2, s, now); return } }
+        sel = null; return
+      }
+      if (dad && !dad.out && !dad.faint) {
+        const dx = door.x + door.w / 2, dy = door.y + door.h * 0.32
+        if (Math.hypot(p.x - dx, p.y - dy) < door.w * 0.95) {
+          dad.out = now; S.dads++; add(50); float(dx - 10, dy - 20, '+50', true); sfx.splash()
+          say('c', `¡Fuera, ${dad.who.name}! 🚪`, now, 1300); dadB = null; return
+        }
+      }
+      doPush(now)
+    }
+    function onMove(e) {
+      if (!drag) return
+      const p = pos(e)
+      if (Math.hypot(p.x - drag.sx, p.y - drag.sy) > 9) drag.moved = true
+      drag.b.x = p.x; drag.b.y = p.y - 6
+    }
+    function onUp(e) {
+      if (!drag) return
+      const p = pos(e), now = clock(), b = drag.b
+      const moved = drag.moved; drag = null
+      if (b.state !== 'drag') return
+      b.state = 'cart'
+      if (moved) { const s = hitSlot(p, 16); if (s) { sel = null; place(b, s, now) } }
+      else sel = sel === b ? null : b
+    }
+    cv.addEventListener('pointerdown', onDown)
+    cv.addEventListener('pointermove', onMove)
+    cv.addEventListener('pointerup', onUp)
+    cv.addEventListener('pointercancel', onUp)
+
+    // pruebas automáticas (?bot=1)
+    if (/[?&]bot=1/.test(location.search)) window.__pt = {
+      get mom() { return mom }, get babies() { return babies }, get slots() { return slots }, contr, S, clock,
+      push: () => doPush(clock()),
+      place: (b, s) => place(b, s, clock()),
+      shoo: () => { if (dad && !dad.out && !dad.faint) { dad.out = clock(); S.dads++; add(50) } },
+    }
+
+    sound.unlock(); sound.music(NANA, 104)
+
+    // ---------- bucle ----------
+    let raf, lastSec = TIME, last = 0
     const loop = () => {
-      const now = performance.now() - t0
+      const now = clock(), dt = Math.min(0.05, (now - last) / 1000); last = now
       const secLeft = Math.max(0, TIME - now / 1000)
       if (Math.ceil(secLeft) !== lastSec) { lastSec = Math.ceil(secLeft); setLeft(secLeft) }
-      while (pi < plan.length && plan[pi].at <= now) birds.push({ ...plan[pi++], born: now, hits: 0, gone: false })
-      drawBg(ctx, W, H, stars)
-      door = drawTown(ctx, W, H, now)
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-      for (const b of birds) {
-        if (b.gone) continue
-        const p = posOf(b, now)
-        if (p.a >= 1) {
-          b.gone = true
-          if (b.kind !== 'crow' && !S.done) { S.lost++; if (S.streak) { S.streak = 0; S.mult = 1; push() } }
-          continue
+      const ph = phaseAt(now)
+      if (ph !== phase) onPhase(ph, now)
+      genContr(now)
+      slotStep(now)
+      layoutSlots(now, dt)
+
+      // mamá
+      if (!mom && now >= waitMomAt && !S.done) startMom(now)
+      if (mom) {
+        if (mom.state === 'in' && now - mom.at > 500) mom.state = 'labor'
+        if (mom.state === 'born' && now - mom.at > 1400) { mom = null; waitMomAt = now + 450 }
+      }
+      const labor = mom && mom.state === 'labor'
+      // pitido al empezar cada contracción y aviso si se pasa sin empujar
+      for (const c of contr) {
+        if (!labor || c.fake) continue
+        if (!c.beeped && now > c.peak - 300 && now < c.peak) { c.beeped = true; if (now - lastBeep > 400) { lastBeep = now; snd.beep() } }
+        if (!c.hit && !c.missed && now > c.peak + 420) { c.missed = true; if (!cris_ || now - cris_.at > cris_.dur) say('c', '¡Toca cuando el aro llegue!', now, 1100) }
+      }
+
+      // papás nerviosos
+      if (ph >= 1 && !paula && !dad && now >= nextDad && !S.done) { dad = { who: DADS[dadN++ % DADS.length], at: now, until: now + (ph === 2 ? 2900 : 3500) }; say('d', dad.who.line, now, 2600); sfx.go() }
+      if (dad) {
+        if (!dad.out && !dad.faint && now > dad.until) { dad.faint = now; S.faints++; add(-60); float(door.x, door.y + 10, '−60', false); sfx.boom(); say('c', `¡${dad.who.name} se ha desmayado! 😵`, now, 1500); dadB = null }
+        if ((dad.out && now - dad.out > 500) || (dad.faint && now - dad.faint > 1800)) { dad = null; nextDad = now + 9500 + rd.next() * 6000 }
+      }
+      // bebés
+      for (const b of babies) {
+        if (b.state === 'fly') {
+          const tg = cartTarget(b), a = (now - b.at) / 900
+          if (a < 0) continue
+          if (a >= 1) { b.state = 'cart'; b.landed = now; b.x = tg.x; b.y = tg.y; continue }
+          const e = a * a * (3 - 2 * a)
+          b.x = b.fx + (tg.x - b.fx) * e; b.y = b.fy + (tg.y - b.fy) * e - Math.sin(a * Math.PI) * 60
+        } else if (b.state === 'cart') {
+          const tg = cartTarget(b); b.x += (tg.x - b.x) * Math.min(1, dt * 12); b.y += (tg.y - b.y) * Math.min(1, dt * 12)
         }
-        const flap = now / 110 + b.ph
-        if (b.kind === 'crow') { drawCrow(ctx, p.x, p.y, b.dir, flap); continue }
-        // hatillo(s) colgando del pico
-        const bx = p.x + b.dir * 40, by = p.y + 10
-        ctx.strokeStyle = '#d8c7a8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, p.y - 18); ctx.lineTo(bx, by - 10); ctx.stroke()
-        if (b.kind === 'gold') { ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 20 }
-        for (let k = 0; k < Math.max(1, b.hp); k++) drawBundle(ctx, bx + (k - (b.hp - 1) / 2) * 16, by + k * 3, (b.pink + k) % 2 === 0, b.hp > 1 ? 0.85 : 1, b.kind === 'gold')
-        drawStork(ctx, p.x, p.y, b.dir, flap, b.kind === 'gold')
-        ctx.shadowBlur = 0
-        if (b.hits > 0 && b.hp > 0) { ctx.fillStyle = '#ffe066'; ctx.font = 'bold 14px system-ui'; ctx.fillText('●'.repeat(b.hits) + '○'.repeat(b.hp), p.x, p.y - 52) }
       }
-      // bebés bajando en paracaídas hasta el paritorio
-      for (const d of drops) {
-        const a = Math.min(1, (now - d.at) / 1300)
-        if (a >= 1) { if (!d.done) { d.done = true; burst(door.x, door.y + 20, ['#ff9de2', '#fff'], 6) } continue }
-        const e = a * a * (3 - 2 * a)
-        const x = d.x + (door.x - d.x) * e, y = d.y + (door.y - d.y) * e
-        ctx.fillStyle = d.gold ? '#ffd23f' : d.pink ? '#ff7fae' : '#5fb6ff'
-        ctx.beginPath(); ctx.arc(x, y - 22, 14, Math.PI, 0); ctx.fill()
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 14, y - 22); ctx.lineTo(x - 4, y - 8); ctx.moveTo(x + 14, y - 22); ctx.lineTo(x + 4, y - 8); ctx.stroke()
-        drawBundle(ctx, x, y, d.pink, 0.8, d.gold)
+      const crying = babies.filter(b => (b.state === 'cart' || b.state === 'drag') && now - b.landed > 9000)
+      if (crying.length && now - cryTick > 1000 && !S.done) {
+        cryTick = now; const loss = 6 * crying.length; S.cry += loss; add(-loss); push()
+        if (now - lastCry > 2600) { lastCry = now; snd.cry(); say('c', SAY.cry, now, 1300) }
       }
+
+      // ---------- dibujo ----------
+      const tg = ctx.createLinearGradient(0, 0, 0, topY)
+      tg.addColorStop(0, '#5a2a5e'); tg.addColorStop(1, '#8a3f78'); ctx.fillStyle = tg; ctx.fillRect(0, 0, W, topY + 2)
+      A.drawRoom(ctx, W, topY, floorY, now, roomTop)
+      A.drawMonitor(ctx, mini.x, mini.y, mini.w, mini.h, now, contr, 0.75, 4000, labor, true)
+      // puerta + papá
+      A.drawDoor(ctx, door.x, door.y, door.w, door.h, !!dad)
+      if (dad) {
+        const dx = door.x + door.w / 2, dyy = door.y + door.h * 0.32, r = door.w * 0.42
+        if (dad.faint) {
+          A.drawHead(ctx, dx - 4, floorY - r * 0.6, r, { ...dad.who, eyes: 'x', mouth: 'open', rot: -1.3, acc: [...dad.who.acc, 'stars'], now })
+        } else {
+          const a = dad.out ? Math.min(1, (now - dad.out) / 400) : Math.min(1, (now - dad.at) / 250)
+          const shake = Math.sin(now / 40) * (now > dad.until - 1000 ? 2.5 : 0.8)
+          ctx.fillStyle = '#7fb0e0'; A.rr(ctx, dx - r * 0.9 + shake, dyy + r * 0.8, r * 1.8, door.h * 0.5, r * 0.4); ctx.fill()
+          A.drawHead(ctx, dx + shake + (dad.out ? a * 40 : (1 - a) * 20), dyy, r, { ...dad.who, eyes: dad.out ? 'squeeze' : 'wide', mouth: dad.out ? 'sad' : 'open', sweat: true, now })
+          if (!dad.out) { // cuenta atrás
+            const f = Math.max(0, (dad.until - now) / (dad.until - dad.at))
+            ctx.strokeStyle = f < 0.35 ? '#ff3b5c' : '#ffe066'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(dx, dyy, r * 1.35, -Math.PI / 2, -Math.PI / 2 + f * 6.283); ctx.stroke()
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.fillText('¡TOCA!', dx, dyy - r * 1.6)
+          }
+        }
+      }
+      // cama + mamá
+      let effort = 0
+      if (labor) effort = Math.max(0, Math.min(1, (A.contractionValue(contr, now) - 0.35) / 0.45))
+      if (mom) {
+        const a = mom.state === 'in' ? Math.min(1, (now - mom.at) / 500) : mom.state === 'born' && now - mom.at > 1000 ? 1 - (now - mom.at - 1000) / 400 : 1
+        ctx.save(); ctx.globalAlpha = Math.max(0, a)
+        A.drawBed(ctx, bed.x, bed.y, bed.w, bed.h, { ...mom.look, mood: mom.mood || (now < angryUntil ? 'angry' : null), belly: mom.state === 'born' ? 0.2 : mom.twins ? 1.35 : 1, sheet: mom.paula ? '#e7f2ff' : null }, now, effort)
+        ctx.restore()
+      } else A.drawBed(ctx, bed.x, bed.y, bed.w, bed.h, null, now, 0)
+      // cartel de la cama
+      if (mom && mom.state !== 'born') {
+        const sx = bed.x + bed.w * 0.56, sy = bed.y + bed.h * 0.72
+        ctx.font = 'bold 11px system-ui'
+        const txt = mom.paula ? '👑 PAULA' : phase === 0 ? 'Mamá' : mom.name
+        const tw = Math.max(46, ctx.measureText(txt).width + 22)
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.2; A.rr(ctx, sx - tw / 2, sy - 16, tw, 18, 7); ctx.fill(); ctx.stroke()
+        ctx.fillStyle = mom.band; ctx.beginPath(); ctx.arc(sx - tw / 2 + 9, sy - 7, 4.5, 0, 6.283); ctx.fill()
+        ctx.fillStyle = '#2a2140'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, sx + 5, sy - 6.5)
+        // progreso del parto
+        const pw = bed.w * 0.5, px0 = bed.x + bed.w * 0.38, py0 = floorY + 2
+        ctx.fillStyle = 'rgba(0,0,0,.2)'; A.rr(ctx, px0, py0, pw, 7, 3.5); ctx.fill()
+        ctx.fillStyle = '#ff6fa8'; A.rr(ctx, px0, py0, pw * Math.min(1, mom.prog / mom.need), 7, 3.5); ctx.fill()
+        ctx.font = '11px system-ui'; ctx.fillText(mom.twins ? '👶👶' : '👶', px0 + pw + 12, py0 + 4)
+      }
+      // aros de contracción sobre la barriga: toca cuando el aro llega al círculo
+      if (labor) {
+        const lead = [1400, 1200, 1000][phase]
+        const near = contr.some(c => !c.fake && !c.hit && Math.abs(now - c.peak) <= 140)
+        ctx.save()
+        ctx.lineWidth = 3; ctx.strokeStyle = near ? '#3dff8f' : 'rgba(255,255,255,.95)'; ctx.fillStyle = near ? 'rgba(200,255,220,.85)' : 'rgba(255,255,255,.7)'
+        if (near) { ctx.shadowColor = '#3dff8f'; ctx.shadowBlur = 18 }
+        ctx.beginPath(); ctx.arc(belly.x, belly.y, belly.r, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0
+        ctx.font = `${Math.round(belly.r * 0.9)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+        ctx.fillText(near ? '💪' : '👶', belly.x, belly.y + 1)
+        for (const c of contr) {
+          const dtp = now - c.peak
+          if (dtp < -lead || dtp > 320) continue
+          if (c.hit) continue
+          const a = dtp <= 0 ? 1 + dtp / lead : 1
+          const R = dtp <= 0 ? belly.r + (belly.r * 2.3) * (1 - a) : belly.r * (1 - dtp / 320 * 0.35)
+          const al = dtp <= 0 ? Math.min(1, a * 2.5) : 1 - dtp / 320
+          ctx.globalAlpha = Math.max(0, al)
+          if (c.fake) { ctx.setLineDash([6, 5]); ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 4 }
+          else { ctx.setLineDash([]); ctx.strokeStyle = Math.abs(dtp) <= 140 ? '#3dff8f' : '#ff2f7a'; ctx.lineWidth = 5 }
+          ctx.beginPath(); ctx.arc(belly.x, belly.y, R, 0, 6.283); ctx.stroke()
+          if (c.fake) { ctx.font = 'bold 14px system-ui'; ctx.fillStyle = '#6b7385'; ctx.fillText('✋', belly.x + R * 0.72, belly.y - R * 0.72) }
+        }
+        ctx.setLineDash([]); ctx.globalAlpha = 1
+        // destellos de los empujones acertados
+        for (const c of contr) {
+          if (!c.hit || !c.hitAt || now - c.hitAt > 350) continue
+          const a = (now - c.hitAt) / 350
+          ctx.globalAlpha = 1 - a; ctx.strokeStyle = c.hit === 'perfect' ? '#ffe066' : '#3dff8f'; ctx.lineWidth = 4
+          ctx.beginPath(); ctx.arc(belly.x, belly.y, belly.r * (1 + a * 1.2), 0, 6.283); ctx.stroke()
+        }
+        ctx.globalAlpha = 1
+        ctx.restore()
+      }
+      // Mario desmayado (parto de Paula)
+      if (paula && now - paula.at < 22000) {
+        const mx = bed.x + bed.w * 0.86, my = floorY - 4
+        ctx.fillStyle = '#5b6b35'; A.rr(ctx, mx - 30, my - 8, 30, 12, 6); ctx.fill()
+        A.drawHead(ctx, mx + 6, my - 6, 11, { hair: '#2a1a14', style: 'short', acc: ['army', 'stars'], eyes: 'x', mouth: 'open', rot: 1.35, now })
+        if ((now - paula.at) % 5000 < 1800) A.bubble(ctx, mx, my - 22, 'Mario: 😵', W, 0.95)
+      }
+      // Cristina
+      A.drawCristina(ctx, cris.x, cris.y, cris.r, { now, mood: now < angryUntil ? 'angry' : now < cheerUntil ? 'cheer' : cris_ && now - cris_.at < cris_.dur ? 'talk' : 'idle', cheer: now < cheerUntil, jump: now < cheerUntil ? Math.abs(Math.sin(now / 120)) : 0 })
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 3; ctx.strokeText(heroName, cris.x, floorY + 6); ctx.fillText(heroName, cris.x, floorY + 6)
+
+      // ---------- nido ----------
+      const ng = ctx.createLinearGradient(0, split, 0, H); ng.addColorStop(0, '#fbe9f2'); ng.addColorStop(1, '#e3ecfb')
+      ctx.fillStyle = ng; ctx.fillRect(0, split, W, H - split)
+      ctx.fillStyle = 'rgba(255,150,190,.18)'; ctx.font = '12px system-ui'
+      for (let k = 0; k < 14; k++) ctx.fillText(['★', '♥', '☁'][k % 3], (k * 53) % W + 10, split + 70 + ((k * 37) % Math.max(1, H - split - 80)))
+      ctx.fillStyle = '#d2577f'; ctx.fillRect(0, split - 2, W, 3)
+      ctx.fillStyle = 'rgba(210,87,127,.85)'; ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'
+      ctx.fillText('NIDO 🍼', 6, split + 4)
+      // carrito
+      ctx.fillStyle = '#cfd8e6'; A.rr(ctx, 4, cartY + 20, W - 8, 8, 4); ctx.fill()
+      ctx.fillStyle = '#8b97ad'; for (const x of [20, W - 20]) { ctx.beginPath(); ctx.arc(x, cartY + 32, 4, 0, 6.283); ctx.fill() }
+      // incubadoras
+      const dragging = drag && drag.moved ? drag.b : null
+      const hov = dragging ? hitSlot({ x: dragging.x, y: dragging.y + 6 }, 16) : null
+      for (const s of slots) A.drawSlot(ctx, s.x, s.y, s.w, incH, s, now, s === hov || (sel && !s.leaveAt))
+      // bebés en el carrito / volando
+      for (const b of babies) {
+        if (b.state !== 'cart' && b.state !== 'fly') continue
+        if (b.state === 'fly' && now < b.at) continue
+        const cry = b.state === 'cart' && now - b.landed > 9000
+        if (b === sel) { ctx.fillStyle = 'rgba(255,224,102,.45)'; ctx.beginPath(); ctx.arc(b.x, b.y + 2, 30, 0, 6.283); ctx.fill() }
+        A.drawBaby(ctx, b.x, b.y, 1, b, now, { cry, wiggle: cry, awake: b.state === 'fly', glow: b.special === 'leo' ? '#ffd34d' : null })
+        if (b.state === 'cart') A.drawTag(ctx, b.x, b.y + 25, b, b.mode, (W - 16) / Math.max(4, cartList().length) - 4)
+      }
+      if (dragging) {
+        A.drawBaby(ctx, dragging.x, dragging.y, 1.15, dragging, now, { awake: true })
+        A.drawTag(ctx, dragging.x, dragging.y + 28, dragging, dragging.mode)
+      }
+      // pistas para la primera vez
+      const hint = (txt, x, y) => {
+        ctx.save(); ctx.globalAlpha = 0.75 + 0.25 * Math.sin(now / 180)
+        ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+        const w = ctx.measureText(txt).width + 18
+        ctx.fillStyle = 'rgba(42,33,64,.85)'; A.rr(ctx, x - w / 2, y - 12, w, 24, 12); ctx.fill()
+        ctx.fillStyle = '#ffe066'; ctx.fillText(txt, x, y + 0.5); ctx.restore()
+      }
+      if (labor && momN <= 1 && now < 14000) hint('👆 Toca (donde sea) cuando el aro rosa llegue al círculo', W / 2, roomTop + 18)
+      if (S.placed === 0 && babies.some(b => b.state === 'cart')) hint(sel ? '👇 Ahora toca su incubadora' : '👇 Arrástralo a la incubadora de su color', W / 2, incTop + incH * 0.3)
+      // altas: el bebé se va con su mamá
+      for (const al of altas) {
+        const a = (now - al.at) / 1300; if (a > 1) continue
+        ctx.save(); ctx.globalAlpha = a < 0.8 ? 1 : (1 - a) / 0.2
+        const yy = al.y - a * 46
+        A.drawHead(ctx, al.x - 13, yy - 4, 10, { ...al.mom, eyes: 'happy', mouth: 'big', now })
+        A.drawBaby(ctx, al.x + 10, yy + 4, 0.5, al.b, now)
+        ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#d2577f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3
+        ctx.strokeText('🏠 ¡De alta!', al.x, yy - 22); ctx.fillText('🏠 ¡De alta!', al.x, yy - 22)
+        ctx.restore()
+      }
+      while (altas.length && now - altas[0].at > 1400) altas.shift()
+      // partículas y textos
       for (const q of parts) {
         const a = (now - q.at) / 700; if (a > 1) continue
         ctx.globalAlpha = 1 - a; ctx.fillStyle = q.c
-        ctx.beginPath(); ctx.arc(q.x + q.vx * a * 30, q.y + q.vy * a * 30 + a * a * 50, 3.5, 0, 6.28); ctx.fill()
+        ctx.beginPath(); ctx.arc(q.x + q.vx * a * 30, q.y + q.vy * a * 30 + a * a * 50, 3.2, 0, 6.283); ctx.fill()
       }
       ctx.globalAlpha = 1
-      ctx.font = 'bold 20px system-ui'
+      while (parts.length && now - parts[0].at > 800) parts.shift()
+      ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
       for (const f of floats) {
-        const a = (now - f.at) / 900; if (a > 1) continue
-        ctx.globalAlpha = 1 - a; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.fillStyle = f.good ? '#ffe066' : '#ff6b6b'
-        ctx.strokeText(f.txt, f.x, f.y - a * 40); ctx.fillText(f.txt, f.x, f.y - a * 40)
+        const a = (now - f.at) / 950; if (a > 1) continue
+        ctx.globalAlpha = 1 - a; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.fillStyle = f.ok ? '#ffe066' : '#ff6b6b'
+        const fx = Math.max(60, Math.min(W - 60, f.x))
+        ctx.strokeText(f.txt, fx, f.y - a * 36); ctx.fillText(f.txt, fx, f.y - a * 36)
       }
       ctx.globalAlpha = 1
+      while (floats.length && now - floats[0].at > 1000) floats.shift()
+      // bocadillos
+      const bub = (b, x, y) => { if (b && now >= b.at && now - b.at < b.dur) A.bubble(ctx, x, y, b.txt, W, Math.min(1, (b.dur - (now - b.at)) / 200)) }
+      if (mom) { const mh = momHead(); bub(momB, mh.x + 10, mh.y - mh.r * 1.25) }
+      bub(cris_, cris.x - 20, cris.y - cris.r * 1.25)
+      if (dad && !dad.out && !dad.faint) bub(dadB, door.x - 30, door.y - 6)
+      if (labor && contr.some(c => !c.fake && !c.hit && Math.abs(now - c.peak) <= 140) && mom.prog < mom.need) {
+        ctx.save(); ctx.globalAlpha = 0.85 + 0.15 * Math.sin(now / 60)
+        ctx.font = 'bold 15px system-ui'; ctx.fillStyle = '#ff2f7a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.textAlign = 'center'
+        const ey = Math.max(roomTop + 12, belly.y - belly.r * 3.5)
+        ctx.strokeText('¡EMPUJA!', belly.x, ey); ctx.fillText('¡EMPUJA!', belly.x, ey)
+        ctx.restore()
+      }
+
       if (secLeft <= 0 && !S.done) {
-        S.done = true
-        setEnd({ total: S.score, rows: [['👶 Bebés entregados', S.babies], ['✨ Cigüeñas doradas', S.gold], ['🐦‍⬛ Cuervos tocados', S.crows], ['💨 Bebés que se escaparon', S.lost]] })
+        S.done = true; sound.stopMusic()
+        const waiting = babies.filter(b => b.state === 'cart' || b.state === 'fly' || b.state === 'drag').length
+        const rows = [['👶 Bebés nacidos', S.born], ['🛏️ Bien colocados', S.placed], ['💪 Empujones perfectos', S.perfect], ['❌ Fallos', S.wrong + S.offs], ['🚪 Papás echados', S.dads]]
+        if (S.leo) rows.push(['👑 Leo', '¡nació!'])
+        if (S.cry) rows.push(['😭 Llantos', `−${S.cry}`])
+        if (waiting) rows.push(['🛒 Sin colocar', waiting])
+        setEnd({ total: S.score, rows })
         return
       }
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
-    const bt = PHASES.map((p, i) => setTimeout(() => { setBanner({ ...p, i }); if (i) sfx.level(); setTimeout(() => setBanner(null), 2200) }, p.at))
-    return () => { cancelAnimationFrame(raf); bt.forEach(clearTimeout); cv.removeEventListener('pointerdown', onDown) }
+    const bt = PHASES.map((p, i) => setTimeout(() => { setBanner({ ...p, i, tag: `FASE ${i + 1}/3` }); if (i) sfx.level(); setTimeout(() => setBanner(b => (b && b.i === i ? null : b)), 2600) }, p.at))
+    return () => {
+      cancelAnimationFrame(raf); bt.forEach(clearTimeout); sound.stopMusic()
+      cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onUp)
+      if (window.__pt) delete window.__pt
+    }
   }, [started])
 
   if (!started) return (
-    <Ready title={theme.gameName || 'Paritorio exprés'} icon={theme.hero || '👩‍⚕️'} variant="night" onGo={() => setStarted(true)}>
-      <p>Esta noche {heroName} está de guardia y las cigüeñas no paran. <b>Toca cada cigüeña</b> para que deje al bebé en el paritorio.</p>
-      <p>👶👶 Gemelos y trillizos: <b>2 o 3 toques</b>. 🐦‍⬛ Cuervos: <b>−150</b>.</p>
-      <p>Encadena entregas para multiplicar (hasta <b>x3</b>). Si se escapa un bebé, la racha se pierde.</p>
-      <p><b>3 fases · 2:15 min.</b> Al final, ¡cigüeñas doradas de Disney!</p>
+    <Ready title={theme.gameName || 'El paritorio de Cristina'} icon={theme.hero || '👩‍⚕️'} variant="night" onGo={() => setStarted(true)}>
+      <p>Nochebuena en el paritorio y {heroName} está de guardia. <b>Arriba:</b> en cada contracción un <b>aro rosa</b> se cierra sobre la barriga. <b>Toca la pantalla</b> (donde sea, arriba) justo cuando llegue al círculo. Los aros <b>grises</b> son falsas: no toques.</p>
+      <p><b>Abajo:</b> arrastra cada bebé a <b>su incubadora</b>; se queda dormidito y luego se va de alta con su mamá. Primero manda el <b>color</b>, luego el <b>nombre</b>… y al final, los que pesan poco y los amarillitos tienen sitio especial.</p>
+      <p>Equivocarte −80. Si se acumulan, lloran 😭. Y echa a los papás nerviosos de la puerta.</p>
+      <p><b>3 fases · 2:55 min.</b> Al final… ¡sorpresa! 👶</p>
     </Ready>
   )
   return (
     <div className="pt-wrap">
-      <div className="pt-hud"><HUD left={left} total={TIME} score={hud.score} extra={<span className={`pill ${hud.mult > 1 ? 'fire' : ''}`}>👶 {hud.babies}{hud.mult > 1 ? ` · x${hud.mult}` : ''}</span>} /></div>
+      <div className="pt-hud"><HUD left={left} total={TIME} score={hud.score} extra={<span className={`pill ${hud.mult > 1 ? 'fire' : ''}`}>👶 {hud.born}{hud.mult > 1 ? ` · x${hud.mult}` : ''}</span>} /></div>
       <canvas ref={canvasRef} className="pt-canvas" />
-      {banner && !end && <div className="phase-banner" key={banner.i}><small>FASE {banner.i + 1}/3</small>{banner.name}<span>{banner.desc}</span></div>}
-      {end && <Summary rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}
+      {banner && !end && <div className="phase-banner pt-banner" key={banner.i}><small>{banner.tag}</small>{banner.name}<span>{banner.desc}</span></div>}
+      {end && <Summary rows={end.rows} total={end.total} title="¡Fin de la guardia!" onDone={() => onFinish(end.total)} />}
     </div>
   )
+}
+
+// piel de bebé un poco más clara que la de la mamá
+function shade(hex) {
+  const n = parseInt(hex.slice(1), 16)
+  const f = (v) => Math.min(255, Math.round(v + (255 - v) * 0.2))
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`
 }
