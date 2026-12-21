@@ -53,18 +53,18 @@ const JOBS = MEMBERS.map(m => m.job)
 
 // Gente de fuera que intenta colarse
 const STRANGERS = [
-  { name: 'Bot Inversiones', job: 'Asesor financiero', hi: '¿Quieres ganar 3.000 € al mes desde casa? 💸', look: { hair: '#222', style: 'short', shirt: '#222', collar: true, glasses: true } },
-  { name: 'Vecino del 4º', job: 'Presidente de escalera', hi: '¿Esto es el grupo de la comunidad?', look: { hair: '#999', style: 'bald', shirt: '#7a6a5a', stache: true } },
-  { name: 'Paco', job: 'Comercial de robots de cocina', hi: '¿Os hago una demostración? Sin compromiso 🍲', look: { hair: '#5a3a22', style: 'short', shirt: '#2f6fe8', collar: true } },
-  { name: 'Tía Encarna', job: 'Buenos días con flores', hi: 'Hola cariño, ¿os llegan mis buenos días? 🌷', look: { hair: '#b0a0a0', style: 'curly', acc: 'curlers', shirt: '#c77dff' } },
-  { name: 'Elfo Fulgencio', job: 'Elfo de juguetería', hi: '¿Es aquí el taller de Papá Noel? 🎁', look: { hair: '#e0a35a', style: 'short', acc: 'elf', shirt: '#1f8a4c' } },
-  { name: 'Joaquín', job: 'Jugador de pádel', hi: '¿Esto es "Pádel Domingos"? 🎾', look: { hair: '#7a5a3a', style: 'short', acc: 'cap', shirt: '#ffd166' } },
-  { name: 'Baltasar', job: 'Rey Mago', hi: 'Vengo un poco pronto, ¿no? 👑', look: { skin: '#8d5a3a', hair: '#1b1b1b', style: 'short', beard: true, acc: 'crown', shirt: '#7b2cbf' } },
-  { name: 'La de Física', job: 'Profesora de FyQ', hi: 'Esto lo repetís todos en septiembre 🧪', look: { hair: '#7a5a8a', style: 'bun', glasses: true, shirt: '#e9e9e9', collar: true } },
-  { name: 'La Franco', job: 'Profesora de Lengua', hi: '¡Silencio! Y sin faltas de ortografía ✍️', look: { hair: '#3a3a3a', style: 'bun', glasses: true, shirt: '#5a2a2a', collar: true } },
-  { name: 'Curro', job: 'Vecino de Montequinto', hi: '¿Esto es el grupo de Montequinto? 🏘️', look: { hair: '#2a1a10', style: 'short', acc: 'cap', shirt: '#2f9a63' } },
-  { name: 'Rafi', job: 'De Dos Hermanas', hi: 'Vengo en el metro desde Dos Hermanas 🚇', look: { hair: '#1b1b1b', style: 'curly', shirt: '#e63946' } },
-  { name: 'Manolo', job: 'Cuñado', hi: 'Yo es que de grupos entiendo mucho…', look: { hair: '#444', style: 'short', stache: true, shirt: '#e9c46a', collar: true } },
+  { name: 'Bot Inversiones', spam: '💸 ¡Últimas plazas! Invierte 100 € y gana 3.000 € al mes 📈', job: 'Asesor financiero', hi: '¿Quieres ganar 3.000 € al mes desde casa? 💸', look: { hair: '#222', style: 'short', shirt: '#222', collar: true, glasses: true } },
+  { name: 'Vecino del 4º', spam: 'Recordad que el jueves hay junta de vecinos 🏘️', job: 'Presidente de escalera', hi: '¿Esto es el grupo de la comunidad?', look: { hair: '#999', style: 'bald', shirt: '#7a6a5a', stache: true } },
+  { name: 'Paco', spam: '¿Quién quiere una demostración gratis el domingo? 🍲', job: 'Comercial de robots de cocina', hi: '¿Os hago una demostración? Sin compromiso 🍲', look: { hair: '#5a3a22', style: 'short', shirt: '#2f6fe8', collar: true } },
+  { name: 'Tía Encarna', spam: '🌷 ¡Feliz martes! Que Dios os bendiga 🌷🌷🌷', job: 'Buenos días con flores', hi: 'Hola cariño, ¿os llegan mis buenos días? 🌷', look: { hair: '#b0a0a0', style: 'curly', acc: 'curlers', shirt: '#c77dff' } },
+  { name: 'Elfo Fulgencio', spam: '¿Alguien ha visto a Papá Noel? Llevo 3 horas esperando 🎁', job: 'Elfo de juguetería', hi: '¿Es aquí el taller de Papá Noel? 🎁', look: { hair: '#e0a35a', style: 'short', acc: 'elf', shirt: '#1f8a4c' } },
+  { name: 'Joaquín', spam: '¿Pista a las 10? Somos 3 🎾', job: 'Jugador de pádel', hi: '¿Esto es "Pádel Domingos"? 🎾', look: { hair: '#7a5a3a', style: 'short', acc: 'cap', shirt: '#ffd166' } },
+  { name: 'Baltasar', spam: 'Id dejando los zapatos en la ventana 👑', job: 'Rey Mago', hi: 'Vengo un poco pronto, ¿no? 👑', look: { skin: '#8d5a3a', hair: '#1b1b1b', style: 'short', beard: true, acc: 'crown', shirt: '#7b2cbf' } },
+  { name: 'La de Física', spam: 'Mañana examen sorpresa del tema 5 🧪', job: 'Profesora de FyQ', hi: 'Esto lo repetís todos en septiembre 🧪', look: { hair: '#7a5a8a', style: 'bun', glasses: true, shirt: '#e9e9e9', collar: true } },
+  { name: 'La Franco', spam: 'He visto tres faltas de ortografía en este grupo ✍️', job: 'Profesora de Lengua', hi: '¡Silencio! Y sin faltas de ortografía ✍️', look: { hair: '#3a3a3a', style: 'bun', glasses: true, shirt: '#5a2a2a', collar: true } },
+  { name: 'Curro', spam: '¿Alguien se viene a Montequinto esta noche? 🍻', job: 'Vecino de Montequinto', hi: '¿Esto es el grupo de Montequinto? 🏘️', look: { hair: '#2a1a10', style: 'short', acc: 'cap', shirt: '#2f9a63' } },
+  { name: 'Rafi', spam: 'El metro de Dos Hermanas no pasa, ¿alguien me recoge? 🚇', job: 'De Dos Hermanas', hi: 'Vengo en el metro desde Dos Hermanas 🚇', look: { hair: '#1b1b1b', style: 'curly', shirt: '#e63946' } },
+  { name: 'Manolo', spam: 'Os paso un vídeo de un experto que lo explica todo 📹', job: 'Cuñado', hi: 'Yo es que de grupos entiendo mucho…', look: { hair: '#444', style: 'short', stache: true, shirt: '#e9c46a', collar: true } },
 ]
 
 // Invitados: los trae alguien del grupo
@@ -84,7 +84,7 @@ const FAKE_SIGNERS = ['Pablito', 'Jose Luis', 'El Admin', 'Tu primo', 'Paco', 'M
 // Ex del grupo (se pueden cambiar desde theme.exes: [{ name, job, why, hi, look }]). Con cariño, sin hacer sangre.
 const EXES = [
   { name: 'Matías', job: 'Embolioman', why: 'Se enfadó y desapareció', hi: 'Vengo en son de paz… y sin cubo de fregona 🪣', look: { hair: '#5a3a22', style: 'short', shirt: '#4a6a8a', grumpy: true } },
-  { name: 'Juan', job: 'Maquinista de tren', why: 'Fardar de millonario (era mentira)', hi: 'Abre, que os invito a todos… la semana que viene 💸🚂', look: { hair: '#2a2a2a', style: 'short', acc: 'train', shirt: '#2a3a6a', collar: true, gold: true } },
+  { name: 'Juan', bribe: true, job: 'Maquinista de tren', why: 'Fardar de millonario (era mentira)', hi: 'Abre, que os invito a todos… la semana que viene 💸🚂', look: { hair: '#2a2a2a', style: 'short', acc: 'train', shirt: '#2a3a6a', collar: true, gold: true } },
 ]
 // Mensajes que llevan a la expulsión (fase 3)
 const CHAINS = ['Si no reenvías esto a 10 grupos, se te caerá el pelo', 'URGENTE: WhatsApp será de pago desde mañana', 'Reenvía esta piña 🍍 y tendrás suerte en la cena', 'Mi primo que es policía dice que…']
@@ -229,6 +229,17 @@ function buildPhase(seed, ph, t0, exes) {
       else if (k < 0.86 && ex.length) out.push(exCase(r, ex[ei++ % ex.length], t0, 0.5))
       else out.push(strangerCase(r, strangers[si++ % strangers.length], t0, r.next() < 0.6))
     }
+    // Soborno: el primer ex "fantasmón" del turno 2 viene sin sello y ofrece un bizum
+    if (ph === 1) {
+      const b = exes.find(e => e.bribe)
+      if (b) {
+        const k = Math.min(4, out.length - 1)
+        const c = exCase(r, b, t0, 0)
+        c.docs.perm.stamp = null; c.bad = ['p.stamp']; c.why = 'El permiso no lleva el sello de Pablo… y encima intenta sobornarte.'
+        c.bribe = 500; c.hi = 'Mira, te hago un bizum de 500 € y aquí no ha pasado nada 😉🚂'
+        out.splice(k, 0, c)
+      }
+    }
   }
   return out
 }
@@ -265,6 +276,40 @@ function ding() {
       o.connect(g).connect(A.destination); o.start(t); o.stop(t + 0.3)
     })
   } catch {}
+}
+
+// Música de oficina navideña (WebAudio, melodía propia). Se acelera en los últimos 10 s de cada turno.
+const midi = (m) => 440 * Math.pow(2, (m - 69) / 12)
+const PROG = [[48, 52, 55], [45, 48, 52], [41, 45, 48], [43, 47, 50]]
+const MEL = [72, 0, 76, 79, 0, 76, 74, 0, 72, 0, 69, 72, 0, 74, 76, 0, 77, 0, 76, 74, 0, 72, 69, 0, 71, 0, 74, 77, 76, 0, 74, 0]
+function note(A, f, at, d, type, v) {
+  const o = A.createOscillator(), g = A.createGain()
+  o.type = type; o.frequency.setValueAtTime(f, at)
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(v, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + d)
+  o.connect(g).connect(A.destination); o.start(at); o.stop(at + d + 0.03)
+}
+function useOfficeMusic(active, fastRef) {
+  useEffect(() => {
+    if (!active) return
+    let step = 0, at = 0
+    const id = setInterval(() => {
+      const A = audioCtx(); if (!A) { at = 0; return }
+      if (!at || at < A.currentTime) at = A.currentTime + 0.05
+      while (at < A.currentTime + 0.2) {
+        const fast = fastRef.current, dt = fast ? 0.13 : 0.19
+        const ch = PROG[Math.floor(step / 8) % 4], s8 = step % 8
+        try {
+          if (s8 === 0 || s8 === 4) note(A, midi(ch[0] - 12), at, 0.3, 'triangle', 0.07)
+          if (s8 === 2 || s8 === 6) ch.forEach((m) => note(A, midi(m + 12), at, 0.16, 'sine', 0.018))
+          const m = MEL[step % MEL.length]
+          if (m) note(A, midi(m), at, 0.22, 'square', fast ? 0.018 : 0.012)
+          if (step % 2) note(A, 5200, at, 0.03, 'square', 0.006) // cascabel
+        } catch {}
+        at += dt; step++
+      }
+    }, 60)
+    return () => clearInterval(id)
+  }, [active])
 }
 
 // ---------- piezas ----------
@@ -331,7 +376,11 @@ function Docs({ c, marks, onMark, t0, ink, reveal = [] }) {
         </Field>
         <Field id="x.biz" label="BIZUM DE LA CENA (26/12)" marks={marks} onMark={onMark} reveal={reveal} wide>{X.biz ? '✅ Pagado' : '⏳ Pendiente'}</Field>
       </div>}
-      {c.kind === 'in' && !I && !P && c.tag !== 'member' && c.tag !== 'stranger' && <div className="gp-doc gp-missing">✉️ No trae invitación</div>}
+      {c.bribe && <div className="gp-doc gp-bribe">
+        <div className="gp-dh"><span>💸 BIZUM RECIBIDO</span><i>ahora</i></div>
+        <div className="gp-bribe-row"><b>{c.bribe},00 €</b><span>De: {c.person.name} · <em>«Para el portero, sin preguntas 😉»</em></span></div>
+      </div>}
+      {c.kind === 'in' && !I && !P && !['member', 'stranger', 'admin'].includes(c.tag) && <div className="gp-doc gp-missing">✉️ No trae invitación</div>}
     </div>
   )
 }
@@ -354,6 +403,83 @@ function RuleBook({ ph, onClose }) {
 }
 
 // ---------- el juego ----------
+// ---------- el final: el chat del grupo con las consecuencias de tus sellos ----------
+const NAME_COL = ['#d0263d', '#1f8a4c', '#2f6fe8', '#b8860b', '#9b5de5', '#e8590c', '#0b7a75', '#c2255c']
+const nameCol = (n) => NAME_COL[[...n].reduce((a, ch) => a + ch.charCodeAt(0), 0) % NAME_COL.length]
+function buildChat(log, acc) {
+  const out = []
+  log.forEach(({ c, allow, ok }, i) => {
+    const P = c.person, name = P.name
+    const say = (pri, who, t, extra = {}) => out.push({ i, pri, who: who.name, look: who.look, t, ...extra })
+    const sys = (pri, t) => out.push({ i, pri, sys: t })
+    if (c.bribe && allow) {
+      sys(4, `⚠️ Bizum de ${c.bribe} € de ${name} devuelto: fondos insuficientes`)
+      say(4, P, 'Te lo pago la semana que viene, palabra 💸🚂')
+      return
+    }
+    if (c.kind === 'in') {
+      if (c.tag === 'admin') {
+        if (allow) say(3, PABLO, 'Gracias por el enchufe, portero 😎🚬')
+        else sys(3, 'Pablo se ha quedado fuera de su propio grupo 🤣')
+      } else if (allow && ok) {
+        if (c.tag === 'member') say(1, P, P.msg)
+        else if (c.tag === 'guest') say(1, P, '¡Gracias por invitarme! 🎉')
+        else say(2, P, 'He vuelto 😎 Esta vez me porto bien, palabra')
+      } else if (allow) {
+        if (c.impostor) say(3, { name: `${name} 🕵️`, look: c.face }, `Hola a todos, soy ${name} de verdad 😏 ¿Alguien me presta 50 €?`)
+        else if (c.tag === 'stranger') say(3, P, P.spam || c.hi)
+        else say(3, P, c.tag === 'member' ? 'He entrado con el carné mal, pero shhh 🤫' : 'Me he colado con unos papeles malos 🤫 Shhh')
+      } else if (!ok) say(3, PABLO, '', { denied: name })
+    } else {
+      const X = c.docs.file
+      if (allow && !ok) {
+        if (X.msg.type === 'audio') say(3, P, `🎙️ Audio de ${dur(X.msg.d)}`, { audio: true })
+        else if (X.msg.type === 'chain') say(3, P, `↪︎ ${X.msg.t}`)
+        else say(3, P, '¿Bizum? ¿Qué bizum? 🙈')
+      } else if (allow) say(0, P, X.msg.type === 'text' ? X.msg.t : '👍')
+      else { sys(ok ? 2 : 3, `Pablo eliminó a ${name}`); if (!ok) say(3, PABLO, `Perdón, ${name}… ha sido el portero 🙈`) }
+    }
+  })
+  // primero los líos, luego algo de vida normal; siempre en orden de llegada
+  // los que se quedaron fuera sin motivo se quejan a Pablo en un solo mensaje
+  const den = out.filter(m => m.denied)
+  if (den.length) {
+    const names = [...new Set(den.map(m => m.denied))]
+    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
+    den[0].t = `Me ${names.length > 1 ? 'escriben' : 'escribe'} ${list} por privado: que no les has dejado entrar teniendo todo en regla 🙄`
+    for (const m of den.slice(1)) m.pri = -1
+  }
+  const keep = new Set([...out.keys()].sort((a, b) => out[b].pri - out[a].pri || a - b).filter(k => out[k].pri > 0).slice(0, 11))
+  const msgs = [{ sys: 'Pablo cambió la foto del grupo 🍍' }, ...out.filter((_, k) => keep.has(k))]
+  msgs.push({ who: 'Pablo', look: PABLO.look, t: acc >= 0.9 ? 'Grupo impecable. Te nombro coadmin 🍍👑' : acc >= 0.7 ? 'Bueno… no está mal. Mañana me quedo yo en la puerta 🚬' : '¿Pero qué ha pasado aquí? Cierro el grupo y abro otro 🙈' })
+  return msgs
+}
+
+function GroupChat({ msgs, members, onDone }) {
+  const [n, setN] = useState(1)
+  const body = useRef(null)
+  useEffect(() => {
+    if (n >= msgs.length) { const t = setTimeout(onDone, 9000); return () => clearTimeout(t) }
+    const t = setTimeout(() => { setN(n + 1); ding() }, 650)
+    return () => clearTimeout(t)
+  }, [n])
+  useEffect(() => { const b = body.current; if (b) b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' }) }, [n])
+  return (
+    <div className="gp-chat">
+      <div className="gp-chat-top"><img src={personSrc(fill(PABLO.look), 'happy')} alt="" width="34" height="34" /><div><b>Team Piñita 🍍</b><small>{members} participantes</small></div></div>
+      <div className="gp-chat-body" ref={body}>
+        {msgs.slice(0, n).map((m, k) => m.sys
+          ? <div key={k} className="gp-chat-sys" >{m.sys}</div>
+          : <div key={k} className="gp-chat-msg">
+              <img src={personSrc(fill(m.look), 'ok')} alt="" width="28" height="28" />
+              <div className={`gp-chat-bub ${m.audio ? 'audio' : ''}`}><b style={{ color: nameCol(m.who) }}>{m.who}</b>{m.audio ? <span>▶︎ <i className="gp-wave" /> {m.t.replace('🎙️ Audio de ', '')} 🎙️</span> : m.t}</div>
+            </div>)}
+      </div>
+      <button className="gp-chat-go" onPointerDown={(e) => { e.preventDefault(); onDone() }}>Ver mi puntuación ▶</button>
+    </div>
+  )
+}
+
 // Cuenta atrás que se puede pausar (mientras se corrige o se lee el libro de normas)
 function useClock(seconds, running, paused, resetKey, onEnd) {
   const [left, setLeft] = useState(seconds)
@@ -389,7 +515,7 @@ function Stamp({ kind, label, hit, onUse }) {
 
 export default function Portero({ seed, theme, onFinish }) {
   const t0 = useRef(today()).current
-  const exes = (theme.exes && theme.exes.length ? theme.exes.map((e, i) => ({ ...EXES[i % EXES.length], ...e, look: { ...EXES[i % EXES.length].look, ...(e.look || {}) } })) : EXES)
+  const exes = (theme.exes && theme.exes.length ? theme.exes.map((e, i) => ({ ...EXES[i % EXES.length], bribe: false, ...e, look: { ...EXES[i % EXES.length].look, ...(e.look || {}) } })) : EXES)
   const queues = useRef(null)
   if (!queues.current) queues.current = [0, 1, 2].map(ph => buildPhase(seed, ph, t0, exes))
   const [started, setStarted] = useState(false)
@@ -406,9 +532,14 @@ export default function Portero({ seed, theme, onFinish }) {
   const [book, setBook] = useState(false)
   const [burst, setBurst] = useState(null)
   const [end, setEnd] = useState(null)
+  const [chat, setChat] = useState(null)
+  const [pablo, setPablo] = useState(0) // 0 aún no, 1 en la ventanilla, 2 ya pasó
+  const pabloCase = useRef(null)
+  if (!pabloCase.current) { const r = makeRng(seed + 99); pabloCase.current = { kind: 'in', tag: 'admin', person: PABLO, face: PABLO.look, hi: '¿A mí me vas a pedir el carné? ¡Que soy el admin! 🚬', docs: { carne: { ...carne(r, PABLO, t0), job: 'Informático', exp: t0 - r.int(2, 9) * DAY } }, bad: ['c.exp'], why: 'Pablo tiene el carné caducado. Las normas son las normas, también para el admin.' } }
+  const leftRef = useRef(99)
   const timers = useRef([])
   const later = (fn, ms) => { timers.current.push(setTimeout(fn, ms)) }
-  const S = useRef({ score: 0, inOk: 0, outOk: 0, why: 0, ko: 0, streak: 0, best: 0, seen: 0, members: 1 })
+  const S = useRef({ score: 0, inOk: 0, outOk: 0, why: 0, ko: 0, streak: 0, best: 0, seen: 0, members: 1, log: [], pablo: 'no llegó' })
 
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   useEffect(() => {
@@ -420,21 +551,35 @@ export default function Portero({ seed, theme, onFinish }) {
   }, [started, ph])
 
   const PT = TIMES[ph]
-  const left = useClock(PT, started && !intro && !end, !!(res || hit || book), ph, () => {
+  const left = useClock(PT, started && !intro && !end && !chat, !!(res || hit || book), ph, () => {
     if (ph < 2) { setPh(ph + 1); return }
+    const s = S.current
+    const acc = s.seen ? (s.inOk + s.outOk) / s.seen : 0
+    timers.current.forEach(clearTimeout); timers.current = []
+    setRes(null); setHit(null); setBook(false)
+    if (s.bribed) { s.score = Math.max(0, s.score - s.bribed - 200); s.ko++; setScore(s.score) }
+    setChat(buildChat(s.log, acc))
+    sfx.end()
+  })
+  leftRef.current = left
+  const fastRef = useRef(false)
+  fastRef.current = left <= 10
+  useOfficeMusic(started && !intro && !chat && !end, fastRef)
+  function finish() {
+    if (end) return
     const s = S.current
     const acc = s.seen ? (s.inOk + s.outOk) / s.seen : 0
     setEnd({
       total: s.score,
       title: acc >= 0.9 ? '¡Grupo impecable! 🍍' : acc >= 0.7 ? 'Grupo en orden ✅' : 'Esto es un descontrol 🙈',
-      rows: [['Entradas bien decididas 🚪', s.inOk], ['Expedientes bien resueltos 📁', s.outOk], ['Motivos señalados 🔍', s.why], ['Fallos', s.ko], ['Mejor racha 🔥', s.best]],
+      rows: [['Entradas bien decididas 🚪', s.inOk], ['Expedientes bien resueltos 📁', s.outOk], ['Motivos señalados 🔍', s.why], ['Pablo sin carné 🚬', s.pablo], ...(s.bribed ? [['Bizum de Juan 💸', `−${s.bribed + 200} (era falso)`]] : []), ['Fallos', s.ko], ['Mejor racha 🔥', s.best]],
     })
-  })
+  }
 
   const queue = queues.current[ph]
-  const c = queue[idx % queue.length]
+  const c = pablo === 1 ? pabloCase.current : queue[idx % queue.length]
   // ?bot=1 en la demo: expone el caso actual para pruebas automáticas
-  if (typeof window !== 'undefined' && /[?&]bot=1/.test(location.search)) window.__gp = { c, ph, intro, res, next }
+  if (typeof window !== 'undefined' && /[?&]bot=1/.test(location.search)) window.__gp = { c, ph, intro, res, next, chat: !!chat }
 
   function mark(id) {
     if (res || hit || intro || end) return
@@ -445,23 +590,40 @@ export default function Portero({ seed, theme, onFinish }) {
   function next() {
     timers.current.forEach(clearTimeout); timers.current = []
     setRes(null); setHit(null); setMarks([]); setIdx(i => i + 1)
+    // El último en llegar es Pablo, con el carné caducado
+    if (pablo === 1) setPablo(2)
+    else if (pablo === 0 && ph === 2 && leftRef.current <= 20) setPablo(1)
   }
 
   // Coger un sello: baja, golpea el papel (sonido) y se decide
   function pressStamp(allow) {
-    if (res || hit || intro || end || book) return
+    if (res || hit || intro || end || chat || book) return
     setHit(allow ? 'yes' : 'no')
     later(() => { stampSound(); decide(allow) }, 170)
   }
 
   function decide(allow) {
     const s = S.current
+    if (c.bribe && allow) { // acepta el soborno: parece que gana… hasta el final
+      s.score += c.bribe; s.bribed = c.bribe; s.seen++; s.members++
+      s.log.push({ c, allow, ok: false })
+      setScore(s.score)
+      setBurst({ id: Date.now(), x: 25, y: 80, text: `+${c.bribe} 💸` })
+      setSay({ t: `${c.person.name}: «Ya te ha llegado, ¿eh? Tú no has visto nada» 😉`, mood: 'sly', id: Date.now() })
+      setRes({ ok: true, allow, bonus: 0, isOut: false, why: '' })
+      later(() => { ding(); setToast({ id: Date.now(), t: `${c.person.name} se ha unido al grupo` }) }, 650)
+      later(() => setHit(null), 420)
+      later(next, 1700)
+      return
+    }
     const isOut = c.kind === 'out'
     const shouldAllow = isOut ? !c.mustGo : c.bad.length === 0
     const ok = allow === shouldAllow
     const before = s.score
     let bonus = 0
     s.seen++
+    s.log.push({ c, allow, ok })
+    const admin = c.tag === 'admin'
     const why = shouldAllow
       ? (isOut ? `${c.person.name} no había hecho nada malo. Se tenía que quedar.` : 'Tenía todo en regla. ¡Había que dejarle entrar!')
       : c.why
@@ -470,13 +632,17 @@ export default function Portero({ seed, theme, onFinish }) {
       s.score += pts; s.streak++; s.best = Math.max(s.best, s.streak)
       if (isOut) s.outOk++; else s.inOk++
       if (!allow && marks.some(m => c.bad.includes(m))) { bonus = 50; s.score += 50; s.why++ }
+      if (admin) { s.score += 300; s.pablo = 'denegado ✅' }
       later(() => sfx.good(), 120)
       setBurst({ id: Date.now(), x: allow ? 25 : 75, y: 80, text: `+${s.score - before}` })
-      setSay({ t: !allow ? `✅ ${why}${bonus ? ' ¡Y con el motivo señalado! +50 🔍' : ''}` : GOOD[(Math.random() * GOOD.length) | 0], mood: 'happy', id: Date.now() })
+      if (c.bribe) setSay({ t: 'Ni con dinero. ¡Así me gusta, incorruptible! 💪', mood: 'happy', id: Date.now() })
+      else if (admin) setSay({ t: '…Vale, vale. Las normas son las normas. Mañana renuevo el carné 🙄 +300', mood: 'sad', id: Date.now() })
+      else setSay({ t: !allow ? `✅ ${why}${bonus ? ' ¡Y con el motivo señalado! +50 🔍' : ''}` : GOOD[(Math.random() * GOOD.length) | 0], mood: 'happy', id: Date.now() })
     } else {
       s.score = Math.max(0, s.score - 80); s.ko++; s.streak = 0
       later(() => sfx.bad(), 120)
-      setSay({ t: BAD[(Math.random() * BAD.length) | 0], mood: 'angry', id: Date.now() })
+      if (admin) s.pablo = 'colado 🙈'
+      setSay({ t: admin ? '¡Enchufismo! Que tengo el carné caducado y me has dejado pasar 😏' : BAD[(Math.random() * BAD.length) | 0], mood: admin ? 'happy' : 'angry', id: Date.now() })
     }
     if (allow && !isOut) s.members++
     if (!allow && isOut) s.members--
@@ -495,7 +661,7 @@ export default function Portero({ seed, theme, onFinish }) {
   if (!started) return (
     <Ready title={theme.gameName || 'El portero del grupo'} icon={<Face look={PABLO.look} mood="happy" size={92} />} variant="gp" onGo={() => setStarted(true)}>
       <p>Pablo, el que gestiona las entradas y salidas del grupo, <b>nos ha echado a todos sin querer</b>. Ahora tú eres el portero.</p>
-      <p><b>3 turnos (unos 4 minutos y medio)</b>: mira los papeles y usa el sello <b className="gp-g">APROBADO</b> o <b className="gp-r">DENEGADO</b>. Las normas cambian en cada turno.</p>
+      <p><b>3 turnos (unos 4 minutos y medio)</b> con música de oficina navideña 🎶: mira los papeles y usa el sello <b className="gp-g">APROBADO</b> o <b className="gp-r">DENEGADO</b>. Las normas cambian en cada turno.</p>
       <p>Acierto <b>+100</b> y extra por racha 🔥. Fallo <b>−80</b>. Si deniegas tocando antes el dato que falla, <b>+50</b>. El reloj se para mientras lees las normas 📖.</p>
     </Ready>
   )
@@ -555,6 +721,7 @@ export default function Portero({ seed, theme, onFinish }) {
         {burst && <Burst key={burst.id} x={burst.x} y={burst.y} text={burst.text} />}
         {book && <RuleBook ph={ph} onClose={(e) => { e?.stopPropagation?.(); setBook(false) }} />}
       </>)}
+      {chat && !end && <GroupChat msgs={chat} members={S.current.members} onDone={finish} />}
       {end && <Summary title={end.title} rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}
     </Scene>
   )

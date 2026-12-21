@@ -170,3 +170,25 @@
 .gp-tel { white-space: nowrap; letter-spacing: -.2px; }
 .gp-f.bad, .gp-photo.bad, .gp-seal.bad { background: rgba(255,224,102,.75); box-shadow: 0 0 0 3px #ff8a00; animation: gpBad .5s ease-in-out 3; }
 @keyframes gpBad { 50% { box-shadow: 0 0 0 5px #ff8a00, 0 0 14px #ffb020; } }
+/* final: el chat del grupo */
+.gp-chat { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; background: #efe6d8; color: #23304a; animation: fadeIn .3s; }
+.gp-chat-top { flex: none; display: flex; align-items: center; gap: 9px; padding: 9px 12px; background: #1f6b45; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.gp-chat-top img { border-radius: 50%; background: #2a3552; }
+.gp-chat-top b { display: block; font-size: 16px; }
+.gp-chat-top small { color: #cfe9d9; font-size: 12px; }
+.gp-chat-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 10px 4px; display: flex; flex-direction: column; gap: 6px; background-image: radial-gradient(rgba(31,107,69,.08) 2px, transparent 2.5px); background-size: 22px 22px; }
+.gp-chat-sys { align-self: center; background: #fff3c4; color: #5a4a1a; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 8px; box-shadow: 0 1px 1px rgba(0,0,0,.1); text-align: center; animation: gpMsg .3s ease-out both; }
+.gp-chat-msg { display: flex; align-items: flex-end; gap: 5px; animation: gpMsg .3s ease-out both; }
+.gp-chat-msg img { flex: none; border-radius: 50%; background: #dfe9f5; }
+.gp-chat-bub { max-width: 80%; background: #fff; border-radius: 10px 10px 10px 2px; padding: 4px 9px 6px; font-size: 14px; font-weight: 600; line-height: 1.25; box-shadow: 0 1px 1px rgba(0,0,0,.12); }
+.gp-chat-bub b { display: block; font-size: 12px; font-weight: 900; }
+.gp-chat-bub.audio span { display: inline-flex; align-items: center; gap: 6px; }
+.gp-chat-go { flex: none; margin: 8px 10px 10px; border: 0; border-radius: 14px; padding: 13px; font: inherit; font-weight: 900; font-size: 17px; color: #fff; background: linear-gradient(#3fcf7f, #1f8a4c); box-shadow: 0 4px 0 #135c32; animation: gpMsg .3s ease-out both; }
+@keyframes gpMsg { from { opacity: 0; transform: translateY(10px); } }
+.gp-bribe { background: linear-gradient(135deg, #e6fff0, #c8f5dc); border: 2px solid #1fae5b; animation: gpDoc .3s .15s ease-out both, gpBribe 1.2s .5s ease-in-out infinite; }
+.gp-bribe .gp-dh { color: #13753c; }
+.gp-bribe-row { display: flex; align-items: center; gap: 10px; }
+.gp-bribe-row b { font-size: 20px; color: #13753c; white-space: nowrap; }
+.gp-bribe-row span { font-size: 11.5px; font-weight: 700; line-height: 1.2; }
+.gp-bribe .gp-dh { margin-bottom: 1px; }
+@keyframes gpBribe { 50% { transform: rotate(-1.2deg) scale(1.02); } }
