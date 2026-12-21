@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { makeFaces } from './caras'
+import { paintJefe } from './escenarios'
 import { makeRng } from './rng'
 import { Ready, HUD, Summary } from './common'
 import { sfx, synth } from './sfx'
@@ -82,6 +84,7 @@ export default function Jefe({ seed, theme, onFinish }) {
     const cv = canvasRef.current
     const ctx = cv.getContext('2d')
     const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const caras = makeFaces(dpr)
     const W = cv.clientWidth, H = cv.clientHeight
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr)
     const art = loadJefeArt()
@@ -297,64 +300,8 @@ export default function Jefe({ seed, theme, onFinish }) {
     // ---------- dibujo ----------
     // Escenario fijo de cada fase, pintado una vez en un canvas aparte
     const scenes = {}
-    function chalk(g, txt, x, y, size = 12, a = 0.55) { g.font = `700 ${size}px "Comic Sans MS", "Chalkboard SE", cursive`; g.fillStyle = `rgba(255,255,255,${a})`; g.fillText(txt, x, y) }
-    function paintScene(g, p) {
-      g.textAlign = 'center'; g.textBaseline = 'middle'
-      const top = barY + 20, bot = baseY + bh * 0.42
-      if (p === 0) { // aula: pizarra con código
-        g.fillStyle = '#7a4a22'; rr(g, 6, top - 6, W - 12, bot - top + 12, 8); g.fill()
-        const gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, '#24553f'); gr.addColorStop(1, '#173a2b')
-        g.fillStyle = gr; g.fillRect(12, top, W - 24, bot - top)
-        g.fillStyle = 'rgba(255,255,255,.04)'; for (let i = 0; i < 5; i++) g.fillRect(20 + i * W / 5, top + 8, W / 7, bot - top - 16)
-        g.textAlign = 'left'
-        const L = [['if (aprobado) {', 0], ['  fiesta();', 1], ['} else {', 2], ['  septiembre();', 3], ['}', 4]]
-        for (const [t, i] of L) chalk(g, t, 20, top + 16 + i * 16, 11, 0.5)
-        g.textAlign = 'right'
-        chalk(g, 'EXAMEN HOY', W - 20, top + 16, 13, 0.75); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(W - 100, top + 25); g.lineTo(W - 20, top + 25); g.stroke()
-        chalk(g, '01010000', W - 20, top + 44, 11, 0.45); chalk(g, '0 + 0 = 0 😈', W - 20, top + 62, 11, 0.45); chalk(g, 'Nota: ___ /10', W - 20, top + 80, 11, 0.45)
-        g.textAlign = 'center'
-        g.fillStyle = '#5c3616'; g.fillRect(6, bot + 4, W - 12, 6)
-        g.fillStyle = '#fff'; g.fillRect(W * 0.2, bot + 1, 14, 4); g.fillStyle = '#ffd23f'; g.fillRect(W * 0.2 + 20, bot + 1, 10, 4)
-        // pupitres al fondo de la zona de la piñita
-        g.fillStyle = 'rgba(0,0,0,.18)'
-        for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { const y = minPY + 30 + r * (maxPY - minPY) * 0.55, x = W * (0.12 + c * 0.255); rr(g, x, y, W * 0.18, 16, 3); g.fill(); g.fillRect(x + 4, y + 16, 3, 14); g.fillRect(x + W * 0.18 - 7, y + 16, 3, 14) }
-      } else if (p === 1) { // tribunal de oposiciones: telones, pancarta y mesa
-        for (const side of [0, 1]) {
-          const x0 = side ? W - 46 : 0
-          const cg = g.createLinearGradient(x0, 0, x0 + 46, 0)
-          for (let k = 0; k <= 4; k++) cg.addColorStop(k / 4, k % 2 ? '#7a0f1f' : '#b01c30')
-          g.fillStyle = cg; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + 46, 0)
-          side ? g.quadraticCurveTo(W - 30, H * 0.4, W - 4, H * 0.7) : g.quadraticCurveTo(30, H * 0.4, 46, H * 0.7)
-          side ? g.lineTo(W, H * 0.7) : g.lineTo(0, H * 0.7); g.fill()
-          g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(side ? W - 14 : 14, H * 0.42, 5, 0, 6.28); g.fill()
-        }
-        g.fillStyle = '#ffd23f'; rr(g, W / 2 - 112, top - 4, 224, 20, 6); g.fill()
-        g.fillStyle = '#5c1b2b'; g.font = '900 11px system-ui'; g.fillText('TRIBUNAL DE OPOSICIONES 2026', W / 2, top + 6)
-        const dy = baseY + bh * 0.22
-        g.fillStyle = '#5a3418'; g.fillRect(W * 0.08, dy, W * 0.84, 30); g.fillStyle = '#3e230f'; g.fillRect(W * 0.08, dy + 30, W * 0.84, 6)
-        g.fillStyle = '#ffd23f'; rr(g, W * 0.08 + 8, dy + 7, 70, 16, 3); g.fill(); g.fillStyle = '#3e230f'; g.font = '900 9px system-ui'; g.fillText('PRESIDENTE', W * 0.08 + 43, dy + 15)
-        for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#fffbe9' : '#efe6cc'; g.fillRect(W * 0.92 - 52 + i, dy - 6 - i * 5, 40, 5) }
-        g.fillStyle = '#c9c0a8'; g.beginPath(); g.arc(W * 0.92 - 70, dy - 4, 7, Math.PI, 0); g.fill(); g.fillRect(W * 0.92 - 71, dy - 15, 2, 5)
-      } else { // quirófano: lámpara, azulejos y monitor
-        g.strokeStyle = 'rgba(160,230,255,.06)'; g.lineWidth = 1
-        for (let x = 0; x < W; x += 28) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke() }
-        for (let y = 0; y < H; y += 28) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke() }
-        const lg = g.createRadialGradient(W / 2, top + 10, 4, W / 2, top + 10, bw * 0.9)
-        lg.addColorStop(0, 'rgba(230,250,255,.5)'); lg.addColorStop(1, 'rgba(230,250,255,0)')
-        g.fillStyle = lg; g.beginPath(); g.arc(W / 2, top + 10, bw * 0.9, 0, 6.28); g.fill()
-        g.fillStyle = '#c8d3df'; g.fillRect(W / 2 - 2, 0, 4, top - 8); g.beginPath(); g.ellipse(W / 2, top - 4, 34, 12, 0, 0, 6.28); g.fill()
-        g.fillStyle = '#fffbe0'; for (const k of [-18, 0, 18]) { g.beginPath(); g.arc(W / 2 + k, top - 2, 6, 0, 6.28); g.fill() }
-        // monitor
-        const mx = W - 74, my = baseY + bh * 0.05
-        g.fillStyle = '#2a2f3a'; rr(g, mx, my, 64, 46, 6); g.fill(); g.fillStyle = '#04110c'; g.fillRect(mx + 5, my + 5, 54, 32)
-        g.fillStyle = '#7dffb0'; g.font = '900 9px monospace'; g.textAlign = 'left'; g.fillText('♥ 180', mx + 8, my + 13); g.fillStyle = '#7fd3ff'; g.fillText('SpO2 99', mx + 8, my + 31); g.textAlign = 'center'
-        g.fillStyle = '#4a4f5a'; g.fillRect(mx + 30, my + 46, 4, 20)
-        // bombona de gas
-        g.fillStyle = '#2f9a63'; rr(g, 10, baseY + bh * 0.1, 18, 50, 8); g.fill(); g.fillStyle = '#ddd'; g.fillRect(15, baseY + bh * 0.1 - 6, 8, 7)
-      }
-    }
     function scene(p) {
-      if (!scenes[p]) { const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr); paintScene(g, p); scenes[p] = c }
+      if (!scenes[p]) { const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr); paintJefe(g, p, { W, H, top: barY + 20, bot: baseY + bh * 0.42, baseY, bh, bw, minPY, maxPY }); scenes[p] = c }
       return scenes[p]
     }
     function drawCrown(x, y, s = 1) {
@@ -411,9 +358,10 @@ export default function Jefe({ seed, theme, onFinish }) {
       const bump = 1 + 0.05 * Math.max(0, 1 - (S.t - S.bump) / 0.08)
       if (S.won) { const k = Math.min(1, (S.t - S.crown.at) / 2.4); x += (fx.next() - 0.5) * 10 * (1 - k); y += k * k * 40; ctx.globalAlpha = 1 - k * 0.6 }
       if (S.rage) { ctx.fillStyle = 'rgba(255,200,60,.18)'; ctx.beginPath(); ctx.arc(x, y, bw * (0.75 + Math.sin(S.t * 10) * 0.05), 0, 6.28); ctx.fill() }
-      if (img.complete && img.naturalWidth) {
+      const sheet = caras.sheet(img, bw, bh)
+      if (sheet) {
         if (blink) ctx.globalAlpha = 0.5
-        ctx.save(); ctx.translate(x, y); ctx.scale(sx * bump, bump); ctx.drawImage(img, -bw / 2, -bh / 2, bw, bh); ctx.restore()
+        ctx.save(); ctx.translate(x, y); ctx.scale(sx * bump, bump); ctx.drawImage(sheet, -bw / 2, -bh / 2, bw, bh); ctx.restore()
       }
       ctx.globalAlpha = 1
     }
@@ -499,7 +447,7 @@ export default function Jefe({ seed, theme, onFinish }) {
       const inv = S.t < S.inv && Math.floor(S.t * 14) % 2 === 0
       const pw = 46, ph = pw * 1.24
       if (S.coffee > S.t) { ctx.fillStyle = 'rgba(255,190,80,.22)'; ctx.beginPath(); ctx.arc(P.x, P.y, 34 + Math.sin(S.t * 12) * 3, 0, 6.28); ctx.fill() }
-      if (!inv && art.pina.complete && art.pina.naturalWidth) ctx.drawImage(art.pina, P.x - pw / 2, P.y - ph * 0.62, pw, ph)
+      const pi = caras.sheet(art.pina, pw, ph); if (!inv && pi) ctx.drawImage(pi, P.x - pw / 2, P.y - ph * 0.62, pw, ph)
       if (S.crown) {
         const c = S.crown
         if (!c.on) { c.vy += 520 * (1 / 60); c.x += (P.x - c.x) * 0.06; c.y += c.vy / 60; if (c.vy > 0 && c.y >= P.y - ph * 0.62) { c.on = true; sfx.star(); burst(P.x, P.y - ph * 0.6, ['#ffd23f', '#fff', '#ff5a6e'], 24, 1.2); float(P.x, P.y - 70, '👑 ¡Nuevo amo!', '#ffd23f', 22) } drawCrown(c.x, c.y, 1.2) }

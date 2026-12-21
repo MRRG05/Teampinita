@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { makeFaces } from './caras'
+import { paintEmbolio } from './escenarios'
 import { makeRng } from './rng'
 import { Ready, HUD, Summary } from './common'
 import { sfx, synth } from './sfx'
@@ -114,6 +116,8 @@ export default function Embolio({ seed, theme, onFinish }) {
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr)
     const art = loadEmbolioArt()
     const pina = toImg(pinaSVG()), miguel = toImg(miguelSVG(2, 'normal'))
+    const caras = makeFaces(dpr); caras.preload(ALLIES.map((a) => a.who.toLowerCase()))
+    const cara = (a, x, y, rad, o) => caras.face(ctx, a.who.toLowerCase(), x, y, rad, o)
     const rng = makeRng(seed)
     const fx = makeRng(seed + 99)
     const music = makeMusic()
@@ -395,51 +399,8 @@ export default function Embolio({ seed, theme, onFinish }) {
 
     // ---------- escenarios ----------
     const scenes = {}
-    function paintScene(g, p) {
-      g.textAlign = 'center'; g.textBaseline = 'middle'
-      const ground = minPY - 26
-      if (p === 0) { // tejados de Sevilla de noche
-        g.fillStyle = '#fff6d0'; g.beginPath(); g.arc(W * 0.16, barY + 50, 20, 0, 6.28); g.fill()
-        g.fillStyle = '#0b1433'; g.beginPath(); g.arc(W * 0.16 + 9, barY + 45, 18, 0, 6.28); g.fill()
-        const gx = W * 0.86, gb = ground, s = Math.min(1, (gb - barY - 30) / 230)
-        g.fillStyle = 'rgba(30,20,50,.9)'
-        g.fillRect(gx - 16 * s, gb - 140 * s, 32 * s, 140 * s); g.fillRect(gx - 12 * s, gb - 180 * s, 24 * s, 40 * s); g.fillRect(gx - 8 * s, gb - 205 * s, 16 * s, 25 * s)
-        g.beginPath(); g.moveTo(gx - 6 * s, gb - 205 * s); g.lineTo(gx, gb - 225 * s); g.lineTo(gx + 6 * s, gb - 205 * s); g.fill()
-        g.fillStyle = 'rgba(255,210,120,.8)'; for (let i = 0; i < 4; i++) { g.fillRect(gx - 8 * s, gb - (125 - i * 30) * s, 4 * s, 9 * s); g.fillRect(gx + 4 * s, gb - (125 - i * 30) * s, 4 * s, 9 * s) }
-        // tejados
-        g.fillStyle = '#1a1230'
-        for (let i = 0; i < 7; i++) { const x = i * W / 6 - 20, h = 26 + ((i * 29) % 24); g.beginPath(); g.moveTo(x, ground); g.lineTo(x + W / 12, ground - h - 14); g.lineTo(x + W / 6, ground); g.fill(); g.fillRect(x + W / 9, ground - h - 10, 9, 18) }
-        g.fillStyle = '#3a1c16'; g.fillRect(0, ground, W, H - ground)
-        g.strokeStyle = 'rgba(160,70,40,.35)'; g.lineWidth = 2
-        for (let y = ground + 14; y < H; y += 16) { g.beginPath(); for (let x = 0; x <= W; x += 16) g.arc(x, y, 8, 0, Math.PI); g.stroke() }
-        // guirnalda de luces
-        g.strokeStyle = '#222'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, ground - 40); g.quadraticCurveTo(W / 2, ground - 10, W, ground - 40); g.stroke()
-        for (let i = 1; i < 12; i++) { const x = (i / 12) * W, y = ground - 40 + Math.sin((i / 12) * Math.PI) * 22; g.fillStyle = ['#ff5a6e', '#ffe066', '#7fd3ff', '#7dffb0'][i % 4]; g.beginPath(); g.arc(x, y + 4, 3.5, 0, 6.28); g.fill() }
-      } else if (p === 1) { // dentro de una arteria
-        for (const s of [0, 1]) {
-          g.fillStyle = '#ff8fa0'; g.beginPath(); g.moveTo(s ? W : 0, 0)
-          for (let y = 0; y <= H; y += 20) { const x = 22 + Math.sin(y / 40) * 10; g.lineTo(s ? W - x : x, y) }
-          g.lineTo(s ? W : 0, H); g.fill()
-          g.fillStyle = '#d94a62'; g.beginPath(); g.moveTo(s ? W : 0, 0)
-          for (let y = 0; y <= H; y += 20) { const x = 12 + Math.sin(y / 40) * 8; g.lineTo(s ? W - x : x, y) }
-          g.lineTo(s ? W : 0, H); g.fill()
-        }
-        g.fillStyle = 'rgba(255,255,255,.08)'; g.font = '900 13px system-ui'; g.fillText('ARTERIA AORTA · SENTIDO →', W / 2, H - 14)
-      } else { // en lo alto del árbol
-        g.fillStyle = '#fff'; for (let i = 0; i < 50; i++) { g.globalAlpha = 0.3 + ((i * 37) % 10) / 15; g.fillRect((i * 97) % W, (i * 53) % (H * 0.6), 1.5, 1.5) } g.globalAlpha = 1
-        const tx = W / 2, tTop = barY + 30
-        for (let i = 0; i < 4; i++) {
-          const y0 = tTop + i * (H - tTop) / 4.4, y1 = y0 + (H - tTop) / 3, w = 60 + i * W * 0.22
-          g.fillStyle = ['#1f7a45', '#1a6b3c', '#165c34', '#124d2c'][i]; g.beginPath(); g.moveTo(tx, y0); g.lineTo(tx + w / 2, y1); g.lineTo(tx - w / 2, y1); g.fill()
-          for (let k = 0; k < 3 + i; k++) { g.fillStyle = ['#ff5a6e', '#ffd23f', '#7fd3ff', '#b48cff'][(k + i) % 4]; g.beginPath(); g.arc(tx - w / 2 + 14 + k * (w - 28) / (2 + i), y1 - 8, 5, 0, 6.28); g.fill() }
-        }
-        // podio vacío (los regalos los tiene él)
-        const py = maxPY + 10, pw = Math.min(46, W * 0.12)
-        for (const [dx, h, n, c] of [[-pw, 26, '2', '#c9d2de'], [0, 38, '1', '#ffd23f'], [pw, 18, '3', '#d9925a']]) { g.fillStyle = c; g.fillRect(W / 2 + dx - pw / 2, py - h, pw - 2, h + 30); g.fillStyle = 'rgba(0,0,0,.45)'; g.font = '900 14px system-ui'; g.fillText(n, W / 2 + dx, py - h + 12) }
-      }
-    }
     function scene(p) {
-      if (!scenes[p]) { const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr); paintScene(g, p); scenes[p] = c }
+      if (!scenes[p]) { const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr); paintEmbolio(g, p, { W, H, barY, ground: minPY - 26, minPY, maxPY }); scenes[p] = c }
       return scenes[p]
     }
     function drawBg(dt) {
@@ -488,9 +449,10 @@ export default function Embolio({ seed, theme, onFinish }) {
         if (k >= 1) { ctx.font = '14px system-ui'; ctx.fillText('💧', x + bw * 0.12, y + 4 + ((S.t * 40) % 20)) }
       }
       if (S.stun > S.t) { y += Math.sin(S.t * 20) * 2; ctx.font = '20px system-ui'; for (let i = 0; i < 3; i++) ctx.fillText('⭐', x + Math.cos(S.t * 4 + i * 2.1) * bw * 0.4, y - bh * 0.5 + Math.sin(S.t * 4 + i * 2.1) * 8) }
-      if (img.complete && img.naturalWidth) {
+      const sheet = caras.sheet(img, bw * 1.2, bh * 1.2)
+      if (sheet) {
         if (blink) ctx.globalAlpha = 0.5
-        ctx.save(); ctx.translate(x, y); ctx.scale(sx * bump * sc, bump * sc); ctx.drawImage(img, -bw / 2, -bh / 2, bw, bh); ctx.restore()
+        ctx.save(); ctx.translate(x, y); ctx.scale(sx * bump * sc, bump * sc); ctx.drawImage(sheet, -bw / 2, -bh / 2, bw, bh); ctx.restore()
       }
       ctx.globalAlpha = 1
       if (S.barrierOn && !S.won && !S.superAt) { // escudo del 8 %
@@ -506,7 +468,7 @@ export default function Embolio({ seed, theme, onFinish }) {
         const x = x0 + i * (w + gap) + w / 2, got = S.got[a.k], pop = got ? Math.max(0, 1 - (S.t - S.newAt[a.k]) / 0.5) : 0
         ctx.fillStyle = got ? (allGot() ? `hsl(${(S.t * 120 + i * 25) % 360},80%,60%)` : 'rgba(125,255,176,.85)') : 'rgba(0,0,0,.45)'
         rr(ctx, x - w / 2, stripY - w / 2 - pop * 4, w, w, 6); ctx.fill()
-        ctx.globalAlpha = got ? 1 : 0.35; ctx.font = `${Math.round(w * 0.62 * (1 + pop * 0.5))}px system-ui`; ctx.fillStyle = '#000'; ctx.fillText(a.ico, x, stripY + 1 - pop * 4); ctx.globalAlpha = 1
+        ctx.globalAlpha = got ? 1 : 0.28; cara(a, x, stripY - pop * 4, (w / 2 - 1.5) * (1 + pop * 0.6), { at: w / 2 - 1.5, ring: 'rgba(0,0,0,0)', back: got ? '#ffe9c4' : '#b9c3dd' }); ctx.globalAlpha = 1
       })
     }
     const ringPos = (i, a) => { const ang = -Math.PI / 2 + i * Math.PI * 2 / ALLIES.length + a * 0.8; return [P.x + Math.cos(ang) * Math.min(W * 0.4, 120), P.y - 26 + Math.sin(ang) * 58] }
@@ -532,9 +494,7 @@ export default function Embolio({ seed, theme, onFinish }) {
         const [rx, ry] = ringPos(i, spin)
         const ang = -Math.PI / 2 + i * Math.PI * 2 / ALLIES.length, sx = P.x + Math.cos(ang) * W, sy = P.y + Math.sin(ang) * H * 0.6
         const e = 1 - Math.pow(1 - k, 3), x = sx + (rx - sx) * e, y = sy + (ry - sy) * e
-        ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(x, y, 16, 0, 6.28); ctx.fill()
-        ctx.strokeStyle = `hsl(${i * 26},85%,55%)`; ctx.lineWidth = 3; ctx.stroke()
-        ctx.font = '20px system-ui'; ctx.fillStyle = '#000'; ctx.fillText(al.ico, x, y + 1)
+        cara(al, x, y, 18, { ring: `hsl(${i * 26},85%,55%)` })
         const age = a - t0 - 0.35
         if (age > 0 && age < 0.9) { ctx.globalAlpha = 1 - age / 0.9; ctx.font = '900 11px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.fillStyle = '#fff'; ctx.strokeText(al.who, x, y - 24); ctx.fillText(al.who, x, y - 24); ctx.globalAlpha = 1 }
         if (a > CINE.clash && !S.boomed) { ctx.strokeStyle = `hsla(${i * 26},90%,60%,.5)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(P.x, P.y - 30); ctx.stroke() }
@@ -607,8 +567,8 @@ export default function Embolio({ seed, theme, onFinish }) {
         const x = W / 2 + (col ? 8 : -8 - colW), y = y0 + 64 + row * rowH
         ctx.globalAlpha = k
         ctx.fillStyle = `hsla(${i * 26},70%,55%,.25)`; rr(ctx, x + (1 - k) * (col ? 30 : -30), y - rowH / 2 + 2, colW, rowH - 4, 8); ctx.fill()
-        ctx.textAlign = 'left'; ctx.font = `${Math.round(rowH * 0.6)}px system-ui`; ctx.fillStyle = '#000'; ctx.fillText(al.ico, x + 8, y)
-        ctx.font = '800 13px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText(al.who, x + 8 + rowH * 0.8, y)
+        cara(al, x + 6 + rowH * 0.42, y, rowH * 0.42)
+        ctx.textAlign = 'left'; ctx.font = '800 13px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText(al.who, x + 14 + rowH * 0.84, y)
         ctx.textAlign = 'center'; ctx.globalAlpha = 1
       })
       if (c > 2.4) { ctx.globalAlpha = Math.min(1, (c - 2.4) * 2); ctx.font = '900 16px system-ui'; ctx.fillStyle = '#ffe066'; ctx.fillText('¡Nos vemos en la comida! 🎄🥂', W / 2, Math.min(H - 30, y0 + 64 + 7 * rowH + 14)); ctx.globalAlpha = 1 }
@@ -628,8 +588,30 @@ export default function Embolio({ seed, theme, onFinish }) {
       for (const m of [2 / 3, 1 / 3]) ctx.fillRect(x + w * m, barY + 5, 2, 10)
       ctx.fillStyle = '#7fd3ff'; ctx.fillRect(x + w * FLOOR, barY + 3, 2, 14)
     }
+    function drawCroissant(x, y, a) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.lineCap = 'round'
+      ctx.strokeStyle = '#a5601c'; ctx.lineWidth = 11; ctx.beginPath(); ctx.arc(0, 5, 9, 3.5, 5.92); ctx.stroke()
+      ctx.strokeStyle = '#f0b25a'; ctx.lineWidth = 8; ctx.stroke()
+      ctx.strokeStyle = '#b8701f'; ctx.lineWidth = 1.6; for (const q of [3.9, 4.45, 4.97, 5.5]) { ctx.beginPath(); ctx.moveTo(Math.cos(q) * 5, 5 + Math.sin(q) * 5); ctx.lineTo(Math.cos(q) * 13, 5 + Math.sin(q) * 13); ctx.stroke() }
+      ctx.restore()
+    }
+    function drawBomb(x, y) {
+      ctx.fillStyle = '#20202c'; ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.28); ctx.fill(); ctx.fillRect(x - 3, y - 12, 6, 5)
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(x - 3, y - 3, 2.4, 0, 6.28); ctx.fill()
+      ctx.strokeStyle = '#d9b27a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 12); ctx.quadraticCurveTo(x + 2, y - 18, x + 6, y - 17); ctx.stroke()
+      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x + 7, y - 17, 3 + Math.sin(S.t * 40), 0, 6.28); ctx.fill()
+    }
+    function drawPlane(x, y) { // el avión de Esther, con ella en la ventanilla
+      ctx.save(); ctx.translate(x, y + Math.sin(S.t * 6) * 2)
+      ctx.fillStyle = '#c8303f'; ctx.beginPath(); ctx.moveTo(-34, -4); ctx.lineTo(-46, -26); ctx.lineTo(-34, -26); ctx.lineTo(-20, -8); ctx.fill()
+      ctx.fillStyle = '#f4f7ff'; ctx.beginPath(); ctx.moveTo(-42, -2); ctx.quadraticCurveTo(-20, -15, 18, -14); ctx.quadraticCurveTo(42, -12, 46, 1); ctx.quadraticCurveTo(38, 12, 10, 12); ctx.quadraticCurveTo(-24, 12, -42, -2); ctx.fill()
+      ctx.fillStyle = '#c8303f'; ctx.fillRect(-26, 4, 60, 3); ctx.fillStyle = '#7fb6e8'; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(-22 + k * 9, -4, 2.6, 0, 6.28); ctx.fill() }
+      ctx.fillStyle = '#b9c6da'; ctx.beginPath(); ctx.moveTo(-6, 5); ctx.lineTo(-22, 24); ctx.lineTo(-10, 24); ctx.lineTo(14, 6); ctx.fill()
+      caras.face(ctx, 'esther', 25, -6, 12)
+      ctx.restore()
+    }
     function drawBullet(b) {
-      if (S.croissant > S.t) { ctx.font = '20px system-ui'; ctx.fillText('🥐', b.x, b.y); return }
+      if (S.croissant > S.t) { drawCroissant(b.x, b.y, b.rot || 0); return }
       ctx.save(); ctx.translate(b.x, b.y)
       switch (b.kind) {
         case 'gift': {
@@ -752,13 +734,13 @@ export default function Embolio({ seed, theme, onFinish }) {
           if (k >= 1) { helpers.splice(i, 1); hurt(18, B.x, B.y, true); burst(B.x, B.y, ['#ffb3cf', '#a9d8ff', '#fff'], 16, 1.2); sfx.boom(); float(B.x, B.y - 30, '🍼 ¡Cigüeña!', '#ffb3cf') }
         } else if (h.k === 'plane') { // pasa por arriba y suelta bombas sobre él
           h.x = -60 + a * 260
-          ctx.font = '34px system-ui'; ctx.save(); ctx.translate(h.x, h.y); ctx.fillText('✈️', 0, 0); ctx.restore()
-          ctx.font = '700 9px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText('ESTHER AIR', h.x, h.y + 22)
+          drawPlane(h.x, h.y)
+          ctx.font = '700 9px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText('ESTHER AIR', h.x, h.y + 34)
           if (h.bombs < 5 && Math.abs(h.x - B.x) < bw * 0.6 && a > h.bombs * 0.12) { h.bombs++; helpers.push({ k: 'bomb', x: h.x, y: h.y + 10, born: t }) }
           if (h.x > W + 60) helpers.splice(i, 1)
         } else if (h.k === 'bomb') {
           const y = h.y + a * a * 600
-          ctx.font = '18px system-ui'; ctx.fillText('💣', h.x, y)
+          drawBomb(h.x, y)
           if (y >= B.y - bh * 0.2) { helpers.splice(i, 1); hurt(12, h.x, y, true); burst(h.x, y, ['#ffd23f', '#ff7a18', '#fff'], 14, 1.2); sfx.boom(); S.shake = 8 }
         } else if (h.k === 'zap') {
           if (!h.hit) { h.hit = true; hurt(14, B.x, B.y, true); S.flash = 0.35; synth.noise(0.35, 0.3, 9000, 500); float(B.x, B.y - 40, '⚡ ¡Zas!', '#ffe066') }
@@ -777,16 +759,16 @@ export default function Embolio({ seed, theme, onFinish }) {
         ctx.strokeStyle = 'rgba(120,200,255,.85)'; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(P.x, P.y - 30)
         for (let y = P.y - 30; y > top; y -= 12) ctx.lineTo(P.x + Math.sin(y / 14 + t * 20) * 4, y); ctx.stroke()
         ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 3; ctx.stroke()
-        ctx.font = '22px system-ui'; ctx.fillText('🚒', P.x - 34, P.y + 10)
+        caras.face(ctx, 'antonio', P.x - 36, P.y + 4, 15)
       }
       if (S.mega > t) { // rayo dorado de Miguel
         const top = aligned || Math.abs(P.x - B.x) < bw * 0.6 ? B.y : 0
         ctx.fillStyle = `rgba(255,210,63,${0.55 + Math.sin(t * 30) * 0.15})`; ctx.fillRect(P.x - 18, top, 36, P.y - 30 - top)
         ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(P.x - 6, top, 12, P.y - 30 - top)
-        if (miguel.complete && miguel.naturalWidth) ctx.drawImage(miguel, P.x + 22, P.y - 70, 54, 62)
+        const mg = caras.sheet(miguel, 54, 62); if (mg) ctx.drawImage(mg, P.x + 22, P.y - 70, 54, 62)
       }
       if (S.triple > t || S.double > t) { ctx.fillStyle = S.double > t ? 'rgba(255,157,226,.22)' : 'rgba(255,190,80,.22)'; ctx.beginPath(); ctx.arc(P.x, P.y, 34 + Math.sin(t * 12) * 3, 0, 6.28); ctx.fill() }
-      if (!inv && pina.complete && pina.naturalWidth) ctx.drawImage(pina, P.x - pw / 2, P.y - ph * 0.62, pw, ph)
+      const pi = caras.sheet(pina, pw, ph); if (!inv && pi) ctx.drawImage(pi, P.x - pw / 2, P.y - ph * 0.62, pw, ph)
       if (S.shield) { ctx.strokeStyle = 'rgba(127,211,255,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(P.x, P.y, 34, 0, 6.28); ctx.stroke(); ctx.fillStyle = 'rgba(127,211,255,.15)'; ctx.fill() }
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(P.x, P.y + 4, 4, 0, 6.28); ctx.fill()
       ctx.strokeStyle = '#ff3b5c'; ctx.lineWidth = 2; ctx.stroke()
@@ -797,7 +779,7 @@ export default function Embolio({ seed, theme, onFinish }) {
       ctx.globalAlpha = a
       const w = Math.min(W - 24, 300), x = (W - w) / 2, y = barY + 20
       ctx.fillStyle = tt.a.k === 'mega' ? '#ffd23f' : '#fff'; rr(ctx, x, y, w, 40, 12); ctx.fill()
-      ctx.font = '24px system-ui'; ctx.textAlign = 'left'; ctx.fillStyle = '#000'; ctx.fillText(tt.a.ico, x + 10, y + 21)
+      cara(tt.a, x + 22, y + 20, 17, { ring: '#ffb3cf' }); ctx.textAlign = 'left'
       ctx.fillStyle = '#1a1414'; ctx.font = '900 13px system-ui'; ctx.fillText(`¡${tt.a.who} al rescate!`, x + 44, y + 13)
       ctx.font = '700 11px system-ui'; ctx.fillStyle = '#5a4a5a'; ctx.fillText(tt.a.txt, x + 44, y + 29)
       ctx.textAlign = 'center'; ctx.globalAlpha = 1
@@ -939,9 +921,9 @@ export default function Embolio({ seed, theme, onFinish }) {
       drawHelpers()
       for (const d of drops) {
         const pulse = Math.sin(t * 8) * 2
-        ctx.fillStyle = d.ally.k === 'mega' ? 'rgba(255,210,63,.55)' : 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.arc(d.x, d.y, 22 + pulse, 0, 6.28); ctx.fill()
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke()
-        ctx.font = '24px system-ui'; ctx.fillStyle = '#000'; ctx.fillText(d.ally.ico, d.x, d.y + 1)
+        ctx.fillStyle = d.ally.k === 'mega' ? 'rgba(255,210,63,.55)' : 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.arc(d.x, d.y, 25 + pulse, 0, 6.28); ctx.fill()
+        cara(d.ally, d.x, d.y, 20)
+        ctx.fillStyle = 'rgba(20,10,40,.8)'; ctx.beginPath(); ctx.arc(d.x + 17, d.y - 15, 9.5, 0, 6.28); ctx.fill(); ctx.font = '12px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText(d.ally.ico, d.x + 17, d.y - 14)
         ctx.font = '900 10px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.fillStyle = '#fff'; ctx.strokeText(d.ally.who, d.x, d.y + 32); ctx.fillText(d.ally.who, d.x, d.y + 32)
       }
       drawPlayer()
