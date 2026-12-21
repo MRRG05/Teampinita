@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
-import { Ready, HUD, useCountdown, Scene, Summary, Burst } from './common'
+import { Ready, HUD, Scene, Summary, Burst } from './common'
 import { sfx, audioCtx } from './sfx'
 import { personSrc, stampSrc, boothSrc } from './porteroArt'
 import './portero.css'
@@ -8,14 +8,15 @@ import './portero.css'
 // El portero del grupo: Pablo, el que gestiona las entradas y salidas del grupo de WhatsApp,
 // ha echado a todo el mundo sin querer y te deja de guardia en la ventanilla.
 // Revisa los papeles de cada uno y decide quién entra (y, al final, quién sale). Las normas cambian en cada turno.
-// 3 turnos de 60/70/70 s (≈3,5 min con las normas):
+// 3 turnos de 75/85/90 s (el reloj se para mientras se corrige y con el libro de normas abierto):
 //  1) Todos fuera: solo vuelven los del grupo, con el carné en vigor, bien escrito y con su foto.
 //  2) Invitados y ex: la seña del carné debe cuadrar con el censo; los invitados traen invitación de un miembro
 //     y los ex del grupo, permiso de reingreso con el sello de Pablo.
 //  3) Limpieza: además, expedientes de miembros: fuera quien mande audios de más de 3 min, reenvíe cadenas
 //     o no haya pagado el bizum de la cena.
-// Acierto +100 (+10 por racha, máx. +100). Fallo −80. Si rechazas señalando el dato malo (tocándolo), +50.
-const TIMES = [60, 70, 70]
+// Se decide con dos sellos de verdad (APROBADO / DENEGADO) que golpean el papel.
+// Acierto +100 (+10 por racha, máx. +100). Fallo −80. Si deniegas señalando el dato malo (tocándolo), +50.
+const TIMES = [75, 85, 90]
 
 // ---------- el grupo ----------
 const SKIN = '#f6d2b0'
@@ -233,14 +234,26 @@ function buildPhase(seed, ph, t0, exes) {
 }
 
 // ---------- sonidos propios ----------
-function thump(ok) {
+// Golpe de sello: clac del mango, golpe seco y roce del papel
+function stampSound() {
   const A = audioCtx(); if (!A) return
   try {
-    const t = A.currentTime, o = A.createOscillator(), g = A.createGain()
-    o.type = 'sine'; o.frequency.setValueAtTime(ok ? 180 : 140, t); o.frequency.exponentialRampToValueAtTime(50, t + 0.18)
-    g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22)
-    o.connect(g).connect(A.destination); o.start(t); o.stop(t + 0.25)
+    const t = A.currentTime
+    const o = A.createOscillator(), g = A.createGain()
+    o.type = 'square'; o.frequency.setValueAtTime(1800, t); o.frequency.exponentialRampToValueAtTime(600, t + 0.02)
+    g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03)
+    o.connect(g).connect(A.destination); o.start(t); o.stop(t + 0.04)
+    const o2 = A.createOscillator(), g2 = A.createGain()
+    o2.type = 'sine'; o2.frequency.setValueAtTime(150, t + 0.01); o2.frequency.exponentialRampToValueAtTime(45, t + 0.16)
+    g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.55, t + 0.015); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.2)
+    o2.connect(g2).connect(A.destination); o2.start(t); o2.stop(t + 0.22)
+    const n = Math.floor(A.sampleRate * 0.12), buf = A.createBuffer(1, n, A.sampleRate), d = buf.getChannelData(0)
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3)
+    const src = A.createBufferSource(), f = A.createBiquadFilter(), g3 = A.createGain()
+    src.buffer = buf; f.type = 'lowpass'; f.frequency.value = 1400; g3.gain.value = 0.5
+    src.connect(f).connect(g3).connect(A.destination); src.start(t + 0.01)
   } catch {}
+  try { navigator.vibrate?.(40) } catch {}
 }
 function ding() {
   const A = audioCtx(); if (!A) return
@@ -257,62 +270,66 @@ function ding() {
 // ---------- piezas ----------
 const Face = ({ look, mood, size, className = '' }) => <img className={`gp-face ${className}`} width={size} height={size} alt="" draggable={false} src={personSrc(fill(look), mood)} />
 
-function Field({ id, label, children, marks, onMark, wide }) {
+function Field({ id, label, children, marks, onMark, wide, reveal = [] }) {
   const on = marks.includes(id)
   return (
-    <button className={`gp-f ${wide ? 'wide' : ''} ${on ? 'on' : ''}`} onPointerDown={(e) => { e.preventDefault(); onMark(id) }}>
+    <button className={`gp-f ${wide ? 'wide' : ''} ${on ? 'on' : ''} ${reveal.includes(id) ? 'bad' : ''}`} onPointerDown={(e) => { e.preventDefault(); onMark(id) }}>
       <small>{label}</small><b>{children}</b>
     </button>
   )
 }
 
-function Docs({ c, marks, onMark, t0 }) {
+function Docs({ c, marks, onMark, t0, ink, reveal = [] }) {
+  const rv = (id) => (reveal.includes(id) ? ' bad' : '')
   const { carne: C, inv: I, perm: P, file: X } = c.docs
+  const Ink = () => ink && <div className={`gp-ink ${ink.allow ? 'yes' : 'no'}`}><span>{ink.label}</span></div>
   return (
     <div className="gp-docs">
       {C && <div className="gp-doc gp-carne">
+        <Ink />
         <div className="gp-dh"><span>🍍 CARNÉ TEAM PIÑITA</span><i>Nº {String((C.tel.charCodeAt(4) * 37 + C.name.length * 101) % 9000 + 1000)}</i></div>
         <div className="gp-cbody">
-          <button className={`gp-photo ${marks.includes('c.photo') ? 'on' : ''}`} onPointerDown={(e) => { e.preventDefault(); onMark('c.photo') }}>
+          <button className={`gp-photo ${marks.includes('c.photo') ? 'on' : ''}${rv('c.photo')}`} onPointerDown={(e) => { e.preventDefault(); onMark('c.photo') }}>
             <Face look={C.look} size={56} />
           </button>
           <div className="gp-grid">
-            <Field id="c.name" label="NOMBRE" marks={marks} onMark={onMark}>{C.name}</Field>
-            <Field id="c.job" label="SEÑA" marks={marks} onMark={onMark}>{C.job}</Field>
-            <Field id="c.tel" label="MÓVIL" marks={marks} onMark={onMark}><span className="gp-tel">{C.tel}</span></Field>
-            <Field id="c.exp" label="CADUCA" marks={marks} onMark={onMark}><span className={C.exp === t0 ? 'gp-today' : ''}>{fmt(C.exp)}</span></Field>
+            <Field id="c.name" label="NOMBRE" marks={marks} onMark={onMark} reveal={reveal}>{C.name}</Field>
+            <Field id="c.job" label="SEÑA" marks={marks} onMark={onMark} reveal={reveal}>{C.job}</Field>
+            <Field id="c.tel" label="MÓVIL" marks={marks} onMark={onMark} reveal={reveal}><span className="gp-tel">{C.tel}</span></Field>
+            <Field id="c.exp" label="CADUCA" marks={marks} onMark={onMark} reveal={reveal}><span className={C.exp === t0 ? 'gp-today' : ''}>{fmt(C.exp)}</span></Field>
           </div>
         </div>
       </div>}
       {I && <div className="gp-doc gp-inv">
         <div className="gp-dh"><span>✉️ INVITACIÓN AL GRUPO</span><i>🎄</i></div>
         <div className="gp-grid g4">
-          <Field id="i.to" label="PARA" marks={marks} onMark={onMark}>{I.to}</Field>
-          <Field id="i.from" label="FIRMA" marks={marks} onMark={onMark}><span className="gp-sign">{I.from}</span></Field>
-          <Field id="i.tel" label="MÓVIL" marks={marks} onMark={onMark}><span className="gp-tel">{I.tel}</span></Field>
-          <Field id="i.exp" label="VÁLIDA HASTA" marks={marks} onMark={onMark}>{fmt(I.exp)}</Field>
+          <Field id="i.to" label="PARA" marks={marks} onMark={onMark} reveal={reveal}>{I.to}</Field>
+          <Field id="i.from" label="FIRMA" marks={marks} onMark={onMark} reveal={reveal}><span className="gp-sign">{I.from}</span></Field>
+          <Field id="i.tel" label="MÓVIL" marks={marks} onMark={onMark} reveal={reveal}><span className="gp-tel">{I.tel}</span></Field>
+          <Field id="i.exp" label="VÁLIDA HASTA" marks={marks} onMark={onMark} reveal={reveal}>{fmt(I.exp)}</Field>
         </div>
       </div>}
       {P && <div className="gp-doc gp-perm">
         <div className="gp-dh"><span>🔁 PERMISO DE REINGRESO</span><i>EX</i></div>
         <div className="gp-cbody">
           <div className="gp-grid g2">
-            <Field id="p.name" label="NOMBRE" marks={marks} onMark={onMark}>{P.name}</Field>
-            <Field id="p.why" label="SALIÓ POR" marks={marks} onMark={onMark}>{P.why}</Field>
+            <Field id="p.name" label="NOMBRE" marks={marks} onMark={onMark} reveal={reveal}>{P.name}</Field>
+            <Field id="p.why" label="SALIÓ POR" marks={marks} onMark={onMark} reveal={reveal}>{P.why}</Field>
           </div>
-          <button className={`gp-seal ${marks.includes('p.stamp') ? 'on' : ''}`} onPointerDown={(e) => { e.preventDefault(); onMark('p.stamp') }}>
+          <button className={`gp-seal ${marks.includes('p.stamp') ? 'on' : ''}${rv('p.stamp')}`} onPointerDown={(e) => { e.preventDefault(); onMark('p.stamp') }}>
             {P.stamp ? <img src={stampSrc(P.stamp)} alt="" width="58" height="58" draggable={false} /> : <span>sin sello</span>}
           </button>
         </div>
       </div>}
       {X && <div className="gp-doc gp-file">
+        <Ink />
         <div className="gp-dh"><span>📁 EXPEDIENTE · {X.name.toUpperCase()}</span><i>Nº {X.name.length * 13}</i></div>
-        <Field id="x.msg" label="ÚLTIMO MENSAJE" marks={marks} onMark={onMark} wide>
+        <Field id="x.msg" label="ÚLTIMO MENSAJE" marks={marks} onMark={onMark} reveal={reveal} wide>
           {X.msg.type === 'audio' && <span className="gp-bub audio">▶︎ <i className="gp-wave" /> {dur(X.msg.d)} 🎙️</span>}
           {X.msg.type === 'text' && <span className="gp-bub">{X.msg.t}</span>}
           {X.msg.type === 'chain' && <span className="gp-bub chain"><em>↪︎↪︎ Reenviado muchas veces</em>{X.msg.t}</span>}
         </Field>
-        <Field id="x.biz" label="BIZUM DE LA CENA (26/12)" marks={marks} onMark={onMark} wide>{X.biz ? '✅ Pagado' : '⏳ Pendiente'}</Field>
+        <Field id="x.biz" label="BIZUM DE LA CENA (26/12)" marks={marks} onMark={onMark} reveal={reveal} wide>{X.biz ? '✅ Pagado' : '⏳ Pendiente'}</Field>
       </div>}
       {c.kind === 'in' && !I && !P && c.tag !== 'member' && c.tag !== 'stranger' && <div className="gp-doc gp-missing">✉️ No trae invitación</div>}
     </div>
@@ -337,6 +354,39 @@ function RuleBook({ ph, onClose }) {
 }
 
 // ---------- el juego ----------
+// Cuenta atrás que se puede pausar (mientras se corrige o se lee el libro de normas)
+function useClock(seconds, running, paused, resetKey, onEnd) {
+  const [left, setLeft] = useState(seconds)
+  const el = useRef(0), endRef = useRef(onEnd), pausedRef = useRef(paused)
+  endRef.current = onEnd; pausedRef.current = paused
+  useEffect(() => { el.current = 0; setLeft(seconds) }, [resetKey, seconds])
+  useEffect(() => {
+    if (!running) return
+    let last = performance.now()
+    const id = setInterval(() => {
+      const now = performance.now(), dt = (now - last) / 1000; last = now
+      if (pausedRef.current) return
+      el.current += dt
+      const l = Math.max(0, seconds - el.current)
+      setLeft(l)
+      if (l <= 0) { clearInterval(id); endRef.current?.() }
+    }, 100)
+    return () => clearInterval(id)
+  }, [running, seconds, resetKey])
+  return left
+}
+
+// Los dos sellos de la ventanilla
+function Stamp({ kind, label, hit, onUse }) {
+  return (
+    <button className={`gp-st ${kind} ${hit ? 'hit' : ''}`} onPointerDown={(e) => { e.preventDefault(); onUse() }} aria-label={label}>
+      <span className="gp-st-knob" />
+      <span className="gp-st-neck" />
+      <span className="gp-st-base"><b>{label}</b></span>
+    </button>
+  )
+}
+
 export default function Portero({ seed, theme, onFinish }) {
   const t0 = useRef(today()).current
   const exes = (theme.exes && theme.exes.length ? theme.exes.map((e, i) => ({ ...EXES[i % EXES.length], ...e, look: { ...EXES[i % EXES.length].look, ...(e.look || {}) } })) : EXES)
@@ -349,27 +399,28 @@ export default function Portero({ seed, theme, onFinish }) {
   const [marks, setMarks] = useState([])
   const [score, setScore] = useState(0)
   const [streak, setStreak] = useState(0)
-  const [res, setRes] = useState(null) // { ok, allow, bonus }
+  const [hit, setHit] = useState(null) // sello bajando: 'yes' | 'no'
+  const [res, setRes] = useState(null) // { ok, allow, bonus, isOut, why }
   const [say, setSay] = useState({ t: PHASES[0].say, mood: null, id: 0 })
   const [toast, setToast] = useState(null)
   const [book, setBook] = useState(false)
   const [burst, setBurst] = useState(null)
   const [end, setEnd] = useState(null)
-  const pending = useRef(null)
-  const pending2 = useRef(null)
+  const timers = useRef([])
+  const later = (fn, ms) => { timers.current.push(setTimeout(fn, ms)) }
   const S = useRef({ score: 0, inOk: 0, outOk: 0, why: 0, ko: 0, streak: 0, best: 0, seen: 0, members: 1 })
 
-  useEffect(() => () => { clearTimeout(pending.current); clearTimeout(pending2.current) }, [])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
   useEffect(() => {
     if (!started) return
-    clearTimeout(pending.current)
-    setIntro(true); setIdx(0); setMarks([]); setRes(null); setBook(false)
+    timers.current.forEach(clearTimeout); timers.current = []
+    setIntro(true); setIdx(0); setMarks([]); setRes(null); setHit(null); setBook(false)
     setSay({ t: PHASES[ph].say, mood: null, id: Date.now() })
     if (ph > 0) sfx.level()
   }, [started, ph])
 
   const PT = TIMES[ph]
-  const left = useCountdown(PT, started && !intro && !end, () => {
+  const left = useClock(PT, started && !intro && !end, !!(res || hit || book), ph, () => {
     if (ph < 2) { setPh(ph + 1); return }
     const s = S.current
     const acc = s.seen ? (s.inOk + s.outOk) / s.seen : 0
@@ -383,16 +434,27 @@ export default function Portero({ seed, theme, onFinish }) {
   const queue = queues.current[ph]
   const c = queue[idx % queue.length]
   // ?bot=1 en la demo: expone el caso actual para pruebas automáticas
-  if (typeof window !== 'undefined' && /[?&]bot=1/.test(location.search)) window.__gp = { c, ph, intro, res }
+  if (typeof window !== 'undefined' && /[?&]bot=1/.test(location.search)) window.__gp = { c, ph, intro, res, next }
 
   function mark(id) {
-    if (res || intro || end) return
+    if (res || hit || intro || end) return
     sfx.tap()
     setMarks(m => m.includes(id) ? m.filter(x => x !== id) : [...m, id])
   }
 
+  function next() {
+    timers.current.forEach(clearTimeout); timers.current = []
+    setRes(null); setHit(null); setMarks([]); setIdx(i => i + 1)
+  }
+
+  // Coger un sello: baja, golpea el papel (sonido) y se decide
+  function pressStamp(allow) {
+    if (res || hit || intro || end || book) return
+    setHit(allow ? 'yes' : 'no')
+    later(() => { stampSound(); decide(allow) }, 170)
+  }
+
   function decide(allow) {
-    if (res || intro || end || book) return
     const s = S.current
     const isOut = c.kind === 'out'
     const shouldAllow = isOut ? !c.mustGo : c.bad.length === 0
@@ -400,50 +462,54 @@ export default function Portero({ seed, theme, onFinish }) {
     const before = s.score
     let bonus = 0
     s.seen++
+    const why = shouldAllow
+      ? (isOut ? `${c.person.name} no había hecho nada malo. Se tenía que quedar.` : 'Tenía todo en regla. ¡Había que dejarle entrar!')
+      : c.why
     if (ok) {
       const pts = 100 + 10 * Math.min(s.streak, 10)
       s.score += pts; s.streak++; s.best = Math.max(s.best, s.streak)
       if (isOut) s.outOk++; else s.inOk++
       if (!allow && marks.some(m => c.bad.includes(m))) { bonus = 50; s.score += 50; s.why++ }
-      sfx.good()
-      setBurst({ id: Date.now(), x: allow ? 28 : 72, y: 84, text: `+${s.score - before}` })
-      if (bonus || s.streak % 4 === 0 || Math.random() < 0.2) setSay({ t: bonus ? '¡Y encima con el motivo! 🔍 +50' : GOOD[(Math.random() * GOOD.length) | 0], mood: 'happy', id: Date.now() })
+      later(() => sfx.good(), 120)
+      setBurst({ id: Date.now(), x: allow ? 25 : 75, y: 80, text: `+${s.score - before}` })
+      setSay({ t: !allow ? `✅ ${why}${bonus ? ' ¡Y con el motivo señalado! +50 🔍' : ''}` : GOOD[(Math.random() * GOOD.length) | 0], mood: 'happy', id: Date.now() })
     } else {
-      s.score = Math.max(0, s.score - 80); s.ko++; s.streak = 0; sfx.bad()
-      const expl = shouldAllow
-        ? (isOut ? `${c.person.name} no había hecho nada malo 😢` : 'Tenía todo en regla. ¡Había que dejarle entrar!')
-        : c.why
-      setSay({ t: `${expl} ${BAD[(Math.random() * BAD.length) | 0]}`, mood: 'angry', id: Date.now() })
+      s.score = Math.max(0, s.score - 80); s.ko++; s.streak = 0
+      later(() => sfx.bad(), 120)
+      setSay({ t: BAD[(Math.random() * BAD.length) | 0], mood: 'angry', id: Date.now() })
     }
-    thump(allow)
     if (allow && !isOut) s.members++
     if (!allow && isOut) s.members--
     setScore(s.score); setStreak(s.streak)
-    setRes({ ok, allow, bonus, isOut })
+    setRes({ ok, allow, bonus, isOut, why })
     const name = c.person.name
-    pending2.current = setTimeout(() => {
+    later(() => {
       if (allow || isOut) ding()
       setToast({ id: Date.now(), t: isOut ? (allow ? `${name} sigue en el grupo` : `Pablo ha eliminado a ${name}`) : allow ? `${name} se ha unido al grupo` : `${name} se queda fuera` })
-    }, 260)
-    pending.current = setTimeout(() => { setRes(null); setMarks([]); setIdx(i => i + 1) }, ok ? 900 : 1900)
+    }, 650)
+    later(() => setHit(null), 420)
+    // Si aciertas, sigue solo; si fallas, se explica y esperas a tocar (o 6 s)
+    later(next, ok ? 1500 : 6000)
   }
 
   if (!started) return (
     <Ready title={theme.gameName || 'El portero del grupo'} icon={<Face look={PABLO.look} mood="happy" size={92} />} variant="gp" onGo={() => setStarted(true)}>
       <p>Pablo, el que gestiona las entradas y salidas del grupo, <b>nos ha echado a todos sin querer</b>. Ahora tú eres el portero.</p>
-      <p><b>3 turnos (unos 3 minutos y medio)</b>: mira los papeles y decide quién entra. Las normas cambian en cada turno.</p>
-      <p>Acierto <b>+100</b> y extra por racha 🔥. Fallo <b>−80</b>. Si rechazas a alguien tocando antes el dato que falla, <b>+50</b>.</p>
+      <p><b>3 turnos (unos 4 minutos y medio)</b>: mira los papeles y usa el sello <b className="gp-g">APROBADO</b> o <b className="gp-r">DENEGADO</b>. Las normas cambian en cada turno.</p>
+      <p>Acierto <b>+100</b> y extra por racha 🔥. Fallo <b>−80</b>. Si deniegas tocando antes el dato que falla, <b>+50</b>. El reloj se para mientras lees las normas 📖.</p>
     </Ready>
   )
 
   const P = PHASES[ph]
   const isOut = c.kind === 'out'
   const mood = res ? (isOut ? (res.allow ? 'happy' : 'sad') : (res.allow ? 'happy' : c.impostor || c.tag === 'stranger' ? 'angry' : 'sad')) : c.impostor ? 'sly' : 'ok'
+  const yesL = isOut ? 'SE QUEDA' : 'APROBADO', noL = isOut ? 'EXPULSADO' : 'DENEGADO'
+  const claim = isOut ? `EXPEDIENTE DE ${c.person.name.toUpperCase()}` : `DICE SER: ${c.person.name.toUpperCase()}${c.tag === 'ex' ? ' (EX)' : ''}`
   return (
     <Scene variant="gp" className="gp">
       <HUD left={intro ? PT : left} total={PT} score={score} extra={<>
         {streak >= 2 ? <span className="pill fire">🔥 x{streak}</span> : <span className="pill">{ph + 1}/3</span>}
-        <button className="pill gp-bookbtn" onPointerDown={(e) => { e.stopPropagation(); if (!intro) setBook(true) }}>📖</button>
+        <button className="pill gp-bookbtn" onPointerDown={(e) => { e.stopPropagation(); if (!intro && !res && !hit) setBook(true) }}>📖</button>
       </>} />
       {intro ? (
         <div className="gp-intro">
@@ -453,8 +519,9 @@ export default function Portero({ seed, theme, onFinish }) {
           <ul className="gp-rules">{RULES[ph].map((x, i) => <li key={i} className={x.isNew ? 'new' : ''}><span>{x.i}</span>{x.t}</li>)}</ul>
           {ph > 0 && <small className="gp-tip">…y siguen valiendo las normas de antes (📖)</small>}
           {ph === 1 && <div className="gp-stamp-ex"><img src={stampSrc('ok')} width="50" height="50" alt="" /><span>Sello bueno: <b>verde, PABLO · ADMIN</b></span></div>}
+          {ph === 2 && <div className="gp-stamp-ex"><span>En los expedientes, los sellos cambian: <b className="gp-g">SE QUEDA</b> o <b className="gp-r">EXPULSADO</b></span></div>}
           <button className="r2-play gp-go" onClick={() => { sfx.go(); setIntro(false) }}>¡Entendido! Abrir ventanilla</button>
-          <small className="gp-tip">Puedes ver el censo y las normas en 📖</small>
+          <small className="gp-tip">Puedes ver el censo y las normas en 📖 (el reloj se para)</small>
         </div>
       ) : (<>
         <div className="gp-booth" style={{ backgroundImage: `url("${boothSrc()}")` }}>
@@ -463,20 +530,27 @@ export default function Portero({ seed, theme, onFinish }) {
           <div key={idx} className={`gp-who ${res ? (isOut ? (res.allow ? 'stay' : 'kick') : res.allow ? 'in' : 'out') : ''}`}>
             <Face look={c.face} mood={mood} size={92} />
           </div>
-          <div key={'h' + idx} className="gp-hi">{c.hi}<small>{isOut ? 'EXPEDIENTE' : c.tag === 'member' ? '¿MIEMBRO?' : c.tag === 'ex' ? 'EX DEL GRUPO' : 'DE FUERA'}</small></div>
+          <div key={'h' + idx} className="gp-hi"><small>{claim}</small>{c.hi}</div>
+            {res && !res.ok && (
+              <button className="gp-err" onPointerDown={(e) => { e.preventDefault(); next() }}>
+                <b>❌ ¡Te has equivocado!</b>
+                <span>{res.why}</span>
+                <small>Toca para seguir ▶</small>
+              </button>
+            )}
         </div>
         <div className="gp-admin">
           <Face look={PABLO.look} mood={say.mood || 'ok'} size={40} />
           <div className="gp-say" key={say.id}><small>PABLO</small>{say.t}</div>
         </div>
         <div className={`gp-desk ${res ? (res.ok ? 'ok' : 'bad') : ''}`}>
-          <Docs key={ph + '-' + idx} c={c} marks={marks} onMark={mark} t0={t0} />
-          {res && <div className={`gp-stamp ${res.allow ? 'yes' : 'no'}`}>{isOut ? (res.allow ? 'SE QUEDA' : 'FUERA') : res.allow ? 'ADMITIDO' : 'RECHAZADO'}</div>}
+          <Docs key={ph + '-' + idx} c={c} marks={marks} onMark={mark} t0={t0} ink={res ? { allow: res.allow, label: res.allow ? yesL : noL } : null} reveal={res ? c.bad : []} />
           {toast && <div className="gp-toast" key={toast.id}>{toast.t}</div>}
         </div>
-        <div className="gp-btns">
-          <button className="gp-yes" onPointerDown={(e) => { e.preventDefault(); decide(true) }}>{isOut ? '🏠 SE QUEDA' : '✅ ADMITIR'}</button>
-          <button className="gp-no" onPointerDown={(e) => { e.preventDefault(); decide(false) }}>{isOut ? '🚪 ¡FUERA!' : '❌ RECHAZAR'}</button>
+        <div className={`gp-tray ${res || hit ? 'busy' : ''}`}>
+          <Stamp kind="yes" label={yesL} hit={hit === 'yes'} onUse={() => pressStamp(true)} />
+          <div className="gp-pad" aria-hidden />
+          <Stamp kind="no" label={noL} hit={hit === 'no'} onUse={() => pressStamp(false)} />
         </div>
         {burst && <Burst key={burst.id} x={burst.x} y={burst.y} text={burst.text} />}
         {book && <RuleBook ph={ph} onClose={(e) => { e?.stopPropagation?.(); setBook(false) }} />}
