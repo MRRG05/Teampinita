@@ -279,7 +279,7 @@ function Docs({ c, marks, onMark, t0 }) {
           <div className="gp-grid">
             <Field id="c.name" label="NOMBRE" marks={marks} onMark={onMark}>{C.name}</Field>
             <Field id="c.job" label="SEÑA" marks={marks} onMark={onMark}>{C.job}</Field>
-            <Field id="c.tel" label="MÓVIL" marks={marks} onMark={onMark}>{C.tel}</Field>
+            <Field id="c.tel" label="MÓVIL" marks={marks} onMark={onMark}><span className="gp-tel">{C.tel}</span></Field>
             <Field id="c.exp" label="CADUCA" marks={marks} onMark={onMark}><span className={C.exp === t0 ? 'gp-today' : ''}>{fmt(C.exp)}</span></Field>
           </div>
         </div>
@@ -289,7 +289,7 @@ function Docs({ c, marks, onMark, t0 }) {
         <div className="gp-grid g4">
           <Field id="i.to" label="PARA" marks={marks} onMark={onMark}>{I.to}</Field>
           <Field id="i.from" label="FIRMA" marks={marks} onMark={onMark}><span className="gp-sign">{I.from}</span></Field>
-          <Field id="i.tel" label="MÓVIL" marks={marks} onMark={onMark}>{I.tel}</Field>
+          <Field id="i.tel" label="MÓVIL" marks={marks} onMark={onMark}><span className="gp-tel">{I.tel}</span></Field>
           <Field id="i.exp" label="VÁLIDA HASTA" marks={marks} onMark={onMark}>{fmt(I.exp)}</Field>
         </div>
       </div>}

@@ -145,3 +145,4 @@
   .gp-docs { gap: 10px; }
   .gp-btns button { padding: 16px 6px; font-size: 19px; }
 }
+.gp-tel { white-space: nowrap; letter-spacing: -.2px; }
