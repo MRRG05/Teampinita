@@ -176,16 +176,27 @@ export function makeSprites(dpr) {
 }
 
 // Llama viva: tres capas que ondulan
-export function drawFlame(ctx, x, y, h, t, seed = 0) {
+export function drawFlame(ctx, x, y, h, t, seed = 0, loop = null) {
   const w = h * 0.62
   for (const [c, k] of [['#f2421b', 1], ['#ff8f1f', 0.74], ['#ffe066', 0.46]]) {
-    const hh = h * k * (1 + 0.09 * Math.sin(t * 13 + seed + k * 4)), ww = w * k, sw = Math.sin(t * 9 + seed * 2 + k * 3) * ww * 0.2
+    const hh = h * k * (1 + 0.09 * Math.sin((loop == null ? t * 13 + seed : loop * 3) + k * 4)), ww = w * k, sw = Math.sin((loop == null ? t * 9 + seed * 2 : loop * 2) + k * 3) * ww * 0.2
     ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - ww * 0.5, y)
     ctx.bezierCurveTo(x - ww * 0.85, y - hh * 0.35, x - ww * 0.3 + sw * 0.4, y - hh * 0.5, x - ww * 0.28 + sw, y - hh * 0.78)
     ctx.quadraticCurveTo(x - ww * 0.1 + sw * 0.6, y - hh * 0.62, x + sw * 1.3, y - hh)
     ctx.quadraticCurveTo(x + ww * 0.18 + sw * 0.5, y - hh * 0.68, x + ww * 0.3 + sw * 0.8, y - hh * 0.72)
     ctx.bezierCurveTo(x + ww * 0.35 + sw * 0.4, y - hh * 0.45, x + ww * 0.85, y - hh * 0.35, x + ww * 0.5, y)
     ctx.quadraticCurveTo(x, y + hh * 0.12, x - ww * 0.5, y); ctx.fill()
+  }
+}
+
+// La misma llama en 20 fotogramas ya pintados: con diez fuegos a la vez, dibujarla a trazos hundía los FPS en el móvil
+export function makeFlames(dpr) {
+  const N = 20, H0 = 90, CW = 112, CH = 114, c = document.createElement('canvas'); c.width = CW * 5 * dpr; c.height = CH * 4 * dpr
+  const g = c.getContext('2d'); g.scale(dpr, dpr)
+  for (let i = 0; i < N; i++) { g.save(); g.beginPath(); g.rect((i % 5) * CW, Math.floor(i / 5) * CH, CW, CH); g.clip(); drawFlame(g, (i % 5) * CW + CW / 2, Math.floor(i / 5) * CH + CH - 13, H0, 0, 0, i / N * Math.PI * 2); g.restore() }
+  return (ctx, x, y, h, t, seed = 0) => {
+    const i = ((Math.floor(t * 13 + seed * 3.7) % N) + N) % N, k = h / H0
+    ctx.drawImage(c, (i % 5) * CW * dpr, Math.floor(i / 5) * CH * dpr, CW * dpr, CH * dpr, x - CW / 2 * k, y - (CH - 13) * k, CW * k, CH * k)
   }
 }
 

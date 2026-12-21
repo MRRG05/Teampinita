@@ -3,7 +3,7 @@ import { makeRng } from './rng'
 import { Ready, HUD, Summary } from './common'
 import { sfx, synth } from './sfx'
 import { bubble } from './paritorioArt'
-import { makeSprites, drawFlame, drawAntonio, paintVillage } from './bomberoArt'
+import { makeSprites, makeFlames, drawFlame, drawAntonio, paintVillage } from './bomberoArt'
 
 // Salvar a los renos del fuego (día de Antonio, el bombero). 3 min en 3 fases + jefe + estampida.
 //  ✋ Manos: toca los renos buenos (+100, más si eres rápido). Los lobos y jabalíes disfrazados restan.
@@ -105,7 +105,7 @@ export default function Bombero({ seed, theme, onFinish }) {
 
   useEffect(() => {
     if (!started) return
-    const cv = canvasRef.current, ctx = cv.getContext('2d')
+    const cv = canvasRef.current, ctx = cv.getContext('2d', { alpha: false })
     const dpr = Math.min(2, window.devicePixelRatio || 1)
     const W = cv.clientWidth, H = cv.clientHeight
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr)
@@ -117,6 +117,8 @@ export default function Bombero({ seed, theme, onFinish }) {
     const px = (x) => x * W, py = (y) => fy0 + y * (fy1 - fy0), size = (y) => K * (0.86 + 0.22 * y)
     const bg = document.createElement('canvas'); bg.width = W * dpr; bg.height = H * dpr
     { const g = bg.getContext('2d'); g.scale(dpr, dpr); paintVillage(g, W, H, hz, giftsY) }
+    // el resplandor del incendio va ya mezclado con el fondo (5 niveles), en vez de tapar toda la pantalla en cada fotograma
+    const hot = [bg], flame = makeFlames(dpr)
     // resplandor de fuego ya difuminado
     const glow = document.createElement('canvas'); glow.width = glow.height = 128
     { const g = glow.getContext('2d'), gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(255,150,40,.75)'); gr.addColorStop(0.5, 'rgba(255,90,20,.25)'); gr.addColorStop(1, 'rgba(255,60,10,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128) }
@@ -222,6 +224,7 @@ export default function Bombero({ seed, theme, onFinish }) {
     // ---------- lógica ----------
     const t0 = performance.now(); let last = 0, raf, lastHud = '', mi = 0, mAt = 600, hiss = 0, timers = []
     const later = (f, ms) => timers.push(setTimeout(f, ms))
+    for (let k = 1; k <= 5; k++) later(() => { const c = document.createElement('canvas'); c.width = bg.width; c.height = bg.height; const g = c.getContext('2d', { alpha: false }); g.drawImage(bg, 0, 0); g.fillStyle = `rgba(255,80,20,${k * 0.04})`; g.fillRect(0, 0, c.width, c.height); hot[k] = c }, 200 + k * 160)
     const showBanner = (b) => { setBanner(b); later(() => setBanner((c) => (c === b ? null : c)), 2200) }
 
     function update(dt) {
@@ -308,16 +311,16 @@ export default function Bombero({ seed, theme, onFinish }) {
       const now = S.now, t = now / 1000
       ctx.save()
       if (S.shake > 0.5) ctx.translate((Math.random() - 0.5) * S.shake, (Math.random() - 0.5) * S.shake)
-      ctx.drawImage(bg, 0, 0, W, H)
-      for (let k = 0; k < 6; k++) { const a = ((t * 0.25 + k / 6) % 1); ctx.fillStyle = `rgba(220,225,245,${0.3 * (1 - a)})`; ctx.beginPath(); ctx.arc((k % 2 ? W * 0.17 + 14 : W * 0.55 + 10) + Math.sin(a * 5 + k) * 6, hz - 24 - a * 34, 4 + a * 8, 0, 6.28); ctx.fill() }
       const heat = S.fires.reduce((a, f) => a + f.lvl, 0) + (S.boss && !S.boss.out ? 8 : 0)
-      if (heat > 3) { ctx.fillStyle = `rgba(255,80,20,${Math.min(0.2, heat * 0.009)})`; ctx.fillRect(0, 0, W, H) }
+      let lv = heat > 3 ? Math.min(5, Math.max(1, Math.round(heat * 0.225))) : 0; while (!hot[lv]) lv--
+      ctx.drawImage(hot[lv], 0, 0, W, H)
+      for (let k = 0; k < 6; k++) { const a = ((t * 0.25 + k / 6) % 1); ctx.fillStyle = `rgba(220,225,245,${0.3 * (1 - a)})`; ctx.beginPath(); ctx.arc((k % 2 ? W * 0.17 + 14 : W * 0.55 + 10) + Math.sin(a * 5 + k) * 6, hz - 24 - a * 34, 4 + a * 8, 0, 6.28); ctx.fill() }
       // cosas del campo, de atrás adelante
       const items = []
       for (const f of S.fires) items.push([f.y, () => {
         const x = px(f.x), y = py(f.y), s = size(f.y), h = (18 + 15 * f.lvl) * s
-        const R = h * 1.7; ctx.drawImage(glow, x - R, y - h * 0.4 - R, R * 2, R * 2)
-        sprite(ctx, 'logs', x, y, s * (0.75 + f.lvl * 0.13)); drawFlame(ctx, x, y + 2, h, t, f.sd)
+        const R = h * 1.4; ctx.drawImage(glow, x - R, y - h * 0.4 - R, R * 2, R * 2)
+        sprite(ctx, 'logs', x, y, s * (0.75 + f.lvl * 0.13)); flame(ctx, x, y + 2, h, t, f.sd)
         if (f.lvl >= 3) { ctx.strokeStyle = `rgba(255,60,40,${0.5 + 0.4 * Math.sin(t * 9)})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x, y + 4, 34 * s, 10 * s, 0, 0, 6.28); ctx.stroke() }
         if (Math.random() < 0.04 * f.lvl) S.parts.push({ x, y: y - h, vx: (Math.random() - 0.5) * 26, vy: -40, g: -30, r: 1.7, c: '#ffc04a', at: now, life: 900 })
       }])
@@ -337,7 +340,7 @@ export default function Bombero({ seed, theme, onFinish }) {
           ctx.drawImage(glow, B.x - 80, B.y - 80, 160, 160)
           const hurt = now - (B.hurt || -999) < 90
           sprite(ctx, Math.floor(t * 5) % 2 ? 'boss1' : 'boss0', B.x + (hurt ? (Math.random() - 0.5) * 7 : 0), B.y, s, { a: hurt ? 0.8 : 1 })
-          drawFlame(ctx, B.x + 23 * s, B.y - 13 * s, 26 * K, t, 3)
+          flame(ctx, B.x + 23 * s, B.y - 13 * s, 26 * K, t, 3)
           const bw = 92 * K; ctx.fillStyle = 'rgba(20,10,30,.75)'; ctx.fillRect(B.x - bw / 2 - 2, B.y - 72 * K, bw + 4, 10); ctx.fillStyle = '#ff5a3c'; ctx.fillRect(B.x - bw / 2, B.y - 72 * K + 2, (bw * B.hp) / 100, 6)
         } else { const a = (now - B.out) / 1300; if (a < 1) sprite(ctx, 'boss0', B.x + a * W * 0.5, B.y - Math.sin(a * 2.6) * 120, s * (1 - a * 0.6), { rot: a * 14, a: 1 - a * 0.6 }) }
       }
@@ -347,12 +350,12 @@ export default function Bombero({ seed, theme, onFinish }) {
         if (!g.ok) { sprite(ctx, 'ash', x, giftsY, K * 0.92); return }
         sprite(ctx, 'gift' + i, x + (g.burn ? Math.sin(t * 40) * 1.5 : 0), giftsY, K * 0.92)
         if (g.burn) {
-          drawFlame(ctx, x, giftsY + 8, 40 * K, t, i); const a = 1 - (now - g.burn) / 3000
+          flame(ctx, x, giftsY + 8, 40 * K, t, i); const a = 1 - (now - g.burn) / 3000
           ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, giftsY - 2, 25 * K, 0, 6.28); ctx.stroke(); ctx.strokeStyle = a < 0.4 ? '#ff4040' : '#ffe066'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(x, giftsY - 2, 25 * K, -1.57, -1.57 + 6.28 * a); ctx.stroke()
         }
       })
-      for (const e of S.elves) { const y = giftsY - 20 * K - Math.abs(Math.sin(t * 11)) * 4, f = e.side > 0; sprite(ctx, Math.floor(t * 8) % 2 ? 'elf0' : 'elf1', e.x, y, K * 0.95, { flip: f }); drawFlame(ctx, e.x + (f ? -22 : 22) * K, y - 12 * K, 19 * K, t, e.born) }
-      for (const b of S.balls) { ctx.drawImage(glow, b.x - 34, b.y - 34, 68, 68); drawFlame(ctx, b.x, b.y + 10, 34 * K, t, b.at); ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.arc(b.x, b.y + 2, 7 * K, 0, 6.28); ctx.fill() }
+      for (const e of S.elves) { const y = giftsY - 20 * K - Math.abs(Math.sin(t * 11)) * 4, f = e.side > 0; sprite(ctx, Math.floor(t * 8) % 2 ? 'elf0' : 'elf1', e.x, y, K * 0.95, { flip: f }); flame(ctx, e.x + (f ? -22 : 22) * K, y - 12 * K, 19 * K, t, e.born) }
+      for (const b of S.balls) { ctx.drawImage(glow, b.x - 34, b.y - 34, 68, 68); flame(ctx, b.x, b.y + 10, 34 * K, t, b.at); ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.arc(b.x, b.y + 2, 7 * K, 0, 6.28); ctx.fill() }
       // rescatados que saltan al camión y malos que huyen
       for (const s of S.saving) {
         const a = (now - s.at) / 750
