@@ -8,19 +8,23 @@ import { pinaSVG, miguelSVG } from './jefeArt'
 // JEFE FINAL DE LA LIGA (2 de enero): LA VENGANZA DE EMBOLIOMAN.
 // El malo del día de Esther vuelve y roba los regalos del podio. Piñita va a por él… y no va sola:
 // cada amigo del Team Piñita cae como ayuda (manguera de Antonio, anestesia de Andrea, cigüeñas de Cristina…).
-// Arrastra la piñita por abajo; dispara sola. 3 fases: tejados de Sevilla → dentro de una arteria → la cima del árbol,
-// y al final MODO TROMBO TOTAL (y aparece Miguel a echar una mano).
-// Puntos: 10 por impacto × racha sin recibir golpes (hasta x3, x2 extra con el jarabe de Mabel), −100 por golpe,
-// +750 por fase sin un rasguño, llaves de Carmen y, si lo derrotas, +5000 y 40 por segundo sobrante.
-const TIME = 175
-const HP = 640
+// Arrastra la piñita por abajo; dispara sola, pero las bolas de nieve apenas le hacen nada: el daño de verdad
+// son las habilidades de los 14 del Team Piñita, que hay que ir coleccionando. Embolioman no baja del 8 %
+// hasta que Piñita los tiene a todos; entonces se desbloquea el SÚPER ATAQUE TEAM PIÑITA, que lo derrota.
+// 3 fases: tejados de Sevilla → dentro de una arteria → la cima del árbol, y al final MODO TROMBO TOTAL.
+// Puntos: 12 por punto de daño × racha sin recibir golpes (hasta x3, x2 extra con Mabel), +200 por amigo nuevo,
+// −100 por golpe, +750 por fase sin un rasguño y, con el súper ataque, +5000 y 40 por segundo sobrante.
+const TIME = 240
+const HP = 1000
+const FLOOR = 0.08 // escudo: no baja de aquí sin el Team Piñita al completo
+const SNOW = 0.3 // daño de cada bola de nieve
 const PHASES = [
   { name: 'El ladrón de regalos', desc: 'Sobre los tejados de Sevilla', hp: 1, t: 0 },
-  { name: 'El trombo', desc: 'Se ha metido en una arteria', hp: 2 / 3, t: 60 },
-  { name: 'EMBOLIOMAN FINAL', desc: 'En lo alto del árbol del Team Piñita', hp: 1 / 3, t: 120 },
+  { name: 'El trombo', desc: 'Se ha metido en una arteria', hp: 2 / 3, t: 85 },
+  { name: 'EMBOLIOMAN FINAL', desc: 'En lo alto del árbol del Team Piñita', hp: 1 / 3, t: 165 },
 ]
 const SAY = {
-  intro: '¡JAJAJA! He vuelto... ¡y me llevo los regalos del podio! 🎁',
+  intro: '¡Me salí del grupo... y me llevo los regalos del podio! 😤',
   phase: [null, 'Me meto en vuestras arterias... ¡a ver quién me pilla! 🩸', '¡Desde lo alto del árbol se ve todo vuestro podio!'],
   rage: '¡MODO TROMBO TOTAL! ¡Nadie para a Embolioman!',
   giftbomb: '¡Regalitos explosivos para todos!',
@@ -32,27 +36,31 @@ const SAY = {
   laser: '¡Rayo de antifaz!',
   suction: '¡Succión de émbolo! Ven aquí, piñita...',
   bucket: '¡Cubo de fregona con lejía, como aquel día en el césped! 🪣',
-  taunt: ['¡Ja! ¡Torpe!', 'Ese regalo es mío', '¡Sin podio para ti!', 'Embolioman 1 – Piñita 0', '¡Al carbón!'],
-  ouch: ['¡Mi antifaz!', '¡Eso es anticoagulante!', '¡Ay, que me disuelvo!', '¡No vale, sois muchos!', '¡Mi botín!', '¡Llamo a mi abogado!'],
-  win: '¡Noooo! Me disuelvo... Los regalos son vuestros 😭',
+  taunt: ['¡Ja! ¡Torpe!', 'Ese regalo es mío', '¡Sin podio para ti!', 'Embolioman 1 – Piñita 0', '¡Al carbón!', '¿Ya no me invitáis a nada? ¡Pues sin Navidad!'],
+  ouch: ['¡Mi antifaz!', '¡Eso es anticoagulante!', '¡Ay, que me disuelvo!', '¡No vale, sois muchos!', '¡Mi botín!', '¡Me salí del grupo y nadie dijo nada!', '¡Esto duele más que salirse del WhatsApp!'],
+  snow: ['¿Bolitas de nieve? ¡Qué cosquillas! 😂', 'Así no me haces nada. ¿Dónde están tus amiguitos?', 'Sola no puedes conmigo, piñita'],
+  barrier: '¡JA! Sin el Team Piñita al completo no podéis conmigo 🛡️',
+  ready: '¿Los 14? Ay, no... ¡eso no vale!',
+  win: 'Vale, vale... ¿me guardáis un sitio en la comida del año que viene? 🥲',
   lose: '¡JAJAJA! El podio es mío. ¡Hasta el año que viene!',
 }
 // Los amigos que caen como ayuda
 const ALLIES = [
-  { k: 'hose', who: 'Antonio', ico: '🚒', txt: '¡Manguerazo!' },
-  { k: 'slow', who: 'Andrea', ico: '💉', txt: 'Anestesia: todo va lento' },
-  { k: 'shield', who: 'Mario', ico: '🎖️', txt: 'Escudo del capitán' },
-  { k: 'smoke', who: 'Pablo', ico: '💨', txt: 'Cortina de humo: limpia la pantalla' },
-  { k: 'double', who: 'Mabel', ico: '💊', txt: 'Jarabe de la alegría: puntos x2' },
+  { k: 'hose', who: 'Antonio', ico: '🚒', txt: '¡Manguerazo de bombero!' },
+  { k: 'slow', who: 'Andrea', ico: '💉', txt: 'Anestesia: todo lento y daño x3' },
+  { k: 'army', who: 'Mario', ico: '🎖️', txt: '¡Artillería y escudo del capitán!' },
+  { k: 'smoke', who: 'Pablo', ico: '💨', txt: 'Humo: limpia la pantalla y lo ahoga' },
+  { k: 'magic', who: 'Mabel', ico: '✨', txt: 'Magia Disney: fuegos y puntos x2' },
   { k: 'storks', who: 'Cristina', ico: '🍼', txt: '¡Cigüeñas al ataque!' },
   { k: 'plane', who: 'Esther', ico: '✈️', txt: 'Bombardeo desde el avión' },
-  { k: 'zap', who: 'Alvarito', ico: '⚡', txt: 'Descarga eléctrica' },
-  { k: 'keys', who: 'Carmen', ico: '🔑', txt: 'Llaves de la casa nueva' },
-  { k: 'love', who: 'Michel y Camille', ico: '💌', txt: 'Cartas de amor teledirigidas' },
+  { k: 'zap', who: 'Alvarito', ico: '⚡', txt: 'Descarga de ingeniero' },
+  { k: 'talk', who: 'Carmen', ico: '🤝', txt: 'Mediación: "¡Hablemos las cosas!"' },
+  { k: 'quill', who: 'Michel', ico: '✒️', txt: 'Plumas del escritor teledirigidas' },
+  { k: 'croissant', who: 'Camille', ico: '🥐', txt: 'Oh là là! Sus balas son cruasanes' },
   { k: 'triple', who: 'Claudia', ico: '📣', txt: 'Campaña viral: triple disparo' },
   { k: 'stun', who: 'Paula', ico: '🍎', txt: '"STOP! Sit down, please!"' },
+  { k: 'mega', who: 'Miguel', ico: '👑', txt: 'Rayo del putísimo amo' },
 ]
-const MIGUEL = { k: 'mega', who: 'Miguel', ico: '👑', txt: '¡El amo os echa una mano!' }
 
 // Música: "God Rest Ye Merry Gentlemen" (tradicional), más rápida en cada fase
 function makeMusic() {
@@ -93,6 +101,8 @@ export default function Embolio({ seed, theme, onFinish }) {
   const [hud, setHud] = useState({ score: 0, mult: 1 })
   const [banner, setBanner] = useState(null)
   const [end, setEnd] = useState(null)
+  const [superReady, setSuperReady] = useState(false)
+  const superRef = useRef(null)
   const [left, setLeft] = useState(TIME)
 
   useEffect(() => {
@@ -111,16 +121,16 @@ export default function Embolio({ seed, theme, onFinish }) {
     const sp = clamp(H / 640, 0.8, 1.25)
     const bw = Math.min(150, W * 0.38), bh = bw
     const barY = 68
-    const baseY = barY + 24 + bh / 2
+    const stripY = barY + 30 // tira con los 14 amigos
+    const baseY = stripY + 22 + bh / 2
     const minPY = Math.max(baseY + bh / 2 + 54, H * 0.5), maxPY = H - 34
     const PR = 9
 
-    const S = { t: 0, hp: HP, phase: 0, rage: false, score: 0, hits: 0, phaseHits: 0, lastHit: 0, mult: 1, dmg: 0, shotDmg: 0, shield: false, inv: 0, bossInv: 3, done: false, won: false, shake: 0, flash: 0, sayText: '', sayUntil: 0, hurtFace: 0, lastOuch: 0, nextDrop: 30, nextAttack: 3.4, lastPat: '', patSeen: {}, lastTick: 0, endAt: 0, bonus: 0, noHit: 0, morph: null, bump: -1, moved: false, hose: 0, slow: 0, double: 0, triple: 0, love: 0, stun: 0, mega: 0, toast: null, helped: {}, megaGiven: false, pull: 0 }
+    const S = { t: 0, hp: HP, phase: 0, rage: false, score: 0, hits: 0, phaseHits: 0, lastHit: 0, mult: 1, dmg: 0, shield: false, inv: 0, bossInv: 3, done: false, won: false, shake: 0, flash: 0, sayText: '', sayUntil: 0, hurtFace: 0, lastOuch: 0, nextAttack: 3.4, lastPat: '', patSeen: {}, lastTick: 0, endAt: 0, bonus: 0, noHit: 0, morph: null, bump: -1, moved: false, hose: 0, slow: 0, double: 0, triple: 0, quill: 0, croissant: 0, smoke: 0, stun: 0, mega: 0, toast: null, got: {}, newAt: {}, used: 0, pull: 0, nextDropAt: 7, lastBarrier: 0, lastBarrierSay: 0, barrierOn: false, superReady: false, superAt: 0, lastSnowSay: 0 }
     const P = { x: W / 2, y: H * 0.84, tx: W / 2, ty: H * 0.84 }
     const B = { x: W / 2, y: -bh }
     const shots = [], bullets = [], beams = [], walls = [], zones = [], drops = [], parts = [], floats = [], queue = [], helpers = []
-    const order = rng.shuffle(ALLIES)
-    let allyN = 0
+    const dropQ = [...rng.shuffle(ALLIES.filter((a) => a.k !== 'mega')), ALLIES.find((a) => a.k === 'mega')]
     const snow = Array.from({ length: 40 }, () => ({ x: fx.next() * W, y: fx.next() * H, r: 1 + fx.next() * 2.2, v: 18 + fx.next() * 30, w: fx.next() * 6 }))
     const cells = Array.from({ length: 16 }, () => ({ x: fx.next() * W, y: fx.next() * H, r: 9 + fx.next() * 9, v: 30 + fx.next() * 50, a: fx.next() * 6 }))
     let lastHud = '', lastSec = TIME, nextShot = 0
@@ -247,31 +257,52 @@ export default function Embolio({ seed, theme, onFinish }) {
     function enterRage() {
       S.morph = { at: S.t, from: 2, rage: false }; S.rage = true; S.bossInv = S.t + 2.2; S.nextAttack = S.t + 2.6; S.flash = 0.6; S.shake = 18
       clearField(true); sfx.boom(); say(SAY.rage, 2.6); music.set(3)
-      setBanner({ i: 3, name: '¡MODO TROMBO TOTAL!', desc: 'Atento: alguien viene a ayudarte…' }); setTimeout(() => setBanner(null), 2300)
-      if (!S.megaGiven) { S.megaGiven = true; setTimeout(() => { if (!S.done) drops.push({ x: W / 2, y: B.y + bh * 0.4, ally: MIGUEL, vx: 0, vy: -40 }) }, 2600) }
+      setBanner({ i: 3, name: '¡MODO TROMBO TOTAL!', desc: allGot() ? '¡Ya tienes a los 14! Bájalo al escudo' : 'Reúne a todo el Team Piñita' }); setTimeout(() => setBanner(null), 2300)
     }
     function playerHit() {
-      if (S.t < S.inv || S.done) return
+      if (S.t < S.inv || S.done || S.croissant > S.t) return
       if (S.shield) { S.shield = false; S.inv = S.t + 1; float(P.x, P.y - 40, '¡Escudo!', '#7fd3ff'); burst(P.x, P.y, ['#7fd3ff', '#fff'], 14); sfx.flip(); return }
       S.score = Math.max(0, S.score - 100); S.hits++; S.phaseHits++; S.lastHit = S.t; S.inv = S.t + 1.4; S.shake = 10; S.triple = 0
       float(P.x, P.y - 40, '−100', '#ff6b6b', 22); burst(P.x, P.y, ['#ff6b6b', '#ffd23f'], 14); sfx.bad()
       if (S.sayUntil < S.t + 0.5) say(rng.pick(SAY.taunt), 1.6)
     }
-    function bossHit(x, y, n = 1, fromShot = true) {
-      for (let i = 0; i < n; i++) {
-        if (S.done || S.t < S.bossInv) return
-        S.hp--; S.dmg++; S.bump = S.t
-        if (fromShot) S.shotDmg++
-        S.score += 10 * S.mult * (S.double > S.t ? 2 : 1)
-        if (S.t - S.lastTick > 0.09) { S.lastTick = S.t; synth.tone(220 + fx.next() * 60, 0.05, 'triangle', 0.05, 140) }
-        if (i === 0) burst(x, y, ['#fff', '#ffb0b8'], 3, 0.6)
-        if (S.dmg % 30 === 0) { S.hurtFace = S.t + 0.45; if (S.t - S.lastOuch > 6 && S.sayUntil < S.t) { S.lastOuch = S.t; say(rng.pick(SAY.ouch), 1.8) } }
-        if (S.shotDmg >= S.nextDrop) { S.nextDrop += 32; drops.push({ x: B.x, y: B.y + bh * 0.3, ally: order[allyN++ % order.length], vx: (fx.next() - 0.5) * 90, vy: -60 }) }
-        if (S.phase === 0 && S.hp <= HP * PHASES[1].hp) enterPhase(1)
-        else if (S.phase === 1 && S.hp <= HP * PHASES[2].hp) enterPhase(2)
-        else if (S.phase === 2 && !S.rage && S.hp <= HP * 0.17) enterRage()
-        if (S.hp <= 0) { victory(); return }
+    const allGot = () => Object.keys(S.got).length >= ALLIES.length
+    // Daño (puede ser decimal). Sin los 14, Embolioman no baja del escudo del 8 %.
+    function hurt(amount, x, y, big = false) {
+      if (S.done || S.t < S.bossInv || S.superAt) return 0
+      const floor = HP * FLOOR
+      const before = S.hp
+      S.hp = Math.max(floor, S.hp - amount)
+      const d = before - S.hp
+      if (d <= 0) { // contra el escudo
+        if (S.t - S.lastBarrier > 0.25) { S.lastBarrier = S.t; burst(x, y, ['#7fd3ff', '#fff'], 3, 0.5); synth.tone(1400, 0.05, 'sine', 0.03) }
+        if (!allGot() && S.sayUntil < S.t && S.t - S.lastBarrierSay > 7) { S.lastBarrierSay = S.t; say(SAY.barrier, 2.4) }
+        return 0
       }
+      S.dmg += d; S.bump = S.t
+      S.score += d * 12 * S.mult * (S.double > S.t ? 2 : 1)
+      if (S.t - S.lastTick > 0.09) { S.lastTick = S.t; synth.tone(220 + fx.next() * 60, 0.05, 'triangle', 0.05, 140) }
+      burst(x, y, big ? ['#ffd23f', '#fff', '#ff5a6e'] : ['#fff', '#ffb0b8'], big ? 8 : 2, big ? 1 : 0.6)
+      if (Math.floor(S.dmg / 40) !== Math.floor((S.dmg - d) / 40)) { S.hurtFace = S.t + 0.45; if (S.t - S.lastOuch > 6 && S.sayUntil < S.t) { S.lastOuch = S.t; say(rng.pick(SAY.ouch), 1.8) } }
+      if (S.phase === 0 && S.hp <= HP * PHASES[1].hp) enterPhase(1)
+      else if (S.phase === 1 && S.hp <= HP * PHASES[2].hp) enterPhase(2)
+      else if (S.phase === 2 && !S.rage && S.hp <= HP * 0.2) enterRage()
+      if (S.hp <= floor + 0.01 && !S.barrierOn) { S.barrierOn = true; if (!allGot()) { say(SAY.barrier, 2.6); S.nextDropAt = Math.min(S.nextDropAt, S.t + 1.5) } }
+      checkSuper()
+      return d
+    }
+    function checkSuper() {
+      if (S.superReady || S.done || !allGot() || S.hp > HP * FLOOR + 0.01) return
+      S.superReady = true; setSuperReady(true); say(SAY.ready, 3); sfx.level()
+    }
+    // El súper ataque: los 14 rodean a Piñita y lanzan un rayo arcoíris
+    superRef.current = () => {
+      if (!S.superReady || S.superAt || S.done) return
+      S.superAt = S.t; S.superReady = false; setSuperReady(false); S.sayUntil = 0
+      clearField(true); S.stun = S.t + 10; S.shake = 10; sfx.level()
+      ALLIES.forEach((a, i) => setTimeout(() => synth.tone(523 * Math.pow(2, i / 12), 0.25, 'triangle', 0.06), i * 90))
+      setTimeout(() => { sfx.boom(); S.flash = 1; S.shake = 26 }, 1700)
+      setTimeout(() => victory(), 2900)
     }
     function victory() {
       S.done = true; S.won = true; S.hp = 0
@@ -280,33 +311,55 @@ export default function Embolio({ seed, theme, onFinish }) {
       S.bonus = 5000 + Math.round(secs * 40); S.score += S.bonus
       clearField(true); music.stop(); say(SAY.win, 9); S.shake = 24; S.flash = 0.8; S.winAt = S.t
       for (let k = 0; k < 6; k++) setTimeout(() => { sfx.boom(); burst(B.x + (fx.next() - 0.5) * bw, B.y + (fx.next() - 0.5) * bh, ['#ff5a6e', '#c8102e', '#fff', '#ffd23f'], 24, 1.5) }, k * 260)
-      setTimeout(() => { sfx.star(); float(W / 2, minPY - 10, '🎁 ¡Regalos del podio recuperados!', '#ffd23f', 18) }, 1600)
-      S.endAt = S.t + 4
+      setTimeout(() => { sfx.star(); float(W / 2, minPY - 10, '🎁 ¡Navidad salvada! Podio recuperado', '#ffd23f', 17) }, 1600)
+      S.endAt = S.t + 4.5
     }
-    function timeUp() { S.done = true; phaseBonus(); clearField(false); music.stop(); say(SAY.lose, 9); S.endAt = S.t + 2.4; sfx.bad() }
+    function timeUp() { S.done = true; phaseBonus(); clearField(false); music.stop(); say(SAY.lose, 9); S.endAt = S.t + 2.4; sfx.bad(); setSuperReady(false) }
 
-    // ---------- ayudas de los amigos ----------
+    // ---------- los amigos: se coleccionan y cada uno tiene su habilidad ----------
+    function spawnDrop() {
+      let a
+      if (!allGot()) { const missing = dropQ.filter((x) => !S.got[x.k]); a = missing[0]; dropQ.push(dropQ.splice(dropQ.indexOf(a), 1)[0]) }
+      else a = rng.pick(ALLIES)
+      const x = clamp(P.x + (fx.next() - 0.5) * W * 0.6, 34, W - 34)
+      drops.push({ x: B.x, tx: x, y: B.y + bh * 0.3, ally: a, vx: 0, vy: -70 })
+    }
     function useAlly(a) {
       const t = S.t
-      S.helped[a.who] = true
+      S.used++
+      if (!S.got[a.k]) {
+        S.got[a.k] = true
+        const n = Object.keys(S.got).length
+        const p = Math.round(200 * S.mult); S.score += p
+        float(W / 2, minPY - 8, `¡${a.who} se une! ${n}/${ALLIES.length}  +${p}`, '#7dffb0', 16)
+        S.newAt[a.k] = t
+        if (n === ALLIES.length) { setTimeout(() => { setBanner({ i: 5, name: '¡TEAM PIÑITA AL COMPLETO!', desc: 'Bájalo al escudo y lanza el súper ataque' }); sfx.level(); setTimeout(() => setBanner(null), 2600) }, 900) }
+      }
       S.toast = { a, at: t }
       sfx.star()
       switch (a.k) {
-        case 'hose': S.hose = t + 5; break
-        case 'slow': S.slow = t + 5.5; break
-        case 'shield': S.shield = true; break
+        case 'hose': S.hose = t + 6; break
+        case 'slow': S.slow = t + 6; say('Zzz... qué sueño me está entrando...', 2); break
+        case 'army':
+          S.shield = true
+          for (let i = 0; i < 6; i++) helpers.push({ k: 'shell', born: t + i * 0.3, x: 20 + fx.next() * (W - 40) }); break
         case 'smoke':
           for (const b of bullets) burst(b.x, b.y, ['#c9c9c9', '#eee'], 3, 0.6)
-          bullets.length = 0; beams.length = 0; walls.length = 0; zones.length = 0; break
-        case 'double': S.double = t + 8; break
-        case 'storks': for (let i = 0; i < 3; i++) helpers.push({ k: 'stork', x: i % 2 ? W + 40 : -40, y: minPY - 20 - i * 30, born: t + i * 0.35, dir: i % 2 ? -1 : 1 }); break
-        case 'plane': helpers.push({ k: 'plane', x: -60, y: Math.max(barY + 30, B.y - bh * 0.55), born: t, bombs: 0 }); break
-        case 'zap': for (let i = 0; i < 3; i++) helpers.push({ k: 'zap', born: t + i * 0.45 }); break
-        case 'keys': { const p = Math.round(400 * S.mult); S.score += p; float(P.x, P.y - 60, `🔑 +${p}`); break }
-        case 'love': S.love = t + 6; break
-        case 'triple': S.triple = t + 8; break
-        case 'stun': S.stun = t + 3.5; queue.length = 0; say('Sorry, teacher... 😳', 2.5); break
-        case 'mega': S.mega = t + 4.5; break
+          bullets.length = 0; beams.length = 0; walls.length = 0; zones.length = 0
+          S.smoke = t + 2.5; S.stun = Math.max(S.stun, t + 2.5); queue.length = 0
+          helpers.push({ k: 'cough', born: t }); say('¡Cof, cof! ¡Que alguien abra una ventana!', 2.2); break
+        case 'magic': S.double = t + 10; for (let i = 0; i < 8; i++) helpers.push({ k: 'firework', born: t + i * 0.22, x: 20 + fx.next() * (W - 40) }); break
+        case 'storks': for (let i = 0; i < 4; i++) helpers.push({ k: 'stork', x: i % 2 ? W + 40 : -40, y: minPY - 20 - i * 24, born: t + i * 0.35, dir: i % 2 ? -1 : 1 }); break
+        case 'plane': helpers.push({ k: 'plane', x: -60, y: Math.max(barY + 40, B.y - bh * 0.55), born: t, bombs: 0 }); break
+        case 'zap': for (let i = 0; i < 4; i++) helpers.push({ k: 'zap', born: t + i * 0.4 }); break
+        case 'talk':
+          S.stun = Math.max(S.stun, t + 4); queue.length = 0; bullets.length = 0
+          helpers.push({ k: 'talk', born: t }); say('Bueno... vale... igual me pasé con lo del cubo 😔', 3); break
+        case 'quill': S.quill = t + 7; break
+        case 'croissant': S.croissant = t + 6; beams.length = 0; walls.length = 0; zones.length = 0; say('Mais... ¿qué es esto? 🥐', 2); break
+        case 'triple': S.triple = t + 10; break
+        case 'stun': S.stun = Math.max(S.stun, t + 4); queue.length = 0; say('Sorry, teacher... 😳', 2.5); break
+        case 'mega': S.mega = t + 5; break
       }
     }
 
@@ -419,6 +472,38 @@ export default function Embolio({ seed, theme, onFinish }) {
         ctx.save(); ctx.translate(x, y); ctx.scale(sx * bump * sc, bump * sc); ctx.drawImage(img, -bw / 2, -bh / 2, bw, bh); ctx.restore()
       }
       ctx.globalAlpha = 1
+      if (S.barrierOn && !S.won && !S.superAt) { // escudo del 8 %
+        ctx.strokeStyle = `rgba(127,211,255,${0.6 + Math.sin(S.t * 6) * 0.2})`; ctx.lineWidth = 3; ctx.fillStyle = 'rgba(127,211,255,.12)'
+        ctx.beginPath(); ctx.ellipse(x, y, bw * 0.62, bh * 0.6, 0, 0, 6.28); ctx.fill(); ctx.stroke()
+        if (!allGot()) { ctx.font = '900 10px system-ui'; ctx.fillStyle = '#bfe9ff'; ctx.fillText(`ESCUDO · faltan ${ALLIES.length - Object.keys(S.got).length} amigos`, x, y - bh * 0.62) }
+      }
+    }
+    function drawStrip() {
+      const n = ALLIES.length, gap = 2, w = Math.min(26, (W - 28 - gap * (n - 1)) / n), x0 = (W - (w * n + gap * (n - 1))) / 2
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ALLIES.forEach((a, i) => {
+        const x = x0 + i * (w + gap) + w / 2, got = S.got[a.k], pop = got ? Math.max(0, 1 - (S.t - S.newAt[a.k]) / 0.5) : 0
+        ctx.fillStyle = got ? (allGot() ? `hsl(${(S.t * 120 + i * 25) % 360},80%,60%)` : 'rgba(125,255,176,.85)') : 'rgba(0,0,0,.45)'
+        rr(ctx, x - w / 2, stripY - w / 2 - pop * 4, w, w, 6); ctx.fill()
+        ctx.globalAlpha = got ? 1 : 0.35; ctx.font = `${Math.round(w * 0.62 * (1 + pop * 0.5))}px system-ui`; ctx.fillText(a.ico, x, stripY + 1 - pop * 4); ctx.globalAlpha = 1
+      })
+    }
+    function drawSuper() {
+      if (!S.superAt) return
+      const a = S.t - S.superAt
+      // los 14 giran alrededor de Piñita
+      const R = 40 + Math.min(1, a / 0.8) * 30
+      ctx.font = '22px system-ui'
+      ALLIES.forEach((al, i) => { const ang = a * 3 + i * Math.PI * 2 / ALLIES.length; ctx.fillText(al.ico, P.x + Math.cos(ang) * R, P.y - 10 + Math.sin(ang) * R * 0.7) })
+      if (a > 1.2) { // rayo arcoíris
+        const w = 30 + Math.min(1, (a - 1.2) / 0.4) * 50
+        for (let k = 0; k < 6; k++) { ctx.fillStyle = `hsla(${(k * 60 + S.t * 400) % 360},90%,60%,.55)`; ctx.fillRect(P.x - w / 2 + k * w / 6, B.y, w / 6, P.y - B.y) }
+        ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(P.x - w / 6, B.y, w / 3, P.y - B.y)
+        if (fx.next() < 0.6) burst(B.x + (fx.next() - 0.5) * bw, B.y + (fx.next() - 0.5) * bh, ['#ff5a6e', '#ffe066', '#7dffb0', '#7fd3ff', '#b48cff'], 6, 1.2)
+        B.x += (P.x - B.x) * 0.1
+      }
+      ctx.font = '900 20px system-ui'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.fillStyle = '#ffe066'
+      const ty = Math.min(H - 22, P.y + 64); ctx.strokeText('¡SÚPER ATAQUE TEAM PIÑITA!', W / 2, ty); ctx.fillText('¡SÚPER ATAQUE TEAM PIÑITA!', W / 2, ty)
     }
     function drawBossBar() {
       const x = 14, w = W - 28
@@ -432,8 +517,10 @@ export default function Embolio({ seed, theme, onFinish }) {
       if (k > 0) { rr(ctx, x + 1, barY + 6, Math.max(8, (w - 2) * k), 8, 4); ctx.fill() }
       ctx.fillStyle = 'rgba(255,255,255,.55)'
       for (const m of [2 / 3, 1 / 3]) ctx.fillRect(x + w * m, barY + 5, 2, 10)
+      ctx.fillStyle = '#7fd3ff'; ctx.fillRect(x + w * FLOOR, barY + 3, 2, 14)
     }
     function drawBullet(b) {
+      if (S.croissant > S.t) { ctx.font = '20px system-ui'; ctx.fillText('🥐', b.x, b.y); return }
       ctx.save(); ctx.translate(b.x, b.y)
       switch (b.kind) {
         case 'gift': {
@@ -524,11 +611,36 @@ export default function Embolio({ seed, theme, onFinish }) {
       for (let i = helpers.length - 1; i >= 0; i--) {
         const h = helpers[i], a = t - h.born
         if (a < 0) continue
+        if (h.k === 'shell') { // artillería del capitán Mario: obús que cae en parábola sobre él
+          const k = Math.min(1, a / 0.9), x = h.x + (B.x - h.x) * k, y = H + 20 + (B.y - H - 20) * k - Math.sin(k * Math.PI) * 120
+          ctx.fillStyle = '#4a5a3a'; ctx.beginPath(); ctx.ellipse(x, y, 5, 9, Math.atan2(B.y - y, B.x - x) + Math.PI / 2, 0, 6.28); ctx.fill()
+          ctx.fillStyle = 'rgba(255,200,80,.6)'; ctx.beginPath(); ctx.arc(x, y + 8, 3, 0, 6.28); ctx.fill()
+          if (k >= 1) { helpers.splice(i, 1); hurt(9, B.x, B.y, true); burst(B.x + (fx.next() - 0.5) * bw * 0.5, B.y, ['#ffd23f', '#ff7a18', '#fff'], 12, 1.1); sfx.boom(); S.shake = Math.max(S.shake, 6); if (!h.said) float(B.x, B.y - 40, '🎖️ ¡Fuego!', '#c9e68a') }
+          continue
+        }
+        if (h.k === 'firework') { // magia Disney de Mabel
+          const k = Math.min(1, a / 0.7), x = h.x + (B.x - h.x) * k, y = H - (H - B.y) * k
+          ctx.fillStyle = ['#ff9de2', '#ffe066', '#7fd3ff', '#b48cff'][i % 4]; ctx.beginPath(); ctx.arc(x, y, 4, 0, 6.28); ctx.fill()
+          ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(x - 1, y + 4, 2, 14)
+          if (k >= 1) { helpers.splice(i, 1); hurt(6, B.x, B.y, true); burst(x, y, ['#ff9de2', '#ffe066', '#7fd3ff', '#fff', '#b48cff'], 22, 1.4); synth.tone(1200 + fx.next() * 600, 0.2, 'sine', 0.05) }
+          continue
+        }
+        if (h.k === 'cough') { // humo de Pablo alrededor de Embolioman
+          if (a > 2.5) { helpers.splice(i, 1); continue }
+          if (Math.floor(a * 4) !== h.n) { h.n = Math.floor(a * 4); hurt(3, B.x, B.y) }
+          for (let k = 0; k < 7; k++) { const r = 18 + ((a * 30 + k * 13) % 30); ctx.fillStyle = `rgba(210,210,215,${0.55 - (r - 18) / 70})`; ctx.beginPath(); ctx.arc(B.x + Math.cos(k * 0.9 + a) * bw * 0.35, B.y + Math.sin(k * 1.3 + a) * bh * 0.3, r, 0, 6.28); ctx.fill() }
+          continue
+        }
+        if (h.k === 'talk') { // Carmen media: corazones y daño mientras él reflexiona
+          if (a > 4) { helpers.splice(i, 1); continue }
+          if (Math.floor(a * 2) !== h.n) { h.n = Math.floor(a * 2); hurt(5, B.x, B.y, true); float(B.x + (fx.next() - 0.5) * bw, B.y - bh * 0.4, ['💬', '🤝', '❤️‍🩹'][h.n % 3], '#fff', 20) }
+          continue
+        }
         if (h.k === 'stork') { // vuelan hacia Embolioman y lo golpean
           const k = Math.min(1, a / 1.1), sx = h.dir > 0 ? -40 : W + 40
           const x = sx + (B.x - sx) * k, y = h.y + (B.y - h.y) * k - Math.sin(k * Math.PI) * 60
           drawStork(x, y, h.dir, t * 12 + i)
-          if (k >= 1) { helpers.splice(i, 1); bossHit(B.x, B.y, 14, false); burst(B.x, B.y, ['#ffb3cf', '#a9d8ff', '#fff'], 16, 1.2); sfx.boom(); float(B.x, B.y - 30, '¡Cigüeña! −14', '#ffb3cf') }
+          if (k >= 1) { helpers.splice(i, 1); hurt(18, B.x, B.y, true); burst(B.x, B.y, ['#ffb3cf', '#a9d8ff', '#fff'], 16, 1.2); sfx.boom(); float(B.x, B.y - 30, '🍼 ¡Cigüeña!', '#ffb3cf') }
         } else if (h.k === 'plane') { // pasa por arriba y suelta bombas sobre él
           h.x = -60 + a * 260
           ctx.font = '34px system-ui'; ctx.save(); ctx.translate(h.x, h.y); ctx.fillText('✈️', 0, 0); ctx.restore()
@@ -538,9 +650,9 @@ export default function Embolio({ seed, theme, onFinish }) {
         } else if (h.k === 'bomb') {
           const y = h.y + a * a * 600
           ctx.font = '18px system-ui'; ctx.fillText('💣', h.x, y)
-          if (y >= B.y - bh * 0.2) { helpers.splice(i, 1); bossHit(h.x, y, 9, false); burst(h.x, y, ['#ffd23f', '#ff7a18', '#fff'], 14, 1.2); sfx.boom(); S.shake = 8 }
+          if (y >= B.y - bh * 0.2) { helpers.splice(i, 1); hurt(12, h.x, y, true); burst(h.x, y, ['#ffd23f', '#ff7a18', '#fff'], 14, 1.2); sfx.boom(); S.shake = 8 }
         } else if (h.k === 'zap') {
-          if (!h.hit) { h.hit = true; bossHit(B.x, B.y, 10, false); S.flash = 0.35; synth.noise(0.35, 0.3, 9000, 500); float(B.x, B.y - 40, '⚡ −10', '#ffe066') }
+          if (!h.hit) { h.hit = true; hurt(14, B.x, B.y, true); S.flash = 0.35; synth.noise(0.35, 0.3, 9000, 500); float(B.x, B.y - 40, '⚡ ¡Zas!', '#ffe066') }
           if (a > 0.25) { helpers.splice(i, 1); continue }
           ctx.strokeStyle = '#fff7a8'; ctx.lineWidth = 4; ctx.beginPath(); let x = B.x + (fx.next() - 0.5) * 40, y = 0; ctx.moveTo(x, y)
           while (y < B.y) { y += 24; x += (fx.next() - 0.5) * 30; ctx.lineTo(x, Math.min(y, B.y)) } ctx.stroke()
@@ -631,17 +743,19 @@ export default function Embolio({ seed, theme, onFinish }) {
         if (t > 2.6 && t >= nextShot) {
           const tri = S.triple > t
           nextShot = t + (tri ? 0.12 : 0.14)
-          for (const o of tri ? [-0.16, 0, 0.16] : [0]) shots.push({ x: P.x + o * 30, y: P.y - 30, vx: Math.sin(o) * 560 * sp, vy: -Math.cos(o) * 560 * sp, heart: S.love > t })
+          for (const o of tri ? [-0.16, 0, 0.16] : [0]) shots.push({ x: P.x + o * 30, y: P.y - 30, vx: Math.sin(o) * 560 * sp, vy: -Math.cos(o) * 560 * sp, quill: S.quill > t, power: S.triple > t || S.quill > t })
         }
         // manguera y rayo dorado: daño continuo si estás debajo
         const dx = Math.abs(P.x - B.x)
-        if (S.hose > t && dx < bw * 0.42) { S.hoseAcc = (S.hoseAcc || 0) + dt * 16; while (S.hoseAcc >= 1) { S.hoseAcc--; bossHit(B.x, B.y + bh * 0.3, 1, false) } }
-        if (S.mega > t && dx < bw * 0.6) { S.megaAcc = (S.megaAcc || 0) + dt * 26; while (S.megaAcc >= 1) { S.megaAcc--; bossHit(B.x, B.y + bh * 0.3, 1, false) } }
+        if (S.hose > t && dx < bw * 0.42) hurt(dt * 13, B.x, B.y + bh * 0.3)
+        if (S.mega > t && dx < bw * 0.6) hurt(dt * 24, B.x, B.y + bh * 0.3, true)
+        // amigos: cada pocos segundos cae uno (primero los que faltan; si se te escapa, vuelve luego)
+        if (t >= S.nextDropAt && !S.superAt) { spawnDrop(); S.nextDropAt = t + (allGot() ? 13 : S.barrierOn ? 5 : 10.5) }
       }
 
       for (let i = shots.length - 1; i >= 0; i--) {
         const s = shots[i]
-        if (s.heart) { const a = Math.atan2(B.y - s.y, B.x - s.x), sp2 = Math.hypot(s.vx, s.vy); s.vx += (Math.cos(a) * sp2 - s.vx) * Math.min(1, dt * 6); s.vy += (Math.sin(a) * sp2 - s.vy) * Math.min(1, dt * 6) }
+        if (s.quill) { const a = Math.atan2(B.y - s.y, B.x - s.x), sp2 = Math.hypot(s.vx, s.vy); s.vx += (Math.cos(a) * sp2 - s.vx) * Math.min(1, dt * 6); s.vy += (Math.sin(a) * sp2 - s.vy) * Math.min(1, dt * 6) }
         s.x += s.vx * dt; s.y += s.vy * dt
         if (s.y < -10 || s.x < -10 || s.x > W + 10) { shots.splice(i, 1); continue }
         // los clones se pueden destruir
@@ -652,7 +766,9 @@ export default function Embolio({ seed, theme, onFinish }) {
         if (!S.done && ex * ex + ey * ey < 1) {
           shots.splice(i, 1)
           if (t < S.bossInv) { burst(s.x, s.y, ['#9fb8d8'], 2, 0.4); continue }
-          bossHit(s.x, s.y)
+          const k = (S.slow > t || S.stun > t ? 3 : 1) * (s.power ? 3 : 1)
+          hurt(SNOW * k, s.x, s.y)
+          if (k === 1 && !S.got.mega && S.t - S.lastSnowSay > 14 && S.sayUntil < S.t && S.t > 6) { S.lastSnowSay = S.t; say(rng.pick(SAY.snow), 2) }
         }
       }
       for (let i = bullets.length - 1; i >= 0; i--) {
@@ -677,6 +793,7 @@ export default function Embolio({ seed, theme, onFinish }) {
           continue
         }
         if (b.y > H + 30 || b.y < -80 || b.x < -40 || b.x > W + 40) { bullets.splice(i, 1); continue }
+        if (S.croissant > t && Math.hypot(b.x - P.x, b.y - P.y) < b.r + 26) { bullets.splice(i, 1); const p = 20 * S.mult; S.score += p; float(b.x, b.y - 12, `🥐 +${p}`, '#ffd28a', 14); sfx.tap(); continue }
         if (Math.hypot(b.x - P.x, b.y - (P.y + 4)) < b.r + PR * 0.8) { bullets.splice(i, 1); playerHit() }
       }
       for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; if (t > b.end) { beams.splice(i, 1); continue } if (t >= b.warn && Math.abs(P.x - b.x) < b.w / 2 + PR * 0.4) playerHit() }
@@ -690,7 +807,7 @@ export default function Embolio({ seed, theme, onFinish }) {
         if (t >= z.land) { const dx = (P.x - z.x) / z.r, dy = (P.y + 4 - z.y) / (z.r * 0.6); if (dx * dx + dy * dy < 1) playerHit() }
       }
       for (let i = drops.length - 1; i >= 0; i--) {
-        const d = drops[i]; d.vy = Math.min(d.vy + 160 * dt, 100 * sp); d.x = clamp(d.x + d.vx * dt, 28, W - 28); d.y += d.vy * dt
+        const d = drops[i]; d.vy = Math.min(d.vy + 160 * dt, 80 * sp); d.x = clamp(d.tx != null ? d.x + (d.tx - d.x) * Math.min(1, dt * 2.5) : d.x + d.vx * dt, 28, W - 28); d.y += d.vy * dt
         if (d.y > H + 20) { drops.splice(i, 1); continue }
         if (!S.done && Math.hypot(d.x - P.x, d.y - P.y) < 36) { drops.splice(i, 1); useAlly(d.ally) }
       }
@@ -704,7 +821,7 @@ export default function Embolio({ seed, theme, onFinish }) {
       drawZones()
       drawBoss()
       for (const s of shots) {
-        if (s.heart) { ctx.font = '16px system-ui'; ctx.fillText('💗', s.x, s.y); continue }
+        if (s.quill) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.vy, s.vx) + Math.PI / 4); ctx.font = '16px system-ui'; ctx.fillText('✒️', 0, 0); ctx.restore(); continue }
         ctx.fillStyle = S.triple > t ? '#ffd28a' : '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, 5, 0, 6.28); ctx.fill(); ctx.fillStyle = 'rgba(160,200,255,.5)'; ctx.beginPath(); ctx.arc(s.x + 1.5, s.y + 1.5, 2.5, 0, 6.28); ctx.fill()
       }
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
@@ -718,6 +835,7 @@ export default function Embolio({ seed, theme, onFinish }) {
         ctx.font = '900 10px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.fillStyle = '#fff'; ctx.strokeText(d.ally.who, d.x, d.y + 32); ctx.fillText(d.ally.who, d.x, d.y + 32)
       }
       drawPlayer()
+      drawSuper()
       drawHint()
       for (let i = parts.length - 1; i >= 0; i--) {
         const q = parts[i], a = (t - q.at) / q.life
@@ -735,6 +853,7 @@ export default function Embolio({ seed, theme, onFinish }) {
       ctx.globalAlpha = 1
       ctx.restore()
       drawBossBar()
+      drawStrip()
       drawSpeech()
       drawToast()
       if (S.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(0.8, S.flash)})`; ctx.fillRect(0, 0, W, H); S.flash -= dt * 1.6 }
@@ -744,14 +863,15 @@ export default function Embolio({ seed, theme, onFinish }) {
 
       if (!S.done && t >= TIME) timeUp()
       if (S.done && t >= S.endAt) {
-        const friends = Object.keys(S.helped)
+        const friends = Object.keys(S.got)
         setEnd({
           total: Math.round(S.score), won: S.won,
           rows: [
-            ['💥 Daño a Embolioman', `${S.dmg} / ${HP}`],
+            ['💥 Daño a Embolioman', `${Math.round(S.won ? HP : S.dmg)} / ${HP}`],
             ['🤕 Golpes recibidos', S.hits],
             ['🛡️ Fases sin un rasguño', S.noHit],
-            ['🤝 Amigos que te ayudaron', friends.length],
+            ['🍍 Team Piñita reunido', `${friends.length} / ${ALLIES.length}`],
+            ['🌟 Súper ataque', S.won ? '¡Sí!' : 'No'],
             S.won ? ['🎁 Bonus: podio recuperado', `+${S.bonus}`] : ['😈 Vida que le queda', `${Math.ceil((S.hp / HP) * 100)}%`],
           ],
         })
@@ -769,10 +889,10 @@ export default function Embolio({ seed, theme, onFinish }) {
 
   if (!started) return (
     <Ready title={theme.gameName || 'La venganza de Embolioman'} icon={theme.icon || '🦹'} variant="night" onGo={() => setStarted(true)}>
-      <p><b>Embolioman</b> ha vuelto y se ha llevado <b>los regalos del podio</b>. Piñita va a por él… y no va sola.</p>
-      <p><b>Arrastra el dedo</b> por cualquier parte para moverte. Disparas sola. Solo te daña lo que toque el <b>puntito</b> del centro.</p>
-      <p>Coge a tus amigos cuando caigan: 🚒 Antonio, 💉 Andrea, 🍼 Cristina, ✈️ Esther… ¡cada uno ayuda a su manera!</p>
-      <p><b>3 fases · 2:55 min.</b> Si lo derrotas antes, bonus por cada segundo que sobre.</p>
+      <p><b>Embolioman</b>, el ex del grupo, ha vuelto y se ha llevado <b>los regalos del podio</b>. Piñita sola no puede con él…</p>
+      <p><b>Arrastra el dedo</b> para moverte. Tus bolas de nieve casi no le hacen nada: <b>coge a los 14 del Team Piñita</b> cuando caigan. Cada uno tiene su habilidad.</p>
+      <p>Con los 14 reunidos y él al borde, se desbloquea el <b>SÚPER ATAQUE TEAM PIÑITA</b>. ¡Salva la Navidad!</p>
+      <p><b>3 fases · 4 min.</b> Solo te daña lo que toque el <b>puntito</b> del centro.</p>
     </Ready>
   )
   return (
@@ -780,7 +900,8 @@ export default function Embolio({ seed, theme, onFinish }) {
       <div className="pt-hud"><HUD left={end ? 0 : left} total={TIME} score={hud.score} extra={<span className={`pill ${hud.mult > 1 ? 'fire' : ''}`}>🔥 x{hud.mult}</span>} /></div>
       <canvas ref={canvasRef} className="pt-canvas" />
       {banner && !end && <div className="phase-banner" key={banner.i}><small>{banner.i < 3 ? `FASE ${banner.i + 1}/3` : 'ÚLTIMO ESFUERZO'}</small>{banner.name}<span>{banner.desc}</span></div>}
-      {end && <Summary title={end.won ? '¡Embolioman derrotado! 🎁' : 'Embolioman se escapa 😈'} rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}
+      {superReady && !end && <button className="emb-super" onPointerDown={(e) => { e.stopPropagation(); superRef.current?.() }}>🌟 ¡SÚPER ATAQUE TEAM PIÑITA! 🌟</button>}
+      {end && <Summary title={end.won ? '¡Navidad salvada! 🎄' : 'Embolioman se escapa 😈'} rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}
     </div>
   )
 }
