@@ -3,6 +3,7 @@ import { makeRng } from './rng'
 import { Ready, HUD, Summary } from './common'
 import { sfx } from './sfx'
 import { studentSrc, paulaSrc, guiriSrc, marioSrc, bgSrc, espetoSrc, PEOPLE, GUIRIS } from './paulaArt'
+import { fondoSrc, foodSrc } from './paulaFondos'
 import './paula.css'
 
 // Miss Paula (juego de Paula: profe de inglés de Vélez-Málaga y futura mamá). 225 s en 3 fases.
@@ -65,6 +66,8 @@ const LINES1 = {
 }
 
 // ---------- fase 2: el chiringuito ----------
+const Food = ({ k }) => <img className="mp-food" src={foodSrc(k)} alt="" draggable={false} />
+const DISH = { sardines: 'sardines', beer: 'beer', avocado: 'toast', mango: 'smoothie', icecream: 'icecream' }
 const ITEMS = {
   sardines: { e: '🐟', one: 'a sardine skewer', many: 'sardine skewers' },
   beer: { e: '🍺', one: 'a beer', many: 'beers' },
@@ -355,7 +358,7 @@ export default function Paula({ seed, theme, onFinish }) {
       else { kind = 'food'; key = r.pick(Object.keys(FOODS)) }
       const el = document.createElement('span')
       el.className = `mp-fall ${kind}`
-      el.textContent = kind === 'ban' ? BANNED[key].e : FOODS[key].e
+      const im = new Image(); im.src = foodSrc(key); im.alt = ''; el.appendChild(im)
       fallRef.current?.appendChild(el)
       falls.push({ id: ++fId, kind, key, x: 0.07 + r.next() * 0.86, y: -0.06, v: 0.3 + k * 0.17 + r.next() * 0.08, rot: r.next() * 40 - 20, el })
     }
@@ -477,14 +480,14 @@ export default function Paula({ seed, theme, onFinish }) {
       </div>}
 
       {ph === 1 && <div className="mp-beach">
-        <img className="mp-bg" src={bgSrc('beach')} alt="" draggable={false} />
+        <img className="mp-bg" src={fondoSrc('beach')} alt="" draggable={false} />
         <div className="mp-tables">
           {tables.map((t, i) => (
             <button key={i} className={`mp-table ${t.order ? '' : 'empty'}`} onPointerDown={(e) => { e.preventDefault(); input.current.table(i) }}>
               {t.order && <>
                 <div className={`mp-order ${t.mood}`} key={'o' + t.id + t.mood}>
                   <span>{t.say}</span>
-                  {!t.leaving && <span className="mp-order-ic">{t.order.map((o, j) => Array.from({ length: o.n }, (_, n) => <i key={j + '-' + n} className={n < o.got ? 'got' : ''}>{t.hint || n < o.got ? ITEMS[o.it].e : '?'}</i>))}</span>}
+                  {!t.leaving && <span className="mp-order-ic">{t.order.map((o, j) => Array.from({ length: o.n }, (_, n) => <i key={j + '-' + n} className={n < o.got ? 'got' : ''}>{t.hint || n < o.got ? <Food k={DISH[o.it]} /> : '?'}</i>))}</span>}
                 </div>
                 <img key={'g' + t.id} className={`mp-guiri ${t.leaving ? 'out' : 'in'}`} src={guiriSrc(t.g, t.mood)} alt="" draggable={false} />
                 {!t.leaving && <div className="mp-pat"><i key={'p' + t.id} style={{ '--life': `${t.life}ms` }} /></div>}
@@ -499,7 +502,7 @@ export default function Paula({ seed, theme, onFinish }) {
             <div className="mp-boat">
               {grill.map((g, i) => (
                 <button key={i} className={`mp-espeto ${g.at == null ? 'empty' : g.burnt ? 'burnt' : 'cook'}`} onPointerDown={(e) => { e.preventDefault(); input.current.grill(i) }}>
-                  {g.at == null ? <span className="mp-plus">＋🐟</span> : <span className="mp-fish" key={g.id} style={{ '--cook': `${COOK}ms` }}><img src={espetoSrc()} alt="" draggable={false} /></span>}
+                  {g.at == null ? <span className="mp-plus">＋<Food k="sardines" /></span> : <span className="mp-fish" key={g.id} style={{ '--cook': `${COOK}ms` }}><img src={espetoSrc()} alt="" draggable={false} /></span>}
                 </button>
               ))}
               <span className="mp-boat-name">ESPETOS</span>
@@ -507,24 +510,24 @@ export default function Paula({ seed, theme, onFinish }) {
           </div>
           {paula.say && <div className="mp-say" key={paula.n}>{paula.say}</div>}
           <div className="mp-items">
-            {BAR.map((it) => <button key={it} onPointerDown={(e) => { e.preventDefault(); input.current.bar(it) }}>{ITEMS[it].e}</button>)}
+            {BAR.map((it) => <button key={it} onPointerDown={(e) => { e.preventDefault(); input.current.bar(it) }}><Food k={DISH[it]} /></button>)}
           </div>
           <div className={`mp-tray ${trayShake ? 'shake' : ''}`} key={'t' + trayShake}>
             <span className="mp-tray-l">Bandeja</span>
-            {Array.from({ length: TRAY }, (_, i) => <i key={i} className={tray[i]?.endsWith('*') ? 'gold' : ''}>{tray[i] ? ITEMS[tray[i].replace('*', '')].e : ''}</i>)}
+            {Array.from({ length: TRAY }, (_, i) => <i key={i} className={tray[i]?.endsWith('*') ? 'gold' : ''}>{tray[i] ? <Food k={DISH[tray[i].replace('*', '')]} /> : ''}</i>)}
             <button className="mp-trash" onPointerDown={(e) => { e.preventDefault(); input.current.trash() }}>🗑️</button>
           </div>
         </div>
       </div>}
 
       {ph === 2 && <div className="mp-home" ref={stageRef}>
-        <img className="mp-bg" src={bgSrc('home')} alt="" draggable={false} />
+        <img className="mp-bg" src={fondoSrc('home')} alt="" draggable={false} />
         <div className="mp-sofa">
           <img src={paulaSrc(paula.mood, 'home')} alt="" draggable={false} />
           <div className="mp-think">
             {crave
               ? <><small>I want…</small><b>{crave.keys.map((k) => FOODS[k].en).join(' + ')}</b>
-                  <span>{crave.keys.map((k) => Array.from({ length: crave.need }, (_, n) => <i key={k + n} className={n < crave.got[k] ? 'got' : ''}>{FOODS[k].e}</i>))}</span></>
+                  <span>{crave.keys.map((k) => Array.from({ length: crave.need }, (_, n) => <i key={k + n} className={n < crave.got[k] ? 'got' : ''}><Food k={k} /></i>))}</span></>
               : <b>🥰</b>}
             {paula.say && <em key={paula.n}>{paula.say}</em>}
           </div>
