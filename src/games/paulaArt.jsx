@@ -89,6 +89,9 @@ const ACC = {
   santa: () => <g><path d="M26 58 Q24 92 50 96 Q76 92 74 58 Q66 72 50 72 Q34 72 26 58Z" fill="#fff" stroke="#e5e9f0" /><path d="M50 60 q-10 -6 -20 2 q8 6 20 0 q12 6 20 0 q-10 -8 -20 -2z" fill="#fff" stroke="#e5e9f0" /></g>,
 }
 
+// La melena va detrás del cuerpo: dibujada encima, por debajo de la barbilla parecía una barba
+const Mane = ({ p }) => (p.back ? <g transform="translate(60 40) scale(0.86) translate(-50 -50)">{HAIR_BACK[p.back](p.hair)}</g> : null)
+const Neck = ({ c }) => <path d="M52 58 h16 v13 q-8 8 -16 0z" fill={c} />
 function Head({ p, mood }) {
   const skin = p.skin || SKIN
   const mouthHidden = (p.acc || []).includes('santa')
@@ -132,12 +135,14 @@ function StudentSvg({ k, mood }) {
       {/* silla */}
       <rect x="30" y="62" width="60" height="30" rx="6" fill="#8b5a2b" />
       {/* cuerpo */}
+      <Mane p={p} />
       <path d={`M28 110 Q26 74 60 70 Q94 74 92 110Z`} fill={p.shirt} />
+      <Neck c={p.skinD || SKIN_D} />
       {p.muscles && <g fill={skin}><ellipse cx="26" cy="88" rx="11" ry="9" /><ellipse cx="94" cy="88" rx="11" ry="9" /></g>}
       {/* brazo levantado */}
       {hand && <g><path d="M86 80 Q100 60 98 18" stroke={p.shirt} strokeWidth="11" fill="none" strokeLinecap="round" /><circle cx="98" cy="12" r="8" fill={skin} /><path d="M92 6 v-6 M97 4 v-8 M102 4 v-7" stroke={skin} strokeWidth="3.4" strokeLinecap="round" /></g>}
       {/* cabeza */}
-      <g transform="translate(60 40) scale(0.86) translate(-50 -50)"><Head p={p} mood={mood} /></g>
+      <g transform="translate(60 40) scale(0.86) translate(-50 -50)"><Head p={{ ...p, back: null }} mood={mood} /></g>
       {/* pupitre */}
       <rect x="2" y="86" width="116" height="10" rx="3" fill="#c98a4a" stroke="#8b5a2b" strokeWidth="1.5" />
       <rect x="10" y="96" width="100" height="14" fill="#a8733d" />
@@ -349,9 +354,11 @@ function BustSvg({ k, mood, coat }) {
   const p = PEOPLE[k] || EXTRA[k]
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 -10 120 120">
-      <path d="M22 112 Q20 74 60 70 Q100 74 98 112Z" fill={coat ? '#fff' : p.shirt} stroke="#c9d3e0" strokeWidth="1.5" />
+      <Mane p={p} />
+      <path d="M22 112 Q20 74 60 70 Q100 74 98 112Z" fill={coat ? '#fff' : p.shirt} stroke="#3a2418" strokeOpacity=".55" strokeWidth="2" />
+      <Neck c={p.skinD || SKIN_D} />
       {coat && <g><path d="M46 72 L60 96 L74 72Z" fill={p.shirt} /><path d="M46 72 L60 96 L56 112 M74 72 L60 96 L64 112" fill="none" stroke="#c9d3e0" strokeWidth="2" /><rect x="74" y="88" width="15" height="13" rx="2" fill="#1d9a5b" /><path d="M81.5 90v9M77 94.5h9" stroke="#fff" strokeWidth="2.6" /></g>}
-      <g transform="translate(60 40) scale(0.86) translate(-50 -50)"><Head p={p} mood={mood} /></g>
+      <g transform="translate(60 40) scale(0.86) translate(-50 -50)"><Head p={{ ...p, back: null }} mood={mood} /></g>
     </svg>
   )
 }
