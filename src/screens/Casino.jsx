@@ -1,0 +1,201 @@
+import { useEffect, useState } from 'react'
+import { Avatar, Mote } from '../caras'
+import Confeti from '../confeti'
+import { fanfarria } from '../fanfarria'
+import { sfx } from '../games/sfx'
+import { Titulo } from '../games/portada'
+import { APUESTAS, TIENDA, cobra, contestados, corto, cuotaDuelo, decir, fmtCuota, marcar, meRetan, quien } from '../casino'
+import { ask, notify } from '../ui'
+import { fmtLeft, fmtMsgTime, fmtShort, fmtTime } from '../util'
+import { Pin, sinCobrar } from './CasinoHoy'
+import Retos from './Retos'
+import Ruleta from './Ruleta'
+import Tienda from './Tienda'
+
+const SALAS = [['apuestas', '🎰', 'Apuestas'], ['ruleta', '🎡', 'Ruleta'], ['retos', '⚔️', 'Retos'], ['tienda', '🛍️', 'Tienda'], ['ricos', '🤑', 'Ricos']]
+
+export default function Casino({ A, me, d, reload, ir }) {
+  const [sala, setSala] = useState(() => ir?.sala || (meRetan(d, me).length || contestados(d, me).length ? 'retos' : 'apuestas'))
+  const [hold, setHold] = useState(null) // saldo que se enseña mientras rueda la bola o vuelan los dados, para no destripar el final
+  const P = { A, me, d, reload, setHold, go: setSala }
+  const retos = meRetan(d, me).length + contestados(d, me).length
+  return (
+    <div className="cs">
+      <div className="cs-top">
+        <div className="cs-bulbs" aria-hidden="true">{Array.from({ length: 15 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>
+        <Titulo text="Casino Piñita" />
+        <Pin n={hold ?? d.yo.saldo} />
+      </div>
+      <div className="tr-tabs cs-tabs">{SALAS.map(([k, i, l]) => <button key={k} className={sala === k ? 'on' : ''} aria-pressed={sala === k} onClick={() => setSala(k)}><i>{i}</i>{l}{k === 'retos' && retos > 0 && <em>{retos}</em>}</button>)}</div>
+      {sala === 'apuestas' && <Apuestas {...P} />}
+      {sala === 'ruleta' && <Ruleta {...P} />}
+      {sala === 'retos' && <Retos {...P} />}
+      {sala === 'tienda' && <Tienda {...P} victima={ir?.victima} />}
+      {sala === 'ricos' && <Ricos {...P} />}
+      <p className="cs-legal">Las piñitas son de mentira: no se compran, no se cambian por nada y no dan puntos en la liga.</p>
+    </div>
+  )
+}
+
+// Cuánto apostar: fichas y "todo"
+export function Fichas({ value, onChange, max, opts = [5, 10, 25, 50, 100] }) {
+  return (
+    <div className="cs-fichas">
+      {opts.map((n) => <button key={n} className={`fi f${n} ${value === n ? 'on' : ''}`} disabled={n > max} aria-pressed={value === n} onClick={() => { sfx.tap(); onChange(n) }}>{n}</button>)}
+      <button className={`fi all ${value === max && !opts.includes(max) ? 'on' : ''}`} disabled={max < 5} onClick={() => { sfx.tap(); onChange(max) }}>Todo</button>
+    </div>
+  )
+}
+
+export function Caras({ d, off = [], sel = [], onPick, foot }) {
+  return (
+    <div className="cs-caras">
+      {d.gente.map((p) => {
+        const i = sel.indexOf(p.id)
+        return (
+          <button key={p.id} className={i >= 0 ? `sel s${i}` : ''} disabled={off.includes(p.id)} aria-pressed={i >= 0} onClick={() => { sfx.tap(); onPick(p.id) }}>
+            <Avatar name={p.name} emoji={p.emoji} size={46} mood={i >= 0 ? 'happy' : 'idle'} /><b>{corto(p.name)}</b>{foot && <small>{foot(p)}</small>}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function Apuestas({ A, me, d, reload }) {
+  const [kind, setKind] = useState('gana')
+  const [sel, setSel] = useState([])
+  const [stake, setStake] = useState(10)
+  const [busy, setBusy] = useState(false)
+  const [now, setNow] = useState(Date.now() + d.offset)
+  useEffect(() => { const i = setInterval(() => setNow(Date.now() + d.offset), 1000); return () => clearInterval(i) }, [d.offset])
+  const left = d.next ? new Date(d.next.closes_at) - now : 0
+  useEffect(() => { if (d.next && left <= 0) { const t = setTimeout(reload, 1500); return () => clearTimeout(t) } }, [left <= 0])
+  const t = APUESTAS.find((x) => x.k === kind), duelo = kind === 'duelo'
+  const P = sel.map((id) => quien(d, id)), ready = sel.length === (duelo ? 2 : 1)
+  const odds = !ready ? 0 : duelo ? cuotaDuelo(P[0], P[1]) : P[0][kind]
+  const bet = Math.min(stake, d.yo.saldo)
+  const pagada = sinCobrar(d, me)
+  const off = kind === 'ultimo' || kind === 'olvida' ? [me.id] : []
+  function pick(id) {
+    if (!duelo) return setSel(sel[0] === id ? [] : [id])
+    if (sel.includes(id)) return setSel(sel.filter((x) => x !== id))
+    const n = [...sel, id].slice(-2)
+    setSel(n[1] === me.id ? [me.id, n[0]] : n) // yo siempre voy a ganar mi duelo
+  }
+  async function send() {
+    setBusy(true)
+    try { await A.bet(d.next.day, kind, sel[0], duelo ? sel[1] : null, bet, odds); sfx.star(); setSel([]) } catch (e) { notify(e.message) }
+    await reload(); setBusy(false)
+  }
+  async function quitar(b) {
+    if (!(await ask(`¿Quitas esta apuesta? Recuperas tus ${b.stake} piñitas.`, { ok: 'Quitarla' }))) return
+    try { await A.unbet(b.id) } catch (e) { notify(e.message) }
+    reload()
+  }
+  return (
+    <>
+      {pagada && <Cobro d={d} me={me} mesa={pagada} onClose={() => { marcar(me.id, 'mesa', pagada.day); reload() }} />}
+      {d.next && left > 0 ? (
+        <div className="cs-felt">
+          <div className="cs-close"><b>¿Qué pasará mañana?</b><span>Cierra en {fmtLeft(left)}</span></div>
+          <div className="cs-kinds">{APUESTAS.map((x) => <button key={x.k} className={kind === x.k ? 'on' : ''} aria-pressed={kind === x.k} onClick={() => { setKind(x.k); setSel([]) }}><i>{x.icon}</i>{x.name}</button>)}</div>
+          <p className="cs-ask">{t.ask}</p>
+          <Caras d={d} off={off} sel={sel} onPick={pick} foot={(p) => (duelo ? (sel[0] && sel[0] !== p.id ? (sel[1] ? (sel[1] === p.id ? 'pierde' : ' ') : `gana ${fmtCuota(cuotaDuelo(quien(d, sel[0]), p))}`) : sel[0] === p.id ? 'gana' : ' ') : fmtCuota(p[kind]))} />
+          {ready && d.mias.length < 5 && (
+            <div className="cs-bet">
+              <p><b>{t.say(...P.map((p) => corto(p.name)))}</b> <em>{fmtCuota(odds)}</em></p>
+              <Fichas value={bet} onChange={setStake} max={d.yo.saldo} />
+              <button className="cs-go" disabled={busy || bet < 5} onClick={send}>{bet < 5 ? 'No te llegan las piñitas' : <>Apostar {bet}<small>Si aciertas, cobras {cobra(bet, odds)}</small></>}</button>
+            </div>
+          )}
+          {ready && d.mias.length >= 5 && <p className="cs-ask">Ya tienes 5 apuestas para mañana. Quita alguna si quieres cambiar.</p>}
+        </div>
+      ) : <div className="cs-felt center"><p className="cs-ask">{d.next ? 'La mesa se está cerrando…' : 'Ahora no hay apuestas abiertas.'}</p></div>}
+      {d.next && (
+        <div className="panel">
+          <h3>Tus apuestas para mañana <small>{d.mias.length} de 5</small></h3>
+          {d.mias.length === 0 && <p className="hint">Todavía ninguna.</p>}
+          {d.mias.map((b) => <Linea key={b.id} d={d} b={b} end={<button className="btn small" onClick={() => quitar(b)}>Quitar</button>} />)}
+          <p className="hint">{d.mesa ? `${d.mesa === 1 ? 'Ha apostado 1 persona' : `Han apostado ${d.mesa} personas`}. ` : ''}A las 00:00 se cierra la mesa y se destapa lo que ha apostado cada uno.</p>
+        </div>
+      )}
+      {d.mesas.map((m) => (m.done
+        ? <Mesa key={m.day} d={d} m={m} me={me} title={`Así acabó la mesa del ${fmtShort(m.day)}`} />
+        : <Mesa key={m.day} d={d} m={m} me={me} title={new Date(m.reveal_at) > now ? 'En juego hoy' : 'Contando los puntos…'} hint={`Se pagan a las ${fmtTime(new Date(m.reveal_at).getTime() + 20 * 60000)}, cuando ya no queda nadie jugando.`} />))}
+      <div className="panel rules">
+        <h3>¿Cómo va?</h3>
+        <p>La cuota es lo que se multiplica: 10 piñitas a x4,5 son 45 si aciertas. Cambia según cómo le va a cada uno en la liga.</p>
+        <p>Se apuesta siempre por el día siguiente, y nadie puede apostar en su contra.</p>
+        <p>Si dos empatan arriba o abajo, valen los dos. Si un duelo acaba en empate, recuperas lo tuyo.</p>
+      </div>
+    </>
+  )
+}
+
+const Linea = ({ d, b, who, end }) => (
+  <div className={`cs-line ${b.payout > 0 ? 'ok' : b.payout === 0 ? 'no' : ''}`}>
+    {who && <Avatar name={who.name} emoji={who.emoji} size={34} />}
+    <span>{who && <b>{corto(who.name)}</b>}<em>{decir(d, b)}</em><small>{b.stake} a {fmtCuota(b.odds)}</small></span>
+    {end}
+  </div>
+)
+
+function Mesa({ d, m, me, title, hint }) {
+  const [all, setAll] = useState(false)
+  const bets = m.done ? m.bets : [...m.bets].sort((x, y) => (y.who === me.id) - (x.who === me.id) || y.stake - x.stake), show = all ? bets : bets.slice(0, 6)
+  return (
+    <div className="panel">
+      <h3>{title}</h3>
+      {hint && <p className="hint" style={{ marginTop: 0 }}>{hint}</p>}
+      {show.map((b) => <Linea key={b.id} d={d} b={b} who={quien(d, b.who)} end={b.payout == null ? <span className="cs-pot">hasta <Pin n={cobra(b.stake, b.odds)} /></span> : <span className={`cs-net ${b.payout > b.stake ? 'up' : b.payout ? '' : 'dn'}`}>{b.payout > b.stake ? '+' : ''}{b.payout - b.stake}</span>} />)}
+      {bets.length > show.length && <button className="btn small" onClick={() => setAll(true)}>Ver las {bets.length}</button>}
+    </div>
+  )
+}
+
+// Al entrar después del pago: lo mío y quién se ha forrado o arruinado esa noche
+function Cobro({ d, me, mesa, onClose }) {
+  const net = {}
+  mesa.bets.forEach((b) => { net[b.who] = (net[b.who] || 0) + b.payout - b.stake })
+  const mine = mesa.bets.filter((b) => b.who === me.id), total = net[me.id]
+  const orden = Object.entries(net).map(([id, n]) => ({ p: quien(d, +id), n })).sort((x, y) => y.n - x.n), up = orden[0], down = orden[orden.length - 1]
+  useEffect(() => { total > 0 ? fanfarria.tachan(true) : sfx.bad() }, [])
+  return (
+    <div className="modal-bg">
+      <div className="modal center cs-felt cs-cobro">
+        <Titulo text={total > 0 ? '¡Has cobrado!' : total === 0 ? 'Ni fu ni fa' : 'La banca gana'} />
+        <div className={`cs-total ${total > 0 ? 'up' : 'dn'}`}><Pin n={total} sign /></div>
+        {mine.map((b) => <Linea key={b.id} d={d} b={b} end={<span className={`cs-net ${b.payout > b.stake ? 'up' : b.payout ? '' : 'dn'}`}>{b.payout > b.stake ? '+' : ''}{b.payout - b.stake}</span>} />)}
+        {orden.length > 1 && up.n > 0 && <p>🤑 Quien más se ha forrado: <b>{corto(up.p.name)}</b> (+{up.n})</p>}
+        {orden.length > 1 && down.n < 0 && <p>🕳️ Quien más se ha arruinado: <b>{corto(down.p.name)}</b> ({down.n})</p>}
+        <button className="btn primary big" onClick={onClose}>{total > 0 ? 'A seguir' : 'Mañana lo recupero'}</button>
+      </div>
+      {total > 0 && <Confeti power={150} y={0.4} />}
+    </div>
+  )
+}
+
+function Ricos({ me, d }) {
+  const y = d.yo, rows = [['Para empezar', 100], ['Paga diaria (20 cada día)', y.paga], ['Por jugar (10 cada juego)', y.juegos], ['Por contestar el trivial (10 al día)', y.trivial], ['Apuestas', y.apuestas], ['En las mesas', y.mesas], ['Retos', y.retos], ['Gastado en la tienda', -y.gastado], ['Apartado en apuestas y retos', -y.en_juego]].filter((r) => r[1])
+  return (
+    <>
+      <div className="panel">
+        <h3>🤑 Los más ricos</h3>
+        <div className="cs-ricos">
+          {d.ricos.map((r, i) => {
+            const p = quien(d, r.id)
+            return <div key={r.id} className={r.id === me.id ? 'me' : ''}><b className="pos">{i + 1}</b><Avatar name={p.name} emoji={p.emoji} size={40} mood={i < 3 ? 'happy' : 'idle'} /><span><b>{p.name}</b><Mote name={p.name} />{r.apuestas !== 0 && <small className={r.apuestas > 0 ? 'up' : 'dn'}>{r.apuestas > 0 ? `Ha ganado ${r.apuestas} jugando` : `Ha perdido ${-r.apuestas} jugando`}</small>}</span><Pin n={r.total} /></div>
+          })}
+        </div>
+        <p className="hint">Aquí cuenta también lo que cada uno tiene apostado y sin resolver.</p>
+      </div>
+      <div className="panel">
+        <h3>De dónde salen tus piñitas</h3>
+        <table className="cs-cuentas"><tbody>{rows.map(([l, n]) => <tr key={l}><td>{l}</td><td className={n < 0 ? 'dn' : ''}>{n > 0 ? '+' : ''}{n}</td></tr>)}<tr className="sum"><td>Tienes</td><td>{y.saldo}</td></tr></tbody></table>
+        <p className="hint">Si te arruinas, mañana hay paga otra vez. Jugar los juegos del día también da piñitas, ganes o pierdas.</p>
+      </div>
+      {d.bromas.length > 0 && <div className="panel"><h3>🤡 Últimas fechorías</h3>{d.bromas.map((b) => <p key={b.id} className="cs-fech"><b>{corto(quien(d, b.de).name)}</b> a <b>{corto(quien(d, b.a).name)}</b>: {TIENDA.broma.items[b.item].toLowerCase()} <small>{fmtMsgTime(b.at)}</small></p>)}</div>}
+    </>
+  )
+}

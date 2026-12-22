@@ -1,0 +1,63 @@
+import { useCallback, useEffect, useState } from 'react'
+import { BROMA, contestados, corto, marcar, meRetan, quien, vistos } from '../casino'
+import { Avatar } from '../caras'
+import { setLooks } from '../looks'
+import { PINITA } from '../tiendaArt'
+import { fmtLeft } from '../util'
+import './casino.css'
+
+export const Pin = ({ n, sign = false }) => <span className="pin-n"><img src={PINITA} alt="" draggable={false} />{sign && n > 0 ? '+' : ''}{n.toLocaleString('es-ES')}</span>
+
+// Estado del casino para toda la app. Si no está encendido (o el servidor aún no lo conoce), se queda en null y no sale nada.
+export function useCasino(A, key) {
+  const [data, setData] = useState(null)
+  const load = useCallback(() => (A ? A.casino().then((d) => {
+    const on = d?.on ? { ...d, offset: new Date(d.now) - Date.now() } : null
+    setLooks(on?.looks); setData(on); return on
+  }).catch(() => null) : Promise.resolve(null)), [A])
+  useEffect(() => { setData(null); setLooks(null) }, [A])
+  useEffect(() => {
+    const go = () => document.visibilityState === 'visible' && load()
+    go()
+    const i = setInterval(go, 45000)
+    document.addEventListener('visibilitychange', go)
+    return () => { clearInterval(i); document.removeEventListener('visibilitychange', go) }
+  }, [load, key])
+  return [data, load]
+}
+
+// Mesas pagadas en las que he jugado y que aún no he mirado
+export const sinCobrar = (d, me) => d.mesas.find((m) => m.done && m.bets.some((b) => b.who === me.id) && vistos(me.id).mesa !== m.day)
+export const casinoDot = (d, me) => !!d && (meRetan(d, me).length > 0 || contestados(d, me).length > 0 || !!sinCobrar(d, me))
+
+// Resumen en "Hoy"
+export function CasinoHoy({ d, me, onOpen }) {
+  const r = meRetan(d, me)[0], c = contestados(d, me).length, m = sinCobrar(d, me), n = d.mias.length
+  const left = d.next && new Date(d.next.closes_at) - Date.now() - d.offset
+  const vivas = d.mesas.filter((x) => !x.done).flatMap((x) => x.bets).filter((b) => b.who === me.id).length
+  const say = r ? ['⚔️', `${corto(quien(d, r.a).name)} te reta`, `Se juega ${r.stake} piñitas contigo`]
+    : c ? ['⚔️', c > 1 ? `Te han contestado a ${c} retos` : 'Te han contestado a un reto', 'Entra a ver quién gana']
+      : m ? ['💰', 'Ya se han pagado las apuestas', 'Mira si te has forrado o arruinado']
+        : left > 0 ? ['🎰', n ? `Llevas ${n} ${n === 1 ? 'apuesta' : 'apuestas'} para mañana` : '¿Quién gana mañana? Apuesta', `La mesa cierra en ${fmtLeft(left)}`]
+          : vivas ? ['🤞', `Tienes ${vivas} ${vivas === 1 ? 'apuesta en juego' : 'apuestas en juego'}`, 'Se pagan esta noche'] : ['🎰', 'Casino Piñita', 'Ruleta, retos y tienda']
+  return (
+    <button className="panel cs-hoy" onClick={onOpen}>
+      <i>{say[0]}</i><span><b>{say[1]}</b><small>{say[2]}</small></span><Pin n={d.yo.saldo} />
+    </button>
+  )
+}
+
+// Aviso de que te han gastado una broma: sale una vez, en la pestaña en la que estés
+export function AvisoBroma({ d, me, onOpen }) {
+  const [, force] = useState(0)
+  const b = d?.looks?.[me.name]?.broma
+  if (!b || vistos(me.id).broma === b.id) return null
+  const seen = () => { marcar(me.id, 'broma', b.id); force((x) => x + 1) }
+  return (
+    <div className="cs-aviso">
+      <Avatar name={me.name} emoji={me.emoji} size={54} />
+      <span><b>¡{corto(b.de)} {BROMA[b.item]}!</b><small>Lo llevarás en la cara 24 horas, a la vista de todos.</small></span>
+      <div><button className="btn small primary" onClick={() => { seen(); onOpen({ sala: 'tienda', victima: b.de }) }}>Vengarme</button><button className="btn small" onClick={seen}>Vale</button></div>
+    </div>
+  )
+}

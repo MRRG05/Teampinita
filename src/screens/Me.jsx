@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { enablePush, isIOS, isStandalone, pushSupported } from '../push'
 import { notify } from '../ui'
-import { faceSrc } from '../caras'
+import { Muneco, faceSrc } from '../caras'
 import { Vitrina } from './Trofeos'
 
 const EMOJIS = ['🚒', '💊', '👶', '✈️', '📜', '🥐', '🪖', '🍎', '💉', '⚡', '🏖️', '📣', '🧠', '💻', '🎄', '🎅', '🤶', '⛄', '🦌', '🎁', '⭐', '🍪', '🧦', '🔔', '🐧', '🍷', '🥂', '🍫', '🧑‍🎄', '🌲', '❄️', '🍗', '🦃', '👑', '🤡', '😎', '🐻', '🦊']
@@ -26,7 +26,7 @@ export default function Me({ A, me, setMe, logout, trofeos, onWear }) {
     <div>
       {sub}
       <div className="panel center">
-        {faceSrc(me.name) ? <img className="me-face" src={faceSrc(me.name, 'happy')} alt="" /> : <div className="emoji-xl">{me.emoji}</div>}
+        {faceSrc(me.name) ? <Muneco className="me-face" name={me.name} /> : <div className="emoji-xl">{me.emoji}</div>}
         <h2>{me.name} {faceSrc(me.name) && me.emoji}</h2>
         {me.is_admin && <p className="hint">👑 Admin de la liga</p>}
       </div>

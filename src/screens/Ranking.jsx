@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { MEDALS, fmtShort } from '../util'
-import { Avatar, faceSrc } from '../caras'
+import { Avatar, Mote, Muneco, faceSrc } from '../caras'
 import { moves } from '../liga'
 import { Delta } from './Gala'
 import Medallas from './Medallas'
@@ -34,7 +34,7 @@ export default function Ranking({ A, me, onGala, trofeos }) {
           <div className="podium">
             {[3, 1, 0, 2, 4].map(i => top[i] && (
               <div key={i} className={`pod p${i + 1}`}>
-                {faceSrc(top[i].name) ? <img className="pod-face" src={faceSrc(top[i].name, 'happy')} alt="" /> : <div className="pod-emoji">{top[i].emoji}</div>}
+                {faceSrc(top[i].name) ? <Muneco className="pod-face" name={top[i].name} /> : <div className="pod-emoji">{top[i].emoji}</div>}
                 <div className="pod-name">{top[i].name}</div>
                 <div className="pod-pts">{top[i].total}</div>
                 <div className="pod-block">{MEDALS[i]}</div>
@@ -55,7 +55,7 @@ export default function Ranking({ A, me, onGala, trofeos }) {
             {r.map((p, i) => (
               <tr key={p.id} className={`${gift(p, i) ? 'rk-gift' : ''} ${p.id === me.id ? 'me' : ''}`}>
                 <td>{!started || !p.total ? '—' : i < 5 ? MEDALS[i] : i + 1}</td>
-                <td><div className="rk-who"><Avatar name={p.name} emoji={p.emoji} badge /><span>{p.name}{trofeos?.[p.name]?.wear && <Trofeo t={trofeos[p.name].wear} size={22} label />}{gift(p, i) && ' 🎁'} <Delta d={started && p.total ? mv[p.name] : 0} /></span></div></td>
+                <td><div className="rk-who"><Avatar name={p.name} emoji={p.emoji} badge /><span>{p.name}{trofeos?.[p.name]?.wear && <Trofeo t={trofeos[p.name].wear} size={22} label />}{gift(p, i) && ' 🎁'} <Delta d={started && p.total ? mv[p.name] : 0} /><Mote name={p.name} /></span></div></td>
                 <td className="num"><b>{p.total}</b></td>
                 <td className="num">{p.wins}</td>
                 <td className="num">{p.days_played}</td>

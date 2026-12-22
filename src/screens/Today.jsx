@@ -5,11 +5,12 @@ import { DayCover, DayCoverFull, useDayCover } from './Portada'
 import { Apuesta, FinalCountdown, LockScreen, TomorrowCard, useServerNow } from './Candado'
 import { Avatar } from '../caras'
 import { TrofeosHoy } from './Trofeos'
+import { CasinoHoy } from './CasinoHoy'
 import { ask, notify, useWakeLock } from '../ui'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
-export default function Today({ A, me, ready = true, goWall, onDay, trofeos, goTrophies }) {
+export default function Today({ A, me, ready = true, goWall, onDay, trofeos, goTrophies, casino, goCasino }) {
   const [data, setData] = useState(null)
   const [err, setErr] = useState('')
   const [playing, setPlaying] = useState(null) // {attempt_id, seed, kind, n}
@@ -165,6 +166,7 @@ export default function Today({ A, me, ready = true, goWall, onDay, trofeos, goT
 
       <TodoStrip data={data} tester={me.tester} />
       {trofeos?.[me.name] && <TrofeosHoy d={trofeos[me.name]} onOpen={goTrophies} />}
+      {casino && <CasinoHoy d={casino} me={me} onOpen={goCasino} />}
 
       <InstallBanner compact />
 
