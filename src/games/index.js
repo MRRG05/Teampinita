@@ -1,12 +1,14 @@
-import { lazy } from 'react'
+import { createElement, lazy, useEffect } from 'react'
 import External from './External'
+import { musica } from './musica'
 
 // Cada juego se descarga solo cuando se va a jugar (la app abre más rápido).
 // Si falla la descarga (p. ej. hay una versión nueva publicada y el archivo viejo ya no está), se recarga la app.
 function game(load) {
   let p = null
   const get = () => (p ||= load().catch((e) => { p = null; throw e }))
-  const C = lazy(() => get().catch(() => { location.reload(); return new Promise(() => {}) }))
+  const L = lazy(() => get().catch(() => { location.reload(); return new Promise(() => {}) }))
+  const C = (props) => { useEffect(() => () => musica.stop(), []); return createElement(L, props) } // al salir del juego se apaga la música
   C.preload = get
   return C
 }
@@ -27,6 +29,9 @@ const Leo = game(() => import('./Leo'))
 const Paritorio = game(() => import('./Paritorio'))
 const Plaza = game(() => import('./Plaza'))
 const Portero = game(() => import('./Portero'))
+const Jefe = game(() => import('./Jefe'))
+const Embolio = game(() => import('./Embolio'))
+const Paula = game(() => import('./Paula'))
 
 export const GAMES = {
   uvas: { name: 'Las 12 uvas', icon: '🍇', C: Uvas, unit: 'pts', how: 'El juego de Alvarito y Carmen: come las uvas al ritmo de las campanadas tocando su lado de la pantalla, sin comerte los cuartos. Feria, Madrugá y doble Nochevieja en Ayamonte (España y Portugal). Unos 2:20 min.' },
@@ -46,18 +51,21 @@ export const GAMES = {
   paritorio: { name: 'El paritorio de Cristina', icon: '👶', C: Paritorio, unit: 'pts', how: 'El juego de Cristina: toca para empujar cuando el aro rosa se cierre sobre la barriga (los grises son contracciones falsas) y lleva cada bebé a su incubadora sin equivocarte (primero por color, luego por nombre, y al final los prematuros y los amarillitos a su sitio). Papás nerviosos, gemelos y sorpresa final. 2:55 min.' },
   plaza: { name: 'Persigue la plaza', icon: '📜', C: Plaza, unit: 'pts' },
   portero: { name: 'El portero del grupo', icon: '🚪', C: Portero, unit: 'pts', how: 'El juego de Pablo, gestor del grupo: nos ha echado a todos sin querer y tú decides quién vuelve a entrar revisando carnés, invitaciones y permisos. Al final, expedientes para echar a los de los audios largos. 3 turnos, unos 3,5 min.' },
+  jefe: { name: 'El examen final de Miguel', icon: '👑', C: Jefe, unit: 'pts' },
+  embolio: { name: 'La venganza de Embolioman', icon: '🦹', C: Embolio, unit: 'pts' },
+  paula: { name: 'Miss Paula', icon: '👩‍🏫', C: Paula, unit: 'pts', how: 'El juego de Paula en 3 fases (3:45 min): pilla las trastadas de sus alumnos y contesta sus dudas de inglés, sirve a los guiris en un chiringuito de Torre del Mar y ayuda a Mario a atrapar los antojos de Paula.' },
 }
 
 // Juegos cedidos por los alumnos de Miguel (se cargan en un iframe desde /alumnos)
 export const STUDENT_GAMES = {
   'regalo-o-carbon': { name: '¡Regalo o Carbón!', icon: '🎁', file: 'regalo-o-carbon.html', how: 'Arrastra cada regalo al árbol y cada saco de carbón a la carbonera antes de que estallen. Si uno explota, se acaba la partida.' },
-  'regalo-express': { name: 'Regalo Express', icon: '🏹', file: 'regalo-express.html', landscape: true, how: '10 niveles seguidos de tirachinas: arrastra hacia atrás y suelta para colar los regalos por las chimeneas. Cada estrella, 100 puntos. Mejor con el móvil en horizontal.' },
-  'santa-bros': { name: 'Santa Bros', icon: '🍄', file: 'santa-bros.html', landscape: true, how: 'Plataformas en 5 mundos con 3 vidas. Turrones, enemigos y tiempo sobrante dan puntos. Se acaba al perder las 3 vidas o al vencer al Rey Carbón. Mejor con el móvil en horizontal.' },
-  'defensa-polo-norte': { name: 'Defensa del Polo Norte', icon: '⛄', file: 'defensa-polo-norte.html', landscape: true, how: 'Coloca defensas y aguanta las oleadas de muñecos de nieve zombi (unos 3 min). 100 puntos por zombi derretido, 10 por segundo aguantado y +3000 si salvas el taller.' },
+  'regalo-express': { name: 'Regalo Express', icon: '🏹', file: 'regalo-express.html', landscape: true, turn: true, how: '10 niveles seguidos de tirachinas: arrastra hacia atrás y suelta para colar los regalos por las chimeneas. Cada estrella, 100 puntos. Se juega con el móvil tumbado.' },
+  'santa-bros': { name: 'Santa Bros', icon: '🍄', file: 'santa-bros.html', landscape: true, how: 'Plataformas en 5 mundos con 3 vidas. Turrones, enemigos y tiempo sobrante dan puntos. Se acaba al perder las 3 vidas o al vencer al Rey Carbón. Se juega con el móvil tumbado.' },
+  'defensa-polo-norte': { name: 'Defensa del Polo Norte', icon: '⛄', file: 'defensa-polo-norte.html', landscape: true, turn: true, how: 'Coloca defensas y aguanta las oleadas de muñecos de nieve zombi (unos 3 min). 100 puntos por zombi derretido, 10 por segundo aguantado y +3000 si salvas el taller.' },
   'ventanilla-del-taller': { name: 'Ventanilla del Taller', icon: '🛂', file: 'ventanilla-del-taller.html', how: 'Eres el elfo de guardia de la ventanilla: revisa los papeles de cada visitante y decide si entra o no, en 3 turnos (unos 10-15 min). 250 puntos por acierto, −100 por fallo y bonus por rapidez.' },
 }
 // componentes estables (si cambiaran en cada render, el iframe se recargaría)
-for (const g of Object.values(STUDENT_GAMES)) g.C = (props) => External({ ...props, game: g })
+for (const [key, g] of Object.entries(STUDENT_GAMES)) { g.key = key; g.C = (props) => createElement(External, { ...props, game: g }) }
 // El segundo juego suele ser de los alumnos, pero también puede ser uno propio (p. ej. Dosis perfecta el 28)
 export function gameFor(key, slot) {
   return slot === 2 ? STUDENT_GAMES[key] || GAMES[key] : GAMES[key]

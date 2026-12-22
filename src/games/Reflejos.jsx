@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready } from './common'
 import { sfx } from './sfx'
+import { nieve } from './portadaArt'
 
 // 4 fases × 6 rondas (~3 min). Puntos por ronda: hasta 1000, cuanto más rápido mejor.
 //  1 Calentamiento: toca en cuanto salga el objetivo (en cualquier sitio).
@@ -133,7 +134,7 @@ export default function Reflejos({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title={`${target} ${theme.gameName || (target === '🦌' ? 'Reflejos de Reno' : 'Reflejos')}`} onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || (target === '🦌' ? 'Reflejos de Reno' : 'Reflejos')} icon={target} music="aventura" cover={{ bg: nieve('noche'), tint: ['#ffe066', '#a3482a'], time: '4 fases' }} onGo={() => setStarted(true)}>
       <p><b>4 fases · {ROUNDS} rondas</b>, cada vez más difícil:</p>
       <p>1️⃣ Toca en cuanto salga <b style={{ fontSize: 24 }}>{target}</b><br />2️⃣ ¡Cuidado con los señuelos {decoys.slice(0, 3).join(' ')}!<br />3️⃣ Encuentra el {target} entre muchos<br />4️⃣ Atrápalo cuando cruce la pantalla</p>
       <p>Hasta 1000 puntos por ronda.</p>

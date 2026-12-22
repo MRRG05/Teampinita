@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { miguelHead } from './miguelArt'
 
 // Dibujos (SVG) para "El portero del grupo", el juego de Pablo. Sin fotos: chibis por rasgos.
 // Se pintan como <img> (data URI) para que el modo oscuro forzado de algunos móviles no los oscurezca.
@@ -13,6 +14,7 @@ export function PersonSvg({ look: L, mood = 'ok' }) {
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
       {/* pelo de atrás */}
       {long && <path d="M20 44 Q16 88 28 92 H72 Q84 88 80 44Z" fill={hair} />}
+      {style === 'wavy' && <path transform="translate(0 -5)" d="M50 13 Q23 11 19 33 Q11 39 15 49 Q7 57 14 66 Q8 76 17 83 Q17 95 30 93 Q37 99 45 94 H55 Q63 99 70 93 Q83 95 83 83 Q92 76 86 66 Q93 57 85 49 Q89 39 81 33 Q77 11 50 13Z" fill={hair} />}
       {bob && <path d="M19 44 Q17 72 26 74 H74 Q83 72 81 44Z" fill={hair} />}
       {style === 'pony' && <path d="M72 30 Q94 44 84 76 Q78 60 72 46Z" fill={hair} />}
       {style === 'bun' && <circle cx="50" cy="14" r="11" fill={hair} />}
@@ -23,7 +25,9 @@ export function PersonSvg({ look: L, mood = 'ok' }) {
       {L.medal && <g><path d="M30 80 l4 8 l4 -8z" fill="#d0263d" /><circle cx="34" cy="90" r="3.5" fill="#f4c430" /></g>}
       {L.badge && <circle cx="66" cy="86" r="4.5" fill="#f4c430" stroke="#b8860b" />}
       <rect x="43" y="62" width="14" height="12" rx="4" fill={skin} />
-      {/* cabeza */}
+      {/* cabeza (la de Miguel es propia) */}
+      {L.face === 'miguel' && <g transform="translate(3 0) scale(.94)" dangerouslySetInnerHTML={{ __html: miguelHead(mood === 'ok' ? 'idle' : mood, { hair, glasses: !!L.glasses, hat: !!L.acc }) }} />}
+      {L.face !== 'miguel' && <g>
       <ellipse cx="50" cy="45" rx="28" ry="27" fill={skin} />
       <ellipse cx="22.5" cy="48" rx="4" ry="5.5" fill={skin} />
       <ellipse cx="77.5" cy="48" rx="4" ry="5.5" fill={skin} />
@@ -32,20 +36,22 @@ export function PersonSvg({ look: L, mood = 'ok' }) {
       {style === 'buzz' && <path d="M23 40 Q23 17 50 17 Q77 17 77 40 Q70 28 50 27 Q30 28 23 40Z" fill={hair} opacity=".92" />}
       {style === 'curly' && <g fill={hair}>{[[28, 30], [36, 22], [46, 18], [56, 18], [66, 22], [73, 31], [24, 40], [77, 40]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="9" />)}</g>}
       {(long || bob || style === 'bun' || style === 'pony') && <path d="M21 46 Q22 16 50 16 Q78 16 79 46 Q70 30 56 32 Q44 24 32 34 Q26 38 21 46Z" fill={hair} />}
+      {style === 'wavy' && <path transform="translate(0 -5)" d="M21 51 Q14 43 20 35 Q18 23 32 20 Q40 11 52 15 Q65 10 71 20 Q82 23 80 35 Q86 43 79 51 Q79 42 73 41 Q74 34 66 34 Q60 28 53 32 Q48 37 41 35 Q33 35 32 41 Q25 42 21 51Z" fill={hair} />}
       {style === 'bald' && <path d="M30 26 Q50 14 70 26" stroke={hair} strokeWidth="3" fill="none" opacity=".5" />}
       {/* ojos */}
       <Eyes mood={mood} />
       <circle cx="32" cy="56" r="4.5" fill="#ff8fa3" opacity=".45" /><circle cx="68" cy="56" r="4.5" fill="#ff8fa3" opacity=".45" />
+      </g>}
       {/* boca */}
       {L.stache
         ? <path d="M33 58 Q40 52 50 57 Q60 52 67 58 Q64 64 56 61 Q50 60 44 61 Q36 64 33 58Z" fill={L.stacheColor || hair} />
         : null}
-      {L.beard && <path d="M24 51 Q25 73 50 76 Q75 73 76 51 Q72 61 64 62 Q57 57 50 59 Q43 57 36 62 Q28 61 24 51Z" fill={hair} opacity=".92" />}
-      <Mouth mood={mood} y={L.stache ? 64 : 61} />
-      {L.grey && <g stroke="#cfcfcf" strokeWidth="1.6" strokeLinecap="round" opacity=".9"><path d="M30 30 q4 -4 8 -5" /><path d="M64 27 q5 2 8 6" /><path d="M24 40 q1 -4 3 -6" /></g>}
+      {L.beard && L.face !== 'miguel' && <path d="M24 51 Q25 73 50 76 Q75 73 76 51 Q72 61 64 62 Q57 57 50 59 Q43 57 36 62 Q28 61 24 51Z" fill={hair} opacity=".92" />}
+      {L.face !== 'miguel' && <Mouth mood={mood} y={L.stache ? 64 : 61} />}
+      {L.grey && L.face !== 'miguel' && <g stroke="#cfcfcf" strokeWidth="1.6" strokeLinecap="round" opacity=".9"><path d="M30 30 q4 -4 8 -5" /><path d="M64 27 q5 2 8 6" /><path d="M24 40 q1 -4 3 -6" /></g>}
       {L.grumpy && <g stroke={INK} strokeWidth="2.6" strokeLinecap="round"><path d="M32 38 l10 3" /><path d="M68 38 l-10 3" /></g>}
       {L.gold && <path d="M36 74 Q50 84 64 74" stroke="#f4c430" strokeWidth="2.6" fill="none" />}
-      {L.glasses && <g stroke="#222" strokeWidth="2.2" fill="rgba(255,255,255,.18)"><circle cx="39" cy="47" r="7.5" /><circle cx="61" cy="47" r="7.5" /><path d="M46.5 47 h7" /><path d="M31.5 46 l-8 -2 M68.5 46 l8 -2" /></g>}
+      {L.glasses && L.face !== 'miguel' && <g stroke="#222" strokeWidth="2.2" fill="rgba(255,255,255,.18)"><circle cx="39" cy="47" r="7.5" /><circle cx="61" cy="47" r="7.5" /><path d="M46.5 47 h7" /><path d="M31.5 46 l-8 -2 M68.5 46 l8 -2" /></g>}
       {L.cig && <g transform="rotate(-10 58 62)"><rect x="56" y="60.5" width="20" height="3.6" rx="1" fill="#fff" /><rect x="56" y="60.5" width="5" height="3.6" fill="#e0a35a" /><circle cx="76.5" cy="62.3" r="2.1" fill="#ff6a2a" /></g>}
       {L.pacifier && <g><circle cx="50" cy="62" r="6" fill="#7fd3ff" /><circle cx="50" cy="62" r="2.5" fill="#fff" /></g>}
       <Acc acc={L.acc} hair={hair} />

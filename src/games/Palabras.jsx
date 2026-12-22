@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary, Burst } from './common'
 import { sfx } from './sfx'
+import { nieve } from './portadaArt'
 
 const DEFAULT = ['TURRON', 'REGALO', 'NIEVE', 'RENO', 'ESTRELLA', 'BELEN', 'POLVORON', 'CAMPANA', 'VILLANCICO', 'ABETO',
   'GUIRNALDA', 'MAZAPAN', 'TRINEO', 'DUENDE', 'CHIMENEA', 'CALCETIN', 'LOTERIA', 'UVAS', 'COTILLON', 'PANDERETA',
@@ -16,7 +17,7 @@ const ROUNDS = (theme) => [
   theme.words && theme.words.length >= 5 ? { name: theme.wordsTitle || 'Palabras especiales', desc: 'Palabras del homenajeado', words: theme.words } : { name: 'La comida', desc: 'Lo que vamos a comer 🍗', words: FOOD },
   { name: 'Palabras largas', desc: '¡Ahora sí que cuesta!', words: LONG },
 ]
-const norm = (s) => s.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z]/g, '')
+const norm = (s) => s.toUpperCase().replace(/Ñ/g, '1').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/1/g, 'Ñ').replace(/[^A-ZÑ]/g, '')
 
 // 3 rondas de 60 s. Acierto: 100 + 15 por letra. Saltar no resta pero pierdes tiempo.
 export default function Palabras({ seed, theme, onFinish }) {
@@ -39,6 +40,7 @@ export default function Palabras({ seed, theme, onFinish }) {
   const [burst, setBurst] = useState(null)
   const [end, setEnd] = useState(null)
   const S = useRef({ score: 0, per: [0, 0, 0], solved: [[], [], []], skipped: 0 })
+  const rndRef = useRef(0); rndRef.current = rnd
   const words = R.current.rounds[rnd].list
   const word = words[idx % words.length]
   const guess = picked.map(i => mixed[i]).join('')
@@ -70,15 +72,15 @@ export default function Palabras({ seed, theme, onFinish }) {
         s.score += pts; s.per[rnd] += pts; s.solved[rnd] = [...s.solved[rnd], word]
         setScore(s.score); setSolved(s.solved[rnd]); setFlash('ok'); setBurst({ id: Date.now(), text: `+${pts}` })
         sfx.good()
-        setTimeout(() => { setFlash(''); next(false) }, 450)
+        setTimeout(() => { setFlash(''); if (rndRef.current === rnd) next(false) }, 450) // si ha cambiado la ronda, no arrastra la palabra vieja
       } else {
-        setFlash('bad'); sfx.bad(); setTimeout(() => { setFlash(''); setPicked([]) }, 450)
+        setFlash('bad'); sfx.bad(); setTimeout(() => { setFlash(''); if (rndRef.current === rnd) setPicked([]) }, 450)
       }
     }
   }, [guess])
 
   if (!started) return (
-    <Ready title="Palabras revueltas" icon="🔤" variant="night" onGo={() => setStarted(true)}>
+    <Ready title="Palabras revueltas" icon="🔤" variant="night" music="mangas" cover={{ bg: nieve('lila'), tint: ['#ffd9f4', '#5a2c9a'], time: '3 min', props: ['🔤', '⭐', '📖'] }} onGo={() => setStarted(true)}>
       <p><b>3 rondas de {TIME} s</b>: {R.current.rounds.map(r => r.name).join(', ')}.</p>
       <p>Toca las letras <b>en orden</b> para formar la palabra. Las largas valen más.</p>
       <p>¿Atascado? Mezcla 🔀 o salta ⏭️.</p>

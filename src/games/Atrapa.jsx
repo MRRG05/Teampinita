@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary } from './common'
 import { sfx } from './sfx'
+import { nieve, santa } from './portadaArt'
 
 const TIME = 135
 const PHASES = [
@@ -31,7 +32,7 @@ export default function Atrapa({ seed, theme, onFinish }) {
     if (!started) return
     const cv = canvasRef.current
     const ctx = cv.getContext('2d')
-    const dpr = window.devicePixelRatio || 1
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
     const W = cv.clientWidth, H = cv.clientHeight
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr)
     const rng = makeRng(seed)
@@ -51,16 +52,16 @@ export default function Atrapa({ seed, theme, onFinish }) {
     cv.addEventListener('pointermove', move); cv.addEventListener('pointerdown', move)
     const t0 = performance.now()
     const floats = [], parts = []
-    let raf
+    let raf, last = 0
     const loop = () => {
-      const now = performance.now() - t0
+      const now = performance.now() - t0, dt = Math.min(100, now - last); last = now
       ctx.clearRect(0, 0, W, H)
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
       // tejados al fondo
       ctx.fillStyle = 'rgba(10,20,40,.55)'
       for (let i = 0; i < 6; i++) { const bx = i * W / 5 - 20; ctx.beginPath(); ctx.moveTo(bx, H); ctx.lineTo(bx, H - 50 - (i % 3) * 14); ctx.lineTo(bx + 34, H - 80 - (i % 3) * 14); ctx.lineTo(bx + 68, H - 50 - (i % 3) * 14); ctx.lineTo(bx + 68, H); ctx.fill() }
       // jugador con suavizado e inclinación
-      const dx = px - shown; shown += dx * 0.35; tilt = Math.max(-0.35, Math.min(0.35, dx / 60))
+      const dx = px - shown; shown += dx * (1 - Math.pow(0.65, dt / 16.7)); tilt = Math.max(-0.35, Math.min(0.35, dx / 60))
       const py = H - 46
       const s = S.current
       ctx.font = '34px system-ui'
@@ -84,7 +85,7 @@ export default function Atrapa({ seed, theme, onFinish }) {
         ctx.save(); ctx.translate(x, y)
         if (it.kind === 'star') { ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 18 }
         ctx.rotate(Math.sin(now / 250 + it.wob) * 0.25)
-        ctx.fillText(it.e, 0, 0); ctx.restore()
+        ctx.fillStyle = '#000'; ctx.fillText(it.e, 0, 0); ctx.restore()
       }
       // partículas
       for (const p of parts) {
@@ -95,7 +96,7 @@ export default function Atrapa({ seed, theme, onFinish }) {
       ctx.globalAlpha = 1
       // sombra + trineo
       ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(shown, py + 26, 30, 6, 0, 0, 6.28); ctx.fill()
-      ctx.save(); ctx.translate(shown, py); ctx.rotate(tilt); ctx.scale(-1, 1); ctx.font = '54px system-ui'; ctx.fillText(player, 0, 0); ctx.restore()
+      ctx.save(); ctx.translate(shown, py); ctx.rotate(tilt); ctx.scale(-1, 1); ctx.font = '54px system-ui'; ctx.fillStyle = '#000'; ctx.fillText(player, 0, 0); ctx.restore()
       ctx.font = 'bold 22px system-ui'
       for (const f of floats) {
         const a = (now - f.at) / 800; if (a > 1) continue
@@ -110,7 +111,7 @@ export default function Atrapa({ seed, theme, onFinish }) {
   }, [started])
 
   if (!started) return (
-    <Ready title="Atrapa regalos" icon={player} variant="night" onGo={() => setStarted(true)}>
+    <Ready title="Atrapa regalos" icon={player} variant="night" music="jingle" cover={{ bg: nieve('noche'), heroes: [{ src: santa(), h: 100 }], tint: ['#ffe066', '#b3232e'], time: '2:15 min' }} onGo={() => setStarted(true)}>
       <p>Arrastra el dedo para mover el trineo y atrapa todo lo que cae del cielo.</p>
       <p>🎁 <b>+50</b> · {star} <b>+120</b> · {bad} <b>−100</b></p>
       <p>Cada 5 seguidos sin carbón: <b>+50 extra</b> 🔥.</p>

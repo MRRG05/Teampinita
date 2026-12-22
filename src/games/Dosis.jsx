@@ -129,7 +129,14 @@ function drawGauge(ctx, W, H, g) {
   ctx.strokeStyle = '#cfd6de'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx + bl, 0); ctx.lineTo(len, 0); ctx.stroke()
   ctx.restore()
   ctx.fillStyle = '#6aa9d0'; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 6.28); ctx.fill()
-  if (g.hint) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = `800 ${Math.max(11, Math.round(R * 0.08))}px system-ui`; ctx.fillText(g.hint, cx, cy - R * 0.18) }
+  if (g.hint) {
+    const f = Math.max(11, Math.round(R * 0.09)), y = cy - R * 0.14
+    ctx.font = `800 ${f}px system-ui`
+    const w = ctx.measureText(g.hint).width + f * 1.8
+    ctx.fillStyle = 'rgba(9,32,52,.9)'; ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = 1.5
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(cx - w / 2, y - f, w, f * 2, f) : ctx.rect(cx - w / 2, y - f, w, f * 2); ctx.fill(); ctx.stroke()
+    ctx.fillStyle = '#fff'; ctx.fillText(g.hint, cx, y + 1)
+  }
 }
 
 export default function Dosis({ seed, theme, onFinish }) {
@@ -153,7 +160,7 @@ export default function Dosis({ seed, theme, onFinish }) {
   useEffect(() => {
     if (!started) return
     const cv = gaugeRef.current, ctx = cv.getContext('2d')
-    const dpr = window.devicePixelRatio || 1
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
     let W = 0, H = 0
     const fit = () => { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0) }
     fit(); window.addEventListener('resize', fit)
@@ -221,7 +228,7 @@ export default function Dosis({ seed, theme, onFinish }) {
     function finishPatient(now) { P.state = 'react'; P.at = now }
 
     function inject(now) {
-      if (!P || P.state !== 'wait') return
+      if (!P || P.state !== 'wait' || now < (P.lock || 0)) return // el candado evita pinchar la 2.ª dosis con un doble toque
       const d = Math.abs(needle - P.c), w = P.w
       const quick = Math.max(0, 1 - (now - P.born) / P.patience)
       let kind
@@ -245,7 +252,7 @@ export default function Dosis({ seed, theme, onFinish }) {
       push()
       // dosis doble: si la primera ha ido bien, toca la segunda
       if (P.two && P.dose === 1 && kind !== 'under' && kind !== 'over') {
-        P.dose = 2; P.c0 = P.second; P.c = P.second; P.born = now - P.patience * 0.25; u = r.next() * 2
+        P.dose = 2; P.lock = now + 280; P.c0 = P.second; P.c = P.second; P.born = now - P.patience * 0.25; u = r.next() * 2
         say('double', 'happy'); setPat((p) => ({ ...p, hint: 'Dosis 2/2: analgésico 💊' }))
         return
       }
@@ -375,7 +382,7 @@ export default function Dosis({ seed, theme, onFinish }) {
   }, [started])
 
   if (!started) return (
-    <Ready title={theme.gameName || 'Dosis perfecta'} icon={<img src={andreaSrc('happy')} alt="" className="dp-ready-img" />} variant="night" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || 'Dosis perfecta'} icon={<img src={andreaSrc('happy')} alt="" className="dp-ready-img" />} variant="night" music="estudio" stay={false} cover={{ bg: backdropSrc(), heroes: [{ src: andreaSrc('happy'), h: 100, z: 2 }], tint: ['#a8f0e4', '#127a80'], by: `El juego de ${hero}`, time: '2:30 min', props: ['💉', '💤', '🎶'] }} onGo={() => setStarted(true)}>
       <p>Nochebuena en un hospital de Barcelona y {hero}, nuestra anestesista, está de guardia. <b>Toca cuando la aguja 💉 esté en verde</b>: poca dosis y <b>se entera</b> 😳, mucha y <b>hiberna hasta Reyes</b> 🐻.</p>
       <p>🎶 La <b>música del quirófano</b> es sagrada: cuando el cirujano pida otra (o se cuele reggaetón), <b>toca la radio 📻</b> hasta poner la que toca.</p>
       <p>Al final, <b>operamos a Papá Noel</b>: mantén pulsado para subir la dosis. <b>3 fases · 2:30 min.</b></p>

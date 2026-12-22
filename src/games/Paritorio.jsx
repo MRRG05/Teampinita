@@ -4,6 +4,7 @@ import { Ready, HUD, Summary } from './common'
 import { sfx, audioCtx } from './sfx'
 import { sound } from './sound'
 import * as A from './paritorioArt'
+import { pic } from './portadaArt'
 
 // El paritorio de Cristina (matrona, fan de Disney). 175 s en 3 fases + sorpresa final.
 // Arriba, la sala de partos: cuando la curva del monitor pasa la línea, TOCA para empujar (justo en el pico = perfecto).
@@ -18,7 +19,7 @@ const P2 = 55000, P3 = 115000, PAULA = 148000
 const PHASES = [
   { at: 0, name: 'Primeros partos', desc: 'Cada bebé a la incubadora de SU COLOR' },
   { at: P2, name: '¡Manda el nombre!', desc: 'Ahora el color no cuenta: mira el NOMBRE' },
-  { at: P3, name: 'Guardia de Nochebuena', desc: '🔥 < 2,5 kg a la térmica · 💡 amarillitos a la luz' },
+  { at: P3, name: 'Guardia de Navidad', desc: '🔥 < 2,5 kg a la térmica · 💡 amarillitos a la luz' },
 ]
 const phaseAt = (t) => (t < P2 ? 0 : t < P3 ? 1 : 2)
 
@@ -42,13 +43,13 @@ const MOMS = {
 }
 const NAMES = ['Ariel', 'Aurora', 'Bella', 'Jasmín', 'Mulán', 'Tiana', 'Elsa', 'Anna', 'Blanca', 'Mérida', 'Moana']
 const SIMILAR = { Anna: 'Ana', Ana: 'Anna', Elsa: 'Ella', Ella: 'Elsa', Bella: 'Belle', Belle: 'Bella' }
-const PAULA_LOOK = { hair: '#3b2416', style: 'long', acc: ['glasses'] }
+const PAULA_LOOK = { hair: '#2a1710', style: 'wavy' }
 const DADS = [
   { name: 'Pablo', hair: '#2a1a14', style: 'short', acc: ['cig'], line: '¿Puedo fumar aquí?' },
   { name: 'Antonio', hair: '#3b2618', style: 'short', acc: ['helmet'], line: '¿Apago algo?' },
   { name: 'Michel', hair: '#2a1a14', style: 'short', acc: ['mustache'], line: 'En 1789 esto era en casa' },
   { name: 'Alvarito', hair: '#3b2618', style: 'short', acc: ['cirio'], line: '¿Esto es la Madrugá?' },
-  { name: 'Miguel', hair: '#4a3020', style: 'short', acc: ['glasses'], line: '¿Probáis a reiniciarla?' },
+  { name: 'Miguel', face: 'miguel', acc: [], line: '¿Probáis a reiniciarla?' },
 ]
 const SAY = {
   perfect: ['¡Eso es, empuja!', '¡Muy bien, cariño!', '¡Así, así!', '¡Perfecto!'],
@@ -84,6 +85,17 @@ const NANA = [
   [C4, 0.5], [C4, 0.5], [C5, 2], [A4, 0.5], [F4, 0.5], [G4, 2], [E4, 0.5], [C4, 0.5], [F4, 1], [E4, 1], [D4, 1], [C4, 3], [0, 2],
 ]
 
+const BELLY_BABY = { blanket: 'pink', band: '#fff', tuft: '#5a3a2a' }
+
+const PORTADA = {
+  bg: (g, w, h) => A.drawRoom(g, w, 0, h * 0.62, 0, 60),
+  heroes: [
+    { get src() { return pic('cristina', 150, 190, 4, (g) => A.drawCristina(g, 75, 72, 44, { now: 0, mood: 'cheer' })) }, h: 98, z: 2 },
+    ...[['pink', -33], ['blue', 33]].map(([c, x], i) => ({ get src() { return pic('bebe' + i, 80, 100, 4, (g) => A.drawBaby(g, 40, 52, 1.5, { color: '#e0407a', blanket: c, name: '', girl: !i }, 0, {})) }, h: 48, x, z: 3 })),
+  ],
+  tint: ['#ffd1e2', '#c23a78'], time: '3 min', props: ['🍼', '💗', '🧸'],
+}
+
 export default function Paritorio({ seed, theme, onFinish }) {
   const canvasRef = useRef(null)
   const [started, setStarted] = useState(false)
@@ -97,7 +109,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
     if (!started) return
     const cv = canvasRef.current
     const ctx = cv.getContext('2d')
-    const dpr = window.devicePixelRatio || 1
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
     const W = cv.clientWidth, H = cv.clientHeight
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr)
 
@@ -371,8 +383,9 @@ export default function Paritorio({ seed, theme, onFinish }) {
       const p = pos(e), now = clock()
       sound.unlock()
       if (p.y >= split - 4) {
+        if (drag) return // ya lleva un bebé con otro dedo
         const b = hitBaby(p)
-        if (b) { drag = { b, sx: p.x, sy: p.y, moved: false }; b.state = 'drag'; b.x = p.x; b.y = p.y - 6; sfx.flip(); cv.setPointerCapture?.(e.pointerId); return }
+        if (b) { drag = { id: e.pointerId, b, sx: p.x, sy: p.y, moved: false }; b.state = 'drag'; b.x = p.x; b.y = p.y - 6; sfx.flip(); cv.setPointerCapture?.(e.pointerId); return }
         if (sel) { const s = hitSlot(p); if (s) { const b2 = sel; sel = null; place(b2, s, now); return } }
         sel = null; return
       }
@@ -386,13 +399,13 @@ export default function Paritorio({ seed, theme, onFinish }) {
       doPush(now)
     }
     function onMove(e) {
-      if (!drag) return
+      if (!drag || e.pointerId !== drag.id) return
       const p = pos(e)
       if (Math.hypot(p.x - drag.sx, p.y - drag.sy) > 9) drag.moved = true
       drag.b.x = p.x; drag.b.y = p.y - 6
     }
     function onUp(e) {
-      if (!drag) return
+      if (!drag || e.pointerId !== drag.id) return
       const p = pos(e), now = clock(), b = drag.b
       const moved = drag.moved; drag = null
       if (b.state !== 'drag') return
@@ -510,7 +523,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
         const pw = bed.w * 0.5, px0 = bed.x + bed.w * 0.38, py0 = floorY + 2
         ctx.fillStyle = 'rgba(0,0,0,.2)'; A.rr(ctx, px0, py0, pw, 7, 3.5); ctx.fill()
         ctx.fillStyle = '#ff6fa8'; A.rr(ctx, px0, py0, pw * Math.min(1, mom.prog / mom.need), 7, 3.5); ctx.fill()
-        ctx.font = '11px system-ui'; ctx.fillText(mom.twins ? '👶👶' : '👶', px0 + pw + 12, py0 + 4)
+        for (let i = 0; i < (mom.twins ? 2 : 1); i++) A.drawBaby(ctx, px0 + pw + 10 + i * 13, py0 + 3, 0.34, BELLY_BABY, now, { awake: true })
       }
       // aros de contracción sobre la barriga: toca cuando el aro llega al círculo
       if (labor) {
@@ -520,8 +533,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
         ctx.lineWidth = 3; ctx.strokeStyle = near ? '#3dff8f' : 'rgba(255,255,255,.95)'; ctx.fillStyle = near ? 'rgba(200,255,220,.85)' : 'rgba(255,255,255,.7)'
         if (near) { ctx.shadowColor = '#3dff8f'; ctx.shadowBlur = 18 }
         ctx.beginPath(); ctx.arc(belly.x, belly.y, belly.r, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0
-        ctx.font = `${Math.round(belly.r * 0.9)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-        ctx.fillText(near ? '💪' : '👶', belly.x, belly.y + 1)
+        A.drawBaby(ctx, belly.x, belly.y - (near ? 2 : 0), belly.r / 34 * (near ? 1.12 : 1), BELLY_BABY, now, { awake: near, wiggle: near })
         for (const c of contr) {
           const dtp = now - c.peak
           if (dtp < -lead || dtp > 320) continue
@@ -533,7 +545,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
           if (c.fake) { ctx.setLineDash([6, 5]); ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 4 }
           else { ctx.setLineDash([]); ctx.strokeStyle = Math.abs(dtp) <= 140 ? '#3dff8f' : '#ff2f7a'; ctx.lineWidth = 5 }
           ctx.beginPath(); ctx.arc(belly.x, belly.y, R, 0, 6.283); ctx.stroke()
-          if (c.fake) { ctx.font = 'bold 14px system-ui'; ctx.fillStyle = '#6b7385'; ctx.fillText('✋', belly.x + R * 0.72, belly.y - R * 0.72) }
+          if (c.fake) { A.drawStop(ctx, belly.x + R * 0.72, belly.y - R * 0.72, 9) }
         }
         ctx.setLineDash([]); ctx.globalAlpha = 1
         // destellos de los empujones acertados
@@ -594,7 +606,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
         ctx.fillStyle = 'rgba(42,33,64,.85)'; A.rr(ctx, x - w / 2, y - 12, w, 24, 12); ctx.fill()
         ctx.fillStyle = '#ffe066'; ctx.fillText(txt, x, y + 0.5); ctx.restore()
       }
-      if (labor && momN <= 1 && now < 14000) hint('👆 Toca (donde sea) cuando el aro rosa llegue al círculo', W / 2, roomTop + 18)
+      if (labor && momN <= 1 && now < 14000) hint('👆 Toca cuando el aro rosa llegue al círculo', W / 2, roomTop + 18)
       if (S.placed === 0 && babies.some(b => b.state === 'cart')) hint(sel ? '👇 Ahora toca su incubadora' : '👇 Arrástralo a la incubadora de su color', W / 2, incTop + incH * 0.3)
       // altas: el bebé se va con su mamá
       for (const al of altas) {
@@ -660,8 +672,8 @@ export default function Paritorio({ seed, theme, onFinish }) {
   }, [started])
 
   if (!started) return (
-    <Ready title={theme.gameName || 'El paritorio de Cristina'} icon={theme.hero || '👩‍⚕️'} variant="night" onGo={() => setStarted(true)}>
-      <p>Nochebuena en el paritorio y {heroName} está de guardia. <b>Arriba:</b> en cada contracción un <b>aro rosa</b> se cierra sobre la barriga. <b>Toca la pantalla</b> (donde sea, arriba) justo cuando llegue al círculo. Los aros <b>grises</b> son falsas: no toques.</p>
+    <Ready title={theme.gameName || 'El paritorio de Cristina'} icon={theme.hero || '👩‍⚕️'} variant="night" music="deck" stay={false} cover={{ ...PORTADA, by: `El juego de ${heroName}` }} onGo={() => setStarted(true)}>
+      <p>Navidad en el paritorio y {heroName} está de guardia. <b>Arriba:</b> en cada contracción un <b>aro rosa</b> se cierra sobre la barriga. <b>Toca la pantalla</b> (donde sea, arriba) justo cuando llegue al círculo. Los aros <b>grises</b> son falsas: no toques.</p>
       <p><b>Abajo:</b> arrastra cada bebé a <b>su incubadora</b>; se queda dormidito y luego se va de alta con su mamá. Primero manda el <b>color</b>, luego el <b>nombre</b>… y al final, los que pesan poco y los amarillitos tienen sitio especial.</p>
       <p>Equivocarte −80. Si se acumulan, lloran 😭. Y echa a los papás nerviosos de la puerta.</p>
       <p><b>3 fases · 2:55 min.</b> Al final… ¡sorpresa! 👶</p>

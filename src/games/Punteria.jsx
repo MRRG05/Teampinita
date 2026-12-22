@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Scene, Summary, Burst } from './common'
 import { sfx } from './sfx'
+import { nieve } from './portadaArt'
 
 const WAVE_TIME = 45
 const COLORS = ['#e0283f', '#f4c04e', '#2f9ae0', '#9b4de0', '#2fbf71', '#ff7ab8']
@@ -88,7 +89,7 @@ export default function Punteria({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title="Puntería de bolas" icon="🎯" variant="aurora" onGo={() => setStarted(true)}>
+    <Ready title="Puntería de bolas" icon="🎯" variant="aurora" music="joy" cover={{ bg: nieve('verde'), tint: ['#c8ffd8', '#14704e'], time: '2:15 min', props: ['❄️', '⭐', '🔔'] }} onGo={() => setStarted(true)}>
       <p><b>3 oleadas de {WAVE_TIME} s</b>: bolas quietas, bolas que se mueven y lluvia dorada.</p>
       <p>Toca cada <b>bola</b> {good || ''} antes de que se apague. Encadena aciertos para sumar <b>racha 🔥</b>.</p>
       <p>¡Ojo con el <b style={{ fontSize: 24 }}>{bad}</b>! Resta 150 y corta la racha.</p>
