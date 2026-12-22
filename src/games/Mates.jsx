@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary, Burst } from './common'
 import { sfx } from './sfx'
+import { nieve } from './portadaArt'
 
 const TIME = 50
 const ROUNDS = [
@@ -48,6 +49,7 @@ export default function Mates({ seed, theme, onFinish }) {
   const [flash, setFlash] = useState(null)
   const [burst, setBurst] = useState(null)
   const [end, setEnd] = useState(null)
+  const rndRef = useRef(0); rndRef.current = rnd
   const S = useRef({ score: 0, ok: [0, 0, 0], ko: 0, best: 0, streak: 0, per: [0, 0, 0] })
 
   useEffect(() => {
@@ -77,11 +79,11 @@ export default function Mates({ seed, theme, onFinish }) {
     }
     s.per[rnd] += s.score - before
     setScore(s.score); setStreak(s.streak); setFlash({ i, ok })
-    setTimeout(() => { setFlash(null); setN(n + 1); setQ(makeQ(rng.current, n + 1, rnd)) }, ok ? 220 : 450)
+    setTimeout(() => { setFlash(null); if (rndRef.current !== rnd) return; setN(n + 1); setQ(makeQ(rng.current, n + 1, rnd)) }, ok ? 220 : 450)
   }
 
   if (!started) return (
-    <Ready title="Mates de turrón" icon="🧮" variant="cozy" onGo={() => setStarted(true)}>
+    <Ready title="Mates de turrón" icon="🧮" variant="cozy" music="nicolas" cover={{ bg: nieve('rojo'), tint: ['#ffe066', '#a3302a'], time: '2:30 min', props: ['➕', '✖️', '🍫'] }} onGo={() => setStarted(true)}>
       <p><b>3 rondas de {TIME} s</b>: sumas y restas, por y entre, y cuentas dobles.</p>
       <p>Acierto <b>+100</b> y extra por racha 🔥. Fallo <b>−60</b>.</p>
     </Ready>

@@ -325,6 +325,67 @@ body{display:flex;align-items:center;justify-content:center}
 #vpn .vpn-ov{background:rgba(5,10,20,.86)}
 @media (prefers-reduced-motion:reduce){#vpn *{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
+<style id="vpn-app">
+/* Dentro de la app y en vertical: ventana arriba, mesa en medio y sellos siempre a mano abajo */
+.tp-embed .vpn-suelto{padding:0;max-width:none;max-height:none}
+.tp-embed #vpn{min-height:0;border-radius:0}
+.tp-embed #vpn.tiny{--wh:clamp(158px,31vh,270px)}
+.tp-embed #vpn.tiny .vpn-top{flex-wrap:nowrap;gap:4px;padding:6px 52px 6px 6px;height:44px;z-index:6}
+.tp-embed #vpn.tiny .vpn-brand,.tp-embed #vpn.tiny .vpn-clock,.tp-embed #vpn.tiny .vpn-stat:has(.vpn-lvl){display:none}
+.tp-embed #vpn.tiny .vpn-stat{font-size:11.5px;padding:6px 6px}
+.tp-embed #vpn.tiny .vpn-stat:has(.vpn-dots){font-size:0}
+.tp-embed #vpn.tiny .vpn-dots i:first-child{margin-left:0}
+.tp-embed #vpn.tiny .vpn-ib{padding:5px 8px;height:31px;white-space:nowrap;flex:none}
+.tp-embed #vpn.tiny .vpn-manbtn{background:#c0262d;border-color:#ff8a8a;font-weight:900}
+.tp-embed #vpn.tiny #vpn-date{display:block;position:absolute;left:8px;top:calc(100% + var(--wh) - 26px);z-index:7;background:#f6efe0;border:2px solid #b3202a;color:#3a1214;font-weight:900;font-size:11.5px;padding:2px 7px}
+.tp-embed #vpn.tiny .vpn-main{display:grid;grid-template-columns:1fr;grid-template-rows:var(--wh) minmax(0,1fr)}
+.tp-embed #vpn.tiny .vpn-booth{display:contents}
+.tp-embed #vpn.tiny .vpn-win{grid-area:1/1;width:100%;height:100%;border:0;border-radius:0}
+.tp-embed #vpn.tiny .vpn-desk{grid-area:2/1}
+.tp-embed #vpn.tiny .vpn-ent{left:22%;width:calc(var(--wh)*.74);margin-left:calc(var(--wh)*-.37);bottom:24px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+.tp-embed #vpn.tiny .vpn-counter{height:30px}
+.tp-embed #vpn.tiny .vpn-queue{position:absolute;left:8px;top:14px;z-index:4;background:rgba(8,16,34,.7);border-radius:99px;padding:3px 9px;flex-wrap:nowrap}
+.tp-embed #vpn.tiny .vpn-say{position:absolute;z-index:5;right:6px;left:40%;top:11px;min-height:0;max-height:calc(var(--wh) - 46px);overflow:auto;padding:5px 9px 6px;font-size:12.2px;line-height:1.24;border-radius:14px;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.tp-embed #vpn.tiny .vpn-say::before{display:none}
+.tp-embed #vpn.tiny .vpn-tipbox{position:absolute;left:8px;right:8px;width:auto;bottom:86px;z-index:45}
+.tp-embed #vpn.tiny .vpn-actions{position:absolute;left:0;right:0;top:calc(var(--wh) - 34px);bottom:0;width:auto;margin:0;z-index:31;pointer-events:none;display:block}
+.tp-embed #vpn.tiny .vpn-actions button{pointer-events:auto;position:absolute}
+.tp-embed #vpn.tiny .vpn-ask{right:8px;top:0;padding:5px 12px;border-radius:99px;font-size:13px;background:#1f5fa8;border:2px solid #9fd0ff}
+.tp-embed #vpn.tiny .vpn-next{left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));padding:15px}
+.tp-embed #vpn.tiny .vpn-ask:disabled,.tp-embed #vpn.tiny .vpn-next:disabled{display:none}
+.tp-embed #vpn.tiny .vpn-stampbar{gap:8px;padding:12px 10px max(12px,env(safe-area-inset-bottom))}
+.tp-embed #vpn.tiny .vpn-insp{width:84px;font-size:10px;letter-spacing:0;padding:4px 2px}
+.tp-embed #vpn.tiny .vpn-st{font-size:14.5px;letter-spacing:.3px;padding:9px 4px}
+.tp-embed #vpn.tiny .vpn-card{width:252px}.tp-embed #vpn.tiny .vpn-perm{width:226px}.tp-embed #vpn.tiny .vpn-mail{width:290px}
+.tp-embed #vpn.tiny .vpn-doc .db{padding:6px 9px}.tp-embed #vpn.tiny .vpn-sellobox{width:62px;height:62px}
+.tp-embed #vpn.tiny .vpn-note{font-size:12.5px;width:210px}
+.tp-embed #vpn.tiny .vpn-deskhint{padding-bottom:110px}
+.tp-embed #vpn.tiny .vpn-dm{bottom:84px}
+.tp-embed #vpn.tiny .vpn-page{font-size:14.5px}
+.tp-embed #vpn.tiny .vpn-man{width:min(340px,92%)}
+/* portada, periódico y resúmenes que caben en pantallas bajitas */
+.tp-embed #vpn.tiny .vpn-ov{padding:14px 12px;padding-top:max(14px,env(safe-area-inset-top))}
+.tp-embed #vpn.tiny .vpn-title h1{font-size:clamp(30px,10vw,44px);letter-spacing:2px;margin:6px 0}
+.tp-embed #vpn.tiny .vpn-title h2{font-size:13px;letter-spacing:2.5px;margin-bottom:6px}
+.tp-embed #vpn.tiny .vpn-title .lab{letter-spacing:1px;font-size:11px}
+.tp-embed #vpn.tiny .vpn-title svg{width:min(150px,24vh);margin:4px auto 8px}
+.tp-embed #vpn.tiny .vpn-title p{font-size:14px;margin-bottom:14px}
+.tp-embed #vpn.tiny .vpn-term{font-size:13px;line-height:1.45;padding:12px 14px;min-height:200px}
+.tp-embed #vpn.tiny .vpn-how{padding:12px 16px;font-size:13px}.tp-embed #vpn.tiny .vpn-how h3{font-size:17px}.tp-embed #vpn.tiny .vpn-how li{margin:5px 0}.tp-embed #vpn.tiny .vpn-how .keys{display:none}
+.tp-embed #vpn.tiny .vpn-how .warn{font-size:12.5px;padding:6px 9px;margin:8px 0}
+.tp-embed #vpn.tiny .vpn-news{padding:10px 14px 12px}
+.tp-embed #vpn.tiny .vpn-news .mast b{font-size:19px;letter-spacing:.5px}.tp-embed #vpn.tiny .vpn-news .mast small{font-size:9px;letter-spacing:.8px}
+.tp-embed #vpn.tiny .vpn-news .hl{font-size:18px;margin:8px 0 6px}
+.tp-embed #vpn.tiny .vpn-news .cols{display:block}.tp-embed #vpn.tiny .vpn-news .pic{float:left;width:112px;margin:2px 10px 4px 0}
+.tp-embed #vpn.tiny .vpn-news .sub{font-size:13px;line-height:1.3}.tp-embed #vpn.tiny .vpn-news .rules{clear:both;font-size:13px}
+.tp-embed #vpn.tiny .vpn-news .go,.tp-embed #vpn.tiny .vpn-sum .go,.tp-embed #vpn.tiny .vpn-how>div:last-child{position:sticky;bottom:-12px;margin:10px -14px -12px;padding:8px 14px 14px;background:linear-gradient(rgba(246,239,224,0),#f6efe0 30%)}
+.tp-embed #vpn.tiny .vpn-term .row{position:sticky;bottom:-12px;margin:8px -14px -12px;padding:8px 14px 12px;background:linear-gradient(rgba(6,17,8,0),#061108 40%)}
+.tp-embed #vpn .vpn-ov>*{overscroll-behavior:contain}
+/* en la liga no hacen falta el fragmento de la misión de clase ni volver a empezar */
+.tp-embed #vpn .vpn-frag,.tp-embed #vpn .vpn-frag + p,.tp-embed #vpn .vpn-final .end button{display:none}
+.tp-embed #vpn .vpn-counter{background:linear-gradient(#a5713f,#5c3a1e);border-top:4px solid #d09a5c}
+.tp-embed #vpn .vpn-desk{background:linear-gradient(rgba(0,0,0,.28),transparent 26px),radial-gradient(ellipse at 50% 30%,rgba(255,214,140,.20),transparent 65%),repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 1px,transparent 1px 13px),repeating-linear-gradient(0deg,rgba(30,12,0,.5) 0 3px,rgba(255,220,170,.10) 3px 5px,transparent 5px 74px),linear-gradient(#8a5a34,#6a4124)}
+</style>
 <script>
 /* Modo liga Team Piñita: cada intento empieza de cero (sin partida guardada) */
 if (window.parent !== window) { try { localStorage.removeItem('vpn-ventanilla-navidad-v1') } catch (e) {} document.documentElement.classList.add('tp-embed') }
@@ -351,17 +412,17 @@ if (window.parent !== window) { try { localStorage.removeItem('vpn-ventanilla-na
     <div class="vpn-booth">
       <div class="vpn-win">
         <svg class="vpn-sky" viewBox="0 0 300 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-          <defs><linearGradient id="vpnSkyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1430"/><stop offset="1" stop-color="#27427c"/></linearGradient></defs>
-          <rect width="300" height="210" fill="url(#vpnSkyG)"/>
-          <path d="M0 58 Q60 26 120 52 T240 36 T300 46 V74 Q240 64 180 80 T60 76 T0 86Z" fill="#4dffb0" opacity=".16"/><path d="M0 40 Q80 20 150 40 T300 30 V44 Q220 40 150 54 T0 54Z" fill="#b38cff" opacity=".12"/>
-          <g fill="#fff"><circle cx="20" cy="20" r="1"/><circle cx="64" cy="12" r="1.2"/><circle cx="110" cy="24" r=".9"/><circle cx="170" cy="10" r="1.1"/><circle cx="205" cy="22" r=".8"/><circle cx="290" cy="16" r="1"/></g>
-          <circle cx="250" cy="36" r="13" fill="#fdf6d8"/><circle cx="256" cy="31" r="12" fill="#13224a"/>
-          <path d="M0 132 Q60 108 130 126 T300 118 V210 H0Z" fill="#e9f1fb"/>
-          <path d="M152 100 L196 74 L240 100 Z" fill="#f4f8ff"/><rect x="156" y="98" width="80" height="44" fill="#8b2e26"/><rect x="214" y="70" width="10" height="18" fill="#6b241e"/>
-          <rect x="166" y="108" width="14" height="12" fill="#ffd66b"/><rect x="212" y="108" width="14" height="12" fill="#ffd66b"/><rect x="189" y="116" width="14" height="26" fill="#4a1a14"/>
-          <g fill="#1d6b2a"><path d="M30 140 L44 108 L58 140Z"/><path d="M62 138 L74 112 L86 138Z"/><path d="M258 136 L272 104 L286 136Z"/></g>
-          <g fill="#fff" opacity=".9"><path d="M38 120 L44 108 L50 120 Z"/><path d="M68 124 L74 112 L80 124 Z"/><path d="M266 116 L272 104 L278 116 Z"/></g>
-          <rect y="172" width="300" height="38" fill="#dbe7f5"/>
+          <defs><linearGradient id="vpnSkyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070e2a"/><stop offset=".45" stop-color="#1c3270"/><stop offset=".75" stop-color="#5a5aa0"/></linearGradient><linearGradient id="vpnAur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5dffc0" stop-opacity="0"/><stop offset=".6" stop-color="#5dffc0" stop-opacity=".34"/><stop offset="1" stop-color="#5dffc0" stop-opacity="0"/></linearGradient><radialGradient id="vpnGl"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
+          <rect width="300" height="210" fill="url(#vpnSkyG)"/><g fill="#fff"><circle cx="0" cy="3" r="0.7"/><circle cx="53" cy="32" r="1"/><circle cx="106" cy="61" r="1.4"/><circle cx="159" cy="90" r="0.7"/><circle cx="212" cy="27" r="1"/><circle cx="265" cy="56" r="1.4"/><circle cx="18" cy="85" r="0.7"/><circle cx="71" cy="22" r="1"/><circle cx="124" cy="51" r="1.4"/><circle cx="177" cy="80" r="0.7"/><circle cx="230" cy="17" r="1"/><circle cx="283" cy="46" r="1.4"/><circle cx="36" cy="75" r="0.7"/><circle cx="89" cy="12" r="1"/><circle cx="142" cy="41" r="1.4"/><circle cx="195" cy="70" r="0.7"/><circle cx="248" cy="7" r="1"/><circle cx="1" cy="36" r="1.4"/><circle cx="54" cy="65" r="0.7"/><circle cx="107" cy="94" r="1"/><circle cx="160" cy="31" r="1.4"/><circle cx="213" cy="60" r="0.7"/><circle cx="266" cy="89" r="1"/><circle cx="19" cy="26" r="1.4"/><circle cx="72" cy="55" r="0.7"/><circle cx="125" cy="84" r="1"/><circle cx="178" cy="21" r="1.4"/><circle cx="231" cy="50" r="0.7"/><circle cx="284" cy="79" r="1"/><circle cx="37" cy="16" r="1.4"/><circle cx="90" cy="45" r="0.7"/><circle cx="143" cy="74" r="1"/><circle cx="196" cy="11" r="1.4"/><circle cx="249" cy="40" r="0.7"/></g>
+          <path d="M-5 20Q50-8 110 18T230 10 305 22V74Q240 54 180 70T60 62-5 74Z" fill="url(#vpnAur)"/><path d="M-5 44Q80 20 150 46T305 34V88Q220 72 150 88T-5 84Z" fill="#b38cff" opacity=".13"/>
+          <circle cx="262" cy="34" r="30" fill="url(#vpnGl)"/><circle cx="262" cy="34" r="13" fill="#fdf6d8"/><circle cx="258" cy="31" r="3" fill="#e2d6ac"/><circle cx="266" cy="38" r="2.4" fill="#e2d6ac"/>
+          <path d="M0 126L34 88 58 110 96 72 132 112 170 82 206 112 246 78 300 122V210H0Z" fill="#3d4f8f"/><path d="M96 72L112 90 100 87 90 94 82 86ZM170 82L183 95 172 93 160 91ZM246 78L262 92 250 90 238 86Z" fill="#dfe9ff"/>
+          <path d="M0 140Q60 112 130 130T300 122V210H0Z" fill="#c9d8f2"/><path d="M0 154Q80 134 160 148T300 142V210H0Z" fill="#eef4fd"/>
+          <circle cx="202" cy="138" r="70" fill="url(#vpnGl)" opacity=".6"/>
+          <g><path d="M146 108H268V158H146Z" fill="#a83a30"/><g stroke="#7e2620" stroke-width="1.4"><path d="M146 116H268M146 124H268M146 132H268M146 140H268M146 148H268"/></g><path d="M134 110L166 76H248L280 110Z" fill="#6a2a24"/><path d="M130 112Q134 102 144 98L166 74H248L270 98Q280 102 284 112 277 118 270 110 262 119 254 110 245 118 237 110 228 119 219 110 210 118 202 110 193 119 184 110 176 118 167 110 158 119 150 110 140 119 130 112Z" fill="#fff"/><path d="M228 54h14v26h-14z" fill="#8b4034"/><path d="M225 50h20v7h-20z" fill="#fff"/><g fill="#eef3fb" opacity=".6"><circle cx="238" cy="40" r="5"/><circle cx="244" cy="29" r="7"/><circle cx="254" cy="17" r="9"/></g><circle cx="146.0" cy="109.0" r="4" fill="#ff5a6e" opacity=".3"/><circle cx="146.0" cy="109.0" r="1.9" fill="#ff5a6e"/><circle cx="157.4" cy="112.1" r="4" fill="#ffe066" opacity=".3"/><circle cx="157.4" cy="112.1" r="1.9" fill="#ffe066"/><circle cx="168.8" cy="112.9" r="4" fill="#7fd3ff" opacity=".3"/><circle cx="168.8" cy="112.9" r="1.9" fill="#7fd3ff"/><circle cx="180.2" cy="110.7" r="4" fill="#7dffb0" opacity=".3"/><circle cx="180.2" cy="110.7" r="1.9" fill="#7dffb0"/><circle cx="191.6" cy="110.8" r="4" fill="#ff5a6e" opacity=".3"/><circle cx="191.6" cy="110.8" r="1.9" fill="#ff5a6e"/><circle cx="203.0" cy="112.9" r="4" fill="#ffe066" opacity=".3"/><circle cx="203.0" cy="112.9" r="1.9" fill="#ffe066"/><circle cx="214.4" cy="112.1" r="4" fill="#7fd3ff" opacity=".3"/><circle cx="214.4" cy="112.1" r="1.9" fill="#7fd3ff"/><circle cx="225.8" cy="109.1" r="4" fill="#7dffb0" opacity=".3"/><circle cx="225.8" cy="109.1" r="1.9" fill="#7dffb0"/><circle cx="237.2" cy="112.2" r="4" fill="#ff5a6e" opacity=".3"/><circle cx="237.2" cy="112.2" r="1.9" fill="#ff5a6e"/><circle cx="248.6" cy="112.9" r="4" fill="#ffe066" opacity=".3"/><circle cx="248.6" cy="112.9" r="1.9" fill="#ffe066"/><circle cx="260.0" cy="110.6" r="4" fill="#7fd3ff" opacity=".3"/><circle cx="260.0" cy="110.6" r="1.9" fill="#7fd3ff"/><circle cx="271.4" cy="110.8" r="4" fill="#7dffb0" opacity=".3"/><circle cx="271.4" cy="110.8" r="1.9" fill="#7dffb0"/>
+          <g fill="#ffd66b" stroke="#fff" stroke-width="2"><path d="M154 124h20v18h-20zM240 124h20v18h-20z"/></g><path d="M164 124v18M154 133h20M250 124v18M240 133h20" stroke="#fff" stroke-width="1.4"/><path d="M194 158v-24a13 13 0 0 1 26 0v24z" fill="#5a2a14" stroke="#fff" stroke-width="2.4"/><circle cx="207" cy="134" r="6" fill="none" stroke="#3fae5a" stroke-width="3.4"/><path d="M204 139l3 3 3-3z" fill="#e0303a"/><path d="M178 92h58v14h-58z" fill="#f6d9a0" stroke="#8a5a2b" stroke-width="2"/><text x="207" y="102.500" font-size="9.500" font-weight="900" text-anchor="middle" fill="#7a2018" font-family="sans-serif">TALLER</text></g>
+          <g transform="translate(24 158) scale(1.0)"><path d="M-3 0h6v7h-6z" fill="#4a2c18"/><path d="M-20 2L0-24 20 2Z" fill="#17573a"/><path d="M-16-12L0-36 16-12Z" fill="#1f6b48"/><path d="M-11-26L0-48 11-26Z" fill="#2a8058"/><path d="M-9-10L0-24 5-17-2-13ZM-7-27L0-36 4-31-1-28ZM-5-40L0-48 5-40 0-42Z" fill="#fff"/><path d="M-20 2q6-6 12-1t9 0 9 0 10 1" fill="#fff"/></g><g transform="translate(116 152) scale(0.8)"><path d="M-3 0h6v7h-6z" fill="#4a2c18"/><path d="M-20 2L0-24 20 2Z" fill="#17573a"/><path d="M-16-12L0-36 16-12Z" fill="#1f6b48"/><path d="M-11-26L0-48 11-26Z" fill="#2a8058"/><path d="M-9-10L0-24 5-17-2-13ZM-7-27L0-36 4-31-1-28ZM-5-40L0-48 5-40 0-42Z" fill="#fff"/><path d="M-20 2q6-6 12-1t9 0 9 0 10 1" fill="#fff"/></g><g transform="translate(290 160) scale(0.9)"><path d="M-3 0h6v7h-6z" fill="#4a2c18"/><path d="M-20 2L0-24 20 2Z" fill="#17573a"/><path d="M-16-12L0-36 16-12Z" fill="#1f6b48"/><path d="M-11-26L0-48 11-26Z" fill="#2a8058"/><path d="M-9-10L0-24 5-17-2-13ZM-7-27L0-36 4-31-1-28ZM-5-40L0-48 5-40 0-42Z" fill="#fff"/><path d="M-20 2q6-6 12-1t9 0 9 0 10 1" fill="#fff"/></g><g transform="translate(62 150) scale(0.62)"><path d="M-3 0h6v7h-6z" fill="#4a2c18"/><path d="M-20 2L0-24 20 2Z" fill="#17573a"/><path d="M-16-12L0-36 16-12Z" fill="#1f6b48"/><path d="M-11-26L0-48 11-26Z" fill="#2a8058"/><path d="M-9-10L0-24 5-17-2-13ZM-7-27L0-36 4-31-1-28ZM-5-40L0-48 5-40 0-42Z" fill="#fff"/><path d="M-20 2q6-6 12-1t9 0 9 0 10 1" fill="#fff"/></g>
+          <path d="M0 176Q90 160 180 172T300 168V210H0Z" fill="#fff"/><g stroke="#d6283b" stroke-width="4.500" stroke-linecap="round" fill="none"><path d="M182 172v-15q0-6 6-6t6 6M232 172v-15q0-6-6-6t-6 6" stroke="#fff"/><path d="M182 172v-15q0-6 6-6t6 6M232 172v-15q0-6-6-6t-6 6" stroke-dasharray="4 5"/></g>
         </svg>
         <div class="vpn-snow"></div>
         <div class="vpn-ent pre" id="vpn-ent"></div>
@@ -799,11 +860,23 @@ function docHTML(d){
 }
 function colocar(docs){
  var desk=$('vpn-desk'),W=desk.clientWidth,H=desk.clientHeight-76;
+ if(root.classList.contains('tiny')&&document.documentElement.classList.contains('tp-embed'))return colocarMovil(docs,W,H);
  var slots=[[16,22],[0.47*W,44],[34,0.48*H+10],[0.5*W,0.5*H+24],[0.25*W,0.3*H]];
  docs.forEach(function(d,i){
   var n=h2el(docHTML(d));n.style.visibility='hidden';desk.appendChild(n);
   var w=n.offsetWidth,h=n.offsetHeight,s=slots[i%slots.length];
   n.style.left=Math.round(Math.max(6,Math.min(W-w-6,s[0])))+'px';n.style.top=Math.round(Math.max(6,Math.min(Math.max(6,H-h),s[1])))+'px';
+  n.style.zIndex=++Z;n.style.visibility='';n.style.animationDelay=(i*0.14)+'s';n.classList.add('drop');
+ });
+}
+// En vertical: en cascada, con la cabecera y los datos de cada papel a la vista. Tocar uno lo trae delante.
+function colocarMovil(docs,W,H){
+ var y=20,els=docs.map(function(d){var n=h2el(docHTML(d));n.style.visibility='hidden';desk().appendChild(n);return n;}),tot=els.reduce(function(a,n){return a+n.offsetHeight+8;},0);
+ function desk(){return $('vpn-desk');}
+ els.forEach(function(n,i){
+  var w=n.offsetWidth,h=n.offsetHeight,x=i%2?W-w-8:8;if(els.length===1)x=(W-w)/2;
+  n.style.left=Math.round(x)+'px';n.style.top=Math.round(Math.max(18,Math.min(y,H-h)))+'px';
+  y+=tot<=H-14?h+8:(H-18-els[els.length-1].offsetHeight)/Math.max(1,els.length-1);
   n.style.zIndex=++Z;n.style.visibility='';n.style.animationDelay=(i*0.14)+'s';n.classList.add('drop');
  });
 }
@@ -1051,7 +1124,8 @@ $('vpn-next').onclick=siguiente;$('vpn-ask').onclick=preguntar;
 $('vpn-apr').onclick=function(){decidir('a');};$('vpn-den').onclick=function(){decidir('d');};
 $('vpn-insp').onclick=function(){if(S.phase==='atendiendo')inspeccion();};
 $('vpn-help').onclick=function(){if(['llamar','atendiendo'].indexOf(S.phase)>=0)como(true);};
-$('vpn-snd').onclick=function(){SND=!SND;this.textContent=SND?'🔊':'🔇';if(SND){ctx();sfx('tick');}};
+var ENAPP=window.parent!==window;if(ENAPP&&localStorage.getItem('tp_mute')==='1'){SND=false;$('vpn-snd').textContent='🔇';}
+$('vpn-snd').onclick=function(){SND=!SND;if(ENAPP)try{localStorage.setItem('tp_mute',SND?'0':'1');}catch(e){}this.textContent=SND?'🔊':'🔇';if(SND){ctx();sfx('tick');}};
 $('vpn-manbtn').onclick=function(){root.classList.toggle('man-open');};
 $('vpn-manx').onclick=function(){root.classList.remove('man-open');};
 $('vpn-pskip').onclick=function(){if(['llamar','atendiendo','cit'].indexOf(S.phase)<0)return;S.cur=null;profeHint(null);finTurno();};

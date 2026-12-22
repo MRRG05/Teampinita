@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Scene, Summary, Burst } from './common'
-import { sfx, audioCtx } from './sfx'
+import { sfx, audioCtx, isMusicOff } from './sfx'
 import { personSrc, stampSrc, boothSrc } from './porteroArt'
 import { NOCHE_DE_PAZ } from './sound'
 import './portero.css'
@@ -26,7 +26,7 @@ export const MEMBERS = [
     hi: ['¡Holiii! ¿Pablo nos ha echado a todos? 🏰', 'Traigo receta para entrar 💊'], msg: '¿Peli de Disney esta noche? 🏰', typo: ['Mabell', 'Maribel', 'Mable'] },
   { k: 'cristina', name: 'Cristina', job: 'Matrona', look: { hair: '#7a4a28', style: 'bun', acc: 'bow', shirt: '#8fd3c8' },
     hi: ['Rápido, que tengo un parto a las cinco 👶', 'Vengo de guardia, déjame pasar'], msg: 'Hoy han nacido seis, estoy muerta 😴', typo: ['Cristna', 'Christina', 'Crisitna'] },
-  { k: 'paula', name: 'Paula', job: 'Profe de inglés', look: { hair: '#3b2416', style: 'long', glasses: true, shirt: '#3a86ff' },
+  { k: 'paula', name: 'Paula', job: 'Profe de inglés', look: { hair: '#2a1710', style: 'wavy', shirt: '#3a86ff' },
     hi: ['Hello! Can I come in, please? 🇬🇧', 'Desde Vélez con amor 💛'], msg: 'Happy Christmas, guys! 🎄', typo: ['Paola', 'Pualla', 'Paulla'] },
   { k: 'andrea', name: 'Andrea', job: 'Anestesista', look: { hair: '#2e1d14', style: 'pony', acc: 'scrub', shirt: '#3fa7d6' },
     hi: ['Vengo desde Barcelona solo para esto 💉', 'Ábreme o te duermo 😴'], msg: 'Os veo dormidos, y no es cosa mía 💉', typo: ['Andra', 'Andreá', 'Adrea'] },
@@ -46,7 +46,7 @@ export const MEMBERS = [
     hi: ['¡Permiso para entrar, mi admin! 🎖️', 'A la orden. ¿Por dónde se entra?'], msg: '¡Buenos días, Team! 🇪🇸', typo: ['Marío', 'Mairo', 'Marco'] },
   { k: 'alvarito', name: 'Alvarito', job: 'Ingeniero electrónico', look: { hair: '#2d2018', style: 'short', acc: 'cordobes', shirt: '#f4f1ea', collar: true },
     hi: ['Vengo de la caseta, no me hagas esperar 🎡', 'Que me pierdo la Madrugá 🕯️'], msg: 'Ya queda menos para la Madrugá 🕯️', typo: ['Albarito', 'Alvaro', 'Alvarrito'] },
-  { k: 'miguel', name: 'Miguel', job: 'Profe de informática', look: { hair: '#1b1b1b', style: 'short', grey: true, beard: true, glasses: true, shirt: '#1f6b45' },
+  { k: 'miguel', name: 'Miguel', job: 'Profe de informática', look: { face: 'miguel', hair: '#1b1614', style: 'short', grey: true, beard: true, glasses: true, shirt: '#1f6b45' },
     hi: ['Que soy el de la app, ¡déjame pasar! 💻', 'Ya te vale, Pablo… 🙄'], msg: 'Mirad el ranking, que hay sorpresas 🏆', typo: ['Migel', 'Miguél', 'Miquel'] },
 ]
 const PABLO = { name: 'Pablo', job: 'Informático', look: { hair: '#4a3426', style: 'short', glasses: true, cig: true, shirt: '#3c4b6e', badge: true } }
@@ -300,7 +300,7 @@ function useOfficeMusic(active, fastRef) {
     if (!active) return
     let step = 0, at = 0
     const id = setInterval(() => {
-      const A = audioCtx(); if (!A) { at = 0; return }
+      const A = audioCtx(); if (!A || isMusicOff()) { at = 0; return }
       if (!at || at < A.currentTime) at = A.currentTime + 0.05
       while (at < A.currentTime + 0.2) {
         const fast = fastRef.current, dt = fast ? 0.13 : 0.19
@@ -798,7 +798,7 @@ export default function Portero({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title={theme.gameName || 'El portero del grupo'} icon={<Face look={PABLO.look} mood="happy" size={92} />} variant="gp" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || 'El portero del grupo'} icon={<Face look={PABLO.look} mood="happy" size={92} />} variant="gp" music="estudio" stay={false} cover={{ bg: boothSrc(), heroes: [{ src: personSrc(fill(PABLO.look), 'happy'), h: 98, z: 2 }], tint: ['#ffd98a', '#8a2440'], by: 'El juego de Pablo', time: '4:30 min', props: ['🚪', '📱', '🪪'] }} onGo={() => setStarted(true)}>
       <p>Pablo, el que gestiona las entradas y salidas del grupo, <b>nos ha echado a todos sin querer</b>. Ahora tú eres el portero.</p>
       <p><b>3 turnos (unos 4 minutos y medio)</b> con música de oficina navideña 🎶: mira los papeles y usa el sello <b className="gp-g">APROBADO</b> o <b className="gp-r">DENEGADO</b>. Las normas cambian en cada turno.</p>
       <p>Acierto <b>+100</b> y extra por racha 🔥. Fallo <b>−80</b>. Si deniegas tocando antes el dato que falla, <b>+50</b>. El reloj se para mientras lees las normas 📖.</p>

@@ -2,7 +2,6 @@
 .scene.sc-gp { overflow: clip; background: radial-gradient(circle at 50% 0%, #3a2030 0%, #22121c 55%, #140a10 100%); }
 .sc-gp .sc-hills { display: none; }
 .sc-gp .sc-snow { opacity: .22; }
-.sc-gp .r2-icon img { display: block; filter: drop-shadow(0 6px 10px rgba(0,0,0,.4)); }
 .gp .sc-content { padding: 6px 8px 8px; gap: 6px; }
 .gp .hud2 { margin-bottom: 0; }
 .gp-face { display: block; flex: none; pointer-events: none; }
@@ -91,8 +90,7 @@
 .gp-pad { flex: none; width: 34px; height: 18px; margin-bottom: 4px; border-radius: 5px; background: linear-gradient(#2a2a2a, #111); box-shadow: inset 0 0 0 3px #555; }
 .gp-g { color: #1f8a4c; }
 .gp-r { color: #d0263d; }
-.ready2 .gp-g, .sc-gp .gp-tip .gp-g { color: #7dffb0; }
-.ready2 .gp-r { color: #ff8a9a; }
+.sc-gp .gp-tip .gp-g { color: #7dffb0; }
 /* tinta del sello sobre la mesa (bien visible) */
 .gp-ink { position: absolute; left: 50%; top: 46%; z-index: 4; pointer-events: none; transform: translate(-50%, -50%) rotate(-10deg); padding: 6px 18px; border-radius: 12px; border: 5px solid currentColor; outline: 2px solid currentColor; outline-offset: 3px; background: rgba(255,255,255,.93); box-shadow: 0 8px 22px rgba(0,0,0,.45); animation: gpInk .22s cubic-bezier(.2,1.4,.4,1) both; }
 .gp-ink span { display: block; font-size: clamp(26px, 9vw, 42px); font-weight: 900; letter-spacing: 3px; white-space: nowrap; line-height: 1.05; }

@@ -2,7 +2,7 @@
 // Sonido sintetizado con Web Audio (sin archivos), al estilo de los juegos de los alumnos (Noche de Paz).
 // sound.unlock() en el primer toque; sound.sfx.<nombre>(); sound.music(notas) para un bucle suave.
 let AC = null, master = null, musicGain = null, noiseBuf = null, musicTimer = null
-import { isMuted } from './sfx'
+import { isMuted, isMusicOff } from './sfx'
 
 function unlock() {
   try {
@@ -61,7 +61,7 @@ function music(notes, bpm = 90) {
     if (!AC) return
     while (next < AC.currentTime + 0.3) {
       const [f, b] = notes[i % notes.length]
-      if (f) box(f, Math.min(1.6, b * beat * 1.4), 0.12, next - AC.currentTime, musicGain)
+      if (f && !isMusicOff()) box(f, Math.min(1.6, b * beat * 1.4), 0.12, next - AC.currentTime, musicGain)
       next += b * beat; i++
     }
   }, 60)

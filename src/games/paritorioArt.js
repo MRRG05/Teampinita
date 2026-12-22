@@ -7,6 +7,7 @@ export function rr(ctx, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2)
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath()
 }
+import { miguelCanvas } from './miguelArt'
 const circ = (ctx, x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill() }
 
 // ---------- cabeza chibi genérica (centro 0,0; radio r) ----------
@@ -15,9 +16,14 @@ export function drawHead(ctx, x, y, r, o) {
   const hair = o.hair || '#3b2618', skin = o.skin || SKIN, acc = o.acc || []
   ctx.save(); ctx.translate(x, y)
   if (o.rot) ctx.rotate(o.rot)
+  if (o.face === 'miguel') {
+    const c = miguelCanvas({ x: 'dizzy', squeeze: 'hurt', wide: 'oops', happy: 'happy' }[o.eyes] || 'idle')
+    if (c) { ctx.drawImage(c, -r * 1.75, -r * 1.8, r * 3.5, r * 3.5); for (const a of acc) drawAcc(ctx, r, a, hair, o); ctx.restore(); return }
+  }
   // pelo de atrás
   ctx.fillStyle = hair
   if (o.style === 'long') { rr(ctx, -r * 1.12, -r * 0.55, r * 2.24, r * 2.05, r * 0.55); ctx.fill() }
+  if (o.style === 'wavy') { rr(ctx, -r * 1.05, -r * 0.6, r * 2.1, r * 1.95, r * 0.5); ctx.fill(); for (const s of [-1, 1]) for (let k = 0; k < 5; k++) circ(ctx, s * r * (1.0 + (k % 2) * 0.1), -r * 0.35 + k * r * 0.38, r * 0.27) }
   if (o.style === 'bob') { rr(ctx, -r * 1.12, -r * 0.55, r * 2.24, r * 1.45, r * 0.5); ctx.fill() }
   if (o.style === 'bun') circ(ctx, 0, -r * 1.05, r * 0.42)
   if (o.style === 'pony') { ctx.beginPath(); ctx.moveTo(r * 0.7, -r * 0.7); ctx.quadraticCurveTo(r * 1.7, -r * 0.4, r * 1.25, r * 1.2); ctx.quadraticCurveTo(r * 1.0, r * 0.3, r * 0.6, -r * 0.2); ctx.fill() }
@@ -36,8 +42,9 @@ export function drawHead(ctx, x, y, r, o) {
     ctx.quadraticCurveTo(r * 0.75, -r * 0.3, r * 0.5, -r * 0.48); ctx.quadraticCurveTo(r * 0.25, -r * 0.3, 0, -r * 0.52)
     ctx.quadraticCurveTo(-r * 0.3, -r * 0.32, -r * 0.55, -r * 0.48); ctx.quadraticCurveTo(-r * 0.8, -r * 0.3, -r * 1.02, -r * 0.05); ctx.fill()
   } else if (o.style !== 'none' && o.style !== 'capped') {
-    ctx.beginPath(); ctx.moveTo(-r * 1.05, r * 0.15); ctx.bezierCurveTo(-r * 1.15, -r * 1.15, r * 1.15, -r * 1.2, r * 1.05, r * 0.2)
+    ctx.beginPath(); ctx.moveTo(-r * 1.05, r * 0.15); ctx.bezierCurveTo(-r * 1.2, -r * 1.42, r * 1.2, -r * 1.45, r * 1.05, r * 0.2)
     ctx.quadraticCurveTo(r * 0.85, -r * 0.45, r * 0.1, -r * 0.5); ctx.quadraticCurveTo(-r * 0.55, -r * 0.45, -r * 0.8, -r * 0.1); ctx.closePath(); ctx.fill()
+    if (o.style === 'wavy') for (let k = 0; k < 6; k++) circ(ctx, -r * 0.82 + k * r * 0.33, -r * (0.42 + Math.sin(k / 5 * Math.PI) * 0.16), r * 0.19)
     if (o.style === 'curly') for (let k = 0; k < 5; k++) circ(ctx, -r * 0.7 + k * r * 0.35, -r * 0.62 - (k % 2) * r * 0.08, r * 0.2)
   }
   // ojos
@@ -282,6 +289,13 @@ export function drawBaby(ctx, x, y, s, b, now, o = {}) {
   ctx.restore()
 }
 
+// señal de «quieta, esta contracción es falsa»
+export function drawStop(ctx, x, y, r) {
+  ctx.save(); ctx.setLineDash([]); ctx.fillStyle = '#6b7385'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.stroke()
+  ctx.fillStyle = '#fff'; rr(ctx, x - r * 0.55, y - r * 0.2, r * 1.1, r * 0.4, 1); ctx.fill(); ctx.restore()
+}
+
 // etiqueta de la pulsera (debajo del bebé)
 export function drawTag(ctx, x, y, b, mode, maxW = 64) {
   const lines = []
@@ -371,11 +385,11 @@ export function drawSlot(ctx, x, y, w, h, s, now, hi) {
   if (s.kind === 'color') { ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = '11px system-ui'; ctx.fillText('♥', cx, py + plateH / 2 + 0.5) }
   else if (s.kind === 'name') {
     ctx.fillStyle = hexA(s.color, 1); rr(ctx, x + 4, py + 3, 6, plateH - 6, 3); ctx.fill()
-    ctx.fillStyle = '#2a2140'; ctx.font = `bold ${w < 62 ? 11 : 12}px system-ui`; ctx.fillText(s.name, cx + 3, py + plateH / 2 + 0.5)
+    ctx.fillStyle = '#2a2140'; ctx.font = `bold ${w < 62 ? 11 : 12}px system-ui`; ctx.fillText(s.name, cx + 3, py + plateH / 2 + 0.5, w - 14)
   } else {
     const t = s.kind === 'warm' ? ['🔥 TÉRMICA', '< 2,5 kg'] : s.kind === 'light' ? ['💡 LUZ AZUL', 'amarillitos'] : ['👑 LEO', 'reservada']
-    ctx.fillStyle = '#fff'; ctx.font = `bold ${w < 62 ? 9 : 10}px system-ui`; ctx.fillText(t[0], cx, py + 8.5)
-    ctx.font = `${w < 62 ? 9 : 10}px system-ui`; ctx.fillText(t[1], cx, py + 19)
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${w < 62 ? 9 : 10}px system-ui`; ctx.fillText(t[0], cx, py + 8.5, w - 4)
+    ctx.font = `${w < 62 ? 9 : 10}px system-ui`; ctx.fillText(t[1], cx, py + 19, w - 4)
   }
   ctx.restore()
   if (s.bad && now - s.bad < 600) { ctx.strokeStyle = '#ff3b5c'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx - 14, by - 30); ctx.lineTo(cx + 14, by - 2); ctx.moveTo(cx + 14, by - 30); ctx.lineTo(cx - 14, by - 2); ctx.stroke() }

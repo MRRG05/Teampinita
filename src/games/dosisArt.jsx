@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { miguelHead } from './miguelArt'
 
 // Dibujos (SVG) para "Dosis perfecta", el juego de Andrea (anestesista en Barcelona). Sin fotos: chibis por rasgos.
 // Se pintan como <img> (data URI) para que el modo oscuro forzado de algunos móviles no los oscurezca.
@@ -127,10 +128,8 @@ const HEADS = {
     <path d="M74 32 Q100 22 126 32" stroke="#6b1f5a" strokeWidth="3" fill="none" />
   </g>,
   miguel: (m) => <g>
-    <Ears /><Face mood={m} />
-    <path d="M70 44 Q66 16 98 16 Q130 16 130 42 Q126 30 114 28 Q106 34 96 30 Q84 34 78 30 Q72 34 72 46Z" fill="#3a2416" />
-    <g fill="none" stroke="#1d1d24" strokeWidth="2.4"><circle cx="89" cy="50" r="8" /><circle cx="111" cy="50" r="8" /><path d="M97 50 h6 M81 48 l-10 -3 M119 48 l10 -3" /></g>
-    <path d="M80 64 Q84 80 100 82 Q116 80 120 64 Q112 74 100 74 Q88 74 80 64Z" fill="#3a2416" opacity=".3" />
+    <g transform="translate(50 0)" dangerouslySetInnerHTML={{ __html: miguelHead({ awake: 'idle', sleep: 'sleep', snore: 'sleep', wide: 'oops', hurt: 'hurt', laugh: 'happy' }[m] || 'idle') }} />
+    {m === 'wide' && <Sweat />}{m === 'snore' && <Bubble y={68} />}
   </g>,
   esther: (m) => <g>
     <circle cx="100" cy="16" r="11" fill="#c99a5b" />

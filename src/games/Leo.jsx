@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Scene, Summary, Burst } from './common'
-import { BABY, CRIB, PARENTS, MOBILE } from './leoArt'
+import { BABY, CRIB, DAY, MOBILE, NEED, NIGHT, PARENTS, PARENTS_BAD, ROOM, TOOL } from './leoArt'
+import { bustSrc } from './paulaArt'
 import { sound, NOCHE_DE_PAZ } from './sound'
 
 // Cuidar a Leo (juego especial para Mario y Paula, los futuros papis). 150 s en 3 fases.
@@ -20,24 +21,29 @@ const PHASES = [
 const phaseAt = (t) => (t < 50000 ? 0 : t < 100000 ? 1 : 2)
 
 const NEEDS = {
-  hambre: { icon: '😋', label: 'Hambre', tool: 'bibe', taps: 1 },
-  panal: { icon: '💩', label: 'Pañal sucio', tool: 'panal', taps: 1 },
-  sueno: { icon: '🥱', label: 'Sueño', tool: 'nana', taps: 1 },
-  aburrido: { icon: '😒', label: 'Se aburre', tool: 'juguete', taps: 1 },
-  gases: { icon: '🫧', label: 'Gases', tool: 'palmas', taps: 3 },
-  llanto: { icon: '😭', label: '¡Despierto!', tool: 'nana', taps: 2 },
+  hambre: { label: 'Hambre', tool: 'bibe', taps: 1 },
+  panal: { label: 'Pañal sucio', tool: 'panal', taps: 1 },
+  sueno: { label: 'Sueño', tool: 'nana', taps: 1 },
+  aburrido: { label: 'Se aburre', tool: 'juguete', taps: 1 },
+  gases: { label: 'Gases', tool: 'palmas', taps: 3 },
+  llanto: { label: '¡Despierto!', tool: 'nana', taps: 2 },
 }
 const TOOLS = [
-  { k: 'bibe', icon: '🍼', name: 'Biberón' },
-  { k: 'panal', icon: '🧷', name: 'Pañal' },
-  { k: 'nana', icon: '🎵', name: 'Nana' },
-  { k: 'juguete', icon: '🧸', name: 'Juguete' },
-  { k: 'palmas', icon: '🤲', name: 'Palmadita' },
+  { k: 'bibe', name: 'Biberón' },
+  { k: 'panal', name: 'Pañal' },
+  { k: 'nana', name: 'Nana' },
+  { k: 'juguete', name: 'Juguete' },
+  { k: 'palmas', name: 'Palmadita' },
 ]
 const SLOTS = [{ x: 15, y: 50 }, { x: 85, y: 50 }]
+// Las visitas son la gente del grupo, que viene con toda la ilusión y cero volumen
 const VISITORS = [
-  { e: '👵', name: 'la abuela', snd: 'knock' }, { e: '👴', name: 'el abuelo', snd: 'knock' }, { e: '🐶', name: 'el perro', snd: 'bark' },
-  { e: '🥁', name: 'el vecino del tambor', snd: 'drum' }, { e: '🎺', name: 'la charanga', snd: 'trumpet' }, { e: '🙋‍♀️', name: 'la vecina cotilla', snd: 'knock' },
+  { k: 'antonio', name: 'Antonio', say: '¡NINO, NINO!', snd: 'trumpet' }, { k: 'alvarito', name: 'Alvarito', say: '¡Pum, pum, tambor!', snd: 'drum' },
+  { k: 'carmen', name: 'Carmen', say: '¡Olé, qué bonito!', snd: 'knock' }, { k: 'pablo', name: 'Pablo', say: '¿Suena mi alarma?', snd: 'trumpet' },
+  { k: 'michel', name: 'Michel', say: 'En el año 711…', snd: 'knock' }, { k: 'claudia', name: 'Claudia', say: '¡JAJAJAJA!', snd: 'knock' },
+  { k: 'mabel', name: 'Mabel', say: '¡Suéltalooo! 🎤', snd: 'trumpet' }, { k: 'camille', name: 'Camille', say: 'Bonjour, bébé!', snd: 'knock' },
+  { k: 'esther', name: 'Esther', say: '¡Embarcamos ya!', snd: 'knock' }, { k: 'cristina', name: 'Cristina', say: '¡Traigo gemelos!', snd: 'knock' },
+  { k: 'andrea', name: 'Andrea', say: '¿Lo duermo yo?', snd: 'knock' }, { k: 'miguel', name: 'Miguel', say: '¡Le traigo un juego!', snd: 'drum' },
 ]
 const WORDS = [
   ['🐶', 'DOG'], ['🐱', 'CAT'], ['🦆', 'DUCK'], ['⚽', 'BALL'], ['🥛', 'MILK'], ['🌙', 'MOON'], ['⭐', 'STAR'],
@@ -139,11 +145,11 @@ export default function Leo({ seed, theme, onFinish }) {
         return false
       })
       // visitas
-      while (s.vi < P.visitors.length && P.visitors[s.vi].at <= now) { const v = P.visitors[s.vi++]; s.visitors.push({ ...v, id: s.id++, born: now }); sound.sfx[v.v.snd]() }
+      while (!s.done && s.vi < P.visitors.length && P.visitors[s.vi].at <= now) { const v = P.visitors[s.vi++]; s.visitors.push({ ...v, id: s.id++, born: now }); sound.sfx[v.v.snd]() }
       s.visitors = s.visitors.filter(v => {
         if (now - v.born < v.dur) return true
         if (s.done) return false
-        s.woke++; tire(8); add(-80, 50, 70, `-80 ${v.v.e} ¡despierto!`); s.upsetUntil = now + 1500; sound.sfx.cry()
+        s.woke++; tire(8); add(-80, 50, 70, `-80 ¡${v.v.name} lo despertó!`); s.upsetUntil = now + 1500; sound.sfx.cry()
         navigator.vibrate?.([80, 40, 80])
         if (!s.needs.some(n => n.kind === 'llanto')) {
           if (!spawnNeed('llanto', 5000)) { const o = s.needs.shift(); if (o) { s.needs.push({ id: s.id++, kind: 'llanto', slot: o.slot, born: now, patience: 5000, left: 2 }) } }
@@ -152,18 +158,21 @@ export default function Leo({ seed, theme, onFinish }) {
       })
       // tarjetas de inglés
       if (s.card && now - s.card.born > 6000) { s.card = null; fx(50, 10, '⌛ Too late!', '#c8f0ff') }
-      if (!s.card && s.ci < P.cards.length && P.cards[s.ci].at <= now) s.card = { ...P.cards[s.ci++], id: s.id++, born: now }
+      if (!s.done && !s.card && s.ci < P.cards.length && P.cards[s.ci].at <= now) s.card = { ...P.cards[s.ci++], id: s.id++, born: now }
       s.fx = s.fx.filter(f => now - f.at < 900)
       if (now >= TIME * 1000 && !s.done) {
         s.done = true
         const bonus = Math.round(s.rest * 3)
         s.score += bonus
-        setEnd({
+        s.endAt = now; s.needs = []; s.visitors = []; s.card = null; setBanner(null)
+        s.end = {
           total: s.score,
           rows: [['🍼 Necesidades cubiertas', s.ok], ['😭 Llantos', s.cries], ['🙅 Herramienta equivocada', s.wrong], ['🛡️ Visitas frenadas', `${s.stopped}/${s.stopped + s.woke}`], ['🇬🇧 Palabras en inglés', s.words], [`💤 Descanso de los papis (+${bonus})`, `${Math.round(s.rest)}%`]],
-        })
-        clearInterval(id); sound.stopMusic(); sound.sfx.bells()
+        }
+        sound.stopMusic(); sound.sfx.bells(); setTimeout(() => sound.sfx.giggle(), 1300)
       }
+      // amanece: los papis se levantan y Leo se ríe; luego, el resumen
+      if (s.endAt && now - s.endAt > 4200) { clearInterval(id); setEnd(s.end) }
       setTick(x => x + 1)
     }, 50)
     return () => { clearInterval(id); bt.forEach(clearTimeout) }
@@ -178,6 +187,7 @@ export default function Leo({ seed, theme, onFinish }) {
     }
     const p = SLOTS[match.slot]
     match.left--
+    s.fly = { k, id: s.id++, at: s.now }
     navigator.vibrate?.(12)
     if (k === 'palmas') sound.sfx.pat()
     if (k === 'nana') sound.phrase(match.left > 1 ? NOCHE_DE_PAZ.slice(0, 4) : NOCHE_DE_PAZ.slice(4, 8), 150)
@@ -208,16 +218,17 @@ export default function Leo({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title={theme.gameName || `Cuidar a ${baby}`} icon="👶" variant="night" onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || `Cuidar a ${baby}`} icon={<img src={BABY.happy} alt="" width="74" height="86" draggable={false} />} variant="night" music="joy" stay={false} cover={{ bg: ROOM, heroes: [{ src: bustSrc('mario', 'happy'), h: 74, x: -27, z: 1 }, { src: bustSrc('paula', 'happy'), h: 74, x: 27, z: 1 }, { src: BABY.happy, h: 66, z: 2 }], tint: ['#ffe9a0', '#5a3fa8'], by: `El juego de ${dad} y ${mom}`, time: '2:30 min', props: ['🍼', '🧸', '🌙'] }} onGo={() => setStarted(true)}>
       <p>{dad} y {mom} necesitan dormir: ¡cuida tú de {baby}!</p>
-      <p>Toca lo que pide: <b>🍼</b>😋 <b>🧷</b>💩 <b>🎵</b>🥱 <b>🧸</b>😒 <b>🤲</b>🫧×3. <b>+100</b>; si fallas o llora, resta.</p>
-      <p><b>🪖 Fase 2:</b> frena a las visitas. <b>🇬🇧 Fase 3:</b> inglés con {mom}.</p>
+      <div className="lb-legend">{[['hambre', 'bibe'], ['panal', 'panal'], ['sueno', 'nana'], ['aburrido', 'juguete'], ['gases', 'palmas']].map(([n, t]) => <span key={n}><img src={NEED[n]} alt="" /><i>▸</i><img src={TOOL[t]} alt="" /></span>)}</div>
+      <p>Dale lo que pide: <b>+100</b> (los gases, 3 palmaditas). Si fallas o llora, resta.</p>
+      <p><b>Fase 2:</b> llega el grupo entero de visita: ¡tócalos para frenarlos! <b>Fase 3:</b> inglés con {mom}.</p>
       <p><b>2:30 min.</b> Bonus por lo que duerman los papis.</p>
     </Ready>
   )
 
   const now = s.now
-  const mood = now < s.upsetUntil ? 'cry'
+  const mood = s.endAt ? 'happy' : now < s.upsetUntil ? 'cry'
     : s.needs.some(n => (now - n.born) / n.patience > 0.65) ? 'cry'
     : now < s.sleepUntil ? 'sleep'
     : now < s.calmUntil ? 'happy'
@@ -227,15 +238,14 @@ export default function Leo({ seed, theme, onFinish }) {
       <HUD left={Math.max(0, TIME - now / 1000)} total={TIME} score={s.score} extra={<><span className={`pill ${s.rest < 40 ? 'hot' : ''}`}>💤 {Math.round(s.rest)}%</span></>} />
       <div className="lb-field">
         <div className="lb-room">
-          <div className="lb-window"><i /><b>🌙</b></div>
-          <div className="lb-garland">{'💡'.repeat(7)}</div>
-          <div className="lb-floor" /><div className="lb-rug" />
-          <span className="lb-lamp">🧸</span><span className="lb-gifts">🎁🎄</span>
+          <img className="lb-bg" src={ROOM} alt="" draggable={false} />
+          <div className="lb-win"><img src={NIGHT} alt="" /><img src={DAY} alt="" style={{ opacity: s.endAt ? 1 : Math.max(0, (now - 118000) / 32000) * 0.8 }} /></div>
+          {s.endAt && <i className="lb-dawn" />}
         </div>
         <div className="lb-parents">
-          <img src={PARENTS} alt="" />
+          <img src={s.rest < 40 ? PARENTS_BAD : PARENTS} alt="" className={s.rest < 40 ? '' : 'lb-breath'} style={{ opacity: s.endAt ? 0 : 1 }} />
           <div className="lb-pinfo">
-            <small>{dad} y {mom} duermen{s.rest < 40 ? '… mal 😩' : ' 💤'}</small>
+            <small>{s.endAt ? '¡Buenos días!' : `${dad} y ${mom} ${s.rest < 40 ? 'no pegan ojo' : 'duermen'}`}</small>
             <div className="lb-rest"><div style={{ width: `${s.rest}%` }} /></div>
           </div>
         </div>
@@ -244,19 +254,24 @@ export default function Leo({ seed, theme, onFinish }) {
           <div className={`lb-babywrap ${mood === 'cry' ? 'shake' : ''}`}><img src={BABY[mood]} alt={baby} /></div>
           {mood === 'sleep' && <span className="lb-zzz">💤</span>}
           <img className="lb-bars" src={CRIB} alt="" />
+          {s.fly && now - s.fly.at < 520 && <img key={s.fly.id} className={`lb-fly ${s.fly.k}`} src={TOOL[s.fly.k]} alt="" />}
         </div>
+        {s.endAt && <>
+          <img className="lb-papi l" src={bustSrc('mario', 'happy')} alt={dad} /><img className="lb-papi r" src={bustSrc('paula', 'happy')} alt={mom} />
+          <div className="lb-morning"><small>AMANECE EN CASA</small>¡Buenos días, {baby}!</div>
+        </>}
         {s.needs.map(n => {
           const d = NEEDS[n.kind], p = SLOTS[n.slot], a = Math.min(1, (now - n.born) / n.patience)
           return (
             <div key={n.id} className={`lb-need ${n.slot ? 'r' : 'l'} ${a > .65 ? 'urgent' : ''}`} style={{ left: `${p.x}%`, top: `${p.y}%`, '--p': `${(1 - a) * 360}deg` }}>
-              <div className="lb-ring"><span>{d.icon}</span></div>
+              <div className="lb-ring"><span><img src={NEED[n.kind]} alt="" /></span></div>
               <small>{d.label}{n.left > 1 ? ` ×${n.left}` : ''}</small>
             </div>
           )
         })}
         {s.card && (
           <div className="lb-card" key={s.card.id}>
-            <div className="lb-card-pic">{s.card.pic}<small>Teacher {mom}: What is it?</small></div>
+            <div className="lb-card-pic"><img src={bustSrc('paula', 'happy')} alt="" /><small>Teacher {mom}<br />What is it?</small><b>{s.card.pic}</b></div>
             <div className="lb-card-opts">{s.card.opts.map(o => <button key={o} onPointerDown={() => answer(o)}>{o}</button>)}</div>
             <div className="lb-card-t"><div style={{ width: `${Math.max(0, 1 - (now - s.card.born) / 6000) * 100}%` }} /></div>
           </div>
@@ -267,15 +282,15 @@ export default function Leo({ seed, theme, onFinish }) {
           const x = sx + (gx - sx) * a
           return (
             <button key={v.id} className="lb-visitor" style={{ left: `${x}%` }} onPointerDown={(ev) => stopVisitor(ev, v, x)}>
-              <span style={{ display: 'inline-block', transform: v.side < 0 ? 'scaleX(-1)' : 'none' }}>{v.v.e}</span>
-              <i>{a > .5 ? '📢' : '💬'}</i>
+              <img src={bustSrc(v.v.k, a > .55 ? 'happy' : 'naughty')} alt={v.v.name} draggable={false} />
+              <i className={v.side < 0 ? 'l' : 'r'}>{v.v.say}</i>
             </button>
           )
         })}
         {s.fx.map(f => <Burst key={f.id} x={f.x} y={f.y} color={f.color} text={f.text} />)}
       </div>
       <div className="lb-tools">
-        {TOOLS.map(t => <button key={t.k} className="lb-tool" onPointerDown={() => applyTool(t.k)}>{t.icon}<span>{t.name}</span></button>)}
+        {TOOLS.map(t => <button key={t.k} className="lb-tool" onPointerDown={() => applyTool(t.k)}><img src={TOOL[t.k]} alt="" draggable={false} /><span>{t.name}</span></button>)}
       </div>
       {banner && !end && <div className="phase-banner" key={banner.i}><small>FASE {banner.i + 1}/3</small>{banner.name}<span>{banner.desc}</span></div>}
       {end && <Summary rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}
