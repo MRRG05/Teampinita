@@ -8,11 +8,12 @@ import { APUESTAS, TIENDA, cobra, contestados, corto, cuotaDuelo, decir, fmtCuot
 import { ask, notify } from '../ui'
 import { fmtLeft, fmtMsgTime, fmtShort, fmtTime } from '../util'
 import { Pin, sinCobrar } from './CasinoHoy'
+import Poker from './Poker'
 import Retos from './Retos'
 import Ruleta from './Ruleta'
 import Tienda from './Tienda'
 
-const SALAS = [['apuestas', '🎰', 'Apuestas'], ['ruleta', '🎡', 'Ruleta'], ['retos', '⚔️', 'Retos'], ['tienda', '🛍️', 'Tienda'], ['ricos', '🤑', 'Ricos']]
+const SALAS = [['apuestas', '🎰', 'Apuestas'], ['ruleta', '🎡', 'Ruleta'], ['poker', '🃏', 'Póker'], ['retos', '⚔️', 'Retos'], ['tienda', '🛍️', 'Tienda'], ['ricos', '🤑', 'Ricos']]
 
 export default function Casino({ A, me, d, reload, ir }) {
   const [sala, setSala] = useState(() => ir?.sala || (meRetan(d, me).length || contestados(d, me).length ? 'retos' : 'apuestas'))
@@ -26,9 +27,10 @@ export default function Casino({ A, me, d, reload, ir }) {
         <Titulo text="Casino Piñita" />
         <Pin n={hold ?? d.yo.saldo} />
       </div>
-      <div className="tr-tabs cs-tabs">{SALAS.map(([k, i, l]) => <button key={k} className={sala === k ? 'on' : ''} aria-pressed={sala === k} onClick={() => setSala(k)}><i>{i}</i>{l}{k === 'retos' && retos > 0 && <em>{retos}</em>}</button>)}</div>
+      <div className="tr-tabs cs-tabs">{SALAS.filter(([k]) => k !== 'poker' || d.poker).map(([k, i, l]) => <button key={k} className={sala === k ? 'on' : ''} aria-pressed={sala === k} onClick={() => setSala(k)}><i>{i}</i>{l}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}</button>)}</div>
       {sala === 'apuestas' && <Apuestas {...P} />}
       {sala === 'ruleta' && <Ruleta {...P} />}
+      {sala === 'poker' && d.poker && <Poker {...P} />}
       {sala === 'retos' && <Retos {...P} />}
       {sala === 'tienda' && <Tienda {...P} victima={ir?.victima} />}
       {sala === 'ricos' && <Ricos {...P} />}
@@ -177,7 +179,7 @@ function Cobro({ d, me, mesa, onClose }) {
 }
 
 function Ricos({ me, d }) {
-  const y = d.yo, rows = [['Para empezar', 100], ['Paga diaria (20 cada día)', y.paga], ['Por jugar (10 cada juego)', y.juegos], ['Por contestar el trivial (10 al día)', y.trivial], ['Apuestas', y.apuestas], ['En las mesas', y.mesas], ['Retos', y.retos], ['Gastado en la tienda', -y.gastado], ['Apartado en apuestas y retos', -y.en_juego]].filter((r) => r[1])
+  const y = d.yo, rows = [['Para empezar', 100], ['Paga diaria (20 cada día)', y.paga], ['Por jugar (10 cada juego)', y.juegos], ['Por contestar el trivial (10 al día)', y.trivial], ['Apuestas', y.apuestas], ['En las mesas de juego', y.mesas], ['Retos', y.retos], ['Gastado en la tienda', -y.gastado], ['Apartado en apuestas, retos y póker', -y.en_juego]].filter((r) => r[1])
   return (
     <>
       <div className="panel">

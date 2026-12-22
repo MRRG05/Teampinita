@@ -38,7 +38,8 @@ export function CasinoHoy({ d, me, onOpen }) {
   const say = r ? ['⚔️', `${corto(quien(d, r.a).name)} te reta`, `Se juega ${r.stake} piñitas contigo`]
     : c ? ['⚔️', c > 1 ? `Te han contestado a ${c} retos` : 'Te han contestado a un reto', 'Entra a ver quién gana']
       : m ? ['💰', 'Ya se han pagado las apuestas', 'Mira si te has forrado o arruinado']
-        : left > 0 ? ['🎰', n ? `Llevas ${n} ${n === 1 ? 'apuesta' : 'apuestas'} para mañana` : '¿Quién gana mañana? Apuesta', `La mesa cierra en ${fmtLeft(left)}`]
+        : d.poker?.length ? ['🃏', d.poker.includes(me.id) ? 'Tienes sitio en la mesa de póker' : d.poker.length > 1 ? `Hay ${d.poker.length} jugando al póker` : `${corto(quien(d, d.poker[0]).name)} espera en la mesa de póker`, 'Entra y siéntate']
+          : left > 0 ? ['🎰', n ? `Llevas ${n} ${n === 1 ? 'apuesta' : 'apuestas'} para mañana` : '¿Quién gana mañana? Apuesta', `La mesa cierra en ${fmtLeft(left)}`]
           : vivas ? ['🤞', `Tienes ${vivas} ${vivas === 1 ? 'apuesta en juego' : 'apuestas en juego'}`, 'Se pagan esta noche'] : ['🎰', 'Casino Piñita', 'Ruleta, retos y tienda']
   return (
     <button className="panel cs-hoy" onClick={onOpen}>

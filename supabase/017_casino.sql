@@ -142,6 +142,11 @@ begin
   end loop;
 end $$;
 
+-- Lo que hay que poner al día al abrir el casino (la 018 le añade las mesas de póker)
+create or replace function tp_casino_al_dia() returns void language sql volatile security definer set search_path = public as $$ select tp_pagar_apuestas() $$;
+-- Quién está jugando al póker: null mientras no haya sala (la cambia la 018)
+create or replace function tp_casino_poker() returns json language sql stable set search_path = public as $$ select null::json $$;
+
 -- El día por el que se apuesta: mañana, si puntúa. Se cierra a las 00:00, antes de que nadie pueda jugarlo.
 create or replace function tp_casino_dia() returns date language sql stable security definer set search_path = public as $$
   select d.day from days d, app_config c where c.key = 'casino' and d.counts and d.day = tp_today() + 1 and d.day >= c.value::date
@@ -167,10 +172,10 @@ declare me players; nd date; ld date; hoy date := tp_today();
 begin
   me := tp_auth(p_id, p_pin);
   if not exists (select 1 from app_config where key = 'casino') then return json_build_object('on', false); end if;
-  perform tp_pagar_apuestas();
+  perform tp_casino_al_dia();
   nd := tp_casino_dia();
   select max(b.day) into ld from bets b join players p on p.id = b.player_id where b.settled_at is not null and (not p.hidden or p.id = p_id);
-  return json_build_object('on', true, 'now', now(),
+  return json_build_object('on', true, 'now', now(), 'poker', tp_casino_poker(),
     'next', case when nd is null then null else json_build_object('day', nd, 'closes_at', nd::timestamp at time zone 'Europe/Madrid') end,
     -- de las apuestas abiertas de los demás solo se sabe cuánta gente ha apostado
     'mesa', (select count(distinct b.player_id) from bets b join players p on p.id = b.player_id where b.day = nd and not p.hidden),
@@ -365,6 +370,6 @@ begin
   insert into worn(player_id, kind, item) values (p_id, p_kind, p_item) on conflict (player_id, kind) do update set item = excluded.item;
 end $$;
 
-revoke all on function tp_pinitas(), tp_cuotas(), tp_cuota_duelo(numeric, numeric), tp_pagar_apuestas(), tp_casino_dia(), tp_reto_json(retos), tp_casino_aviso(int, text, text, text) from public, anon, authenticated;
+revoke all on function tp_pinitas(), tp_cuotas(), tp_cuota_duelo(numeric, numeric), tp_pagar_apuestas(), tp_casino_al_dia(), tp_casino_poker(), tp_casino_dia(), tp_reto_json(retos), tp_casino_aviso(int, text, text, text) from public, anon, authenticated;
 revoke all on function get_casino(int, text), place_bet(int, text, date, text, int, int, int, numeric), cancel_bet(int, text, bigint), buy_item(int, text, text, int), wear_item(int, text, text, text), send_reto(int, text, text, int, int, text), play_reto(int, text, bigint, text), drop_reto(int, text, bigint), spin_ruleta(int, text, jsonb) from public;
 grant execute on function get_casino(int, text), place_bet(int, text, date, text, int, int, int, numeric), cancel_bet(int, text, bigint), buy_item(int, text, text, int), wear_item(int, text, text, text), send_reto(int, text, text, int, int, text), play_reto(int, text, bigint, text), drop_reto(int, text, bigint), spin_ruleta(int, text, jsonb) to anon, authenticated;
