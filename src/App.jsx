@@ -46,10 +46,23 @@ function CoverDemo({ k, q }) {
   return <DayCoverFull today={{ day: q.get('dia') || '2026-12-24', counts: true, game_key: k, honoree: q.get('de'), title: q.get('juego') }} me={{ name: q.get('yo') }} G={GAMES[k]} onClose={() => { location.href = '/' }} />
 }
 
+// Ensayo de la gala con puntos inventados: /?gala=1 (y &final=1 para la del último día)
+function GalaDemo({ final }) {
+  const [b] = useState(() => {
+    const names = ['Claudia', 'Mario', 'Esther', 'Miguel', 'Mabel', 'Pablo', 'Andrea Zapico', 'Antonio', 'Camille', 'Alvarito', 'Paula', 'Michel', 'Cristi', 'Carmen']
+    const results = names.map((name, i) => ({ name, emoji: '🎄', played: true, played2: true, rank: i + 1, rank2: ((i + 3) % 14) + 1, q_pts: i % 4 === 0 ? 6 : 2, total: 62 - i * 4 }))
+    const ranking = names.map((name, i) => ({ id: i, name, emoji: '🎄', total: 128 - ((i * 5) % 14) * 7, wins: 0 })).sort((x, y) => y.total - x.total)
+    const day = { day: '2026-12-23', title: 'Salvar a los renos del fuego', title2: '¡Regalo o Carbón!', game_key: 'bombero', game2_key: 'regalo-o-carbon', trivia: [{}, {}, {}], results }
+    return { days: [day], ranking, revealed_days: 1, bonuses: [] }
+  })
+  return <Gala b={b} me={{ name: 'Miguel' }} final={final} onClose={() => { location.href = '/' }} />
+}
+
 export default function App() {
   const demo = new URLSearchParams(location.search).get('demo')
   if (demo) return <Demo k={demo} />
   const q = new URLSearchParams(location.search)
+  if (q.get('gala')) return <GalaDemo final={!!q.get('final')} />
   if (q.get('ensayo')) return <Ensayo k={q.get('ensayo')} q={q} G={GAMES[q.get('ensayo')]} />
   if (q.get('portada')) return <CoverDemo k={q.get('portada')} q={q} />
   return <Main />
