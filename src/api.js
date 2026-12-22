@@ -41,6 +41,8 @@ export function authed(s) {
     reactions: () => call('get_reactions', a),
     react: (message, emoji) => call('react_message', { ...a, p_message: message, p_emoji: emoji }),
     medalStats: () => call('get_medal_stats', a),
+    trophyStats: () => call('get_trophy_stats', a),
+    wearTrophy: (id) => call('wear_trophy', { ...a, p_trophy: id }),
     post: (body) => call('post_message', { ...a, p_body: body }),
     setProfile: (emoji, newPin = null) => call('set_profile', { ...a, p_emoji: emoji, p_new_pin: newPin }),
     savePush: (sub) => call('save_push_sub', { ...a, p_sub: sub }),

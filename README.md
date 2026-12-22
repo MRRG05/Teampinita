@@ -6,6 +6,7 @@ App web instalable (PWA) para la liga de minijuegos del grupo: un minijuego al d
 - Backend: Supabase (proyecto `team-pinita`). Todo pasa por funciones RPC en `supabase/*.sql`; las tablas están cerradas al público.
 - Publicación: Vercel (importar el repositorio, sin configuración extra).
 - Demo de cada juego sin guardar nada: `/?demo=reflejos|memoria|punteria|palabras|mates|atrapa`.
+- Trofeos (`src/trofeos.js`, `supabase/016_trofeos.sql`): se calculan a partir de partidas y muro, sin dar puntos. Ensayo con datos inventados: `/?trofeos=1`.
 
 ## Puntos
 Cada día: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 … hasta 1. +2 por jugar, +5 por acertar la pregunta. Vale el mejor de 2 intentos; hay 1 partida de prueba que no cuenta. Los resultados se revelan a medianoche (el 26 a las 13:00, editable desde Admin).
