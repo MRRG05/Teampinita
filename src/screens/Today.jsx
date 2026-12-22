@@ -4,11 +4,12 @@ import { fmtDay, fmtLeft } from '../util'
 import { DayCover, DayCoverFull, useDayCover } from './Portada'
 import { Apuesta, FinalCountdown, LockScreen, TomorrowCard, useServerNow } from './Candado'
 import { Avatar } from '../caras'
-import { ask, notify, useWakeLock } from '../ui'
+import { ask, notify, useOcupado, useWakeLock } from '../ui'
+import { RastroDelMalo } from '../hackeo'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
-export default function Today({ A, me, ready = true, goWall, onDay }) {
+export default function Today({ A, me, ready = true, goWall, onDay, onHack }) {
   const [data, setData] = useState(null)
   const [err, setErr] = useState('')
   const [playing, setPlaying] = useState(null) // {attempt_id, seed, kind, n}
@@ -50,6 +51,7 @@ export default function Today({ A, me, ready = true, goWall, onDay }) {
     const t = setTimeout(() => setLaunch(null), data?.today?.day === launch.day ? 2500 : 25000)
     return () => clearTimeout(t)
   }, [launch, data?.today?.day])
+  useOcupado(!!(cover || launch || result || busy))
   const countdown = launch && <FinalCountdown next={launch} left={new Date(launch.opens_at) - now} />
 
   if (err) return <div className="panel err">{err} <button className="btn" onClick={() => { setErr(''); load() }}>Reintentar</button></div>
@@ -163,6 +165,7 @@ export default function Today({ A, me, ready = true, goWall, onDay }) {
       </DayCover>
 
       <TodoStrip data={data} tester={me.tester} />
+      <RastroDelMalo hoy={t} onVer={onHack} />
 
       <InstallBanner compact />
 
