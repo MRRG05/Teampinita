@@ -42,7 +42,7 @@ export function medals(b, stats) {
 
 export default function Medallas({ A, b, me }) {
   const [stats, setStats] = useState(null)
-  useEffect(() => { A.medalStats().then(setStats).catch(() => setStats([])) }, [])
+  useEffect(() => { A.medalStats().then((s) => setStats(Array.isArray(s) ? s : [])).catch(() => setStats([])) }, [])
   if (!b.days.length || !stats) return null
   const list = medals(b, stats), emoji = Object.fromEntries(b.ranking.map((p) => [p.name, p.emoji]))
   if (!list.length) return null
