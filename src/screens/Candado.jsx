@@ -19,6 +19,7 @@ const PISTAS = {
   jefe: 'Este examen no se aprueba copiando.',
   portero: 'Alguien nos ha echado a todos. Sin querer. Dice.',
   embolio: 'Alguien quiere quedarse con los regalos del podio…',
+  racha: 'Todos los días. Sin fallar ni uno.',
   arbol: 'Hace falta mucho arte para que esto no se caiga.', uvas: 'Doce oportunidades. Una detrás de otra.',
   dosis: 'Ni mucho ni poco: lo justo.', paula: 'Silence, please!',
 }
