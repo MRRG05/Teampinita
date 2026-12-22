@@ -1,6 +1,8 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { api, authed, loadSession, saveSession } from './api'
-import { DialogHost } from './ui'
+import { DialogHost, usePlayingNow } from './ui'
+import { Avatar } from './caras'
+import { dayPodium, leaguePodium } from './liga'
 import Login from './screens/Login'
 import Today, { pendingToday } from './screens/Today'
 import { DayCoverFull } from './screens/Portada'
@@ -10,6 +12,7 @@ import Ranking from './screens/Ranking'
 import History from './screens/History'
 import Wall from './screens/Wall'
 import Me from './screens/Me'
+import Gala from './screens/Gala'
 import Admin from './screens/Admin'
 import Arcade from './screens/Arcade'
 import { GAMES, STUDENT_GAMES } from './games'
@@ -68,6 +71,26 @@ function Main() {
       .catch(e => { if (/incorrecto/i.test(e.message)) setMe(null) })
   }, [me?.id, me?.pin])
 
+  // Gala: al abrir la app (o al pasar la medianoche con ella abierta) si hay una jornada revelada que no se ha visto en este móvil.
+  // Espera a que acabe la partida en curso y va antes de la portada del día.
+  const playing = usePlayingNow()
+  const [day, setDay] = useState(null) // día abierto según el servidor; 'final' si se acabó la liga
+  const [galaFor, setGalaFor] = useState(null) // último día para el que ya se ha mirado si toca gala
+  const [gala, setGala] = useState(null)
+  const showGala = (b, auto) => {
+    const final = day === 'final', pod = final ? leaguePodium(b) : dayPodium(b.days[0]), key = final ? 'final' : b.days[0]?.day
+    if (!pod.length || (auto && localStorage.getItem('tp_gala_seen') === key)) return
+    localStorage.setItem('tp_gala_seen', key); setGala({ b, final })
+  }
+  useEffect(() => {
+    if (!A || !day || playing || (welcome && !me.tester) || galaFor === day) return
+    let alive = true
+    const done = () => { if (alive) setGalaFor(day) }
+    const late = setTimeout(done, 6000) // sin respuesta: que no se quede sin portada
+    A.board().then(b => { if (alive) showGala(b, true) }).catch(() => {}).finally(() => { clearTimeout(late); done() })
+    return () => { alive = false; clearTimeout(late) }
+  }, [A, day, playing, welcome])
+
   // Puntos rojos en las pestañas: "Hoy" si te queda algo por jugar y "Muro" si hay mensajes nuevos
   useEffect(() => {
     if (!A) return
@@ -92,11 +115,11 @@ function Main() {
     <div className="app">
       <header className="top">
         <img src="/logo.svg" alt="" /><span>Team Piñita</span>
-        <span className="who-mini">{me.emoji} {me.name}</span>
+        <span className="who-mini"><Avatar name={me.name} emoji={me.emoji} size={28} mood="happy" /> {me.name}</span>
       </header>
       <main key={tab}>
-        {tab === 'hoy' && <Today A={A} me={me} ready={!welcome || !!me.tester} goWall={() => setTab('muro')} />}
-        {tab === 'ranking' && <Ranking A={A} me={me} />}
+        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala && galaFor === (day || galaFor)} goWall={() => setTab('muro')} onDay={setDay} />}
+        {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} />}
         {tab === 'salon' && <Arcade A={A} />}
         {tab === 'historico' && <History A={A} />}
         {tab === 'muro' && <Wall A={A} />}
@@ -108,6 +131,7 @@ function Main() {
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><span>{i}{dots[k] && tab !== k && <i className="tab-dot" />}</span>{l}</button>
         ))}
       </nav>
+      {gala && !playing && <Gala {...gala} me={me} onClose={() => setGala(null)} />}
       {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
       <DialogHost />
     </div>

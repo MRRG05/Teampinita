@@ -1,31 +1,57 @@
 import { useEffect, useRef, useState } from 'react'
 import { fmtMsgTime } from '../util'
+import { Avatar } from '../caras'
+import { listNames } from '../liga'
 
 const QUICK = ['🔥', '😂', '🤡', '👑', '🧑‍🍳', '🪨 carbón pa ti', 'GG', 'Mañana os reviento']
+const REACTS = ['❤️', '😂', '🔥', '👏', '😱', '🤡']
 export default function Wall({ A }) {
   const [msgs, setMsgs] = useState([])
   const [text, setText] = useState('')
   const [err, setErr] = useState('')
+  const [reacts, setReacts] = useState([]) // { m: mensaje, e: emoji, name, mine }
+  const [open, setOpen] = useState(null) // mensaje con el selector abierto
   const end = useRef(null)
+  const loadReacts = () => A.reactions().then(setReacts).catch(() => {})
   const load = () => A.messages().then(m => { setMsgs(m); setErr(''); localStorage.setItem('tp_wall_seen', String(m.reduce((a, x) => Math.max(a, x.id), 0))) }).catch(e => setErr(e.message))
-  useEffect(() => { load(); const i = setInterval(load, 8000); return () => clearInterval(i) }, [])
+  useEffect(() => { const all = () => { load(); loadReacts() }; all(); const i = setInterval(all, 8000); return () => clearInterval(i) }, [])
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs.length])
   async function send(body) {
     const b = (body ?? text).trim(); if (!b) return
     try { await A.post(b); setText(''); load() } catch (e) { setErr(e.message) }
+  }
+  async function react(m, e) {
+    const had = reacts.find((r) => r.m === m && r.mine)?.e === e
+    setOpen(null)
+    setReacts((x) => [...x.filter((r) => !(r.m === m && r.mine)), ...(had ? [] : [{ m, e, name: 'Tú', mine: true }])])
+    try { await A.react(m, had ? null : e) } catch (x) { setErr(x.message) }
+    loadReacts()
   }
   return (
     <div className="wall">
       <div className="panel msgs">
         <h3>💬 Muro de piques</h3>
         {msgs.length === 0 && <p className="hint">Nadie ha dicho nada todavía. Rompe el hielo… 🧊</p>}
-        {msgs.map(m => (
-          <div key={m.id} className={`msg ${m.mine ? 'mine' : ''}`}>
-            {!m.mine && <div className="msg-who">{m.emoji} {m.name}</div>}
-            <div className="msg-body">{m.body}</div>
-            <div className="msg-time">{fmtMsgTime(m.created_at)}</div>
-          </div>
-        ))}
+        {msgs.length > 0 && reacts.length === 0 && <p className="hint" style={{ marginTop: 0 }}>Toca un mensaje para reaccionar.</p>}
+        {msgs.map((m, i) => {
+          const same = i + 1 < msgs.length && msgs[i + 1].name === m.name // la cara, solo en el último de una tanda
+          const rs = reacts.filter((r) => r.m === m.id), mineR = rs.find((r) => r.mine)?.e, kinds = [...new Set(rs.map((r) => r.e))]
+          return (
+            <div key={m.id} className={`msg-row ${same ? 'same' : ''} ${m.mine ? 'mine' : ''}`}>
+              {!m.mine && <Avatar name={m.name} emoji={m.emoji} size={36} badge />}
+              <div className="msg-col">
+              {open === m.id && <div className="rx-pick">{REACTS.map((e) => <button key={e} className={mineR === e ? 'on' : ''} aria-label={`Reaccionar con ${e}`} onClick={() => react(m.id, e)}>{e}</button>)}</div>}
+              <div className={`msg ${m.mine ? 'mine' : ''} ${rs.length ? 'has' : ''}`} role="button" tabIndex={0} aria-label="Reaccionar" onClick={() => setOpen(open === m.id ? null : m.id)}>
+                {!m.mine && msgs[i - 1]?.name !== m.name && <div className="msg-who">{m.name}</div>}
+                <div className="msg-body">{m.body}</div>
+                <div className="msg-time">{fmtMsgTime(m.created_at)}</div>
+              </div>
+              {rs.length > 0 && <div className="rx-chips">{kinds.map((e) => <button key={e} className={`rx-chip ${mineR === e ? 'on' : ''}`} onClick={() => react(m.id, e)}>{e} {rs.filter((r) => r.e === e).length}</button>)}</div>}
+              {open === m.id && rs.length > 0 && <div className="rx-who">{kinds.map((e) => `${e} ${listNames(rs.filter((r) => r.e === e).map((r) => (r.mine ? 'Tú' : r.name.split(' ')[0])))}`).join(' · ')}</div>}
+              </div>
+            </div>
+          )
+        })}
         <div ref={end} />
       </div>
       {err && <div className="err">{err}</div>}
