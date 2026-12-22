@@ -1,23 +1,54 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { gameFor, STUDENT_GAMES } from '../games'
 import { fmtDay, fmtLeft } from '../util'
+import { DayCover, DayCoverFull, useDayCover } from './Portada'
+import { Apuesta, FinalCountdown, LockScreen, TomorrowCard, useServerNow } from './Candado'
 import { ask, notify, useWakeLock } from '../ui'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
-export default function Today({ A, me }) {
+export default function Today({ A, me, ready = true, goWall }) {
   const [data, setData] = useState(null)
   const [err, setErr] = useState('')
   const [playing, setPlaying] = useState(null) // {attempt_id, seed, kind, n}
   const [result, setResult] = useState(null)
-  const [now, setNow] = useState(Date.now())
+  const [tease, setTease] = useState(null) // { next, offset } → el juego siguiente, sin decir de quién es
+  const opens = tease?.next && new Date(tease.next.opens_at).getTime()
+  const now = useServerNow(tease?.offset || 0, opens)
   const [busy, setBusy] = useState(false)
   useWakeLock(!!playing)
   const [pushAsk, setPushAsk] = useState(() => (pushSupported() && Notification.permission === 'default') || (isIOS() && !isStandalone()))
 
-  const load = () => A.today().then(setData).catch(e => setErr(e.message))
-  useEffect(() => { load(); const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [])
-  useEffect(() => { if (data?.today && new Date(data.today.reveal_at).getTime() <= now) load() }, [now])
+  const [cover, closeCover] = useDayCover((data?.today?.counts || me.tester) && data?.today?.day, data?.today?.game_key, ready && !playing && !result)
+
+  const retry = useRef(0)
+  useEffect(() => () => clearTimeout(retry.current), [])
+  const loadTease = () => {
+    const t0 = Date.now()
+    clearTimeout(retry.current)
+    A.teaser().then(x => setTease({ next: x.next, offset: new Date(x.now).getTime() - (t0 + Date.now()) / 2 })).catch(() => { retry.current = setTimeout(loadTease, 6000) })
+  }
+  const load = () => {
+    loadTease()
+    return A.today().then(setData).catch(e => setErr(e.message))
+  }
+  useEffect(() => { retryPendingFinish(A).finally(load) }, [])
+  // a medianoche se carga el día nuevo, pero nunca en mitad de una partida (cambiaría el juego que se está jugando)
+  const lastLoad = useRef(0)
+  useEffect(() => {
+    if (playing || !data?.today || new Date(data.today.reveal_at).getTime() > now || Date.now() - lastLoad.current < 1000) return
+    lastLoad.current = Date.now(); load()
+  }, [now])
+  // últimos 10 segundos: cuenta atrás a pantalla completa, que aguanta hasta que sale la portada del día nuevo
+  const [launch, setLaunch] = useState(null)
+  useEffect(() => { const left = opens - now; if (ready && !playing && !result && left > 0 && left <= 10000) setLaunch(tease.next) }, [now])
+  useEffect(() => { if (cover) setLaunch(null) }, [cover])
+  useEffect(() => {
+    if (!launch) return
+    const t = setTimeout(() => setLaunch(null), data?.today?.day === launch.day ? 2500 : 25000)
+    return () => clearTimeout(t)
+  }, [launch, data?.today?.day])
+  const countdown = launch && <FinalCountdown next={launch} left={new Date(launch.opens_at) - now} />
 
   if (err) return <div className="panel err">{err} <button className="btn" onClick={() => { setErr(''); load() }}>Reintentar</button></div>
   if (!data) return <div className="loading">Cargando…</div>
@@ -34,11 +65,37 @@ export default function Today({ A, me }) {
           <h2>Hoy no hay juego</h2>
           {data.next && <p>El próximo juego es el <b>{fmtDay(data.next)}</b>.</p>}
         </>)}
+        {countdown}
       </div>
     )
   }
 
   const t = data.today
+  const pushPanel = pushAsk && !(isIOS() && !isStandalone()) && (
+    <div className="panel push-ask">
+      <span>🔔 ¿Te avisamos cuando salga el juego y si se te olvida jugar?</span>
+      <button className="btn primary small" onClick={async () => { try { await enablePush(A); notify('¡Avisos activados! 🔔') } catch (e) { notify(e.message) } setPushAsk(false) }}>Activar</button>
+    </div>
+  )
+  // Días sin puntuar (antes de empezar la liga): el grupo solo ve el primer juego con candado
+  if (!t.counts && !me.tester) {
+    return (
+      <div className="today">
+        {countdown}
+        {tease?.next ? <LockScreen next={tease.next} now={now} /> : <div className="panel center"><div className="emoji-xl">🔒</div><h2>La liga empieza a las 00:00</h2></div>}
+        {tease?.next && <Apuesta A={A} next={tease.next} people={data.status} goWall={goWall} />}
+        {pushPanel}
+        <InstallBanner compact />
+        <div className="panel rules">
+          <h3>Mientras tanto…</h3>
+          <p>Cada noche a las 00:00 se abre un día nuevo, dedicado a alguien del grupo, y tienes 24 horas para jugar.</p>
+          <p>En cada juego hay una partida de prueba y 2 intentos que cuentan. Vale el mejor.</p>
+          <p>Las notas de los demás no se ven hasta medianoche.</p>
+        </div>
+      </div>
+    )
+  }
+
   const G = gameFor(t.game_key, 1)
   const G2 = t.game2_key ? gameFor(t.game2_key, 2) : null
   const atts = data.my_attempts
@@ -47,28 +104,33 @@ export default function Today({ A, me }) {
 
   async function play(kind, slot = 1) {
     const sc = atts.filter(a => a.kind === 'scored' && (a.slot || 1) === slot)
-    if (kind === 'scored' && !me.tester && !(await ask(`Vas a gastar el intento ${sc.length + 1} de 2 de este juego. Una vez empieces, cuenta aunque salgas: no cierres la app ni bloquees el móvil hasta el final. ¿Vamos?`, { ok: '¡Vamos!' }))) return
+    const late = revealIn < 15 * 60000 ? ` ⚠️ Quedan solo ${fmtLeft(revealIn)} para medianoche: si la partida no ha terminado a las 00:20, no contará.` : ''
+    if (kind === 'scored' && !me.tester && !(await ask(`Vas a gastar el intento ${sc.length + 1} de 2 de este juego. Una vez empieces, cuenta aunque salgas: no cierres la app ni bloquees el móvil hasta el final.${late} ¿Vamos?`, { ok: '¡Vamos!' }))) return
     setBusy(true)
     // descarga el juego ANTES de gastar el intento: si no se puede, no se pierde nada
     try { await (slot === 2 ? G2 : G).C.preload?.() }
     catch { setBusy(false); return notify('No se ha podido cargar el juego. Revisa la conexión y vuelve a intentarlo (no has gastado ningún intento).') }
-    try { const r = await A.start(kind, slot); setPlaying({ ...r, kind, slot }) }
+    // el juego y su tema se guardan al empezar: si a medianoche cambia el día, la partida sigue con el suyo
+    try { const r = await A.start(kind, slot); setPlaying({ ...r, kind, slot, PG: slot === 2 ? G2 : G, theme: slot === 2 ? (t.theme2 || {}) : theme }) }
     catch (e) { notify(e.message); load() } finally { setBusy(false) }
   }
 
   async function finish(score) {
     const p = playing
-    try { if (p.kind === 'scored') await A.finish(p.attempt_id, score) } catch (e) { notify(e.message) }
-    setPlaying(null); setResult({ score, kind: p.kind, n: p.attempt_no }); load()
+    if (!p) return
+    setPlaying(null)
+    let saved = true
+    if (p.kind === 'scored') saved = await saveFinish(A, p.attempt_id, score)
+    setResult({ score, kind: p.kind, n: p.attempt_no, saved }); load()
   }
 
   if (playing) {
-    const PG = playing.slot === 2 ? G2 : G
+    const PG = playing.PG
     return (
       <div className="playing">
         <div className="playing-bar">{PG.name} · {playing.kind === 'practice' ? '🧪 prueba (no puntúa)' : `🎯 intento ${playing.attempt_no} de 2`}</div>
         <Suspense fallback={<div className="loading">Cargando juego…</div>}>
-          <PG.C seed={playing.seed} theme={playing.slot === 2 ? (t.theme2 || {}) : theme} onFinish={finish} />
+          <PG.C seed={playing.seed} theme={playing.theme} onFinish={finish} />
         </Suspense>
       </div>
     )
@@ -86,29 +148,23 @@ export default function Today({ A, me }) {
         <div className="panel result-pop" onClick={() => setResult(null)}>
           <div className="emoji-xl">{result.kind === 'practice' ? '🧪' : '🎉'}</div>
           <h2>{Math.round(result.score)} puntos</h2>
-          <p>{result.kind === 'practice' ? 'Era la de prueba: no cuenta.' : `Intento ${result.n} guardado. Los puestos se ven a medianoche.`}</p>
+          <p>{result.kind === 'practice' ? 'Era la de prueba: no cuenta.' : result.saved ? `Intento ${result.n} guardado. Los puestos se ven a medianoche.` : `⚠️ No hay conexión y aún no se ha podido guardar el intento ${result.n}. No cierres sesión: se volverá a enviar solo al abrir la app con internet.`}</p>
           <button className="btn">Vale</button>
         </div>
       )}
+
+      {countdown}
+      {cover && <DayCoverFull today={t} me={me} G={G} onClose={closeCover} />}
+      <DayCover today={t} me={me} G={G}>
+        {theme.intro && <p className="dc-intro">{theme.intro}</p>}
+        <div className="dc-reveal">Resultados en <b>{fmtLeft(revealIn)}</b></div>
+      </DayCover>
 
       <TodoStrip data={data} tester={me.tester} />
 
       <InstallBanner compact />
 
-      {pushAsk && !(isIOS() && !isStandalone()) && (
-        <div className="panel push-ask">
-          <span>🔔 ¿Te avisamos cuando salga el juego y si se te olvida jugar?</span>
-          <button className="btn primary small" onClick={async () => { try { await enablePush(A); notify('¡Avisos activados! 🔔') } catch (e) { notify(e.message) } setPushAsk(false) }}>Activar</button>
-        </div>
-      )}
-
-      <div className="panel hero">
-        <div className="day-label">{fmtDay(t.day)}{!t.counts && ' · 🧪 no puntúa'}</div>
-        <div className="game-title">{G?.icon} {t.title || G?.name}</div>
-        {t.honoree && <div className="honoree">Dedicado a <b>{t.honoree}</b></div>}
-        {theme.intro && <p className="intro">{theme.intro}</p>}
-        <div className="reveal">Resultados en <b>{fmtLeft(revealIn)}</b></div>
-      </div>
+      {pushPanel}
 
       <GameCard slot={1} G={G} atts={atts} busy={busy} play={play} tester={me.tester} />
       {G2 && <GameCard slot={2} G={G2} atts={atts} busy={busy} play={play} tester={me.tester} />}
@@ -144,6 +200,8 @@ export default function Today({ A, me }) {
         </div>
         <p className="hint">Las puntuaciones de los demás se esconden hasta medianoche. 🤫</p>
       </div>
+
+      {tease?.next && <><TomorrowCard next={tease.next} now={now} />{!me.tester && <Apuesta A={A} next={tease.next} people={data.status} goWall={goWall} />}</>}
     </div>
   )
 }
@@ -202,4 +260,32 @@ function TodoStrip({ data, tester }) {
       <div className="todo-items">{p.items.map(i => <span key={i.label} className={`todo-item ${i.ok ? 'ok' : ''}`}>{i.ok ? '✅' : '⏳'} {i.label}</span>)}</div>
     </div>
   )
+}
+
+// Guardar el resultado con reintentos. Si no hay red, se queda pendiente en el móvil y se reenvía al volver a abrir "Hoy".
+const PENDING = 'tp_pending_finish'
+const wait = (ms) => new Promise(r => setTimeout(r, ms))
+async function saveFinish(A, attempt, score) {
+  for (const ms of [0, 1500, 4000]) {
+    await wait(ms)
+    try { await A.finish(attempt, score); return true }
+    catch (e) {
+      if (/ya terminó/i.test(e.message)) return true // el envío anterior sí llegó
+      if (!/conexión|fetch|network|failed/i.test(e.message)) { notify(e.message); return true }
+    }
+  }
+  const list = JSON.parse(localStorage.getItem(PENDING) || '[]').filter(x => x.attempt !== attempt)
+  localStorage.setItem(PENDING, JSON.stringify([...list, { attempt, score }]))
+  return false
+}
+async function retryPendingFinish(A) {
+  let list = []
+  try { list = JSON.parse(localStorage.getItem(PENDING) || '[]') } catch {}
+  if (!list.length) return
+  const left = []
+  for (const x of list) {
+    try { await A.finish(x.attempt, x.score) }
+    catch (e) { if (/conexión|fetch|network|failed/i.test(e.message)) left.push(x) }
+  }
+  if (left.length) localStorage.setItem(PENDING, JSON.stringify(left)); else localStorage.removeItem(PENDING)
 }

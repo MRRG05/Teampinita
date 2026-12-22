@@ -32,6 +32,7 @@ export function authed(s) {
   const a = { p_id: s.id, p_pin: s.pin }
   return {
     today: () => call('get_today', a),
+    teaser: () => call('get_teaser', a),
     start: (kind, slot = 1) => call('start_attempt', { ...a, p_kind: kind, p_slot: slot }),
     finish: (attempt, score) => call('finish_attempt', { ...a, p_attempt: attempt, p_score: Math.round(score) }),
     answer: (option, qn = 0) => call('answer_question', { ...a, p_option: option, p_qn: qn }),

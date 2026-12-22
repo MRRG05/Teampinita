@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { fmtTime } from '../util'
+import { fmtMsgTime } from '../util'
 
 const QUICK = ['🔥', '😂', '🤡', '👑', '🧑‍🍳', '🪨 carbón pa ti', 'GG', 'Mañana os reviento']
 export default function Wall({ A }) {
@@ -23,7 +23,7 @@ export default function Wall({ A }) {
           <div key={m.id} className={`msg ${m.mine ? 'mine' : ''}`}>
             {!m.mine && <div className="msg-who">{m.emoji} {m.name}</div>}
             <div className="msg-body">{m.body}</div>
-            <div className="msg-time">{fmtTime(m.created_at)}</div>
+            <div className="msg-time">{fmtMsgTime(m.created_at)}</div>
           </div>
         ))}
         <div ref={end} />

@@ -8,9 +8,11 @@ export default function Ranking({ A, me }) {
   if (err) return <div className="panel err">{err}</div>
   if (!b) return <div className="loading">Cargando…</div>
   const r = b.ranking
-  const top = r.slice(0, 5)
-  const lastDay = b.days[0]
   const started = b.revealed_days > 0 // antes de la 1ª jornada no hay medallas ni regalos (iría por orden alfabético)
+  // medalla y regalo solo a quien tenga puntos (si no, saldrían por orden alfabético)
+  const gift = (p, i) => started && i < 5 && p.total > 0
+  const top = r.slice(0, 5).filter((p, i) => gift(p, i))
+  const lastDay = b.days[0]
   return (
     <div>
       <div className="panel center">
@@ -31,12 +33,12 @@ export default function Ranking({ A, me }) {
       </div>
       <div className="panel">
         <table className="rank">
-          <thead><tr><th>#</th><th></th><th className="num">Pts</th><th className="num" title="Jornadas ganadas">🥇</th><th className="num" title="Días jugados">🎮</th><th className="num" title="Preguntas del trivial acertadas">❓</th></tr></thead>
+          <thead><tr><th>#</th><th></th><th className="num">Pts</th><th className="num" title="Juegos ganados (1º puesto)">🥇</th><th className="num" title="Días jugados">🎮</th><th className="num" title="Preguntas del trivial acertadas">❓</th></tr></thead>
           <tbody>
             {r.map((p, i) => (
-              <tr key={p.id} className={`${started && i < 5 ? 'rk-gift' : ''} ${p.id === me.id ? 'me' : ''}`}>
-                <td>{!started ? '—' : i < 5 ? MEDALS[i] : i + 1}</td>
-                <td>{p.emoji} {p.name}{started && i < 5 && ' 🎁'}</td>
+              <tr key={p.id} className={`${gift(p, i) ? 'rk-gift' : ''} ${p.id === me.id ? 'me' : ''}`}>
+                <td>{!started || !p.total ? '—' : i < 5 ? MEDALS[i] : i + 1}</td>
+                <td>{p.emoji} {p.name}{gift(p, i) && ' 🎁'}</td>
                 <td className="num"><b>{p.total}</b></td>
                 <td className="num">{p.wins}</td>
                 <td className="num">{p.days_played}</td>
@@ -45,7 +47,7 @@ export default function Ranking({ A, me }) {
             ))}
           </tbody>
         </table>
-        <p className="hint">🎁 Los 5 primeros se llevan regalo en la comida del 2 de enero. Empate: gana quien tenga más jornadas ganadas.</p>
+        <p className="hint">🎁 Los 5 primeros se llevan regalo en la comida del 2 de enero. Empate: gana quien tenga más juegos ganados (🥇).</p>
       </div>
       <div className="panel rules">
         <h3>¿Cómo se puntúa?</h3>
