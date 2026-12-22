@@ -177,8 +177,7 @@ function Detective({ A, me, t, people, act, now }) {
 
 function Expediente({ x, me, big = false }) {
   const got = pillado(x), total = x.votes.reduce((a, v) => a + v.n, 0), me1 = x.who === me.name
-  const verdict = !x.done ? ['No la cumplió', 'gris'] : got ? ['¡Pillado!', 'rojo'] : ['Se escapó', 'verde']
-  if (x.done && got && !big) verdict[0] = 'Pillado'
+  const verdict = !x.done ? ['No la cumplió', 'gris'] : got ? ['Topo cazado', 'rojo'] : ['Se escapó', 'verde']
   const others = x.votes.filter((v) => v.name !== x.who).slice(0, 3)
   return (
     <div className={`ms-exp ${big ? 'big' : ''}`}>
