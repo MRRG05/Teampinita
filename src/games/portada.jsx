@@ -28,7 +28,7 @@ function Fondo({ bg }) {
 }
 
 // Título letra a letra; las palabras no se parten
-function Titulo({ text }) {
+export function Titulo({ text }) {
   let n = 0
   return <h2 className={`cv-title ${text.length > 24 ? 'xl' : ''}`} aria-label={text}>{text.split(' ').map((w, i) => <Fragment key={i}>{i > 0 && ' '}<span aria-hidden="true">{[...w].map((c, j) => <i key={j} style={{ '--n': n++ }}>{c}</i>)}</span></Fragment>)}</h2>
 }
