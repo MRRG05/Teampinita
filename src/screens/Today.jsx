@@ -16,8 +16,9 @@ export default function Today({ A, me }) {
   const [pushAsk, setPushAsk] = useState(() => (pushSupported() && Notification.permission === 'default') || (isIOS() && !isStandalone()))
 
   const load = () => A.today().then(setData).catch(e => setErr(e.message))
-  useEffect(() => { load(); const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [])
-  useEffect(() => { if (data?.today && new Date(data.today.reveal_at).getTime() <= now) load() }, [now])
+  useEffect(() => { retryPendingFinish(A).finally(load); const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [])
+  // a medianoche se carga el día nuevo, pero nunca en mitad de una partida (cambiaría el juego que se está jugando)
+  useEffect(() => { if (!playing && data?.today && new Date(data.today.reveal_at).getTime() <= now) load() }, [now])
 
   if (err) return <div className="panel err">{err} <button className="btn" onClick={() => { setErr(''); load() }}>Reintentar</button></div>
   if (!data) return <div className="loading">Cargando…</div>
@@ -47,28 +48,33 @@ export default function Today({ A, me }) {
 
   async function play(kind, slot = 1) {
     const sc = atts.filter(a => a.kind === 'scored' && (a.slot || 1) === slot)
-    if (kind === 'scored' && !me.tester && !(await ask(`Vas a gastar el intento ${sc.length + 1} de 2 de este juego. Una vez empieces, cuenta aunque salgas: no cierres la app ni bloquees el móvil hasta el final. ¿Vamos?`, { ok: '¡Vamos!' }))) return
+    const late = revealIn < 15 * 60000 ? ` ⚠️ Quedan solo ${fmtLeft(revealIn)} para medianoche: si la partida no ha terminado a las 00:20, no contará.` : ''
+    if (kind === 'scored' && !me.tester && !(await ask(`Vas a gastar el intento ${sc.length + 1} de 2 de este juego. Una vez empieces, cuenta aunque salgas: no cierres la app ni bloquees el móvil hasta el final.${late} ¿Vamos?`, { ok: '¡Vamos!' }))) return
     setBusy(true)
     // descarga el juego ANTES de gastar el intento: si no se puede, no se pierde nada
     try { await (slot === 2 ? G2 : G).C.preload?.() }
     catch { setBusy(false); return notify('No se ha podido cargar el juego. Revisa la conexión y vuelve a intentarlo (no has gastado ningún intento).') }
-    try { const r = await A.start(kind, slot); setPlaying({ ...r, kind, slot }) }
+    // el juego y su tema se guardan al empezar: si a medianoche cambia el día, la partida sigue con el suyo
+    try { const r = await A.start(kind, slot); setPlaying({ ...r, kind, slot, PG: slot === 2 ? G2 : G, theme: slot === 2 ? (t.theme2 || {}) : theme }) }
     catch (e) { notify(e.message); load() } finally { setBusy(false) }
   }
 
   async function finish(score) {
     const p = playing
-    try { if (p.kind === 'scored') await A.finish(p.attempt_id, score) } catch (e) { notify(e.message) }
-    setPlaying(null); setResult({ score, kind: p.kind, n: p.attempt_no }); load()
+    if (!p) return
+    setPlaying(null)
+    let saved = true
+    if (p.kind === 'scored') saved = await saveFinish(A, p.attempt_id, score)
+    setResult({ score, kind: p.kind, n: p.attempt_no, saved }); load()
   }
 
   if (playing) {
-    const PG = playing.slot === 2 ? G2 : G
+    const PG = playing.PG
     return (
       <div className="playing">
         <div className="playing-bar">{PG.name} · {playing.kind === 'practice' ? '🧪 prueba (no puntúa)' : `🎯 intento ${playing.attempt_no} de 2`}</div>
         <Suspense fallback={<div className="loading">Cargando juego…</div>}>
-          <PG.C seed={playing.seed} theme={playing.slot === 2 ? (t.theme2 || {}) : theme} onFinish={finish} />
+          <PG.C seed={playing.seed} theme={playing.theme} onFinish={finish} />
         </Suspense>
       </div>
     )
@@ -86,7 +92,7 @@ export default function Today({ A, me }) {
         <div className="panel result-pop" onClick={() => setResult(null)}>
           <div className="emoji-xl">{result.kind === 'practice' ? '🧪' : '🎉'}</div>
           <h2>{Math.round(result.score)} puntos</h2>
-          <p>{result.kind === 'practice' ? 'Era la de prueba: no cuenta.' : `Intento ${result.n} guardado. Los puestos se ven a medianoche.`}</p>
+          <p>{result.kind === 'practice' ? 'Era la de prueba: no cuenta.' : result.saved ? `Intento ${result.n} guardado. Los puestos se ven a medianoche.` : `⚠️ No hay conexión y aún no se ha podido guardar el intento ${result.n}. No cierres sesión: se volverá a enviar solo al abrir la app con internet.`}</p>
           <button className="btn">Vale</button>
         </div>
       )}
@@ -202,4 +208,32 @@ function TodoStrip({ data, tester }) {
       <div className="todo-items">{p.items.map(i => <span key={i.label} className={`todo-item ${i.ok ? 'ok' : ''}`}>{i.ok ? '✅' : '⏳'} {i.label}</span>)}</div>
     </div>
   )
+}
+
+// Guardar el resultado con reintentos. Si no hay red, se queda pendiente en el móvil y se reenvía al volver a abrir "Hoy".
+const PENDING = 'tp_pending_finish'
+const wait = (ms) => new Promise(r => setTimeout(r, ms))
+async function saveFinish(A, attempt, score) {
+  for (const ms of [0, 1500, 4000]) {
+    await wait(ms)
+    try { await A.finish(attempt, score); return true }
+    catch (e) {
+      if (/ya terminó/i.test(e.message)) return true // el envío anterior sí llegó
+      if (!/conexión|fetch|network|failed/i.test(e.message)) { notify(e.message); return true }
+    }
+  }
+  const list = JSON.parse(localStorage.getItem(PENDING) || '[]').filter(x => x.attempt !== attempt)
+  localStorage.setItem(PENDING, JSON.stringify([...list, { attempt, score }]))
+  return false
+}
+async function retryPendingFinish(A) {
+  let list = []
+  try { list = JSON.parse(localStorage.getItem(PENDING) || '[]') } catch {}
+  if (!list.length) return
+  const left = []
+  for (const x of list) {
+    try { await A.finish(x.attempt, x.score) }
+    catch (e) { if (/conexión|fetch|network|failed/i.test(e.message)) left.push(x) }
+  }
+  if (left.length) localStorage.setItem(PENDING, JSON.stringify(left)); else localStorage.removeItem(PENDING)
 }
