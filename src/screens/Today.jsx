@@ -4,6 +4,7 @@ import { fmtDay, fmtLeft } from '../util'
 import { DayCover, DayCoverFull, useDayCover } from './Portada'
 import { Apuesta, FinalCountdown, LockScreen, TomorrowCard, useServerNow } from './Candado'
 import { Avatar } from '../caras'
+import { MisionCard, useMision } from './Mision'
 import { ask, notify, useWakeLock } from '../ui'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
@@ -21,6 +22,9 @@ export default function Today({ A, me, ready = true, goWall, onDay }) {
   const [pushAsk, setPushAsk] = useState(() => (pushSupported() && Notification.permission === 'default') || (isIOS() && !isStandalone()))
 
   const [cover, closeCover] = useDayCover((data?.today?.counts || me.tester) && data?.today?.day, data?.today?.game_key, ready && !playing && !result)
+
+  const [mision, loadMision] = useMision(A)
+  useEffect(() => { if (data?.today) loadMision() }, [data?.today?.day]) // al cambiar el día, sobre nuevo
 
   const retry = useRef(0)
   useEffect(() => () => clearTimeout(retry.current), [])
@@ -163,6 +167,8 @@ export default function Today({ A, me, ready = true, goWall, onDay }) {
       </DayCover>
 
       <TodoStrip data={data} tester={me.tester} />
+
+      <MisionCard A={A} me={me} data={mision} reload={loadMision} now={now} />
 
       <InstallBanner compact />
 

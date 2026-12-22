@@ -13,6 +13,7 @@ import History from './screens/History'
 import Wall from './screens/Wall'
 import Me from './screens/Me'
 import Gala from './screens/Gala'
+import { MisionDemo } from './screens/Mision'
 import Admin from './screens/Admin'
 import Arcade from './screens/Arcade'
 import { GAMES, STUDENT_GAMES } from './games'
@@ -63,6 +64,7 @@ export default function App() {
   if (demo) return <Demo k={demo} />
   const q = new URLSearchParams(location.search)
   if (q.get('gala')) return <GalaDemo final={!!q.get('final')} />
+  if (q.get('mision')) return <><MisionDemo /><DialogHost /></>
   if (q.get('ensayo')) return <Ensayo k={q.get('ensayo')} q={q} G={GAMES[q.get('ensayo')]} />
   if (q.get('portada')) return <CoverDemo k={q.get('portada')} q={q} />
   return <Main />
@@ -135,7 +137,7 @@ function Main() {
         {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} />}
         {tab === 'salon' && <Arcade A={A} />}
         {tab === 'historico' && <History A={A} />}
-        {tab === 'muro' && <Wall A={A} />}
+        {tab === 'muro' && <Wall A={A} me={me} />}
         {tab === 'yo' && <Me A={A} me={me} setMe={setMe} logout={() => setMe(null)} />}
         {tab === 'admin' && me.is_admin && <Admin A={A} />}
       </main>
