@@ -26,7 +26,7 @@ const FOCOS = [[8, 9, 46, '#ff4fa0'], [84, 5, 60, '#ffc93a'], [94, 38, 38, '#39d
 // Las casillas de un rodillo, de arriba abajo: las tres que se quedan a la vista y, detrás, las que pasan hasta llegar a las de antes
 const tira = (k, antes, n) => [azar(), k, azar(), ...Array.from({ length: n }, azar), ...antes]
 
-export default function Tragaperras({ A, me, d, reload, setHold }) {
+export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
   const [stake, setStake] = useState(5)
   const [rod, setRod] = useState(() => ['cara', 'pina', 'cara'].map((k) => ({ id: 0, c: [azar(), k, azar()], s: 0 })))
   const [gira, setGira] = useState(false)
@@ -76,8 +76,8 @@ export default function Tragaperras({ A, me, d, reload, setHold }) {
     : res.malo && res.n !== 3 ? `«???»: ${res.malo}` : res.n === 3 && res.k === 'carbon' ? 'Tres de carbón. Algo habrás hecho'
       : res.n === 3 && res.k === 'pina' ? '¡¡TRES PIÑAS!!'
         : gana ? '¡Premio!' : res.pays ? 'Recuperas lo tuyo' : 'Nada. La siguiente es la buena'
-  const q = Math.ceil((quedan / TIRADAS) * 10) / 10 // la copa y el cigarrillo duran lo que las tiradas del día
-  const no = quedan < 1 ? 'Mañana, otra ronda' : saldo < stake ? 'No te llegan las piñitas' : null
+  const q = Math.min(1, Math.ceil((quedan / TIRADAS) * 10) / 10) // la copa y el cigarrillo duran lo que las tiradas del día
+  const no = quedan < 1 ? 'Sin tiradas por ahora' : saldo < stake ? 'No te llegan las piñitas' : null
   return (
     <>
       <div className={`tg ${casi ? 'gira casi' : gira ? 'gira' : gana ? (res.n === 3 ? 'gana bote' : 'gana') : ''}`}>
@@ -100,11 +100,12 @@ export default function Tragaperras({ A, me, d, reload, setHold }) {
             <div className="tg-led"><b aria-live="polite">{dice}</b>{gana && <strong>{cuenta}</strong>}</div>
             <div className="tg-mandos">
               <div className="cs-fichas tg-fichas">{[5, 10, 20].map((n) => <button key={n} className={`fi f${n === 20 ? 25 : n} ${stake === n ? 'on' : ''}`} disabled={gira} aria-pressed={stake === n} aria-label={`Apostar ${n}`} onClick={() => { sfx.tap(); setStake(n) }}>{n}</button>)}</div>
-              <button className="cs-go" disabled={gira || !!no} onClick={tirar}>{no || <>Tirar por {stake}<small>{quedan === 1 ? 'Te queda 1 tirada hoy' : `Te quedan ${quedan} tiradas hoy`}</small></>}</button>
+              <button className="cs-go" disabled={gira || !!no} onClick={tirar}>{no || <>Tirar por {stake}<small>{quedan === 1 ? 'Te queda 1 tirada' : `Te quedan ${quedan} tiradas`}</small></>}</button>
             </div>
             <Palanca gira={gira} no={!!no} onTira={tirar} />
           </div>
         </div>
+        {d.extra && quedan < 1 && !gira && <button className="rc-boton on tg-mas" onClick={onMas}>Consigue más tiradas</button>}
         {res?.malo && <div className="tg-malo" aria-hidden="true"><img src={MALO} alt="" draggable={false} /><b>JA</b><b>JA</b><b>JA</b></div>}
         <div className={`tg-mesa ${res?.malo ? 'roba' : ''}`} aria-hidden="true">
           <img className="tg-copa" src={copaSrc(q)} alt="" draggable={false} />
@@ -119,7 +120,7 @@ export default function Tragaperras({ A, me, d, reload, setHold }) {
         <table className="tg-tabla"><thead><tr><th /><th>Tres iguales</th><th>Dos iguales</th></tr></thead><tbody>
           {TRAGA.map(([k, tres, dos]) => <tr key={k}><td><Simbolo k={k} p={me} /><span>{NOMBRE[k][0].toUpperCase() + NOMBRE[k].slice(1)}</span></td><td>{tres ? <Pin n={tres * stake} /> : 'Nada'}</td><td>{dos ? <Pin n={dos * stake} /> : 'Nada'}</td></tr>)}
         </tbody></table>
-        <p className="hint">Cuenta la fila del centro y da igual el orden. Son {TIRADAS} tiradas al día.</p>
+        <p className="hint">Cuenta la fila del centro y da igual el orden. Puedes tirar {TIRADAS} veces al día, y las tiradas extra que ganes no caducan.</p>
       </div>
       {premios.length > 0 && <div className="panel"><h3>Los últimos premios gordos</h3>{premios.map((x) => { const p = quien(d, x.who); return <div key={x.id} className="tg-premio"><Avatar name={p.name} emoji={p.emoji} size={36} mood="happy" /><b>{corto(p.name)}</b><span aria-label={x.r.map((k) => NOMBRE[k]).join(', ')}>{x.r.map((k, i) => <Simbolo key={i} k={k} p={p} />)}</span><Pin n={x.pays} /></div> })}</div>}
     </>

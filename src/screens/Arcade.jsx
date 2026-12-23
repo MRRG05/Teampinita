@@ -86,7 +86,7 @@ export default function Arcade({ A, me, reloadCasino, ir, onIr }) {
       r = await insistir(() => A.salonFinish(id, s))
       if (tarde) r = { por: 'inicio' } // al servidor le parece recién empezada
     } catch (e) { r = /ya se ha cobrado/.test(e.message) ? {} : { por: 'red' } }
-    loadSalon(); if (r.gana) reloadCasino?.()
+    loadSalon(); if (r.gana || r.rasca) reloadCasino?.()
     const m = r.por === 'red' ? null : await loadMarcas()
     return { pin: salon || r.por === 'red' ? r : null, puesto: m && puesto(m, it.day, it.slot, me.id) }
   }
@@ -133,6 +133,7 @@ export default function Arcade({ A, me, reloadCasino, ir, onIr }) {
           <p>{result.record ? (result.prev ? `¡Nuevo récord! Antes tenías ${num(result.prev)}.` : '¡Primer récord en este juego!') : `Tu récord sigue en ${num(result.prev)}.`}</p>
           {result.puesto && <p className="mk-puesto">{result.puesto.antes ? <>Vas {result.puesto.rank}.º en el ranking de este juego. Te faltan {num(result.puesto.falta)} para alcanzar a {result.puesto.antes.name}.</> : result.puesto.empate ? <>👑 Compartes el primer puesto de este juego.</> : <>👑 Vas primero en el ranking de este juego.</>}</p>}
           {result.pin && (result.pin.gana ? <p className="arc-gana"><Pin n={result.pin.gana} sign /> piñitas</p> : NADA[result.pin.por] && <p className="hint">{NADA[result.pin.por]}</p>)}
+          {result.pin?.rasca > 0 && <p className="arc-gana">🎟️ +1 rasca por batir tu marca</p>}
           <button className="btn">Vale</button>
         </div>
       )}

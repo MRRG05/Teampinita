@@ -8,6 +8,7 @@ import munecos from '../../supabase/022_munecos.sql?raw'
 import monedas from '../../supabase/028_monedas.sql?raw'
 import lujo from '../../supabase/035_lujo.sql?raw'
 import AnuncioCasino from './AnuncioCasino'
+import AnuncioExtras from './AnuncioExtras'
 import Casino from './Casino'
 import { AvisoBroma, CasinoHoy, casinoDot, useCasino } from './CasinoHoy'
 import Wall from './Wall'
@@ -43,6 +44,10 @@ function servidor(limpio) {
   const jugados = [{ id: ++id, a: 10, b: 8, game: 'moneda', stake: 30, ma: 'c', mb: '', result: { sale: 'x' }, winner: 8, at: hace(40) }, { id: ++id, a: 6, b: 11, game: 'dado', stake: 10, ma: '', mb: '', result: { a: [6, 5], b: [2, 2] }, winner: 6, at: hace(95) }]
   const tiradas = [7, 32, 0, 15, 22].map((n, i) => ({ id: ++id, who: [1, 9, 4, 13, 6][i], n, amount: [-10, 25, -50, 10, -5][i] })).reverse()
   let boletos = 3, palancas = TIRADAS
+  const extra = { rasca: 0, traga: 0, dorado: 0, juegos: 2, dejuegos: 2, marcas: 1, racha: 1, rescate: false, ult: [] } // lo ganado usando la app; cada noche del ensayo cuenta como un día jugado entero
+  const dar = (what, n, why) => { extra[what] += n; extra.ult.unshift({ id: ++id, what, n, why, at: new Date().toISOString() }) }
+  const jugado = () => { dar('rasca', 2, 'juego'); dar('traga', 10, 'juego'); if (extra.racha % 5 === 3) dar('traga', 10, 'racha'); if (extra.racha % 5 === 0) dar('dorado', 1, 'racha') }
+  jugado(); dar('rasca', 1, 'marca')
   const premios = [{ id: ++id, who: 8, r: ['pina', 'pina', 'pina'], pays: 250 }, { id: ++id, who: 13, r: ['cara', 'cara', 'cara'], pays: 200 }, { id: ++id, who: 3, r: ['campana', 'campana', 'campana'], pays: 160 }]
   // «¿Quién es más probable que…?»: preguntas solo para el ensayo; las de verdad son sorpresa
   const PREG = ['se coma el turrón que era para las visitas', 'se pierda yendo a un sitio que ya conoce', 'mande un mensaje al grupo que no era', 'diga «la última» y se quede tres horas más']
@@ -77,27 +82,28 @@ function servidor(limpio) {
   const cobrarme = (n) => (n > saldo() ? fallo('No te llegan las piñitas') : n)
   const poker = mesaDemo({ ME, saldo, fallo, mover: (aparta, gana) => { yo.en_juego += aparta; yo.mesas += gana } })
   const get = () => structuredClone({
-    on: true, rasca: boletos, poker: poker.gente(), now: new Date().toISOString(), next: hoy < 10 ? { day: dia(hoy + 1), closes_at: medianoche() } : null, mesa: new Set(ocultas.map((b) => b.who)).size + (abiertas.length > 0),
+    on: true, rasca: boletos + extra.rasca, extra, poker: poker.gente(), now: new Date().toISOString(), next: hoy < 10 ? { day: dia(hoy + 1), closes_at: medianoche() } : null, mesa: new Set(ocultas.map((b) => b.who)).size + (abiertas.length > 0),
     yo: { ...yo, saldo: saldo() }, gente, mias: abiertas,
     mesas: [{ day: dia(hoy), reveal_at: medianoche(), done: false, bets: vivas }, ...(pagadas ? [{ day: dia(hoy - 1), reveal_at: hace(300), done: true, bets: pagadas }] : [])].filter((m) => m.bets.length),
     ricos: gente.map((p) => (p.id === ME ? { id: ME, total: saldo() + yo.en_juego, apuestas: yo.apuestas + yo.retos + yo.mesas } : { id: p.id, total: otros[p.id].total, apuestas: otros[p.id].net })).sort((x, y) => y.total - x.total),
     retos: retos.map(({ ma, ...r }) => ({ ...r, lado: ['pares', 'moneda'].includes(r.game) ? ma[0] : null, move: r.a === ME ? ma : null })), jugados,
-    traga: { quedan: palancas, premios: premios.slice(0, 8) }, ruleta: { ultimas: tiradas.slice(0, 10) }, items: PRECIO, tengo, looks, bromas: bromas.slice(0, 8),
+    traga: { quedan: palancas + extra.traga, premios: premios.slice(0, 8) }, ruleta: { ultimas: tiradas.slice(0, 10) }, items: PRECIO, tengo, looks, bromas: bromas.slice(0, 8),
   })
   const A = {
     ...poker,
     casino: async () => get(),
     quien: async () => structuredClone({ hoy: { day: dia(hoy), q: PREG[(hoy - 1) % PREG.length], closes_at: medianoche(), votos: votos.length + !!miVoto, yo: miVoto }, res: salio }),
     traga: async (stake) => {
-      cobrarme(stake); if (palancas < 1) fallo(`Se acabaron las ${TIRADAS} tiradas de hoy. Mañana, más.`)
+      cobrarme(stake); if (palancas + extra.traga < 1) fallo('No te quedan tiradas. Gana más jugando, o espera a mañana.')
       const r = [de(RODILLO), de(RODILLO), de(RODILLO)], pays = stake * premioTraga(r).veces
-      palancas--; yo.mesas += pays - stake; if (pays >= 8 * stake) premios.unshift({ id: ++id, who: ME, r, pays }); return { r, stake, pays }
+      palancas ? palancas-- : extra.traga--; yo.mesas += pays - stake; if (pays >= 8 * stake) premios.unshift({ id: ++id, who: ME, r, pays }); return { r, stake, pays }
     },
     rasca: async () => {
-      if (boletos < 1) fallo('Ya has rascado tus 3 boletos de hoy. Mañana, más.')
+      if (boletos + extra.rasca < 1) fallo('No te quedan boletos. Gana más jugando, o espera a mañana.')
       const r = Math.random(), premio = saldo() < 20 ? (r < 0.6 ? 30 : r < 0.9 ? 50 : 100) : r < 0.4 ? 0 : r < 0.7 ? 10 : r < 0.88 ? 20 : r < 0.98 ? 50 : 100
-      yo.juegos += premio; boletos--; return { premio, quedan: boletos }
+      yo.juegos += premio; boletos ? boletos-- : extra.rasca--; return { premio, quedan: boletos + extra.rasca }
     },
+    dorado: async () => { const premio = de([100, 100, 150, 200, 500]); yo.juegos += premio; extra.dorado--; return { premio, quedan: extra.dorado } },
     playQuien: async (day, vote, bet, stake) => { const antes = miVoto?.stake || 0; if (stake > saldo() + antes) fallo('No te llegan las piñitas'); if (!miVoto) yo.juegos += 5; yo.en_juego += stake - antes; miVoto = { vote, bet, stake } },
     bet: async (day, kind, target, rival, stake) => { cobrarme(stake); if (abiertas.some((b) => b.kind === kind && b.target === target && b.rival === rival)) fallo('Esa ya la tienes apostada'); abiertas.push(mia(kind, target, rival, stake, day)) },
     unbet: async (b) => { const x = abiertas.find((y) => y.id === b); yo.en_juego -= x.stake; abiertas = abiertas.filter((y) => y !== x) },
@@ -136,6 +142,7 @@ function servidor(limpio) {
       if (b.who === ME) { yo.en_juego -= b.stake; yo.apuestas += b.payout - b.stake } else { otros[b.who].total += b.payout - b.stake; otros[b.who].net += b.payout - b.stake }
     })
     pagadas = vivas.sort((x, y) => y.payout - x.payout); vivas = [...ocultas, ...abiertas]; abiertas = []; hoy++; ocultas = mesaDe(dia(hoy + 1)); boletos = 3; palancas = TIRADAS
+    extra.racha++; extra.marcas = 0; dar('rasca', 1 + rnd(3), 'trivial'); if (Math.random() < 0.4) dar('rasca', 1 + rnd(3), 'podio'); jugado()
     yo.paga += 20; yo.juegos += 20; yo.trivial += 10; gente.forEach((p) => { otros[p.id].total += 50 })
   }
   return { A, noche, hoy: () => dia(hoy) }
@@ -166,7 +173,7 @@ export default function CasinoDemo({ muneco = false }) {
         </>}
       </main>
       <nav className="tabs">{[['hoy', '🎮', 'Hoy'], ['casino', '🎰', 'Casino'], ['muro', '💬', 'Muro']].map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); scrollTo(0, 0) }}><span>{i}{k === 'casino' && tab !== k && casinoDot(d, me) && <i className="tab-dot" />}</span>{l}</button>)}</nav>
-      {!muneco && <AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} />}
+      {!muneco && <><AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} /><AnuncioExtras d={d} me={me} onOpen={() => setTab('casino')} /></>}
       <DialogHost />
     </div>
   )
