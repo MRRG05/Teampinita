@@ -18,7 +18,10 @@ export default function Ranking({ A, me, onGala, trofeos }) {
   const load = () => {
     const t0 = Date.now()
     return Promise.all([A.board(), A.live().catch(() => null)])
-      .then(([x, l]) => { setB(x); setLive(l && { ...l, offset: new Date(l.now).getTime() - (t0 + Date.now()) / 2 }) }).catch(e => setErr(e.message))
+      .then(([x, l]) => {
+        if (live?.state === 'tapado' && l?.state !== 'tapado') onGala(x) // estaba esperando con el ranking tapado: primero, la gala
+        setB(x); setLive(l && { ...l, offset: new Date(l.now).getTime() - (t0 + Date.now()) / 2 })
+      }).catch(e => setErr(e.message))
   }
   useEffect(() => { load() }, [])
   // Con la pestaña abierta se actualiza sola a su hora, y al volver a la app
@@ -51,7 +54,7 @@ export default function Ranking({ A, me, onGala, trofeos }) {
         <h2>🏆 Ranking</h2>
         {vivo && <div className="rk-vivo"><i />Provisional de las {fmtTime(live.at)}</div>}
         {vivo ? <p className="hint">{live.next ? `Se actualiza otra vez a las ${fmtTime(live.next)}.` : `Era la última pista: a las ${fmtTime(live.close_at)} se tapa y el podio sale a las 00:00.`}</p>
-          : <p className="hint">{b.revealed_days ? `${b.revealed_days} ${b.revealed_days === 1 ? 'jornada contada' : 'jornadas contadas'}${lastDay ? ` · última: ${fmtShort(lastDay.day)}` : ''}` : 'Aún no hay puntos.'}{live?.state === 'espera' && live.next ? ` Hoy se actualiza a las ${fmtTime(live.next)}.` : ''}</p>}
+          : <p className="hint">{b.revealed_days ? `${b.revealed_days} ${b.revealed_days === 1 ? 'jornada contada' : 'jornadas contadas'}${lastDay ? ` · última: ${fmtShort(lastDay.day)}` : ''}` : 'Aún no hay puntos'}{live?.state === 'espera' && live.next ? ` · hoy se actualiza a las ${fmtTime(live.next)}` : ''}</p>}
         {started && (
           <div className="podium">
             {[3, 1, 0, 2, 4].map(i => top[i] && (

@@ -161,12 +161,20 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   }
 
   const resultPop = result && (
-        <div className="panel result-pop" onClick={() => setResult(null)}>
-          <div className="emoji-xl">{result.kind === 'practice' ? '🧪' : '🎉'}</div>
-          <h2>{Math.round(result.score)} puntos</h2>
-          <p>{result.kind === 'practice' ? 'Era la de prueba: no cuenta.' : result.saved ? `Intento ${result.n} guardado. Lo verás en la próxima actualización del ranking.` : `⚠️ No hay conexión y aún no se ha podido guardar el intento ${result.n}. No cierres sesión: se volverá a enviar solo al abrir la app con internet.`}</p>
-          <button className="btn">Vale</button>
-        </div>
+    <div className="panel result-pop" onClick={() => setResult(null)}>
+      <div className="emoji-xl">{result.kind === 'practice' ? '🧪' : '🎉'}</div>
+      <h2>{Math.round(result.score)} puntos</h2>
+      <p>{result.kind === 'practice' ? 'Era la de prueba: no cuenta.' : result.saved ? `Intento ${result.n} guardado. Lo verás en la próxima actualización del ranking.` : `⚠️ No hay conexión y aún no se ha podido guardar el intento ${result.n}. No cierres sesión: se volverá a enviar solo al abrir la app con internet.`}</p>
+      <button className="btn">Vale</button>
+    </div>
+  )
+
+  const extras = (
+    <div className="hoy-extras">
+      <MisionCard A={A} me={me} data={mision} reload={loadMision} now={now} />
+      {casino && <CasinoHoy d={casino} me={me} onOpen={goCasino} />}
+      {trofeos?.[me.name] && <TrofeosHoy d={trofeos[me.name]} onOpen={goTrophies} />}
+    </div>
   )
 
   // De 23:00 a 00:00: juegos cerrados y a esperar la gala
@@ -177,8 +185,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
         {countdown}
         <HypeHour day={t.day} next={tease?.next} now={now} until={new Date(t.reveal_at).getTime()} goRanking={goRanking} parar={!!launch}>
           {tease?.next && !me.tester && <Apuesta A={A} next={tease.next} people={data.status} goWall={goWall} />}
-          <MisionCard A={A} me={me} data={mision} reload={loadMision} now={now} />
-          {casino && <CasinoHoy d={casino} me={me} onOpen={goCasino} />}
+          {extras}
           {pushPanel}
         </HypeHour>
       </div>
@@ -197,11 +204,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
       </DayCover>
 
       <TodoStrip data={data} tester={me.tester} />
-      <div className="hoy-extras">
-        <MisionCard A={A} me={me} data={mision} reload={loadMision} now={now} />
-        {casino && <CasinoHoy d={casino} me={me} onOpen={goCasino} />}
-        {trofeos?.[me.name] && <TrofeosHoy d={trofeos[me.name]} onOpen={goTrophies} />}
-      </div>
+      {extras}
       <RastroDelMalo hoy={t} onVer={onHack} />
 
       <InstallBanner compact />

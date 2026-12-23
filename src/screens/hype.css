@@ -9,7 +9,7 @@
 .hy-podio b, .hy-podio small { display: block; } .hy-podio small { margin-top: 3px; font-size: 13px; line-height: 1.35; }
 .hy-tapado .hy-telon { gap: 7px; margin: 14px 0; } .hy-tapado .hy-telon i { width: 17%; max-width: 62px; font-size: 30px; border-radius: 10px 10px 0 0; }
 .hy-tapado .t1 { height: 132px; } .hy-tapado .t2 { height: 106px; } .hy-tapado .t3 { height: 88px; } .hy-tapado .t4 { height: 70px; } .hy-tapado .t5 { height: 56px; }
-.hy-tapado .lk-clock { justify-content: center; }
+.hy-tapado .lk-clock { justify-content: center; } .hy-tapado .lk-clock > div { background: linear-gradient(#f8ecd9 49%, #ead8bd 50%, #f3e3ca); }
 .hy-cine { text-align: center; } .hy-cine .btn { margin: 10px 0 0; }
 .hy-cine video, .hy-poster { display: block; width: min(100%, 300px); aspect-ratio: 9 / 16; margin: 0 auto; border-radius: 16px; background: #05060f center / cover; }
 .hy-poster { position: relative; border: 0; padding: 0; color: #fff; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 18px; box-shadow: inset 0 -120px 80px -40px rgba(0,0,0,.85); }

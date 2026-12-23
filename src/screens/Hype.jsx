@@ -30,7 +30,7 @@ export function HypeHour({ day, next, now, until, goRanking, parar, children }) 
       <Serie day={day} parar={parar} />
       <button className="panel hy-podio" onClick={goRanking}>
         <Telon />
-        <span><b>El podio de hoy ya está decidido</b><small>Los juegos se han cerrado a las 23:00. Se destapa en la gala de las 00:00.</small></span>
+        <span><b>El podio de hoy está tapado</b><small>Los juegos se han cerrado a las 23:00. Los puestos se ven en la gala de las 00:00.</small></span>
       </button>
       {children}
     </>
@@ -46,7 +46,7 @@ export function RankingTapado({ ms }) {
     <div className="panel center hy-tapado">
       <h2>🤫 Ranking tapado</h2>
       <Telon />
-      <p>Los juegos de hoy se han cerrado y los puestos ya son definitivos. Se destapan en la gala de las 00:00.</p>
+      <p>Los juegos de hoy se han cerrado a las 23:00. Los puestos se destapan en la gala de las 00:00.</p>
       <Reloj ms={ms} />
     </div>
   )
