@@ -14,7 +14,7 @@ export function text(g, t, x, y, size, color, { font = 'system-ui, sans-serif', 
 }
 
 // Piñita, la mascota (piña amarilla con gorro de Papá Noel). sick 0..1: de amarilla a verde-morado; mood: sick | idle | happy | drink
-export function drawPina(g, x, y, s, { sick = 0, mood = 'idle', now = 0 } = {}) {
+export function drawPina(g, x, y, s, { sick = 0, mood = 'idle', now = 0, open = null } = {}) {
   g.save(); g.translate(x, y); g.scale(s, s)
   const droop = sick * 0.55
   const leaf = mix('#2fae6b', '#7d7a4a', sick), leaf2 = mix('#5fd38a', '#9a9560', sick)
@@ -41,7 +41,10 @@ export function drawPina(g, x, y, s, { sick = 0, mood = 'idle', now = 0 } = {}) 
   g.fillStyle = mix('#ff8f9f', '#7fb46a', sick); g.globalAlpha = 0.7; g.beginPath(); g.ellipse(-20, 11, 5, 3, 0, 0, TAU); g.ellipse(20, 11, 5, 3, 0, 0, TAU); g.fill(); g.globalAlpha = 1
   if (mood === 'happy') { g.fillStyle = '#c8455a'; g.beginPath(); g.moveTo(-9, 11); g.quadraticCurveTo(0, 29, 9, 11); g.closePath(); g.fill(); g.lineWidth = 2; g.stroke() }
   else if (mood === 'drink') { g.beginPath(); g.ellipse(0, 15, 5.5, 5, 0, 0, TAU); g.fillStyle = '#7a1f2a'; g.fill() }
-  else if (mood === 'sick') {
+  else if (open != null) { // hay que darle la cucharada: la boca se abre y se cierra
+    g.beginPath(); g.ellipse(0, 16, 6 + open * 4, 1.4 + open * 9, 0, 0, TAU); g.fillStyle = '#7a1f2a'; g.fill(); g.lineWidth = 2; g.stroke()
+    if (open > 0.5) { g.fillStyle = '#ff7a8a'; g.beginPath(); g.ellipse(0, 20, 5, 3.4 * open, 0, 0, TAU); g.fill() }
+  } else if (mood === 'sick') {
     g.lineWidth = 2.6; E(() => { g.moveTo(-8, 17); g.quadraticCurveTo(-4, 12, 0, 17); g.quadraticCurveTo(4, 21, 8, 16) })
     g.save(); g.translate(5, 17); g.rotate(-0.5); g.fillStyle = '#fff'; g.strokeStyle = '#8a94a2'; g.lineWidth = 1.2; rr(g, 0, -2.5, 27, 5, 2.5); g.fill(); g.stroke(); g.fillStyle = '#ff4a5a'; rr(g, 5, -1, 19, 2, 1); g.fill(); g.restore()
   } else E(() => g.arc(0, 11, 6, 0.3, Math.PI - 0.3))
@@ -249,4 +252,60 @@ export function drawBulb(g, x, y, r, nh, fill, color, cork) { // matraz aforado 
   path(); g.strokeStyle = 'rgba(240,250,255,.95)'; g.lineWidth = 3; g.stroke()
   g.strokeStyle = '#ff4a5a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - nw - 3, y - r * 1.88 - nh * 0.55); g.lineTo(x + nw + 3, y - r * 1.88 - nh * 0.55); g.stroke()
   if (cork) { g.fillStyle = '#b98443'; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(x - nw * 1.4, top - 14); g.lineTo(x + nw * 1.4, top - 14); g.lineTo(x + nw * 0.9, top + 8); g.lineTo(x - nw * 0.9, top + 8); g.closePath(); g.fill(); g.stroke() }
+}
+
+// ---------- mostrador ----------
+export function wrap(g, t, max) { const o = []; let l = ''; for (const w of t.split(' ')) { const n = l ? l + ' ' + w : w; if (l && g.measureText(n).width > max) { o.push(l); l = w } else l = n } return [...o, l] }
+export function bubble(g, t, x, y, w, size, tail = 'left') {
+  g.font = `700 ${size}px system-ui, sans-serif`; const ls = wrap(g, t, w - 22), h = ls.length * size * 1.22 + 16
+  g.fillStyle = 'rgba(0,0,0,.25)'; rr(g, x + 2, y - h / 2 + 4, w, h, 14); g.fill(); g.fillStyle = '#fff'; rr(g, x, y - h / 2, w, h, 14); g.fill()
+  if (tail) { g.beginPath(); g.moveTo(x + 4, y - 9); g.lineTo(x - 12, y + 4); g.lineTo(x + 4, y + 9); g.fill() }
+  ls.forEach((l, i) => text(g, l, x + 11, y - h / 2 + 8 + size * 1.22 * (i + 0.5), size, '#3a2400', { align: 'left', weight: 700 }))
+}
+export function drawProduct(g, x, y, w, h, [icon, name], { bad, good } = {}) {
+  g.save(); g.translate(x, y); if (bad) g.globalAlpha = 0.3
+  g.fillStyle = 'rgba(0,0,0,.3)'; rr(g, -w / 2 + 2, -h / 2 + 4, w, h, 10); g.fill()
+  g.fillStyle = good ? '#c9ffd9' : '#fffdf5'; g.strokeStyle = good ? '#23b566' : INK; g.lineWidth = good ? 4 : 2; rr(g, -w / 2, -h / 2, w, h, 10); g.fill(); g.stroke()
+  g.fillStyle = '#1d9a5b'; rr(g, -w / 2 + 4, h / 2 - h * 0.36, w - 8, h * 0.3, 5); g.fill()
+  g.font = `${h * 0.42}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(icon, 0, -h * 0.17)
+  text(g, name, 0, h / 2 - h * 0.21, Math.min(13, h * 0.19), '#fff', { max: w - 14, weight: 800 })
+  g.restore()
+}
+// ---------- vaso grande con carbón y estrellas ----------
+export function drawBeaker(g, x, y, w, h, colors, now) {
+  const path = (i) => { g.beginPath(); g.moveTo(x - w / 2 + i, y - h); g.lineTo(x - w / 2 + i, y - 20); g.quadraticCurveTo(x - w / 2 + i, y - i, x - w / 2 + 20, y - i); g.lineTo(x + w / 2 - 20, y - i); g.quadraticCurveTo(x + w / 2 - i, y - i, x + w / 2 - i, y - 20); g.lineTo(x + w / 2 - i, y - h) }
+  const top = y - h * 0.86; g.save(); path(4); g.closePath(); g.clip()
+  const gr = g.createLinearGradient(0, top, 0, y); [...colors].reverse().forEach((c, i) => gr.addColorStop(i / Math.max(1, colors.length - 1), c)); g.fillStyle = gr; g.globalAlpha = 0.86
+  g.beginPath(); g.moveTo(x - w, y); for (let q = -1; q <= 1.01; q += 0.1) g.lineTo(x + q * w * 0.5, top + Math.sin(q * 9 + now / 200) * 2.5); g.lineTo(x + w, y); g.fill(); g.globalAlpha = 1
+  g.restore(); path(0); g.strokeStyle = 'rgba(240,250,255,.95)'; g.lineWidth = 4; g.stroke()
+  for (let k = 1; k < 6; k++) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + w / 2 - 4, y - h * 0.15 * k); g.lineTo(x + w / 2 - (k % 2 ? 16 : 26), y - h * 0.15 * k); g.stroke() }
+}
+export function drawCoal(g, x, y, r, now) {
+  g.fillStyle = 'rgba(170,90,255,.35)'; g.beginPath(); g.arc(x, y, r * 1.35, 0, TAU); g.fill()
+  g.save(); g.translate(x, y); g.rotate(Math.sin(now / 300 + x) * 0.3); g.fillStyle = '#1b1a20'; g.strokeStyle = '#5b5568'; g.lineWidth = 2
+  g.beginPath(); [[-0.9, -0.3], [-0.35, -0.95], [0.5, -0.8], [0.98, -0.05], [0.6, 0.8], [-0.3, 0.95], [-0.95, 0.4]].forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](a * r, b * r)); g.closePath(); g.fill(); g.stroke()
+  g.fillStyle = '#ff4438'; g.beginPath(); g.ellipse(-r * 0.32, -r * 0.05, r * 0.17, r * 0.1, 0.4, 0, TAU); g.ellipse(r * 0.32, -r * 0.05, r * 0.17, r * 0.1, -0.4, 0, TAU); g.fill()
+  g.restore()
+}
+export function drawStar(g, x, y, r, a = 0) {
+  g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#ffe066'; g.strokeStyle = '#b87400'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath()
+  for (let i = 0; i < 10; i++) { const q = i % 2 ? r * 0.48 : r, t = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(Math.cos(t) * q, Math.sin(t) * q) } g.closePath(); g.fill(); g.stroke(); g.restore()
+}
+// ---------- apagón ----------
+export function drawSwitch(g, x, y, on) {
+  g.fillStyle = '#fffdf5'; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, x - 22, y - 29, 44, 58, 8); g.fill(); g.stroke()
+  g.fillStyle = on ? '#7dffb0' : '#ff5a5a'; g.beginPath(); g.arc(x, y - 19, 4, 0, TAU); g.fill()
+  g.fillStyle = '#d8d2c2'; rr(g, x - 11, y - 11, 22, 32, 5); g.fill(); g.stroke(); g.fillStyle = '#fff'; rr(g, x - 9, on ? y - 9 : y + 5, 18, 14, 3); g.fill(); g.stroke()
+}
+export function drawEyes(g, x, y, s, a) {
+  g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha = a
+  for (const d of [-1, 1]) { g.fillStyle = 'rgba(255,40,30,.25)'; g.beginPath(); g.ellipse(d * 12, 0, 14, 10, 0, 0, TAU); g.fill(); g.fillStyle = '#ff2b22'; g.beginPath(); g.moveTo(d * 3, 4); g.quadraticCurveTo(d * 10, -8, d * 22, -6); g.quadraticCurveTo(d * 15, 8, d * 3, 4); g.fill() }
+  g.restore()
+}
+// ---------- cuchara ----------
+export function drawSpoon(g, x, y, s, color, full = true) {
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineCap = 'round'; g.strokeStyle = '#7a8692'; g.lineWidth = 8; g.beginPath(); g.moveTo(12, 0); g.quadraticCurveTo(40, 3, 74, 22); g.stroke(); g.strokeStyle = '#dfe6ec'; g.lineWidth = 5; g.stroke()
+  g.fillStyle = '#c9d3dc'; g.strokeStyle = '#7a8692'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, 17, 10, 0.08, 0, TAU); g.fill(); g.stroke()
+  if (full) { g.fillStyle = color; g.beginPath(); g.ellipse(0, -2, 13, 7, 0.08, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(-4, -4, 4, 2, 0, 0, TAU); g.fill() }
+  g.restore()
 }

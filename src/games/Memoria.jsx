@@ -139,7 +139,7 @@ export default function Memoria({ seed, theme, onFinish }) {
       {!lab && <p>Al empezar verás las cartas un momento: ¡memoriza! El reloj no corre hasta que se tapan.</p>}
       <p>{botica ? <><b>📋 La receta:</b> si haces la pareja que pide Mabel, <b>+150</b>.</> : <><b>🎯 Objetivo:</b> si haces la pareja que se pide, <b>+150</b>.</>} Seguidas sin fallar suman <b>racha</b>.</p>
       {lab
-        ? <p><b>🧪 Laboratorio:</b> pesar, machacar, mezclar <b>en orden</b>, calentar, <b>enrasar</b> y agitar. Puntúan la precisión y el tiempo que sobre.</p>
+        ? <p><b>🧪 Laboratorio:</b> pesar, mezclar <b>en orden</b>, calentar, <b>enrasar</b>… y atender a los clientes. Puntúan la precisión y el tiempo que sobre.</p>
         : <p>Completar un nivel da +1000 y bonus por tiempo; cada fallo resta 40. Si se acaba el tiempo, se acaba la partida.</p>}
     </Ready>
   )
