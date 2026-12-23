@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '../caras'
-import { RODILLO, TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga, premioTraga } from '../casino'
+import { TIRADAS, RODILLO, TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga, premioTraga } from '../casino'
 import { mesaDemo } from '../pokerDemo'
 import { DialogHost, notify } from '../ui'
 import { fmtShort } from '../util'
@@ -41,7 +41,7 @@ function servidor(limpio) {
   let retos = [quedo({ id: ++id, a: 13, b: ME, game: 'ppt', stake: 20, ma: 'pta' }), quedo({ id: ++id, a: 3, b: ME, game: 'dado', stake: 15, ma: '' }), quedo({ id: ++id, a: 9, b: null, game: 'pares', stake: 25, ma: 'p3' })]
   const jugados = [{ id: ++id, a: 10, b: 8, game: 'moneda', stake: 30, ma: 'c', mb: '', result: { sale: 'x' }, winner: 8, at: hace(40) }, { id: ++id, a: 6, b: 11, game: 'dado', stake: 10, ma: '', mb: '', result: { a: [6, 5], b: [2, 2] }, winner: 6, at: hace(95) }]
   const tiradas = [7, 32, 0, 15, 22].map((n, i) => ({ id: ++id, who: [1, 9, 4, 13, 6][i], n, amount: [-10, 25, -50, 10, -5][i] })).reverse()
-  let boletos = 3, palancas = 20
+  let boletos = 3, palancas = TIRADAS
   const premios = [{ id: ++id, who: 8, r: ['pina', 'pina', 'pina'], pays: 250 }, { id: ++id, who: 13, r: ['cara', 'cara', 'cara'], pays: 200 }, { id: ++id, who: 3, r: ['campana', 'campana', 'campana'], pays: 160 }]
   // «¿Quién es más probable que…?»: preguntas solo para el ensayo; las de verdad son sorpresa
   const PREG = ['se coma el turrón que era para las visitas', 'se pierda yendo a un sitio que ya conoce', 'mande un mensaje al grupo que no era', 'diga «la última» y se quede tres horas más']
@@ -88,7 +88,7 @@ function servidor(limpio) {
     casino: async () => get(),
     quien: async () => structuredClone({ hoy: { day: dia(hoy), q: PREG[(hoy - 1) % PREG.length], closes_at: medianoche(), votos: votos.length + !!miVoto, yo: miVoto }, res: salio }),
     traga: async (stake) => {
-      cobrarme(stake); if (palancas < 1) fallo('Se acabaron las 20 tiradas de hoy. Mañana, más.')
+      cobrarme(stake); if (palancas < 1) fallo(`Se acabaron las ${TIRADAS} tiradas de hoy. Mañana, más.`)
       const r = [de(RODILLO), de(RODILLO), de(RODILLO)], pays = stake * premioTraga(r).veces
       palancas--; yo.mesas += pays - stake; if (pays >= 8 * stake) premios.unshift({ id: ++id, who: ME, r, pays }); return { r, stake, pays }
     },
@@ -134,7 +134,7 @@ function servidor(limpio) {
       b.payout = y && x.total === y.total ? b.stake : ok ? cobra(b.stake, b.odds) : 0
       if (b.who === ME) { yo.en_juego -= b.stake; yo.apuestas += b.payout - b.stake } else { otros[b.who].total += b.payout - b.stake; otros[b.who].net += b.payout - b.stake }
     })
-    pagadas = vivas.sort((x, y) => y.payout - x.payout); vivas = [...ocultas, ...abiertas]; abiertas = []; hoy++; ocultas = mesaDe(dia(hoy + 1)); boletos = 3; palancas = 20
+    pagadas = vivas.sort((x, y) => y.payout - x.payout); vivas = [...ocultas, ...abiertas]; abiertas = []; hoy++; ocultas = mesaDe(dia(hoy + 1)); boletos = 3; palancas = TIRADAS
     yo.paga += 20; yo.juegos += 20; yo.trivial += 10; gente.forEach((p) => { otros[p.id].total += 50 })
   }
   return { A, noche, hoy: () => dia(hoy) }

@@ -27,7 +27,7 @@ Ranking de cada juego (`supabase/031_marcas.sql`, `src/screens/Marcas.jsx`): en 
 
 Rasca y gana gratis (`supabase/026_rasca.sql`, `src/screens/Rasca.jsx`): 3 boletos al día, desde el día que diga la clave `rasca` de `app_config`. Con menos de 20 piñitas toca siempre (de 30 a 100); con más, 6 de cada 10 veces (de 10 a 100). Las monedas para rascar (`supabase/028_monedas.sql`, `src/screens/Lamina.jsx`) se compran en la tienda y solo cambian el dibujo.
 
-Tragaperras (`supabase/027_tragaperras.sql`, `src/screens/Tragaperras.jsx`): 20 tiradas al día de 5, 10 o 20 piñitas, desde el día que diga la clave `tragaperras` de `app_config`. Tres piñas pagan 50 veces lo apostado; de media devuelve casi 105 de cada 100 (`032_tragaperras_a_favor.sql`). Los premios están en `TRAGA` (`src/casino.js`) y en `tp_traga_paga`: si se cambian, en los dos sitios.
+Tragaperras (`supabase/027_tragaperras.sql`, `src/screens/Tragaperras.jsx`): 25 tiradas al día de 5, 10 o 20 piñitas, desde el día que diga la clave `tragaperras` de `app_config`. Tres piñas pagan 50 veces lo apostado; de media devuelve 114 de cada 100 (`034_tragaperras_25.sql`). Los premios están en `TRAGA` (`src/casino.js`) y en `tp_traga_paga`: si se cambian, en los dos sitios.
 
 Sala de póker en directo (`supabase/018_poker.sql`, `src/poker.js`, `src/screens/Poker.jsx`): Texas Hold'em de 2 a 8 por mesa. Las cartas tapadas solo salen del servidor para su dueño y las mesas avanzan cuando alguien las mira, sin procesos de fondo. Va aparte del resto del casino: solo aparece si existe la clave `poker` en `app_config`. `src/pokerDemo.js` es la mesa de mentira del ensayo y `src/screens/pokerFx.js`, las animaciones: comparan cada foto de la mesa con la anterior y no mandan nada al servidor.
 
