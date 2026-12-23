@@ -1028,3 +1028,12 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .lb-card-pic img { width: 54px; height: 54px; margin: -4px 0 0; } .lb-card-pic small { flex: 1; line-height: 1.25; } .lb-card-pic b { font-size: 42px; font-weight: 400; }
 .lb-legend { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; } .lb-legend span { display: flex; align-items: center; background: #fff; border-radius: 12px; padding: 3px 5px; } .lb-legend img { width: 26px; height: 26px; } .lb-legend i { font-style: normal; color: #3a2a4a; font-size: 11px; }
 @media (max-height: 600px) { .lb-win { width: 66px; } .lb-visitor { width: 70px; } .lb-tool img { width: 30px; } .lb-legend { gap: 5px; } .lb-legend img { width: 22px; height: 22px; } .lb-morning { top: 12%; } }
+
+/* accesos de "Hoy": sobre, casino y trofeos en una fila, para que el juego quede cerca */
+.hoy-extras { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 0 0 12px; }
+.hoy-extras > button { display: flex; flex-direction: column; justify-content: center; gap: 5px; margin: 0; padding: 10px 6px; min-height: 96px; text-align: center; border-radius: 18px; }
+.hoy-extras > button > span { flex: none !important; } .hoy-extras b { font-size: 14px !important; line-height: 1.15; }
+.hoy-extras small, .hoy-extras .ms-card > i, .hoy-extras em { display: none; }
+.hoy-extras .ms-card .ms-sobre { width: 46px; } .hoy-extras .cs-hoy .pin-n { font-size: 16px; }
+.hoy-extras > button b { text-align: center; }
+button.todo-item { border: 0; font-family: inherit; color: inherit; cursor: pointer; }
