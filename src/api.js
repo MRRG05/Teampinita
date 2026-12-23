@@ -37,6 +37,7 @@ export function authed(s) {
     finish: (attempt, score) => call('finish_attempt', { ...a, p_attempt: attempt, p_score: Math.round(score) }),
     answer: (option, qn = 0) => call('answer_question', { ...a, p_option: option, p_qn: qn }),
     board: () => call('get_board', a),
+    live: () => call('get_live', a),
     messages: () => call('get_messages', a),
     reactions: () => call('get_reactions', a),
     react: (message, emoji) => call('react_message', { ...a, p_message: message, p_emoji: emoji }),

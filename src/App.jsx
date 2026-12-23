@@ -138,7 +138,7 @@ function Main() {
   const showGala = (b, auto) => {
     const final = day === 'final', pod = final ? leaguePodium(b) : dayPodium(b.days[0]), key = final ? 'final' : b.days[0]?.day
     if (!pod.length) return
-    // Una partida empezada antes de medianoche aún cuenta hasta las 00:20: si el podio que se vio ya no es el bueno, se repite la gala avisando.
+    // Si el podio que se vio ya no es el bueno (en la última jornada aún cuenta hasta las 13:20 una partida empezada antes), se repite la gala avisando.
     const sig = podiumSig(pod), old = localStorage.getItem('tp_gala_pod')
     const seen = localStorage.getItem('tp_gala_seen') === key, changed = seen && !!old && old !== sig
     if (auto && seen && !changed) return
@@ -207,7 +207,7 @@ function Main() {
       </header>
       <main key={tab}>
         {tab !== 'muro' && <AvisoTrofeos list={nuevo} onOpen={() => setEntrega(nuevo)} />}
-        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={setDay} trofeos={trofeos} goTrophies={() => setTab('yo')} onHack={setHack} casino={casino} goCasino={() => goCasino(null)} />}
+        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={setDay} trofeos={trofeos} goTrophies={() => setTab('yo')} onHack={setHack} casino={casino} goCasino={() => goCasino(null)} goRanking={() => setTab('ranking')} />}
         {tab !== 'casino' && <AvisoBroma d={casino} me={me} onOpen={goCasino} />}
         {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} trofeos={trofeos} />}
         {tab === 'salon' && <Arcade A={A} />}

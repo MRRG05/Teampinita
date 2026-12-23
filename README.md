@@ -9,7 +9,10 @@ App web instalable (PWA) para la liga de minijuegos del grupo: un minijuego al d
 - Trofeos (`src/trofeos.js`, `supabase/016_trofeos.sql`): se calculan a partir de partidas y muro, sin dar puntos. Ensayo con datos inventados: `/?trofeos=1`.
 
 ## Puntos
-Cada día: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 … hasta 1. +2 por jugar, +5 por acertar la pregunta. Vale el mejor de 3 intentos; hay 1 partida de prueba que no cuenta. Los resultados se revelan a medianoche (el 26 a las 13:00, editable desde Admin).
+Cada día: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 … hasta 1. +2 por jugar, +5 por acertar la pregunta. Vale el mejor de 3 intentos; hay 1 partida de prueba que no cuenta. Los juegos y el trivial se cierran a las 23:00 y los resultados se revelan a medianoche (el 2 de enero, ambas cosas a las 13:00).
+
+## Hora de hype y ranking provisional
+Con `supabase/020_hora_hype.sql` y dos claves en `app_config`: `cierre` (primer día que se cierra a las 23:00) y `cortes` (horas a las que se actualiza el ranking, `12:00,18:00,20:00`). De 23:00 a 00:00 el ranking se tapa y «Hoy» enseña la pista del día siguiente y el vídeo del malo: `public/serie/<día>.mp4` (720x1280, unos 4 MB) con su carátula `<día>.jpg`. Si no hay archivo de ese día, no sale nada.
 
 ## Casino Piñita
 Apuestas, ruleta, retos y tienda con piñitas, monedas de mentira que no dan puntos ni ventaja en la liga (`supabase/017_casino.sql`, `src/casino.js`, `src/screens/Casino.jsx`). Solo aparece si existe la clave `casino` en `app_config` (primer día por el que se puede apostar). Ensayo sin guardar nada: `/?casino=1`.
