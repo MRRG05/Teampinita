@@ -11,7 +11,6 @@ const getBest = (k) => +localStorage.getItem(bestKey(k)) || 0
 
 const NADA = {
   tope: 'Hoy ya has sacado todas las piñitas del Salón. Mañana, más.',
-  juego: 'Este juego ya no da más piñitas hoy. Prueba con otro.',
   corta: 'Para dar piñitas hay que aguantar 15 segundos y sumar algún punto.',
   tarde: 'Se te ha quedado abierta demasiado rato y ya no da piñitas.',
   red: 'No había conexión, así que esta no ha dado piñitas.',
@@ -28,8 +27,7 @@ export default function Arcade({ A, reloadCasino }) {
   const loadSalon = () => A.salon().then(s => setSalon(s?.on ? s : null)).catch(() => {})
   useEffect(() => { A.board().then(setB).catch(e => setErr(e.message)); loadSalon() }, [])
 
-  const cobradas = (it) => salon?.cobradas[it.id] || 0
-  const paga = (it) => !!salon && salon.hoy < salon.tope && cobradas(it) < salon.veces
+  const paga = !!salon && salon.hoy < salon.tope
 
   if (err) return <div className="panel err">{err}</div>
   if (!b) return <div className="loading">Cargando…</div>
@@ -53,13 +51,13 @@ export default function Arcade({ A, reloadCasino }) {
 
   function start(it) {
     setResult(null)
-    play.current = paga(it) ? A.salonStart(it.day, it.slot).catch(() => 'red') : null
+    play.current = paga ? A.salonStart(it.day, it.slot).catch(() => 'red') : null
     setPlaying({ ...it, seed: Math.floor(Math.random() * 1e9) })
   }
 
   async function cobrar(run, s, it) {
     if (!salon) return null
-    if (!run) return { por: salon.hoy >= salon.tope ? 'tope' : 'juego' }
+    if (!run) return { por: 'tope' }
     const id = await run
     if (id === 'red') return { por: 'red' }
     const r = id ? await A.salonFinish(id, s).catch(() => ({ por: 'red' })) : { por: 'tope' }
@@ -97,7 +95,7 @@ export default function Arcade({ A, reloadCasino }) {
           <div className="arc-pin">
             <b>{salon.hoy >= salon.tope ? '¡Tope de hoy conseguido!' : 'Hoy llevas'} <Pin n={salon.hoy} /> de {salon.tope}</b>
             <i><u style={{ width: `${(100 * salon.hoy) / salon.tope}%` }} /></i>
-            <small>{salon.paga} por partida acabada, hasta {salon.veces} veces cada juego.</small>
+            <small>{salon.paga} por partida acabada. Puedes repetir el mismo juego.</small>
           </div>
         )}
       </div>
@@ -121,7 +119,7 @@ export default function Arcade({ A, reloadCasino }) {
           const best = getBest(it.key)
           return (
             <button key={it.id} className={`arc-card ${it.slot === 2 ? 'alumnos' : ''}`} onClick={() => start(it)}>
-              {paga(it) && <em className="arc-mas"><Pin n={salon.paga} sign /></em>}
+              {paga && <em className="arc-mas"><Pin n={salon.paga} sign /></em>}
               <span className="arc-icon">{it.theme.hero || it.G.icon}</span>
               <b>{it.title}</b>
               <small>{fmtShort(it.day)}{it.honoree ? ` · ${it.honoree}` : ''}{it.slot === 2 ? ' · 🎓 alumnos' : ''}</small>
