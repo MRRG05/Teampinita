@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from '../caras'
-import { RODILLO, TRAGA, corto, marcar, premioTraga, quien } from '../casino'
+import { RODILLO, TIRADAS, TRAGA, corto, marcar, premioTraga, quien } from '../casino'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
 import { Titulo } from '../games/portada'
@@ -76,7 +76,7 @@ export default function Tragaperras({ A, me, d, reload, setHold }) {
     : res.malo && res.n !== 3 ? `«???»: ${res.malo}` : res.n === 3 && res.k === 'carbon' ? 'Tres de carbón. Algo habrás hecho'
       : res.n === 3 && res.k === 'pina' ? '¡¡TRES PIÑAS!!'
         : gana ? '¡Premio!' : res.pays ? 'Recuperas lo tuyo' : 'Nada. La siguiente es la buena'
-  const q = Math.ceil((quedan / 20) * 10) / 10 // la copa y el cigarrillo duran lo que las tiradas del día
+  const q = Math.ceil((quedan / TIRADAS) * 10) / 10 // la copa y el cigarrillo duran lo que las tiradas del día
   const no = quedan < 1 ? 'Mañana, otra ronda' : saldo < stake ? 'No te llegan las piñitas' : null
   return (
     <>
@@ -119,7 +119,7 @@ export default function Tragaperras({ A, me, d, reload, setHold }) {
         <table className="tg-tabla"><thead><tr><th /><th>Tres iguales</th><th>Dos iguales</th></tr></thead><tbody>
           {TRAGA.map(([k, tres, dos]) => <tr key={k}><td><Simbolo k={k} p={me} /><span>{NOMBRE[k][0].toUpperCase() + NOMBRE[k].slice(1)}</span></td><td>{tres ? <Pin n={tres * stake} /> : 'Nada'}</td><td>{dos ? <Pin n={dos * stake} /> : 'Nada'}</td></tr>)}
         </tbody></table>
-        <p className="hint">Cuenta la fila del centro y da igual el orden. Son 20 tiradas al día.</p>
+        <p className="hint">Cuenta la fila del centro y da igual el orden. Son {TIRADAS} tiradas al día.</p>
       </div>
       {premios.length > 0 && <div className="panel"><h3>Los últimos premios gordos</h3>{premios.map((x) => { const p = quien(d, x.who); return <div key={x.id} className="tg-premio"><Avatar name={p.name} emoji={p.emoji} size={36} mood="happy" /><b>{corto(p.name)}</b><span aria-label={x.r.map((k) => NOMBRE[k]).join(', ')}>{x.r.map((k, i) => <Simbolo key={i} k={k} p={p} />)}</span><Pin n={x.pays} /></div> })}</div>}
     </>
