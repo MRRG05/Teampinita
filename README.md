@@ -21,6 +21,8 @@ Volver a jugar en el Salón a juegos de días ya cerrados da piñitas (`supabase
 
 «¿Quién es más probable que…?» (`supabase/025_quien.sql`, `src/screens/Quien.jsx`): cada día, una pregunta en la sala de apuestas. Votar da 5 piñitas y se puede apostar hasta 50 a quién saldrá, al triple. Se destapa a las 23:00 y nunca se dice quién ha votado a quién. Solo aparece los días que tienen pregunta en `quien_days`; las preguntas no están en el repo para no destriparlas.
 
+Rasca y gana gratis (`supabase/026_rasca.sql`, `src/screens/Rasca.jsx`): 3 boletos al día, desde el día que diga la clave `rasca` de `app_config`. Con menos de 20 piñitas toca siempre (de 30 a 100); con más, 6 de cada 10 veces (de 10 a 100).
+
 Sala de póker en directo (`supabase/018_poker.sql`, `src/poker.js`, `src/screens/Poker.jsx`): Texas Hold'em de 2 a 8 por mesa. Las cartas tapadas solo salen del servidor para su dueño y las mesas avanzan cuando alguien las mira, sin procesos de fondo. Va aparte del resto del casino: solo aparece si existe la clave `poker` en `app_config`. `src/pokerDemo.js` es la mesa de mentira del ensayo.
 
 Muñeco a medida (`supabase/022_munecos.sql`, `src/muneco.js`, `src/screens/Editor.jsx`): cada uno cambia el pelo, los adornos, la cara y la ropa del suyo desde «Yo» o la tienda. Los dibujos están en `muneco.js` y los precios en la base de datos; una pieza sin precio sale a oscuras y con candado, y se estrena con `insert into shop_items(id, kind, price) values ('comp-halo', 'comp', 60)`. Quien no ha tocado nada sigue saliendo con su archivo de `src/assets/caras`. Ensayo sin guardar nada: `/?muneco=1`.
