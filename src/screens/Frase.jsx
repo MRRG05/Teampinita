@@ -3,7 +3,7 @@ import { Titulo } from '../games/portada'
 import { Avatar, faceSrc } from '../caras'
 import { fanfarria } from '../fanfarria'
 import { ask, notify, useOcupado } from '../ui'
-import { fmtDay, fmtLeft, MEDALS } from '../util'
+import { fmtDay, fmtLeft, fmtTime, MEDALS } from '../util'
 import { Pin } from './CasinoHoy'
 import './frase.css'
 
@@ -47,7 +47,7 @@ export function FraseCard({ A, me, data, reload, now }) {
   // El reloj del móvil puede ir un pelín por delante: se insiste hasta que el servidor abra la votación
   const tarde = !!t && !t.vota && now >= Date.parse(t.close_at)
   useEffect(() => { if (!tarde) return; const i = setInterval(reload, 4000); return () => clearInterval(i) }, [tarde, reload])
-  useEffect(() => { setOpen(false) }, [t?.day]) // a medianoche entra la gala
+  useEffect(() => { setOpen(false) }, [t?.day]) // al cambiar el día entra la gala
   if (!t && !last) return null
   const news = last && localStorage.getItem(SEEN) !== last.day
   const falta = t && (t.vota ? t.max > 0 && !t.votes.length : !t.mine)
@@ -107,8 +107,8 @@ function Escribir({ A, me, t, reload, now, onClose }) {
         {t.mine && <button className="fr-link" disabled={busy} onClick={quitar}>Quitar mi frase</button>}
       </>}
       <ol className="fr-pasos">
-        <li><b>Hasta las 23:00</b><span>La completas y la cambias las veces que quieras. {t.n > 0 ? `Ya hay ${t.n} ${t.n === 1 ? 'escrita' : 'escritas'}.` : 'Aún no hay ninguna.'} Quedan {fmtLeft(left)}.</span></li>
-        <li><b>De 23:00 a 00:00</b><span>Se votan las mejores, sin nombres.</span></li>
+        <li><b>Hasta las {fmtTime(t.close_at)}</b><span>La completas y la cambias las veces que quieras. {t.n > 0 ? `Ya hay ${t.n} ${t.n === 1 ? 'escrita' : 'escritas'}.` : 'Aún no hay ninguna.'} Quedan {fmtLeft(left)}.</span></li>
+        <li><b>De {fmtTime(t.close_at)} a {fmtTime(t.reveal_at)}</b><span>Se votan las mejores, sin nombres.</span></li>
         <li><b>En la gala</b><span>Se descubre quién escribió cada una. Con cariño, que se sabe todo.</span></li>
       </ol>
       <p className="fr-note">10 piñitas por escribir y 5 por votar. Las tres más votadas ganan 50, 25 y 10 más. No da puntos en la liga.</p>
@@ -133,7 +133,7 @@ function Votar({ A, me, t, reload, now }) {
       <div className="fr-cartel sm"><p><Texto text={t.text} /></p></div>
       {t.n === 0 ? <p className="fr-note big">Hoy no ha escrito nadie. Mañana hay otra frase.</p>
         : !t.max ? <p className="fr-note big">Con menos de 3 frases no hay votación. En la gala se ve quién ha escrito cada una.</p>
-          : <p className="fr-note big">{me.tester ? 'En Modo pruebas se ven, pero no se puede votar.' : sel.length ? <><b>{sel.length} de {t.max}</b> {t.max === 1 ? 'elegida' : 'elegidas'}. Se guarda solo y puedes cambiar hasta las 00:00.</> : t.max === 1 ? 'Toca la que más te guste.' : `Toca tus favoritas: puedes elegir hasta ${t.max}.`}</p>}
+          : <p className="fr-note big">{me.tester ? 'En Modo pruebas se ven, pero no se puede votar.' : sel.length ? <><b>{sel.length} de {t.max}</b> {t.max === 1 ? 'elegida' : 'elegidas'}. Se guarda solo y puedes cambiar hasta las {fmtTime(t.reveal_at)}.</> : t.max === 1 ? 'Toca la que más te guste.' : `Toca tus favoritas: puedes elegir hasta ${t.max}.`}</p>}
       <div className="fr-tiras">
         {t.answers.map((a) => (
           <button key={a.id} className={`fr-tira ${sel.includes(a.id) ? 'on' : ''}`} aria-pressed={sel.includes(a.id)} disabled={a.mine || !t.max || me.tester} onClick={() => tap(a.id)}>
@@ -212,7 +212,7 @@ export function FraseDemo() {
   return (
     <div className="app"><main style={{ paddingTop: 'calc(16px + env(safe-area-inset-top))' }}>
       <div className="panel"><h3>Ensayo de la frase del día</h3><p className="hint">Las respuestas son inventadas y no se guarda nada. Elige la hora y toca la tarjeta de abajo.</p>
-        <div className="fr-demo">{[['escribe', 'Por el día'], ['vota', 'A las 23:00'], ['gala', 'En la gala']].map(([k, l]) => <button key={k} className={`btn ${fase === k ? 'primary' : ''}`} onClick={() => go(k)}>{l}</button>)}</div></div>
+        <div className="fr-demo">{[['escribe', 'Por el día'], ['vota', 'En el hype'], ['gala', 'En la gala']].map(([k, l]) => <button key={k} className={`btn ${fase === k ? 'primary' : ''}`} onClick={() => go(k)}>{l}</button>)}</div></div>
       <FraseCard key={fase} A={A} me={{ name: 'Miguel' }} data={data} reload={async () => {}} now={Date.now()} />
     </main></div>
   )

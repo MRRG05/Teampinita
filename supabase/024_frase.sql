@@ -1,4 +1,4 @@
--- La frase del día (Miguel, 23-dic): cada uno completa la misma frase hasta que se cierran los juegos (23:00), se vota sin nombres
+-- La frase del día (Miguel, 23-dic): cada uno completa la misma frase hasta que se cierran los juegos, se vota sin nombres
 -- en la hora de hype y los autores se descubren en la gala. Da piñitas, nunca puntos de la liga.
 -- Solo añade tablas y funciones: no toca partidas, puntos ni mensajes, ni redefine nada del casino.
 -- El repositorio es público: las frases NO van aquí, se cargan a mano en la tabla. Un día sin frase no enseña nada.
@@ -100,7 +100,7 @@ begin
   me := tp_auth(p_id, p_pin);
   if me.hidden then raise exception 'En Modo pruebas no se puede escribir la frase'; end if;
   if d.day is null then raise exception 'Hoy no hay frase'; end if;
-  if now() >= tp_cierre(d.day, d.reveal_at) then raise exception 'La frase de hoy se ha cerrado a las 23:00. Ahora toca votar.'; end if;
+  if now() >= tp_cierre(d.day, d.reveal_at) then raise exception 'La frase de hoy ya se ha cerrado. Ahora toca votar.'; end if;
   if t = '' then delete from frase_answers where day = d.day and player_id = p_id; return; end if;
   if length(t) > 90 then raise exception 'Máximo 90 letras'; end if;
   insert into frase_answers(day, player_id, body) values (d.day, p_id, t) on conflict (day, player_id) do update set body = excluded.body, updated_at = now();
@@ -114,7 +114,7 @@ begin
   me := tp_auth(p_id, p_pin);
   if me.hidden then raise exception 'En Modo pruebas no se puede votar'; end if;
   if d.day is null then raise exception 'La votación ya se ha cerrado'; end if;
-  if now() < tp_cierre(d.day, d.reveal_at) then raise exception 'Se vota a partir de las 23:00'; end if;
+  if now() < tp_cierre(d.day, d.reveal_at) then raise exception 'Se vota a partir de las %', to_char(tp_cierre(d.day, d.reveal_at) at time zone 'Europe/Madrid', 'HH24:MI'); end if;
   select coalesce(array_agg(distinct x), '{}') into ids from unnest(p_answers) x;
   select tp_frase_max(count(*)::int) into tope from frase_answers where day = d.day;
   if cardinality(ids) > tope then raise exception 'Puedes elegir % como mucho', tope; end if;

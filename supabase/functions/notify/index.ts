@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
     const { data: frase } = await sb.from("frases").select("day").eq("day", today).eq("active", true).maybeSingle();
     const { count } = frase ? await sb.from("frase_answers").select("id", { count: "exact", head: true }).eq("day", today) : { count: 0 };
     const body = (count ?? 0) >= 3
-      ? `Los juegos están cerrados y el podio, tapado hasta las 00:00. Hay ${count} frases del día esperando tu voto ✍️`
+      ? `Los juegos están cerrados y el podio, tapado hasta la gala. Hay ${count} frases del día esperando tu voto ✍️`
       : "Los juegos de hoy están cerrados y el podio, tapado hasta las 00:00. Entra a ver qué viene 👀";
     payload = { title: "🔥 Empieza la hora del hype", body, url: "/", tag: "hype" };
   } else if (kind === "final") {
