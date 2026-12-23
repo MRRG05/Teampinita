@@ -1,4 +1,5 @@
-import { bromaDe, useLook } from './looks'
+import { bromaDe, lookDe, useLook } from './looks'
+import { cambiado, munecoSrc } from './muneco'
 import { bromaSrc, gorroSrc, marcoSrc } from './tiendaArt'
 import { tituloDe } from './casino'
 
@@ -12,7 +13,11 @@ export function faceKey(name) {
   const n = plain(name).split(' ')[0]
   return KEYS.find((k) => k === n) || (n.length >= 5 && KEYS.find((k) => k.startsWith(n))) || null
 }
-export const faceSrc = (name, mood = 'idle') => FILES[`./assets/caras/${faceKey(name)}-${mood}.svg`] || null
+// Su cara, con los cambios que se haya comprado (look, para probarle otros)
+export function faceSrc(name, mood = 'idle', look = lookDe(name)) {
+  const k = faceKey(name)
+  return k && cambiado(look) ? munecoSrc(k, mood, look) : FILES[`./assets/caras/${k}-${mood}.svg`] || null
+}
 // "Michel y Camille" → ['Michel', 'Camille']
 export const honorees = (txt) => (txt || '').split(/\s+y\s+|,/).map((s) => s.trim()).filter(Boolean)
 
@@ -20,7 +25,7 @@ const TONE = { mabel: '#ffd3d6', cristina: '#ffdcea', antonio: '#ffd9b0', claudi
 // Cara redonda de alguien del grupo; con badge, su icono elegido va en una esquina. Quien no tenga muñeco sale con su icono.
 // Sale con lo que lleve puesto de la tienda (look sirve para probar otra cosa sin comprarla).
 export function Avatar({ name, emoji, size = 34, mood = 'idle', badge = false, look }) {
-  const src = faceSrc(name, mood), worn = useLook(name), l = look || worn, broma = bromaDe(l)
+  const worn = useLook(name), l = look || worn, src = faceSrc(name, mood, l || {}), broma = bromaDe(l)
   return (
     <span className="av" style={{ width: size, height: size, fontSize: size * 0.58, background: TONE[faceKey(name)] || '#f3e7d8' }} aria-hidden="true">
       {src ? <span className="av-in"><img src={src} alt="" draggable={false} /></span> : emoji}
@@ -36,7 +41,7 @@ export function Muneco({ name, mood = 'happy', className = '', look }) {
   const worn = useLook(name), l = look || worn, broma = bromaDe(l)
   return (
     <span className={`mn ${className}`}>
-      <img src={faceSrc(name, mood)} alt="" draggable={false} />
+      <img src={faceSrc(name, mood, l || {})} alt="" draggable={false} />
       {gorroSrc(l?.gorro) && <img className="mn-gr" src={gorroSrc(l.gorro)} alt="" draggable={false} />}
       {broma && <img className="mn-gr" src={bromaSrc(broma.item)} alt="" draggable={false} />}
     </span>

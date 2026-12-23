@@ -5,6 +5,7 @@ import { TIENDA, corto, tituloDe } from '../casino'
 import { bromaDe } from '../looks'
 import { ask, notify, useOcupado } from '../ui'
 import { Pin } from './CasinoHoy'
+import Editor, { BotonEditor } from './Editor'
 import { Caras } from './Casino'
 
 // Tienda: todo es de adorno. Tocar algo lo prueba en el probador; se compra desde ahí.
@@ -13,6 +14,7 @@ export default function Tienda({ A, me, d, reload, victima: name }) {
   const [sel, setSel] = useState(null)
   const [victima, setVictima] = useState(() => d.gente.find((p) => p.name === name)?.id || null)
   const [busy, setBusy] = useState(false)
+  const [editor, setEditor] = useState(false)
   useOcupado(!!sel || busy)
   const mine = d.looks[me.name] || {}, sucio = bromaDe(mine)
   const esBroma = kind === 'broma', price = sel && d.items[sel], owned = sel && d.tengo.includes(sel), worn = sel && mine[kind] === sel
@@ -32,6 +34,8 @@ export default function Tienda({ A, me, d, reload, victima: name }) {
   return (
     <>
       {sucio && <div className="panel cs-sucio"><Avatar name={me.name} emoji={me.emoji} size={52} /><span><b>{corto(sucio.de)} te ha dejado así</b><small>Se quita solo en 24 horas, o pagando.</small></span><button className="btn small primary" disabled={busy} onClick={() => run(() => A.buy('limpiar'), () => sfx.splash())}>Limpiarme · {d.items.limpiar}</button></div>}
+      <BotonEditor d={d} me={me} onOpen={() => setEditor(true)} />
+      {editor && <Editor A={A} me={me} d={d} reload={reload} onClose={() => setEditor(false)} />}
       <div className="cs-prob">
         <div className="cs-secs">{Object.entries(TIENDA).map(([k, x]) => <button key={k} className={`chip ${kind === k ? 'sel' : ''}`} aria-pressed={kind === k} onClick={() => { setKind(k); setSel(null) }}>{x.icon} {x.name}</button>)}</div>
         <div className="cs-espejo">
@@ -57,7 +61,7 @@ export default function Tienda({ A, me, d, reload, victima: name }) {
             const has = d.tengo.includes(k)
             return (
               <button key={k} className={`${sel === k ? 'sel' : ''} ${has ? 'has' : ''}`} aria-pressed={sel === k} onClick={() => { sfx.tap(); setSel(sel === k ? null : k) }}>
-                {kind === 'muro' ? <span className={`msg mb-${k}`}>¡Os reviento!</span> : kind !== 'titulo' && <Avatar name={me.name} emoji={me.emoji} size={54} look={esBroma ? { broma: { item: k, hasta: '2100-01-01' } } : { [kind]: k }} />}
+                {kind === 'muro' ? <span className={`msg mb-${k}`}>¡Os reviento!</span> : kind !== 'titulo' && <Avatar name={me.name} emoji={me.emoji} size={54} look={{ ...mine, gorro: null, marco: null, broma: esBroma ? { item: k, hasta: '2100-01-01' } : null, ...(esBroma ? {} : { [kind]: k }) }} />}
                 <b>{name}</b>
                 {mine[kind] === k ? <em className="on">Puesto</em> : has ? <em>Tuyo</em> : <Pin n={d.items[k]} />}
               </button>
