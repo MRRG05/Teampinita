@@ -13,3 +13,5 @@ export function fmtLeft(ms) {
   return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}:${String(x).padStart(2, '0')}`
 }
 export const MEDALS = ['🥇', '🥈', '🥉', '🎖️', '🎖️']
+// La identidad del malo de la liga se descubre el 2 de enero a las 00:00 (hora de Madrid)
+export const maloOculto = () => Date.now() < Date.parse('2027-01-02T00:00:00+01:00')
