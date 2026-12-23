@@ -20,4 +20,4 @@ export const CLIENTES = [
   { k: 'miguel', t: 'Tres días programando sin parpadear. Los veo borrosos.', p: 'ojos', ok: '¡Anda, si sois 14!' },
 ]
 // Título que se gana según la pureza de la fórmula
-export const TITULOS = [[93, 'Farmacéutica honoris causa'], [82, 'Mano derecha de Mabel'], [68, 'Auxiliar de botica'], [50, 'Becario de rebotica'], [0, 'Curandero de feria']]
+export const TITULOS = [[93, 'Honoris causa en Farmacia'], [82, 'Mano derecha de Mabel'], [68, 'Auxiliar de botica'], [50, 'En prácticas en la rebotica'], [0, 'Remedios de feria']]
