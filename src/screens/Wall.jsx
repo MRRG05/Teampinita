@@ -3,10 +3,12 @@ import { fmtMsgTime } from '../util'
 import { Avatar } from '../caras'
 import { listNames } from '../liga'
 import { Trofeo } from './Trofeos'
+import { MisionCard, useMision } from './Mision'
 
 const QUICK = ['🔥', '😂', '🤡', '👑', '🧑‍🍳', '🪨 carbón pa ti', 'GG', 'Mañana os reviento']
 const REACTS = ['❤️', '😂', '🔥', '👏', '😱', '🤡']
-export default function Wall({ A, trofeos }) {
+export default function Wall({ A, me, trofeos }) {
+  const [mision, loadMision] = useMision(A, 30000)
   const [msgs, setMsgs] = useState([])
   const [text, setText] = useState('')
   const [err, setErr] = useState('')
@@ -30,6 +32,7 @@ export default function Wall({ A, trofeos }) {
   }
   return (
     <div className="wall">
+      <MisionCard bar A={A} me={me} data={mision} reload={loadMision} />
       <div className="panel msgs">
         <h3>💬 Muro de piques</h3>
         {msgs.length === 0 && <p className="hint">Nadie ha dicho nada todavía. Rompe el hielo… 🧊</p>}
