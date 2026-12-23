@@ -19,7 +19,7 @@ Con `supabase/020_hora_hype.sql` y dos claves en `app_config`: `cierre` (primer 
 ## Casino Piñita
 Apuestas, ruleta, retos y tienda con piñitas, monedas de mentira que no dan puntos ni ventaja en la liga (`supabase/017_casino.sql`, `src/casino.js`, `src/screens/Casino.jsx`). Solo aparece si existe la clave `casino` en `app_config` (primer día por el que se puede apostar). Ensayo sin guardar nada: `/?casino=1`.
 
-Volver a jugar en el Salón a juegos de días ya cerrados da piñitas (`supabase/021_salon.sql`): 10 por partida y 100 al día como mucho. Se guarda en `salon_plays`, aparte de `attempts`, así que no toca la liga.
+Volver a jugar en el Salón a juegos de días ya cerrados da piñitas (`supabase/021_salon.sql`, `033_salon_300.sql`): 30 por partida y 300 al día como mucho. Se guarda en `salon_plays`, aparte de `attempts`, así que no toca la liga.
 
 Ranking de cada juego (`supabase/031_marcas.sql`, `src/screens/Marcas.jsx`): en Histórico › Por juego sale la mejor marca de cada uno en los juegos ya cerrados, juntando `attempts` y `salon_plays`. Las partidas del Salón se guardan siempre, aunque ya se tenga el tope de piñitas. No da puntos.
 
