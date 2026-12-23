@@ -22,13 +22,13 @@ export default function Rasca({ A, d, reload, setHold }) {
   const hay = d.rasca > 0
   async function coger() {
     setBusy(true); setHold(d.yo.saldo)
-    try { const { premio, quedan } = await A.rasca(); setBoleto({ premio, quedan, c: casillas(premio) }); sfx.tap() } catch (e) { setHold(null); setBoleto(null); notify(e.message) }
+    try { const { premio, quedan } = await A.rasca(); setBoleto({ id: Date.now(), premio, quedan, c: casillas(premio) }); sfx.tap() } catch (e) { setHold(null); setBoleto(null); notify(e.message) }
     reload(); setBusy(false)
   }
   return (
     <>
       <button className={`rc-boton ${hay ? 'on' : ''}`} disabled={!hay || busy} onClick={coger}>🎟️ {hay ? 'Rasca y gana gratis' : 'Mañana, 3 rascas más'}{hay && <em>{d.rasca}</em>}</button>
-      {boleto && <Boleto key={boleto.quedan} b={boleto} busy={busy} onVer={() => setHold(null)} onOtro={coger} onClose={() => { setHold(null); setBoleto(null) }} />}
+      {boleto && <Boleto key={boleto.id} b={boleto} busy={busy} onVer={() => setHold(null)} onOtro={coger} onClose={() => { setHold(null); setBoleto(null) }} />}
     </>
   )
 }
