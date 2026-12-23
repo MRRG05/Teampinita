@@ -146,7 +146,7 @@ function Main() {
         <span className="who-mini"><Avatar name={me.name} emoji={me.emoji} size={28} mood="happy" /> {me.name}</span>
       </header>
       <main key={tab}>
-        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala && galaFor === (day || galaFor)} goWall={() => setTab('muro')} onDay={setDay} />}
+        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={setDay} />}
         {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} />}
         {tab === 'salon' && <Arcade A={A} />}
         {tab === 'historico' && <History A={A} />}
