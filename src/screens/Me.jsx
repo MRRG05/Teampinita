@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { enablePush, isIOS, isStandalone, pushSupported } from '../push'
 import { notify } from '../ui'
+import { faceSrc } from '../caras'
 
 const EMOJIS = ['🚒', '💊', '👶', '✈️', '📜', '🥐', '🪖', '🍎', '💉', '⚡', '🏖️', '📣', '🧠', '💻', '🎄', '🎅', '🤶', '⛄', '🦌', '🎁', '⭐', '🍪', '🧦', '🔔', '🐧', '🍷', '🥂', '🍫', '🧑‍🎄', '🌲', '❄️', '🍗', '🦃', '👑', '🤡', '😎', '🐻', '🦊']
 
@@ -19,12 +20,13 @@ export default function Me({ A, me, setMe, logout }) {
   return (
     <div>
       <div className="panel center">
-        <div className="emoji-xl">{me.emoji}</div>
-        <h2>{me.name}</h2>
+        {faceSrc(me.name) ? <img className="me-face" src={faceSrc(me.name, 'happy')} alt="" /> : <div className="emoji-xl">{me.emoji}</div>}
+        <h2>{me.name} {faceSrc(me.name) && me.emoji}</h2>
         {me.is_admin && <p className="hint">👑 Admin de la liga</p>}
       </div>
       <div className="panel">
         <h3>Tu icono</h3>
+        <p className="hint" style={{ marginTop: 0 }}>Sale junto a tu cara en el ranking y el muro.</p>
         <div className="emoji-grid">{EMOJIS.map(e => <button key={e} className={`chip ${me.emoji === e ? 'sel' : ''}`} onClick={() => pick(e)}>{e}</button>)}</div>
       </div>
       <div className="panel">

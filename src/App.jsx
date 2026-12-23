@@ -1,6 +1,8 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { api, authed, loadSession, saveSession } from './api'
-import { DialogHost } from './ui'
+import { DialogHost, usePlayingNow } from './ui'
+import { Avatar } from './caras'
+import { dayPodium, leaguePodium, podiumSig } from './liga'
 import Login from './screens/Login'
 import Today, { pendingToday } from './screens/Today'
 import { DayCoverFull } from './screens/Portada'
@@ -10,6 +12,7 @@ import Ranking from './screens/Ranking'
 import History from './screens/History'
 import Wall from './screens/Wall'
 import Me from './screens/Me'
+import Gala from './screens/Gala'
 import Admin from './screens/Admin'
 import Arcade from './screens/Arcade'
 import { GAMES, STUDENT_GAMES } from './games'
@@ -43,10 +46,23 @@ function CoverDemo({ k, q }) {
   return <DayCoverFull today={{ day: q.get('dia') || '2026-12-24', counts: true, game_key: k, honoree: q.get('de'), title: q.get('juego') }} me={{ name: q.get('yo') }} G={GAMES[k]} onClose={() => { location.href = '/' }} />
 }
 
+// Ensayo de la gala con puntos inventados: /?gala=1 (y &final=1 para la del último día)
+function GalaDemo({ final }) {
+  const [b] = useState(() => {
+    const names = ['Claudia', 'Mario', 'Esther', 'Miguel', 'Mabel', 'Pablo', 'Andrea Zapico', 'Antonio', 'Camille', 'Alvarito', 'Paula', 'Michel', 'Cristi', 'Carmen']
+    const results = names.map((name, i) => ({ name, emoji: '🎄', played: true, played2: true, rank: i + 1, rank2: ((i + 3) % 14) + 1, q_pts: i % 4 === 0 ? 6 : 2, total: 62 - i * 4 }))
+    const ranking = names.map((name, i) => ({ id: i, name, emoji: '🎄', total: 128 - ((i * 5) % 14) * 7, wins: 0 })).sort((x, y) => y.total - x.total)
+    const day = { day: '2026-12-23', title: 'Salvar a los renos del fuego', title2: '¡Regalo o Carbón!', game_key: 'bombero', game2_key: 'regalo-o-carbon', trivia: [{}, {}, {}], results }
+    return { days: [day], ranking, revealed_days: 1, bonuses: [] }
+  })
+  return <Gala b={b} me={{ name: 'Miguel' }} final={final} onClose={() => { location.href = '/' }} />
+}
+
 export default function App() {
   const demo = new URLSearchParams(location.search).get('demo')
   if (demo) return <Demo k={demo} />
   const q = new URLSearchParams(location.search)
+  if (q.get('gala')) return <GalaDemo final={!!q.get('final')} />
   if (q.get('ensayo')) return <Ensayo k={q.get('ensayo')} q={q} G={GAMES[q.get('ensayo')]} />
   if (q.get('portada')) return <CoverDemo k={q.get('portada')} q={q} />
   return <Main />
@@ -67,6 +83,41 @@ function Main() {
     r.then(p => { if (p.is_admin !== me.is_admin || p.emoji !== me.emoji || p.name !== me.name) setMe({ ...me, ...p, pin: me.pin }) })
       .catch(e => { if (/incorrecto/i.test(e.message)) setMe(null) })
   }, [me?.id, me?.pin])
+
+  // Gala: al abrir la app (o al pasar la medianoche con ella abierta) si hay una jornada revelada que no se ha visto en este móvil.
+  // Espera a que acabe la partida en curso y va antes de la portada del día.
+  const playing = usePlayingNow()
+  const [day, setDay] = useState(null) // día abierto según el servidor; 'final' si se acabó la liga
+  const [galaFor, setGalaFor] = useState(null) // último día para el que ya se ha mirado si toca gala
+  const [gala, setGala] = useState(null)
+  const showGala = (b, auto) => {
+    const final = day === 'final', pod = final ? leaguePodium(b) : dayPodium(b.days[0]), key = final ? 'final' : b.days[0]?.day
+    if (!pod.length) return
+    // Una partida empezada antes de medianoche aún cuenta hasta las 00:20: si el podio que se vio ya no es el bueno, se repite la gala avisando.
+    const sig = podiumSig(pod), old = localStorage.getItem('tp_gala_pod')
+    const seen = localStorage.getItem('tp_gala_seen') === key, changed = seen && !!old && old !== sig
+    if (auto && seen && !changed) return
+    localStorage.setItem('tp_gala_seen', key); localStorage.setItem('tp_gala_pod', sig); setGala({ b, final, changed })
+  }
+  useEffect(() => {
+    if (!A || !day || playing || (welcome && !me.tester) || galaFor === day) return
+    let alive = true
+    const done = () => { if (alive) setGalaFor(day) }
+    const late = setTimeout(done, 6000) // sin respuesta: que no se quede sin portada
+    A.board().then(b => { if (alive) showGala(b, true) }).catch(() => {}).finally(() => { clearTimeout(late); done() })
+    return () => { alive = false; clearTimeout(late) }
+  }, [A, day, playing, welcome])
+  // Con la app abierta se vuelve a mirar al volver a ella, al cambiar de pestaña y cuando ya no puede entrar ninguna partida.
+  // Nunca durante una partida ni en el muro, para no cortar a quien está escribiendo.
+  useEffect(() => {
+    if (!A || !day || galaFor !== day || gala || playing || tab === 'muro') return
+    let alive = true
+    const check = () => { if (document.visibilityState === 'visible') A.board().then(b => { if (alive) showGala(b, true) }).catch(() => {}) }
+    check()
+    const end = setTimeout(check, 21 * 60000)
+    document.addEventListener('visibilitychange', check)
+    return () => { alive = false; clearTimeout(end); document.removeEventListener('visibilitychange', check) }
+  }, [A, day, galaFor, gala, playing, tab])
 
   // Puntos rojos en las pestañas: "Hoy" si te queda algo por jugar y "Muro" si hay mensajes nuevos
   useEffect(() => {
@@ -92,11 +143,11 @@ function Main() {
     <div className="app">
       <header className="top">
         <img src="/logo.svg" alt="" /><span>Team Piñita</span>
-        <span className="who-mini">{me.emoji} {me.name}</span>
+        <span className="who-mini"><Avatar name={me.name} emoji={me.emoji} size={28} mood="happy" /> {me.name}</span>
       </header>
       <main key={tab}>
-        {tab === 'hoy' && <Today A={A} me={me} ready={!welcome || !!me.tester} goWall={() => setTab('muro')} />}
-        {tab === 'ranking' && <Ranking A={A} me={me} />}
+        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={setDay} />}
+        {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} />}
         {tab === 'salon' && <Arcade A={A} />}
         {tab === 'historico' && <History A={A} />}
         {tab === 'muro' && <Wall A={A} />}
@@ -108,6 +159,7 @@ function Main() {
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><span>{i}{dots[k] && tab !== k && <i className="tab-dot" />}</span>{l}</button>
         ))}
       </nav>
+      {gala && !playing && <Gala {...gala} me={me} onClose={() => setGala(null)} />}
       {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
       <DialogHost />
     </div>

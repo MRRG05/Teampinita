@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { InstallBanner } from '../install'
+import { Avatar } from '../caras'
 
 export default function Login({ onLogin }) {
   const [players, setPlayers] = useState([])
@@ -42,7 +43,7 @@ export default function Login({ onLogin }) {
         <div className="who-grid">
           {players.map(p => (
             <button type="button" key={p.id} className={`who ${name === p.name ? 'sel' : ''}`} onClick={() => setName(p.name)}>
-              <span>{p.emoji}</span>{p.name}
+              <Avatar name={p.name} emoji={p.emoji} size={36} mood={name === p.name ? 'happy' : 'idle'} />{p.name}
             </button>
           ))}
         </div>

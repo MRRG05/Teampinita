@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { GAMES, STUDENT_GAMES } from '../games'
 import { fmtDay, MEDALS } from '../util'
+import { Avatar } from '../caras'
 
 export default function History({ A }) {
   const [b, setB] = useState(null)
@@ -28,7 +29,7 @@ export default function History({ A }) {
                   {d.results.map((r, k) => (
                     <tr key={r.name} className={r.played || r.played2 ? '' : 'dim'}>
                       <td>{r.total > 0 ? (k < 3 ? MEDALS[k] : k + 1) : '—'}</td>
-                      <td>{r.emoji} {r.name} {r.answered && <small className="tv-mini">❓{r.q_pts / 2}</small>}</td>
+                      <td><div className="rk-who"><Avatar name={r.name} emoji={r.emoji} size={28} /><span>{r.name} {r.answered && <small className="tv-mini">❓{r.q_pts / 2}</small>}</span></div></td>
                       <td className="num">{r.played ? <>{r.best}{r.rank <= 3 && <small> {MEDALS[r.rank - 1]}</small>}</> : '—'}</td>
                       {d.game2_key && <td className="num">{r.played2 ? <>{r.best2}{r.rank2 <= 3 && <small> {MEDALS[r.rank2 - 1]}</small>}</> : '—'}</td>}
                       <td className="num"><b>{r.total}</b></td>
