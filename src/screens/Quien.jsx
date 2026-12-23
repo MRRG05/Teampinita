@@ -5,13 +5,13 @@ import { fanfarria } from '../fanfarria'
 import { sfx } from '../games/sfx'
 import { corto, marcar, quien } from '../casino'
 import { notify, useOcupado } from '../ui'
-import { fmtLeft } from '../util'
+import { fmtLeft, fmtTime } from '../util'
 import { Caras, Fichas } from './Casino'
 import { Pin, quienNuevo } from './CasinoHoy'
 
 const lista = (a) => (a.length < 2 ? a[0] : `${a.slice(0, -1).join(', ')} y ${a[a.length - 1]}`)
 
-// «¿Quién es más probable que…?»: se vota con un toque y, si apetece, se apuesta a quién saldrá. Se destapa a las 23:00.
+// «¿Quién es más probable que…?»: se vota con un toque y, si apetece, se apuesta a quién saldrá. Se destapa al cerrarse los juegos.
 export default function Quien({ A, me, d, reload }) {
   const { hoy, res } = d.quien
   const [verRes, setVerRes] = useState(() => quienNuevo(d, me)) // recién destapado: a lo grande
@@ -69,7 +69,7 @@ function Votar({ A, d, h, reload }) {
             )}
         </>
       )}
-      <p className="qn-pie">{h.votos === 0 ? 'Aún no ha votado nadie' : h.votos === 1 ? 'Ha votado 1 persona' : `Han votado ${h.votos} de ${d.gente.length}`}. Se destapa a las 23:00.</p>
+      <p className="qn-pie">{h.votos === 0 ? 'Aún no ha votado nadie' : h.votos === 1 ? 'Ha votado 1 persona' : `Han votado ${h.votos} de ${d.gente.length}`}. Se destapa a las {fmtTime(h.closes_at)}.</p>
     </div>
   )
 }

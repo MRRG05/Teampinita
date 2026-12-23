@@ -133,7 +133,7 @@ function Main() {
       .catch(e => { if (/incorrecto/i.test(e.message)) setMe(null) })
   }, [me?.id, me?.pin])
 
-  // Gala: al abrir la app (o al pasar la medianoche con ella abierta) si hay una jornada revelada que no se ha visto en este móvil.
+  // Gala: al abrir la app (o al llegar la hora con ella abierta) si hay una jornada revelada que no se ha visto en este móvil.
   // Espera a que acabe la partida en curso y va antes de la portada del día.
   const playing = usePlayingNow()
   const [day, setDay] = useState(null) // día abierto según el servidor; 'final' si se acabó la liga

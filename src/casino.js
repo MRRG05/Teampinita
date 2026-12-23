@@ -1,6 +1,6 @@
 // Casino Piñita: monedas de mentira. Aquí, los nombres y las cuentas que comparten las pantallas; los precios y las cuotas los manda el servidor.
 export const APUESTAS = [
-  { k: 'gana', icon: '👑', name: 'Gana el día', ask: '¿Quién suma más puntos mañana?', say: (a) => `${a} gana el día` },
+  { k: 'gana', icon: '👑', name: 'Gana el día', ask: '¿Quién suma más puntos el próximo día?', say: (a) => `${a} gana el día` },
   { k: 'podio', icon: '🏆', name: 'Top 3', ask: '¿Quién acaba entre los 3 primeros?', say: (a) => `${a}, entre los 3 primeros` },
   { k: 'duelo', icon: '⚔️', name: 'Duelo', ask: 'Elige a dos: el primero que toques queda por delante', say: (a, b) => `${a} queda por delante de ${b}` },
   { k: 'ultimo', icon: '🥔', name: 'Último', ask: '¿Quién juega y queda el último?', say: (a) => `${a} queda el último` },

@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { gameFor, STUDENT_GAMES } from '../games'
-import { fmtDay, fmtLeft } from '../util'
+import { fmtDay, fmtLeft, fmtTime } from '../util'
 import { DayCover, DayCoverFull, useDayCover } from './Portada'
 import { Apuesta, FinalCountdown, LockScreen, TomorrowCard, useServerNow } from './Candado'
 import { Avatar } from '../caras'
@@ -29,14 +29,14 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   useWakeLock(!!playing)
   const [pushAsk, setPushAsk] = useState(() => (pushSupported() && Notification.permission === 'default') || (isIOS() && !isStandalone()))
 
-  const hype = !!data?.today && now >= Date.parse(data.today.close_at) && data.today.close_at < data.today.reveal_at // de 23:00 a 00:00
+  const hype = !!data?.today && now >= Date.parse(data.today.close_at) && data.today.close_at < data.today.reveal_at // del cierre a la gala
   const [cover, closeCover] = useDayCover((data?.today?.counts || me.tester) && data?.today?.day, data?.today?.game_key, ready && !playing && !result && !hype)
   useEffect(() => { if (hype) closeCover() }, [hype])
 
   const [mision, loadMision] = useMision(A)
   useEffect(() => { if (data?.today) loadMision() }, [data?.today?.day]) // al cambiar el día, sobre nuevo
   const [frase, loadFrase] = useFrase(A)
-  useEffect(() => { if (data?.today) loadFrase() }, [data?.today?.day, hype]) // frase nueva a las 00:00 y votación a las 23:00
+  useEffect(() => { if (data?.today) loadFrase() }, [data?.today?.day, hype]) // frase nueva con el día y votación al cerrarse los juegos
 
   const retry = useRef(0)
   useEffect(() => () => clearTimeout(retry.current), [])
@@ -50,7 +50,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     return A.today().then(setData).catch(e => setErr(e.message))
   }
   useEffect(() => { retryPendingFinish(A).finally(load) }, [])
-  // a medianoche se carga el día nuevo, pero nunca en mitad de una partida (cambiaría el juego que se está jugando)
+  // a la hora de la gala se carga el día nuevo, pero nunca en mitad de una partida (cambiaría el juego que se está jugando)
   const lastLoad = useRef(0)
   useEffect(() => {
     if (playing || !data?.today || new Date(data.today.reveal_at).getTime() > now || Date.now() - lastLoad.current < 1000) return
@@ -107,9 +107,9 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
         <InstallBanner compact />
         <div className="panel rules">
           <h3>Mientras tanto…</h3>
-          <p>Cada noche a las 00:00 se abre un día nuevo, dedicado a alguien del grupo, y tienes hasta las 23:00 para jugar.</p>
+          <p>Cada noche a las 22:00 se abre un día nuevo, dedicado a alguien del grupo, y tienes hasta las 21:00 del día siguiente para jugar.</p>
           <p>En cada juego hay una partida de prueba y 3 intentos que cuentan. Vale el mejor.</p>
-          <p>El podio de cada día se destapa a medianoche.</p>
+          <p>El podio de cada día se destapa a las 22:00.</p>
         </div>
       </div>
     )
@@ -131,7 +131,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     // descarga el juego ANTES de gastar el intento: si no se puede, no se pierde nada
     try { await (slot === 2 ? G2 : G).C.preload?.() }
     catch { setBusy(false); return notify('No se ha podido cargar el juego. Revisa la conexión y vuelve a intentarlo (no has gastado ningún intento).') }
-    // el juego y su tema se guardan al empezar: si a medianoche cambia el día, la partida sigue con el suyo
+    // el juego y su tema se guardan al empezar: si en la gala cambia el día, la partida sigue con el suyo
     try { const r = await A.start(kind, slot); setPlaying({ ...r, kind, slot, PG: slot === 2 ? G2 : G, theme: slot === 2 ? (t.theme2 || {}) : theme }) }
     catch (e) { notify(e.message); load() } finally { setBusy(false) }
   }
@@ -183,7 +183,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
 
   const fraseCard = <FraseCard A={A} me={me} data={frase} reload={loadFrase} now={now} />
 
-  // De 23:00 a 00:00: juegos cerrados y a esperar la gala
+  // Del cierre a la gala: juegos cerrados y a esperar la gala
   if (hype) {
     return (
       <div className="today">
@@ -206,7 +206,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
       {cover && <DayCoverFull today={t} me={me} G={G} onClose={closeCover} />}
       <DayCover today={t} me={me} G={G}>
         {theme.intro && <p className="dc-intro">{theme.intro}</p>}
-        <div className="dc-reveal">Se cierra en <b>{fmtLeft(closeIn)}</b>{closeIn < revealIn && ' · gala a las 00:00'}</div>
+        <div className="dc-reveal">Se cierra en <b>{fmtLeft(closeIn)}</b>{closeIn < revealIn && ` · gala a las ${fmtTime(t.reveal_at)}`}</div>
       </DayCover>
 
       <TodoStrip data={data} tester={me.tester} />
@@ -237,7 +237,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
               </div>
             )
           })}
-          <p className="hint">{Object.keys(data.my_answers || {}).length >= data.trivia.length ? '¡Trivial completado! Las respuestas correctas se ven a medianoche.' : 'Una sola oportunidad por pregunta. Las correctas se ven a medianoche.'}</p>
+          <p className="hint">{Object.keys(data.my_answers || {}).length >= data.trivia.length ? '¡Trivial completado! Las respuestas correctas se ven tras la gala.' : 'Una sola oportunidad por pregunta. Las correctas se ven tras la gala.'}</p>
         </div>
       )}
 
@@ -250,7 +250,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
             </div>
           ))}
         </div>
-        <p className="hint">Las puntuaciones de los demás se esconden hasta medianoche, pero el ranking va dando pistas durante el día. 🤫</p>
+        <p className="hint">Las puntuaciones de los demás se esconden hasta la gala, pero el ranking va dando pistas durante el día. 🤫</p>
       </div>
 
       {tease?.next && <><TomorrowCard next={tease.next} now={now} />{!me.tester && <Apuesta A={A} next={tease.next} people={data.status} goWall={goWall} />}</>}
@@ -285,7 +285,7 @@ function GameCard({ slot, G, tries, atts, busy, play, tester }) {
         {(!practiceUsed || tester) && <button className="btn big" disabled={busy} onClick={() => play('practice', slot)}>🧪 Partida de prueba (no puntúa)</button>}
         {scored.length < tries || tester
           ? <button className="btn primary big" disabled={busy} onClick={() => play('scored', slot)}>▶️ Jugar intento {scored.length + 1}{tester ? '' : ` de ${tries}`}</button>
-          : <p className="done-msg">✅ Ya has jugado a este. ¡Mañana más!</p>}
+          : <p className="done-msg">✅ Ya has jugado a este. ¡En la gala, más!</p>}
       </div>
     </div>
   )
