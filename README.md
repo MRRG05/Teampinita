@@ -21,6 +21,8 @@ Apuestas, ruleta, retos y tienda con piñitas, monedas de mentira que no dan pun
 
 Volver a jugar en el Salón a juegos de días ya cerrados da piñitas (`supabase/021_salon.sql`): 10 por partida y 100 al día como mucho. Se guarda en `salon_plays`, aparte de `attempts`, así que no toca la liga.
 
+Ranking de cada juego (`supabase/031_marcas.sql`, `src/screens/Marcas.jsx`): en Histórico › Por juego sale la mejor marca de cada uno en los juegos ya cerrados, juntando `attempts` y `salon_plays`. Las partidas del Salón se guardan siempre, aunque ya se tenga el tope de piñitas. No da puntos.
+
 «¿Quién es más probable que…?» (`supabase/025_quien.sql`, `src/screens/Quien.jsx`): cada día, una pregunta en la sala de apuestas. Votar da 5 piñitas y se puede apostar hasta 50 a quién saldrá, al triple. Se destapa al cerrarse los juegos y nunca se dice quién ha votado a quién. Solo aparece los días que tienen pregunta en `quien_days`; las preguntas no están en el repo para no destriparlas.
 
 Rasca y gana gratis (`supabase/026_rasca.sql`, `src/screens/Rasca.jsx`): 3 boletos al día, desde el día que diga la clave `rasca` de `app_config`. Con menos de 20 piñitas toca siempre (de 30 a 100); con más, 6 de cada 10 veces (de 10 a 100). Las monedas para rascar (`supabase/028_monedas.sql`, `src/screens/Lamina.jsx`) se compran en la tienda y solo cambian el dibujo.

@@ -160,6 +160,8 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .rules p { margin: 4px 0; font-size: 14px; }
 .hist-head { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
 .hist-head .day-label { color: var(--muted); }
+button.hist-head { width: 100%; gap: 10px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; } button.hist-head .day-label { display: block; }
+.mk-top { display: block; margin-top: 3px; font-size: 14px; } .mk-antes { display: block; font-weight: 400; } .mk-jugar { margin-top: 12px; } .mk-puesto { font-weight: 700; }
 .q-reveal { background: #f6efe6; border-radius: 12px; padding: 8px 12px; margin-top: 10px; }
 .q-reveal p { margin: 4px 0; }
 
