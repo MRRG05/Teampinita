@@ -44,7 +44,7 @@ export const acierta = (k, n) => (/^\d+$/.test(k) ? +k === n : n > 0 && (k[0] ==
 export const paga = (k) => (/^\d+$/.test(k) ? 36 : k[0] === 'd' ? 3 : 2)
 
 // Tragaperras: [símbolo, cuántas veces se cobra lo apostado con tres iguales, con dos, cuántas casillas ocupa en cada rodillo de 20]
-export const TRAGA = [['pina', 50, 5, 2], ['cara', 20, 3, 3], ['estrella', 12, 2, 4], ['regalo', 10, 1, 4], ['campana', 8, 0, 4], ['carbon', 0, 0, 3]]
+export const TRAGA = [['pina', 50, 5, 2], ['cara', 20, 3, 3], ['estrella', 12, 2, 4], ['regalo', 10, 2, 4], ['campana', 8, 0, 4], ['carbon', 0, 0, 3]]
 export const RODILLO = TRAGA.flatMap(([k, , , n]) => Array(n).fill(k))
 // La misma cuenta que tp_traga_paga en la base de datos: { veces, k: el símbolo que paga, n: cuántos hay }
 export function premioTraga(r) {
