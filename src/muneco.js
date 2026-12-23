@@ -17,6 +17,7 @@ export const COLOR = {
   negro: { n: 'Negro', c: '#1f1a1c' }, castano: { n: 'Castaño', c: '#6b3d22' }, rubio: { n: 'Rubio', c: '#e2b04a' }, pelirrojo: { n: 'Pelirrojo', c: '#c4521f' }, canas: { n: 'Canas', c: '#b9bcc6' }, platino: { n: 'Platino', c: '#f1e6c8' },
   rojo: { n: 'Rojo', c: '#dc2a3f' }, rosa: { n: 'Rosa', c: '#ff74ae' }, naranja: { n: 'Naranja', c: '#ff8a2b' }, amarillo: { n: 'Amarillo', c: '#ffcf33' }, verde: { n: 'Verde', c: '#2fa45a' }, turquesa: { n: 'Turquesa', c: '#22bfb4' }, azul: { n: 'Azul', c: '#2f72d6' }, morado: { n: 'Morado', c: '#8a4bd0' }, blanco: { n: 'Blanco', c: '#f5f1ea' },
   fuego: { n: 'Fuego', c: '#f0601c', g: ['#ffd43b', '#ff7a1c', '#d81e2c'] }, sirena: { n: 'Sirena', c: '#4a86d8', g: ['#ff8fd0', '#8f6bf0', '#22c7c0'] },
+  galaxia: { n: 'Galaxia', c: '#4b2a9a', g: ['#0f1440', '#5a2bb0', '#e04fb8', '#25206a'], dg: 1 }, neon: { n: 'Neón', c: '#19d98b', g: ['#c6ff2e', '#19f0a0', '#12c8ff'] },
   oro: { n: 'Oro macizo', c: '#dc9d1c', g: ['#fff3b0', '#ffc93a', '#b97a06'], dg: 1 }, arcoiris: { n: 'Arcoíris', c: '#b04fc0', g: ['#ff4d5e', '#ff9d2e', '#ffe04a', '#3fc46a', '#3f9bff', '#a45cf0'], dg: 1 },
 }
 export const muestra = (k) => { const x = COLOR[k]; return x.g ? `linear-gradient(${x.dg ? 135 : 180}deg, ${x.g.join(', ')})` : x.c }
@@ -53,6 +54,8 @@ const CORTE = {
   mullet: { n: 'Mullet', b: (t) => P('M20 42 Q15 74 20 88 L28 81 L34 92 L42 83 L50 93 L58 83 L66 92 L72 81 L80 88 Q85 74 80 42Z', t.f), f: (t) => P('M20 46 Q14 14 50 13 Q86 14 80 46 Q77 38 73 36 L68 41 L62 33 L56 40 L50 32 L44 40 L38 33 L32 41 L27 36 Q23 38 20 46Z', t.f) },
   tupe: { n: 'Tupé', f: (t) => P('M20.500 48 Q16 26 28 21 Q18 4 46 3 Q80 0 84 17 Q83 25 76 27 Q80 34 79.500 48 Q77 37 71 33 Q52 37 30 32 Q23 38 20.500 48Z', t.f) + L('M30 19 Q42 8 68 10 M33 26 Q50 17 74 20', claro(t.c, 0.35), 2, 'opacity=".7"') },
   cresta: { n: 'Cresta', b: (t) => P('M34 30 L26 8 L38 14 L37 -5 L48 8 L54 -7 L60 9 L70 -4 L66 16 L77 11 L66 32Z', t.f, BORDE), f: (t) => `<g opacity=".32">${RAPADO({ f: t.c })}</g>${P('M37 30 Q36 18 50 16 Q64 18 63 30 L58 26 L54 35 L50 27 L46 35 L42 26Z', t.f)}` },
+  llamas: { n: 'En llamas', b: (t) => P('M18 50 Q4 34 16 18 Q18 26 23 25 Q18 4 36 -6 Q34 6 42 6 Q46 -4 58 -8 Q54 4 63 6 Q72 4 74 -5 Q88 10 79 24 Q86 24 87 15 Q96 36 82 50Z', t.f, BORDE), f: (t) => P('M20 48 Q18 26 30 20 Q30 28 37 29 Q38 18 50 14 Q50 26 58 28 Q64 26 65 18 Q82 28 80 48 Q74 38 68 38 L60 33 L52 39 L44 33 L35 39 Q25 40 20 48Z', t.f) },
+  medusa: { n: 'Medusa', b: (t) => [['M34 28 Q18 22 20 10 Q22 0 12 -2', 12, -2], ['M42 22 Q32 10 38 2 Q42 -4 34 -8', 34, -8], ['M56 22 Q66 10 58 2 Q54 -4 63 -9', 63, -9], ['M66 28 Q84 22 80 10 Q78 0 89 -1', 89, -1], ['M24 42 Q6 44 10 58 Q14 68 4 74', 4, 74], ['M76 42 Q94 44 90 58 Q86 68 96 74', 96, 74]].map(([q, x, y]) => L(q, oscuro(t.c), 9.5) + L(q, t.f, 7) + `<ellipse cx="${x}" cy="${y}" rx="6" ry="5" fill="${t.f}" ${BORDE}/><circle cx="${x - 2}" cy="${y - 1}" r="1.200" fill="#fff"/><circle cx="${x + 2}" cy="${y - 1}" r="1.200" fill="#fff"/>`).join(''), f: FLEQUILLO },
   afro: { n: 'Afro', b: (t) => P(`M50 -5 ${N(13, (i) => { const a = -Math.PI / 2 + ((i + 1) / 13) * 2 * Math.PI, m = a - Math.PI / 13; return `Q${(50 + 48 * Math.cos(m)).toFixed(1)} ${(35 + 45 * Math.sin(m)).toFixed(1)} ${(50 + 41 * Math.cos(a)).toFixed(1)} ${(35 + 40 * Math.sin(a)).toFixed(1)} ` })}Z`, t.f), f: (t) => P('M20 50 Q16 18 50 17 Q84 18 80 50 Q79 42 74 39 Q70 32 63 33 Q57 28 50 32 Q43 28 37 33 Q30 32 26 39 Q21 42 20 50Z', t.f) + rizo('M22 12 q5 -7 12 -7 M58 -1 q9 1 13 7 M14 34 q-2 6 1 11 M85 30 q3 5 1 11') },
 }
 
@@ -75,6 +78,9 @@ const COMP = {
   lana: { n: 'Gorro de lana', c: '#2fa45a', d: (t) => `<circle cx="50" cy="5" r="8.500" fill="${claro(t.c, 0.7)}" ${BORDE}/>` + P('M19 36 Q17 9 50 8 Q83 9 81 36Z', t.f, BORDE) + `<rect x="15.500" y="30" width="69" height="12.500" rx="6" fill="${claro(t.c, 0.55)}" ${BORDE}/>` + L(N(8, (i) => `M${23 + i * 7.7} 32.500 v7.500 `), oscuro(t.c, 0.05), 1.5, 'opacity=".55"') },
   gato: { n: 'Orejas de gato', c: '#1f1a1c', d: (t) => L('M22 40 Q25 17 50 17 Q75 17 78 40', oscuro(t.c), 3.4) + [1, -1].map((s) => `<g transform="translate(50 0) scale(${s} 1)">${P('M10 19 L25 -3 L32 28 Q22 19 10 19Z', t.f, BORDE)}${P('M16 17.500 L24 5 L28 22 Q22 18 16 17.500Z', '#ffb3c7')}</g>`).join('') },
   cascos: { n: 'Cascos de música', c: '#ff74ae', d: (t) => L('M18 48 Q15 9 50 9 Q85 9 82 48', oscuro(t.c), 7) + L('M18 48 Q15 9 50 9 Q85 9 82 48', t.f, 4.4) + [18, 82].map((x) => `<rect x="${x - 6.5}" y="40" width="13" height="23" rx="6.500" fill="${t.f}" ${BORDE}/><rect x="${x - 2.5}" y="45" width="5" height="13" rx="2.500" fill="${claro(t.c)}"/>`).join('') },
+  halo: { n: 'Angelito', c: '#ffcf33', d: (t) => `<ellipse cx="50" cy="1" rx="24" ry="6.500" fill="none" stroke="${oscuro(t.c, 0.3)}" stroke-width="6"/><ellipse cx="50" cy="1" rx="24" ry="6.500" fill="none" stroke="${t.f}" stroke-width="3.600"/>` },
+  cuernos: { n: 'Diablillo', c: '#dc2a3f', d: (t) => [1, -1].map((s) => `<g transform="translate(50 0) scale(${s} 1)">${P('M12 21 Q26 16 27 -4 Q42 14 28 31 Q21 24 12 21Z', t.f, BORDE)}${L('M29 8 Q31 15 27 22', claro(t.c), 2, 'opacity=".7"')}</g>`).join('') },
+  unicornio: { n: 'Unicornio', c: '#ff74ae', d: (t) => P('M43 21 L51 -6 L58 21Z', '#ffd45a', BORDE) + L('M45.500 14 L56 10 M48 6 L54 3', '#b97a06', 1.8) + [1, -1].map((s) => `<g transform="translate(50 0) scale(${s} 1)">${P('M19 20 L31 3 L33 27 Q26 21 19 20Z', '#fff', BORDE)}${P('M23 19 L29.500 9 L30.500 22 Q27 20 23 19Z', t.f)}</g>`).join('') + N(5, (i) => `<circle cx="${30 + i * 10}" cy="${[26, 21, 20, 21, 26][i]}" r="5" fill="${i % 2 ? claro(t.c) : t.f}"/>`) },
   corona: { n: 'Corona de flores', c: '#ff74ae', d: (t) => L('M20 38 Q25 17 50 17 Q75 17 80 38', '#2f8a4a', 3.4) + N(7, (i) => { const a = Math.PI * (1.03 - (i + 0.25) * 0.147), x = 50 - 31 * Math.cos(Math.PI - a) * -1, y = 41 - 25 * Math.sin(a), k = i % 2 ? '#fff6ea' : t.c; return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${i === 3 ? 1.15 : 1})">${N(5, (j) => `<circle cx="${(4 * Math.cos(j * 1.257)).toFixed(1)}" cy="${(4 * Math.sin(j * 1.257)).toFixed(1)}" r="3.500" fill="${k}"/>`)}<circle r="2.600" fill="#ffd166"/></g>` }) },
 }
 
@@ -85,6 +91,8 @@ const OJOS = {
   sueno: { n: 'Resaca', d: () => both((x) => `<ellipse cx="${x}" cy="50.500" rx="5.200" ry="5" fill="#fff"/><circle cx="${x}" cy="52" r="2.700" fill="${INK}"/>${P(`M${x - 5.8} 50.500 Q${x - 5} 44.500 ${x} 44.500 Q${x + 5} 44.500 ${x + 5.8} 50.500Z`, SKIN_D)}${L(`M${x - 5.8} 50.500 H${x + 5.8}`, INK, 1.8)}${L(`M${x - 4} 58 q4 2.400 8 0`, '#a06a8a', 1.6, 'opacity=".7"')}`) },
   pestanas: { n: 'Pestañazas', d: () => [1, -1].map((s) => `<g transform="translate(50 0) scale(${s} 1)">${iris('#6b3d22')(11)}${P('M4.500 46.500 Q11 40.800 17.500 46.500 Q11 44 4.500 46.500Z', '#9a5fd0', 'opacity=".75"')}${L('M16 45.500 l4.500 -3 M17 48 l5 -1.200 M13.500 43.700 l3 -4', INK, 1.8)}</g>`).join('') },
   corazones: { n: 'En el amor', d: () => both((x) => P(`M${x} 56.500 l-6.500 -6.500 a3.900 3.900 0 0 1 6.500 -4 a3.900 3.900 0 0 1 6.500 4z`, '#ff3f74')) },
+  pinitas: { n: 'Forrado', d: () => both((x) => `<circle cx="${x}" cy="50" r="7" fill="#ffc93a" stroke="#9c6200" stroke-width="1.800"/><ellipse cx="${x}" cy="51.500" rx="2.600" ry="3.200" fill="#fff0a8" stroke="#a96c00" stroke-width="1"/>${L(`M${x} 48 v-2.500 M${x} 48 l-2 -2 M${x} 48 l2 -2`, '#2f9a4f', 1.4)}`) },
+  laser: { n: 'Láser', d: () => both((x) => `${L(`M${x} 50 L${x < 50 ? 4 : 96} 76`, '#ff2a3f', 6, 'opacity=".35"')}${L(`M${x} 50 L${x < 50 ? 4 : 96} 76`, '#ff5a6e', 2.6)}<circle cx="${x}" cy="50" r="5.500" fill="#ff2a3f"/><circle cx="${x}" cy="50" r="2.400" fill="#fff"/>`) },
   estrellas: { n: 'Estrellitas', d: () => both((x) => P(`M${N(10, (i) => { const r = i % 2 ? 3.1 : 7.2, a = -Math.PI / 2 + (i * Math.PI) / 5; return `${i ? 'L' : ''}${(x + r * Math.cos(a)).toFixed(1)} ${(50 + r * Math.sin(a)).toFixed(1)} ` })}Z`, '#ffc93a', 'stroke="#a96c00" stroke-width="1.2" stroke-linejoin="round"')) },
 }
 const patillas = (c) => L('M31.500 48 L22.500 46 M68.500 48 L77.500 46', c, 2)
@@ -94,6 +102,8 @@ const GAFAS = {
   sol: { n: 'De sol', d: () => P('M28.500 43.500 h20 v7 q-2 8 -10 8 t-10 -8z M51.500 43.500 h20 v7 q-2 8 -10 8 t-10 -8z', '#17171e') + L('M47 46 h6', '#17171e', 2.6) + patillas('#17171e') + L('M33 47 l5 0 M56 47 l5 0', '#fff', 1.8, 'opacity=".55"') },
   corazon: { n: 'De corazón', d: () => both((x) => P(`M${x} 60 l-8.500 -9 a5.400 5.400 0 0 1 8.500 -6 a5.400 5.400 0 0 1 8.500 6z`, '#ff4f8b', 'stroke="#b01d55" stroke-width="1.8" stroke-linejoin="round" fill-opacity=".92"') + L(`M${x - 5} 49 q.6 -2.400 2.800 -2.400`, '#fff', 1.7)) + L('M47 49 q3 -2 6 0', '#b01d55', 2.2) + patillas('#b01d55') },
   monoculo: { n: 'Monóculo', d: () => '<circle cx="61" cy="50" r="8.500" fill="#dff1ff" fill-opacity=".3" stroke="#d39a1a" stroke-width="2.600"/>' + L('M69 53 Q76 64 70 78', '#d39a1a', 1.5, 'stroke-dasharray="1.500 2.600"') },
+  antifaz: { n: 'Antifaz', d: () => P('M20.500 43 Q35 36 50 42 Q65 36 79.500 43 Q80 56 66 59 Q56 59 50 52 Q44 59 34 59 Q20 56 20.500 43Z M33 50 a6 5.200 0 1 0 12 0 a6 5.200 0 1 0 -12 0Z M55 50 a6 5.200 0 1 0 12 0 a6 5.200 0 1 0 -12 0Z', '#17151c', 'fill-rule="evenodd"') },
+  tresd: { n: 'De cine 3D', d: () => '<g stroke="#fff" stroke-width="3.400" stroke-linejoin="round"><rect x="29.500" y="43" width="18" height="14" rx="2" fill="#ff2f45" fill-opacity=".75"/><rect x="52.500" y="43" width="18" height="14" rx="2" fill="#2f8fff" fill-opacity=".75"/></g>' + L('M47.500 48 h5', '#fff', 3.4) + patillas('#fff') },
   fiesta: { n: 'De 2027', d: () => '<g stroke="#b97a06" stroke-width="2" fill="#fff6cf" fill-opacity=".35"><circle cx="39" cy="50" r="7.600"/><circle cx="61" cy="50" r="7.600"/></g><g font-family="system-ui,sans-serif" font-weight="900" font-size="19" fill="#ffc93a" stroke="#7d4f00" stroke-width="2.600" paint-order="stroke" stroke-linejoin="round" text-anchor="middle"><text x="25" y="42">2</text><text x="40" y="40">0</text><text x="58" y="40">2</text><text x="74" y="42">7</text></g>' },
 }
 // Van del color del pelo, menos la de Papá Noel
@@ -102,6 +112,8 @@ const BARBA = {
   tresdias: { n: 'De tres días', d: (t) => P('M28 60 Q30 80 50 82 Q70 80 72 60 Q64 72 50 72 Q36 72 28 60Z', t.f, 'opacity=".3"') },
   perilla: { n: 'Perilla', d: (t) => P('M43 70 Q50 73 57 70 Q59 82 50 87 Q41 82 43 70Z M40 60 Q50 55 60 60 Q50 59.500 40 60Z', t.f) },
   barba: { n: 'Barbaza', d: (t) => P('M21.500 50 Q21 88 50 93 Q79 88 78.500 50 Q75 63 63 60 Q50 55 37 60 Q25 63 21.500 50Z M41 64 Q50 61.500 59 64 Q57 74 50 74 Q43 74 41 64Z', t.f, 'fill-rule="evenodd"') },
+  vikinga: { n: 'Vikinga', d: (t) => BARBA.barba.d(t) + [42, 58].map((x) => P(`M${x - 4.5} 88 Q${x + 5} 90 ${x + 4} 98 Q${x + 5} 106 ${x} 112 Q${x - 5} 106 ${x - 4} 98Z`, t.f, BORDE) + `<rect x="${x - 4}" y="103" width="8" height="4" rx="1.500" fill="#ffd45a" ${BORDE}/>`).join('') },
+  pulpo: { n: 'De pulpo', d: (t) => [['M30 62 Q18 76 28 88 Q34 96 26 100'], ['M39 66 Q32 82 40 94 Q44 102 38 107'], ['M50 70 Q46 86 52 98 Q55 105 50 110'], ['M61 66 Q68 82 60 94 Q56 102 62 107'], ['M70 62 Q82 76 72 88 Q66 96 74 100']].map(([q]) => L(q, oscuro(t.c), 9.5) + L(q, t.f, 7) + L(q, claro(t.c), 1.8, 'stroke-dasharray="0 5"')).join('') + P('M50 59 Q34 54 25 62 Q32 74 41 70 Q50 64 59 70 Q68 74 75 62 Q66 54 50 59Z', t.f) },
   noel: { n: 'Papá Noel', d: () => P('M22 52 Q20 90 34 92 Q38 102 50 99 Q62 102 66 92 Q80 90 78 52 Q74 64 63 61 Q50 57 37 61 Q26 64 22 52Z M42 65.500 Q50 63.500 58 65.500 Q56 74 50 74 Q44 74 42 65.500Z', '#fff', 'fill-rule="evenodd" stroke="#d5dbe6" stroke-width="1.400"') + P('M50 59 q-12 -6 -20 3 q9 6 20 0.500 q11 5.500 20 -0.500 q-8 -9 -20 -3z', '#fff', 'stroke="#d5dbe6" stroke-width="1.200"') },
 }
 // s: piel, o: orejas y cuello; d: encima de la cara
@@ -110,6 +122,8 @@ const PIEL = {
   moreno: { n: 'Moreno de playa', s: '#d99a68', o: '#c08050' },
   gamba: { n: 'Gamba a la plancha', s: '#ff9a86', o: '#ec7763', d: () => P('M27 43 H49 V57 H27Z M51 43 H73 V57 H51Z', '#ffd3bf', 'opacity=".75"') + L('M22 47 H28 M48 47 H52 M72 47 H78', '#ffd3bf', 3, 'opacity=".75"') },
   grinch: { n: 'Grinch', s: '#93cf52', o: '#6fae35' }, helado: { n: 'Congelado', s: '#a9dcf7', o: '#79bfe6', d: () => L('M27 40 l4 3 M73 40 l-4 3 M30 68 l3 -2', '#fff', 2) + P('M46.500 57.500 h7 l-1.500 9 l-2 -3 l-2 3z', '#e8f8ff', 'opacity=".9"') },
+  zombi: { n: 'Zombi', s: '#a9bd8e', o: '#859a6a', d: () => L('M64 27 l8 9 M64 33 l5 -4 M67 37 l5 -4', '#6b2f3c', 1.8) + '<g fill="#6a5a78" opacity=".45"><ellipse cx="39" cy="53" rx="8" ry="7"/><ellipse cx="61" cy="53" rx="8" ry="7"/></g>' },
+  marciano: { n: 'Marciano', s: '#c49bf2', o: '#9a6ad0', d: () => '<g fill="#8a55c8" opacity=".6"><circle cx="30" cy="66" r="2.600"/><circle cx="36" cy="71" r="1.800"/><circle cx="70" cy="66" r="2.600"/><circle cx="64" cy="71" r="1.800"/></g>' },
   oro: { n: 'De oro', s: '#ffd25a', o: '#dba02a', d: () => L('M30 38 Q34 30 42 28 M27 46 Q27 43 28 41', '#fff8d8', 3, 'opacity=".85"') },
 }
 
@@ -127,6 +141,8 @@ const ROPA = {
   bufanda: { n: 'Con bufanda', e: () => P('M66 77 L80 79 L82 106 L70 107Z', '#dc2a3f', BORDE) + P('M43 69 Q60 82 77 69 L79 78 Q60 92 41 78Z', '#dc2a3f', BORDE) + L('M49 75 l-1.500 7 M57 78.500 v7 M65 78 l1 7 M73 74.500 l2 6.500 M70.500 88 l10.500 -.5 M71 96 l10.500 -.5', '#fff', 2.6) },
   noel: { n: 'Traje de Papá Noel', c: '#d6283b', i: () => '<rect x="54" y="70" width="12" height="44" fill="#fff"/><rect x="10" y="101" width="100" height="8" fill="#1d1a21"/><rect x="52" y="99.500" width="16" height="11" rx="2" fill="#ffc93a" stroke="#7d4f00" stroke-width="1.500"/><rect x="56.500" y="103" width="7" height="4" fill="#1d1a21"/>', e: () => P('M42 71 Q60 84 78 71 L80 79 Q60 94 40 79Z', '#fff', BORDE) },
   esmoquin: { n: 'Esmoquin', c: '#2b2833', i: (t) => P('M48 68 L60 112 L72 68Z', '#fff') + P('M46 68 L42 84 L49 87 L60 112 H36 L24 70Z M74 68 L78 84 L71 87 L60 112 H84 L96 70Z', oscuro(t.c, 0.22)) + '<circle cx="60" cy="92" r="1.500" fill="#1d1a21"/><circle cx="60" cy="99" r="1.500" fill="#1d1a21"/>', e: () => P('M60 79 L49 73 V86Z M60 79 L71 73 V86Z', '#17151c', BORDE) + '<rect x="57" y="76" width="6" height="6.500" rx="2" fill="#17151c"/>' },
+  mago: { n: 'Rey Mago', c: '#6a35b8', b: () => P('M32 73 Q10 86 5 112 H115 Q110 86 88 73Z', '#c71d3a', BORDE), i: () => L('M60 76 V112', '#ffc93a', 5) + '<circle cx="60" cy="96" r="5" fill="#4fc3ff" stroke="#7d4f00" stroke-width="1.500"/>', e: () => P('M40 70 Q60 86 80 70 L85 80 Q60 98 35 80Z', '#fffaf0', BORDE) + '<g fill="#23202b"><ellipse cx="46" cy="82" rx="1.500" ry="2.400"/><ellipse cx="55" cy="86.500" rx="1.500" ry="2.400"/><ellipse cx="66" cy="86" rx="1.500" ry="2.400"/><ellipse cx="75" cy="81" rx="1.500" ry="2.400"/></g>' },
+  astronauta: { n: 'Astronauta', c: '#eef1f6', i: () => '<rect x="44" y="89" width="32" height="18" rx="4" fill="#c5ccd8" stroke="#8a93a5" stroke-width="1.500"/><circle cx="52" cy="98" r="3" fill="#ff4d5e"/><circle cx="61" cy="98" r="3" fill="#4dd47f"/><rect x="67" y="94" width="5" height="8" rx="1.500" fill="#4fb8ff"/><rect x="25" y="93" width="12" height="7" fill="#c60b1e"/><rect x="25" y="95" width="12" height="3" fill="#ffc400"/>', e: () => '<ellipse cx="60" cy="74" rx="24" ry="8.500" fill="none" stroke="#8a93a5" stroke-width="7.500"/><ellipse cx="60" cy="74" rx="24" ry="8.500" fill="none" stroke="#dfe4ec" stroke-width="4.600"/>' },
   heroe: { n: 'Superhéroe', b: () => P('M34 72 Q14 86 8 112 H112 Q106 86 86 72Z', '#dc2a3f', BORDE), i: () => P('M60 84 L76 90 Q75 105 60 112 Q45 105 44 90Z', '#ffc93a', 'stroke="#7d4f00" stroke-width="1.800"') + '<text x="60" y="104" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="16" fill="#dc2a3f">P</text>', e: () => P('M44 70 Q60 82 76 70 L79 76 Q60 89 41 76Z', '#dc2a3f', BORDE) },
 }
 
@@ -143,11 +159,12 @@ const GENTE = {
 
 // ---------- catálogo ----------
 // Cada pieza se llama hueco-pieza ('pelo-rosa') y así está en la tienda del servidor, que es quien pone el precio.
+// Las que aún no tienen precio salen en el editor a oscuras y con candado: para estrenar una, basta con darle precio en shop_items.
 const colores = (...ks) => Object.fromEntries(ks.map((k) => [k, COLOR[k].n]))
 const nombres = (o, quitar) => ({ ...(quitar ? { nada: quitar } : {}), ...Object.fromEntries(Object.entries(o).filter(([, x]) => x.n).map(([k, x]) => [k, x.n])) })
-const TINTES = colores('rojo', 'rosa', 'naranja', 'amarillo', 'verde', 'turquesa', 'azul', 'morado', 'blanco', 'negro', 'oro', 'arcoiris')
+const TINTES = colores('rojo', 'rosa', 'naranja', 'amarillo', 'verde', 'turquesa', 'azul', 'morado', 'blanco', 'negro', 'oro', 'arcoiris', 'galaxia', 'neon')
 export const HUECOS = {
-  pelo: { name: 'Color de pelo', color: true, items: colores('negro', 'castano', 'rubio', 'pelirrojo', 'canas', 'platino', 'rojo', 'rosa', 'verde', 'azul', 'morado', 'fuego', 'sirena', 'arcoiris') },
+  pelo: { name: 'Color de pelo', color: true, items: colores('negro', 'castano', 'rubio', 'pelirrojo', 'canas', 'platino', 'rojo', 'rosa', 'verde', 'azul', 'morado', 'fuego', 'sirena', 'arcoiris', 'galaxia', 'neon') },
   corte: { name: 'Peinado', items: nombres(CORTE) },
   compcol: { name: 'Color del complemento', color: true, items: TINTES },
   comp: { name: 'Complemento', items: nombres(COMP, 'Sin nada') },

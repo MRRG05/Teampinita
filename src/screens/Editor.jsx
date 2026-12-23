@@ -34,13 +34,14 @@ export default function Editor({ A, me, d, reload, onClose }) {
   const falta = Object.values(draft).filter((id) => id && !d.tengo.includes(id) && d.items[id] > 0), total = falta.reduce((a, id) => a + d.items[id], 0)
   const cambia = Object.keys(HUECOS).some((h) => (draft[h] || null) !== (mine[h] || null))
   const worn = d.looks[me.name] || {}
+  const cerrada = (id) => !!id && d.items[id] == null // dibujada, pero aún sin estrenar
   const pon = (h, id) => { sfx.tap(); setDraft(({ [h]: _, ...r }) => (id ? { ...r, [h]: id } : r)) }
 
   function azar() { // una combinación al azar que se pueda pagar
     let queda = d.yo.saldo; const out = {}
     for (const h of Object.keys(HUECOS).sort(() => Math.random() - 0.5)) {
       if (Math.random() < (h === 'piel' || h === 'barba' ? 0.8 : 0.35) || (h === 'compcol' && !llevaComp(key, out))) continue
-      const o = opciones(key, h).filter((id) => d.tengo.includes(id) || d.items[id] <= queda), id = o[Math.floor(Math.random() * o.length)]
+      const o = opciones(key, h).filter((id) => !cerrada(id)).filter((id) => d.tengo.includes(id) || d.items[id] <= queda), id = o[Math.floor(Math.random() * o.length)]
       if (id) { out[h] = id; if (!d.tengo.includes(id)) queda -= d.items[id] }
     }
     sfx.star(); setDraft(out)
@@ -66,12 +67,13 @@ export default function Editor({ A, me, d, reload, onClose }) {
       <div className="ed-lista" key={tab}>
         {APARTADOS.find(([k]) => k === tab)[3].map((h) => {
           if (h === 'compcol' && !llevaComp(key, draft)) return null
-          const op = [null, ...opciones(key, h)], S = HUECOS[h]
+          const todas = opciones(key, h), op = [null, ...todas.filter((id) => !cerrada(id)), ...todas.filter(cerrada)], S = HUECOS[h]
           return (
             <section key={h}>
               <h3>{S.name}</h3>
               <div className={S.color ? 'ed-cols' : 'ed-piezas'}>
                 {op.map((id) => {
+                  if (cerrada(id)) return <button key={id} className="cerrada" disabled aria-label="Bloqueado, próximamente">{S.color ? <i>🔒</i> : <><img src={munecoSrc(key, 'happy', { ...draft, [h]: id })} alt="" draggable={false} /><i>🔒</i><b>???</b></>}<em>Pronto</em></button>
                   const on = (draft[h] || null) === id, has = !id || d.tengo.includes(id), p = piezaDe(id), name = p?.name || 'El de siempre'
                   return (
                     <button key={id || 'serie'} className={`${on ? 'sel' : ''} ${id && has ? 'has' : ''}`} aria-pressed={on} aria-label={`${name}${!has && d.items[id] ? `, ${d.items[id]} piñitas` : ''}`} onClick={() => pon(h, id)}>
