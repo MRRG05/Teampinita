@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 let push = null
 export function ask(text, { ok = 'Sí', cancel = 'Cancelar' } = {}) {
@@ -9,6 +9,7 @@ export function notify(text) { return new Promise(res => push ? push({ text, ok:
 export function DialogHost() {
   const [d, setD] = useState(null)
   useEffect(() => { push = setD; return () => { push = null } }, [])
+  useOcupado(!!d)
   if (!d) return null
   const close = (v) => { setD(null); d.res(v) }
   return (
@@ -24,9 +25,23 @@ export function DialogHost() {
   )
 }
 
+// ¿Hay una partida en marcha? (Hoy o Salón) Para no taparla con la gala.
+let playing = 0
+const watchers = new Set()
+const setPlaying = (d) => { playing += d; watchers.forEach(f => f()) }
+export const usePlayingNow = () => useSyncExternalStore((f) => { watchers.add(f); return () => watchers.delete(f) }, () => playing > 0)
+
+// Otras cosas que no conviene interrumpir (preguntas, portada, cuenta atrás, resultado…), aparte de las partidas
+let ocupado = 0
+export function useOcupado(active) {
+  useEffect(() => { if (!active) return; ocupado++; return () => { ocupado-- } }, [active])
+}
+export const hayAlgoAbierto = () => playing > 0 || ocupado > 0
+
 // Mantiene la pantalla encendida mientras se juega (si el navegador lo permite).
 // iOS/Android sueltan el bloqueo al salir de la app, así que se vuelve a pedir al volver.
 export function useWakeLock(active) {
+  useEffect(() => { if (!active) return; setPlaying(1); return () => setPlaying(-1) }, [active])
   useEffect(() => {
     if (!active || !('wakeLock' in navigator)) return
     let lock = null, alive = true

@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react'
 import { MEDALS, fmtShort } from '../util'
+import { Avatar, faceSrc } from '../caras'
+import { moves } from '../liga'
+import { Delta } from './Gala'
+import Medallas from './Medallas'
+import Compartir from './Compartir'
+import { Trofeo, TrofeosRanking } from './Trofeos'
 
-export default function Ranking({ A, me }) {
+export default function Ranking({ A, me, onGala, trofeos }) {
   const [b, setB] = useState(null)
   const [err, setErr] = useState('')
+  const [share, setShare] = useState(false)
+  const [view, setView] = useState('puntos')
   useEffect(() => { A.board().then(setB).catch(e => setErr(e.message)) }, [])
   if (err) return <div className="panel err">{err}</div>
   if (!b) return <div className="loading">Cargando…</div>
@@ -13,8 +21,12 @@ export default function Ranking({ A, me }) {
   const gift = (p, i) => started && i < 5 && p.total > 0
   const top = r.slice(0, 5).filter((p, i) => gift(p, i))
   const lastDay = b.days[0]
+  const mv = moves(b)
+  const sub = <div className="tr-tabs">{[['puntos', '🏆 Puntos'], ['trofeos', '🏅 Trofeos']].map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} aria-pressed={view === k} onClick={() => setView(k)}>{l}</button>)}</div>
+  if (view === 'trofeos') return <div>{sub}<TrofeosRanking A={A} all={trofeos} people={r} me={me} /><Medallas A={A} b={b} me={me} /></div>
   return (
     <div>
+      {sub}
       <div className="panel center">
         <h2>🏆 Ranking</h2>
         <p className="hint">{b.revealed_days ? `${b.revealed_days} ${b.revealed_days === 1 ? 'jornada contada' : 'jornadas contadas'}${lastDay ? ` · última: ${fmtShort(lastDay.day)}` : ''}` : 'Aún no hay jornadas reveladas. Los puntos aparecen a medianoche.'}</p>
@@ -22,7 +34,7 @@ export default function Ranking({ A, me }) {
           <div className="podium">
             {[3, 1, 0, 2, 4].map(i => top[i] && (
               <div key={i} className={`pod p${i + 1}`}>
-                <div className="pod-emoji">{top[i].emoji}</div>
+                {faceSrc(top[i].name) ? <img className="pod-face" src={faceSrc(top[i].name, 'happy')} alt="" /> : <div className="pod-emoji">{top[i].emoji}</div>}
                 <div className="pod-name">{top[i].name}</div>
                 <div className="pod-pts">{top[i].total}</div>
                 <div className="pod-block">{MEDALS[i]}</div>
@@ -30,6 +42,11 @@ export default function Ranking({ A, me }) {
             ))}
           </div>
         )}
+        {top.length > 0 && <div className="rk-btns">
+          <button className="btn small" onClick={() => onGala(b)}>🎬 Ver la gala</button>
+          <button className="btn small primary" onClick={() => setShare(true)}>📲 Mandar al grupo</button>
+        </div>}
+        {share && <Compartir b={b} onClose={() => setShare(false)} />}
       </div>
       <div className="panel">
         <table className="rank">
@@ -38,7 +55,7 @@ export default function Ranking({ A, me }) {
             {r.map((p, i) => (
               <tr key={p.id} className={`${gift(p, i) ? 'rk-gift' : ''} ${p.id === me.id ? 'me' : ''}`}>
                 <td>{!started || !p.total ? '—' : i < 5 ? MEDALS[i] : i + 1}</td>
-                <td>{p.emoji} {p.name}{gift(p, i) && ' 🎁'}</td>
+                <td><div className="rk-who"><Avatar name={p.name} emoji={p.emoji} badge /><span>{p.name}{trofeos?.[p.name]?.wear && <Trofeo t={trofeos[p.name].wear} size={22} label />}{gift(p, i) && ' 🎁'} <Delta d={started && p.total ? mv[p.name] : 0} /></span></div></td>
                 <td className="num"><b>{p.total}</b></td>
                 <td className="num">{p.wins}</td>
                 <td className="num">{p.days_played}</td>
@@ -49,6 +66,7 @@ export default function Ranking({ A, me }) {
         </table>
         <p className="hint">🎁 Los 5 primeros se llevan regalo en la comida del 2 de enero. Empate: gana quien tenga más juegos ganados (🥇).</p>
       </div>
+      <Medallas A={A} b={b} me={me} />
       <div className="panel rules">
         <h3>¿Cómo se puntúa?</h3>
         <p>En cada juego: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 · 7º 8 … hasta 1 punto.</p>
