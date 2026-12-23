@@ -41,7 +41,7 @@ export default function Tienda({ A, me, d, reload, victima: name, editor: abiert
       <BotonEditor d={d} me={me} onOpen={() => setEditor(true)} />
       {editor && <Editor A={A} me={me} d={d} reload={reload} onClose={() => setEditor(false)} />}
       <div className="cs-prob" ref={prob}>
-        <div className="cs-secs">{Object.entries(TIENDA).map(([k, x]) => <button key={k} className={`chip ${kind === k ? 'sel' : ''}`} aria-pressed={kind === k} onClick={() => { setKind(k); setSel(null) }}>{x.icon} {x.name}</button>)}</div>
+        <div className="cs-secs">{Object.entries(TIENDA).filter(([k]) => k !== 'moneda' || d.rasca != null).map(([k, x]) => <button key={k} className={`chip ${kind === k ? 'sel' : ''}`} aria-pressed={kind === k} onClick={() => { setKind(k); setSel(null) }}>{x.icon} {x.name}</button>)}</div>
         {kind === 'moneda' ? <div className="cs-rasca"><Lamina key={`${sel}${mine.moneda}`} moneda={sel || mine.moneda} me={me}><div className="rc-casillas">{['pina', 'estrella', 'regalo'].map((k) => <span key={k} className="rc-c"><img src={simboloSrc(k)} alt="" /></span>)}</div></Lamina><p>Pruébala: rasca las bolas. Solo cambia el dibujo; los premios son los mismos.</p></div> : <>
         <div className="cs-espejo">
           {faceSrc(shown.name) ? <Muneco name={shown.name} look={look} /> : <Avatar name={shown.name} emoji={shown.emoji} size={92} look={look} />}
