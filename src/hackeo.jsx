@@ -11,7 +11,7 @@ const importar = () => import('./screens/Hackeo')
 const Escena = lazy(importar)
 
 export const hackVisto = (day) => !!day && localStorage.getItem(VISTO) === day
-const ventana = () => !!document.querySelector('[aria-modal="true"]') // cualquier otra ventana a pantalla completa
+const ventana = () => !!document.querySelector('[aria-modal="true"], .modal-bg') // cualquier otra ventana a pantalla completa
 const escribiendo = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')
 
 // ¿Se puede interrumpir ahora mismo? Ni antes de la hora, ni en los 5 minutos previos a los resultados.
