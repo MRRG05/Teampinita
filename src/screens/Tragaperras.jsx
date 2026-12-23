@@ -3,13 +3,21 @@ import { Avatar } from '../caras'
 import { RODILLO, TRAGA, corto, marcar, premioTraga, quien } from '../casino'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
-import { sfx } from '../games/sfx'
-import { BRASA, PINITA, ceniceroSrc, copaSrc, simboloSrc } from '../tiendaArt'
-import { notify, useOcupado } from '../ui'
+import { Titulo } from '../games/portada'
+import { sfx, synth } from '../games/sfx'
+import { BRASA, MALO, PINITA, ceniceroSrc, copaSrc, simboloSrc } from '../tiendaArt'
+import { notify, useAtras, useOcupado } from '../ui'
 import { Pin } from './CasinoHoy'
 
 const azar = () => RODILLO[Math.floor(Math.random() * RODILLO.length)]
 const NOMBRE = { pina: 'piña', cara: 'tu cara', estrella: 'estrella', regalo: 'regalo', campana: 'campana', carbon: 'carbón' }
+const DOS = { pina: '¡Dos piñas!', cara: '¡Dos veces tu cara!', estrella: '¡Dos estrellas!', regalo: '¡Dos regalos!', campana: '¡Dos campanas!' }
+const TRES = { pina: '¡¡Tres piñas!!', cara: '¡Tres como tú!', estrella: '¡Tres estrellas!', regalo: '¡Tres regalos!', campana: '¡Tres campanas!' }
+// Lo que suelta «???» cuando asoma a reírse
+const RIE = ['Eso, para mi saco', 'Gracias por la propina', 'Tú sigue, tú sigue', 'Ay, qué penita me das', 'Con esto pago al becario', 'La máquina y yo te queremos']
+const vibra = (p) => { try { navigator.vibrate?.(p) } catch {} }
+// Cada rodillo, al pararse: un golpe seco, y una campanita que sube si va coincidiendo
+const golpe = (i, bien) => { synth.tone(150, 0.16, 'sine', 0.26, 55); synth.noise(0.05, 0.16, 1600, 300); if (bien) synth.tone([660, 880, 1320][i], 0.35, 'triangle', 0.1, null, 0.03); vibra(bien ? 35 : 18) }
 const Simbolo = ({ k, p }) => (k === 'cara' ? <Avatar name={p.name} emoji={p.emoji} size={56} mood="happy" /> : <img src={simboloSrc(k)} alt="" draggable={false} />)
 // Bombillas por todo el marco, en orden, para que las luces corran alrededor
 const ARRIBA = 14, LADO = 14
@@ -24,9 +32,13 @@ export default function Tragaperras({ A, me, d, reload, setHold }) {
   const [gira, setGira] = useState(false)
   const [res, setRes] = useState(null)
   const [cuenta, setCuenta] = useState(0) // el premio va subiendo en el marcador
+  const [paro, setParo] = useState(3) // cuántos rodillos se han parado ya
+  const [casi, setCasi] = useState(null) // van dos iguales y falta el tercero: cuál es
+  const [bote, setBote] = useState(false) // la fiesta de los tres iguales, a pantalla completa
   const alive = useRef(true), timers = useRef([]), antes = useRef([])
   useEffect(() => { alive.current = true; marcar(me.id, 'traga', 1); return () => { alive.current = false; timers.current.forEach(clearTimeout); setHold(null) } }, [])
-  useOcupado(gira)
+  useOcupado(gira || bote)
+  useAtras(bote, () => setBote(false))
   const { quedan } = d.traga, saldo = d.yo.saldo
   const premios = gira ? antes.current : d.traga.premios // el premio en curso no se enseña hasta que paran los rodillos
   if (!gira) antes.current = d.traga.premios
@@ -34,34 +46,41 @@ export default function Tragaperras({ A, me, d, reload, setHold }) {
 
   async function tirar() {
     if (gira) return
-    timers.current = []; setGira(true); setRes(null); setCuenta(0); setHold(saldo - stake); sfx.boom()
+    timers.current = []; setGira(true); setRes(null); setCuenta(0); setParo(0); setCasi(null); setHold(saldo - stake); sfx.boom()
     let r
-    try { r = await A.traga(stake) } catch (e) { notify(e.message); setGira(false); setHold(null); return reload() }
+    try { r = await A.traga(stake) } catch (e) { notify(e.message); setGira(false); setParo(3); setHold(null); return reload() }
     if (!alive.current) return
     reload()
-    const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches, casi = r.r[0] === r.r[1] && r.r[0] !== 'carbon' // con dos iguales, el tercero se hace de rogar
-    const S = quiet ? [0.2, 0.3, 0.4] : [1.1, 1.7, casi ? 3.7 : 2.3]
-    setRod((v) => v.map((x, i) => ({ id: x.id + 1, c: tira(r.r[i], x.c.slice(0, 3), Math.round(S[i] * 13)), s: S[i] })))
-    S.forEach((s) => luego(sfx.flip, s * 1000))
-    if (!quiet) { for (let t = 60; t < 1650; t += 85) luego(sfx.tap, t); if (casi) luego(() => fanfarria.redoble(1.7), 1800) }
+    const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches, dos = r.r[0] === r.r[1] && r.r[0] !== 'carbon' // con dos iguales, el tercero se hace de rogar
+    const S = quiet ? [0.2, 0.3, 0.4] : [1.1, 1.7, dos ? 4.6 : 2.3]
+    setRod((v) => v.map((x, i) => ({ id: x.id + 1, c: tira(r.r[i], x.c.slice(0, 3), Math.round(S[i] * 13)), s: S[i], lento: i === 2 && dos && !quiet })))
+    S.forEach((s, i) => luego(() => { setParo(i + 1); golpe(i, r.r[i] !== 'carbon' && r.r.slice(0, i).includes(r.r[i])) }, s * 920)) // al 92 % toca su sitio y rebota
+    if (!quiet) { for (let t = 60; t < 1650; t += 85) luego(sfx.tap, t); if (dos) {
+      luego(() => { setCasi(r.r[0]); fanfarria.redoble(2.4) }, S[1] * 920 + 120)
+      for (let t = 1900, g = 420; t < 4100; t += g, g = Math.max(230, g * 0.9)) luego(() => { synth.tone(74, 0.2, 'sine', 0.3, 42); vibra(22) }, t)
+    } }
     luego(() => {
       const p = premioTraga(r.r)
-      if (quiet) setCuenta(r.pays); else for (let i = 0; i <= 14; i++) luego(() => setCuenta(Math.round((r.pays * i) / 14)), i * (p.n === 3 ? 90 : 45))
-      setGira(false); setHold(null); setRes({ ...r, ...p })
+      if (quiet) setCuenta(r.pays); else for (let i = 0; i <= 14; i++) luego(() => { setCuenta(Math.round((r.pays * i) / 14)); if (r.pays > r.stake) synth.tone(880 + i * 70, 0.06, 'square', 0.03) }, i * (p.n === 3 ? 110 : 45))
+      setGira(false); setCasi(null); setHold(null)
+      const malo = !r.pays && (p.n === 3 || Math.random() < 0.3) ? RIE[Math.floor(Math.random() * RIE.length)] : null
+      setRes({ ...r, ...p, malo })
+      if (p.n === 3 && r.pays) setBote(true)
+      if (malo) return [330, 294, 262, 220].forEach((f, i) => synth.tone(f, 0.16, 'sawtooth', 0.07, f * 0.8, i * 0.17))
       if (r.pays > r.stake) fanfarria.tachan(p.veces >= 8); else if (r.pays) sfx.good(); else sfx.bad()
     }, S[2] * 1000 + 120)
   }
 
   const gana = res && res.pays > res.stake
-  const dice = gira ? '¡Suerte!' : !res ? 'Tira de la palanca'
-    : res.n === 3 && res.k === 'carbon' ? 'Tres de carbón. Algo habrás hecho'
+  const dice = casi ? `${DOS[casi]} A ver…` : gira ? '¡Suerte!' : !res ? 'Tira de la palanca'
+    : res.malo && res.n !== 3 ? `«???»: ${res.malo}` : res.n === 3 && res.k === 'carbon' ? 'Tres de carbón. Algo habrás hecho'
       : res.n === 3 && res.k === 'pina' ? '¡¡TRES PIÑAS!!'
         : gana ? '¡Premio!' : res.pays ? 'Recuperas lo tuyo' : 'Nada. La siguiente es la buena'
   const q = Math.ceil((quedan / 20) * 10) / 10 // la copa y el cigarrillo duran lo que las tiradas del día
   const no = quedan < 1 ? 'Mañana, otra ronda' : saldo < stake ? 'No te llegan las piñitas' : null
   return (
     <>
-      <div className={`tg ${gira ? 'gira' : gana ? (res.n === 3 ? 'gana bote' : 'gana') : ''}`}>
+      <div className={`tg ${casi ? 'gira casi' : gira ? 'gira' : gana ? (res.n === 3 ? 'gana bote' : 'gana') : ''}`}>
         <div className="tg-focos" aria-hidden="true">{FOCOS.map(([x, y, s, c], i) => <i key={i} style={{ left: `${x}%`, top: `${y}%`, width: s, height: s, background: c, animationDelay: `${-i * 0.9}s` }} />)}</div>
         <div className="tg-rayos" aria-hidden="true" />
         <div className="tg-maq">
@@ -71,8 +90,8 @@ export default function Tragaperras({ A, me, d, reload, setHold }) {
             <div className="tg-caja">
               <div className="tg-rod">
                 {rod.map((x, i) => (
-                  <div key={i} className={res?.veces > 0 && res.r[i] === res.k ? 'si' : ''}>
-                    <div key={x.id} className="tg-tira" style={{ '--n': x.c.length - 3, animationDuration: `${x.s}s` }}>{x.c.map((k, j) => <span key={j}><Simbolo k={k} p={me} /></span>)}</div>
+                  <div key={i} className={res?.veces > 0 && res.r[i] === res.k ? 'si' : gira ? (paro > i ? 'paro' : 'va') : ''}>
+                    <div key={x.id} className={`tg-tira ${x.lento ? 'lento' : ''}`} style={{ '--n': x.c.length - 3, animationDuration: `${x.s}s` }}>{x.c.map((k, j) => <span key={j}><Simbolo k={k} p={me} /></span>)}</div>
                   </div>
                 ))}
                 <u aria-hidden="true" />
@@ -83,17 +102,18 @@ export default function Tragaperras({ A, me, d, reload, setHold }) {
               <div className="cs-fichas tg-fichas">{[5, 10, 20].map((n) => <button key={n} className={`fi f${n === 20 ? 25 : n} ${stake === n ? 'on' : ''}`} disabled={gira} aria-pressed={stake === n} aria-label={`Apostar ${n}`} onClick={() => { sfx.tap(); setStake(n) }}>{n}</button>)}</div>
               <button className="cs-go" disabled={gira || !!no} onClick={tirar}>{no || <>Tirar por {stake}<small>{quedan === 1 ? 'Te queda 1 tirada hoy' : `Te quedan ${quedan} tiradas hoy`}</small></>}</button>
             </div>
-            <button className={`tg-palanca ${gira ? 'baja' : ''}`} aria-label="Tirar de la palanca" disabled={gira || !!no} onClick={tirar}><i /></button>
+            <Palanca gira={gira} no={!!no} onTira={tirar} />
           </div>
         </div>
-        <div className="tg-mesa" aria-hidden="true">
+        {res?.malo && <div className="tg-malo" aria-hidden="true"><img src={MALO} alt="" draggable={false} /><b>JA</b><b>JA</b><b>JA</b></div>}
+        <div className={`tg-mesa ${res?.malo ? 'roba' : ''}`} aria-hidden="true">
           <img className="tg-copa" src={copaSrc(q)} alt="" draggable={false} />
           <span className="tg-pila">{[0, 1, 2, 3].map((i) => <img key={i} src={PINITA} alt="" draggable={false} style={{ '--i': i }} />)}</span>
           <span className="tg-cen"><img src={ceniceroSrc(q)} alt="" draggable={false} />{q > 0 && <span className="tg-humo" style={{ left: `${BRASA(q) - 4}%` }}><i /><i /><i /><i /></span>}</span>
           {gana && <span className="tg-chorro">{Array.from({ length: res.n === 3 ? 18 : 8 }, (_, i) => <img key={i} src={PINITA} alt="" style={{ '--x': `${((i * 53) % 150) - 75}px`, animationDelay: `${i * 0.07}s` }} />)}</span>}
         </div>
-        {gana && res.n === 3 && <Confeti power={res.k === 'pina' ? 240 : 140} y={0.35} />}
       </div>
+      {bote && res && <Bote res={res} cuenta={cuenta} me={me} onClose={() => { sfx.tap(); setBote(false) }} />}
       <div className="panel">
         <h3>Lo que paga por {stake}</h3>
         <table className="tg-tabla"><thead><tr><th /><th>Tres iguales</th><th>Dos iguales</th></tr></thead><tbody>
@@ -103,5 +123,43 @@ export default function Tragaperras({ A, me, d, reload, setHold }) {
       </div>
       {premios.length > 0 && <div className="panel"><h3>Los últimos premios gordos</h3>{premios.map((x) => { const p = quien(d, x.who); return <div key={x.id} className="tg-premio"><Avatar name={p.name} emoji={p.emoji} size={36} mood="happy" /><b>{corto(p.name)}</b><span aria-label={x.r.map((k) => NOMBRE[k]).join(', ')}>{x.r.map((k, i) => <Simbolo key={i} k={k} p={p} />)}</span><Pin n={x.pays} /></div> })}</div>}
     </>
+  )
+}
+
+// La palanca se arrastra hacia abajo con el dedo; al soltarla abajo, tira. También vale tocarla.
+function Palanca({ gira, no, onTira }) {
+  const [p, setP] = useState(0) // cuánto está bajada, de 0 a 1
+  const [golpe, setGolpe] = useState(false)
+  const D = useRef(null), arrastre = useRef(false)
+  useEffect(() => { if (!gira) return; setGolpe(true); const t = setTimeout(() => setGolpe(false), 260); return () => clearTimeout(t) }, [gira])
+  const mueve = (e) => {
+    const d = D.current; if (!d) return
+    const q = Math.min(1, Math.max(0, (e.clientY - d.y) / d.largo))
+    if (q > 0.08) arrastre.current = true
+    if (q > 0.7 !== d.lista) { d.lista = q > 0.7; if (d.lista) { synth.noise(0.05, 0.2, 2600, 500); vibra(20) } }
+    setP(q)
+  }
+  const suelta = (e) => { const d = D.current; D.current = null; setP(0); if (d?.lista && e.type === 'pointerup') onTira() }
+  return (
+    <button className={`tg-palanca ${D.current ? 'mano' : ''}`} style={{ '--p': golpe ? 1 : p }} aria-label="Tirar de la palanca" disabled={gira || no}
+      onPointerDown={(e) => { arrastre.current = false; D.current = { y: e.clientY, largo: e.currentTarget.clientHeight * 0.75, lista: false }; e.currentTarget.setPointerCapture?.(e.pointerId) }}
+      onPointerMove={mueve} onPointerUp={suelta} onPointerCancel={suelta} onClick={() => { if (!arrastre.current) onTira() }}><i /><b /></button>
+  )
+}
+
+// Tres iguales con premio: fiesta a pantalla completa. Se cierra tocando en cualquier parte.
+function Bote({ res, cuenta, me, onClose }) {
+  const gordo = res.k === 'pina', listo = cuenta >= res.pays
+  return (
+    <div className={`tg-bote ${gordo ? 'gordo' : ''}`} role="dialog" aria-modal="true" aria-label="Premio gordo" onClick={() => listo && onClose()}>
+      <div className="tg-bote-rayos" aria-hidden="true" />
+      <div className="tg-lluvia" aria-hidden="true">{Array.from({ length: gordo ? 30 : 16 }, (_, i) => <img key={i} src={gordo && i % 3 === 0 ? simboloSrc('pina') : PINITA} alt="" style={{ left: `${(i * 37) % 97}%`, width: 24 + ((i * 13) % 22), animationDelay: `${((i * 29) % 40) / 14}s`, animationDuration: `${2 + ((i * 17) % 10) / 7}s` }} />)}</div>
+      <Titulo text={TRES[res.k]} />
+      <div className="tg-bote-tres">{[0, 1, 2].map((i) => <span key={i} style={{ '--i': i }}><Simbolo k={res.k} p={me} /></span>)}</div>
+      <div className="tg-bote-n"><Pin n={cuenta} /></div>
+      <p>{res.veces} veces lo que has puesto</p>
+      <button className="cs-go" disabled={!listo} onClick={onClose}>¡A la saca!</button>
+      <Confeti power={gordo ? 260 : 150} rain={gordo ? 5 : 0} y={0.38} />
+    </div>
   )
 }
