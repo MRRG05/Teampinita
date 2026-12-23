@@ -192,7 +192,7 @@ const suelo = []
 export function drawSolid(ctx, s, t, ph) {
   const T = 32
   if (s.k === 'ground') {
-    const top = ['#f2c14e', '#cbb89a', '#f4f8ff'][s.ph]
+    const top = ['#f2c14e', '#cbb89a', '#f4f8ff', '#c9d4dc', '#e8d9c0'][s.ph]
     ctx.save(); ctx.translate(s.x, s.y); ctx.fillStyle = suelo[s.ph] ||= plazaSuelo(ctx, s.ph); ctx.fillRect(0, 0, s.w, 260); ctx.restore()
     ctx.fillStyle = top; ctx.fillRect(s.x, s.y, s.w, 9)
     if (s.ph === 2) { ctx.fillStyle = '#fff'; for (let x = s.x; x < s.x + s.w; x += 12) { ctx.beginPath(); ctx.arc(x + 6, s.y + 9, 5, 0, Math.PI); ctx.fill() } }
@@ -205,8 +205,9 @@ export function drawSolid(ctx, s, t, ph) {
       ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(s.x + off * 2 + 4, y + 2.5, s.w - 8, 1.5)
     }
   } else if (s.k === 'plat') {
-    ctx.fillStyle = ['#9b5d2e', '#a99c86', '#6a5a8a'][s.ph]; rr(ctx, s.x, s.y, s.w, 12, 4); ctx.fill()
-    ctx.fillStyle = ['#c98a4e', '#d8cdb6', '#e9f0ff'][s.ph]; rr(ctx, s.x, s.y, s.w, 4.5, 3); ctx.fill()
+    ctx.fillStyle = ['#9b5d2e', '#a99c86', '#6a5a8a', '#4a5a6a', '#2a160c'][s.ph]; rr(ctx, s.x, s.y, s.w, 12, 4); ctx.fill()
+    ctx.fillStyle = ['#c98a4e', '#d8cdb6', '#e9f0ff', '#d8e4ec', '#e0b070'][s.ph]; rr(ctx, s.x, s.y, s.w, 4.5, 3); ctx.fill()
+    if (s.mv) { ctx.fillStyle = '#333'; for (const u of [8, s.w - 8]) { ctx.beginPath(); ctx.arc(s.x + u, s.y + 14, 3.5, 0, TAU); ctx.fill() } if (s.ph === 3) { ctx.fillStyle = '#f3e3b8'; for (let q = 0; q < 3; q++) ctx.fillRect(s.x + 6 + q * (s.w - 12) / 3, s.y - 6 - (q % 2) * 2, (s.w - 12) / 3 - 3, 6 + (q % 2) * 2) } }
   } else if (s.k === 'q' || s.k === 'brick') {
     const b = s.bump > 0 ? -Math.sin((1 - s.bump / 0.18) * Math.PI) * 7 : 0
     ctx.save(); ctx.translate(0, b)
@@ -234,9 +235,9 @@ function layer(ctx, W, camX, f, w, fn) {
 }
 export function drawBg(ctx, W, H, ph, camX, t, gy, sc, stars) {
   const bg = plazaBg(ctx, W, H, gy, sc, ph, camX), base = gy + 4
-  ctx.fillStyle = ['#8a4550', '#4a2850', '#0c1236'][ph]; ctx.fillRect(0, gy, W, H - gy) // lo que asoma por los huecos del suelo
+  ctx.fillStyle = ['#8a4550', '#4a2850', '#0c1236', '#4a5a62', '#2a1a14'][ph]; ctx.fillRect(0, gy, W, H - gy) // lo que asoma por los huecos del suelo
   bg.sky()
-  if (ph) { for (const s of stars) { ctx.globalAlpha = ph === 1 ? s.a * 0.5 : s.a * (0.6 + 0.4 * Math.sin(t * 2 + s.x * 30)); ctx.fillStyle = '#fff'; ctx.fillRect(s.x * W, s.y * gy * (ph === 1 ? 0.5 : 1), s.s, s.s) } ctx.globalAlpha = 1 }
+  if (ph === 1 || ph === 2) { for (const s of stars) { ctx.globalAlpha = ph === 1 ? s.a * 0.5 : s.a * (0.6 + 0.4 * Math.sin(t * 2 + s.x * 30)); ctx.fillStyle = '#fff'; ctx.fillRect(s.x * W, s.y * gy * (ph === 1 ? 0.5 : 1), s.s, s.s) } ctx.globalAlpha = 1 }
   skyDecor(ctx, W, gy, ph, camX, t, sc)
   bg.land()
   if (ph === 2) layer(ctx, W, camX, 0.6, 180 * sc, (x, i) => { // guirnaldas de luces
@@ -247,9 +248,8 @@ export function drawBg(ctx, W, H, ph, camX, t, gy, sc, stars) {
 }
 
 // Meta de cada nivel: el "castillo" donde se esconde la plaza
-export function drawCastle(ctx, x, lvl, t, open) {
-  const name = ['JUNTA', 'TRIBUNAL', 'LA PLAZA'][lvl]
-  const wall = ['#f6efe0', '#e3d3b5', '#f7e9b0'][lvl], dark = ['#d9c9a8', '#bba88a', '#e0c66a'][lvl]
+export function drawCastle(ctx, x, lvl, t, open, name = ['JUNTA', 'TRIBUNAL', 'LA PLAZA'][lvl] || 'META') {
+  const wall = ['#f6efe0', '#e3d3b5', '#f7e9b0', '#eef3ef', '#e3c49a'][lvl], dark = ['#d9c9a8', '#bba88a', '#e0c66a', '#c9d4cc', '#b8905e'][lvl]
   ctx.save(); ctx.translate(x, 0)
   ctx.fillStyle = wall; ctx.fillRect(0, -128, 160, 128)
   for (let i = 0; i < 8; i++) ctx.fillRect(i * 20 + 2, -140, 14, 12)
@@ -377,6 +377,31 @@ export function drawProp(ctx, p, t) {
   } else if (k === 'regalos') {
     const box = (x, w, h, c, r) => { ctx.fillStyle = c; ctx.fillRect(x, -h, w, h); ctx.fillStyle = r; ctx.fillRect(x + w / 2 - 1.5, -h, 3, h); ctx.fillRect(x, -h * 0.55, w, 3); circle(ctx, x + w / 2 - 3, -h - 2, 3, r); circle(ctx, x + w / 2 + 3, -h - 2, 3, r) }
     box(-18, 16, 14, '#7fd3ff', '#d7263d'); box(-2, 18, 20, '#ff5a6e', '#ffe066'); box(-10, 12, 10, '#7dffb0', '#b06bff')
+  } else if (k === 'archivador') { // archivador metálico con un cajón abierto
+    ctx.fillStyle = '#8a98a6'; ctx.fillRect(-12, -52, 24, 52); ctx.fillStyle = '#a8b6c2'; for (let i = 0; i < 3; i++) ctx.fillRect(-10, -50 + i * 17, 20, 14)
+    ctx.fillStyle = '#5a6672'; for (let i = 0; i < 3; i++) ctx.fillRect(-4, -44 + i * 17, 8, 2)
+    ctx.fillStyle = '#f3e3b8'; ctx.fillRect(-9, -60, 18, 8); ctx.fillStyle = '#1f8a4c'; ctx.fillRect(-9, -60, 4, 8)
+  } else if (k === 'fuente') { // fuente de agua de oficina
+    ctx.fillStyle = '#d8dee4'; ctx.fillRect(-9, -34, 18, 34); ctx.fillStyle = 'rgba(127,200,255,.75)'; rr(ctx, -8, -56, 16, 22, 5); ctx.fill()
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(-5, -53, 3, 15); circle(ctx, -3, -40 - ((t * 0.7 + p.x) % 1) * 12, 1.4, 'rgba(255,255,255,.8)')
+    ctx.fillStyle = '#3f7fb5'; ctx.fillRect(-3, -28, 6, 4)
+  } else if (k === 'turno') { // dispensador de turnos
+    ctx.fillStyle = '#555'; ctx.fillRect(-2, -40, 4, 40); ctx.fillStyle = '#d7263d'; rr(ctx, -10, -58, 20, 20, 4); ctx.fill()
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 6px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('TURNO', 0, -52); ctx.fillText('047', 0, -44)
+    ctx.fillStyle = '#fff'; ctx.fillRect(-4, -38, 8, 6 + Math.sin(t * 2 + p.x) * 1.5)
+  } else if (k === 'globo') { // bola del mundo antigua
+    ctx.fillStyle = '#6b3f22'; ctx.fillRect(-2, -22, 4, 22); ctx.fillRect(-12, -3, 24, 3)
+    circle(ctx, 0, -38, 15, '#d9c08a'); ctx.fillStyle = '#8a6a3a'; ctx.beginPath(); ctx.ellipse(-4 + Math.sin(t * 0.5) * 3, -40, 6, 8, 0.3, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(6, -33, 4, 5, 0, 0, TAU); ctx.fill()
+    ctx.strokeStyle = '#c9952e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -38, 17, -1.3, 2.2); ctx.stroke()
+  } else if (k === 'atril') { // atril con un códice abierto
+    ctx.fillStyle = '#5a3420'; ctx.fillRect(-2, -36, 4, 36); ctx.fillRect(-10, -3, 20, 3)
+    ctx.save(); ctx.translate(0, -40); ctx.rotate(-0.25); ctx.fillStyle = '#7a1a1a'; ctx.fillRect(-16, -2, 32, 5); ctx.fillStyle = '#f6ecd2'; ctx.fillRect(-15, -5, 14, 5); ctx.fillRect(1, -5, 14, 5); ctx.restore()
+  } else if (k === 'legajos') { // cajas de legajos
+    for (const [x, y, w] of [[-16, 0, 20], [4, 0, 18], [-8, -14, 20]]) { ctx.fillStyle = '#c9a46a'; ctx.fillRect(x, y - 14, w, 14); ctx.fillStyle = '#f6ecd2'; ctx.fillRect(x + 4, y - 10, w - 8, 5); ctx.fillStyle = '#7a1a1a'; ctx.fillRect(x + 5, y - 9, w - 10, 1.2) }
+  } else if (k === 'lampara') { // lámpara de pie
+    ctx.fillStyle = '#3a2a1a'; ctx.fillRect(-1.5, -70, 3, 70); ctx.fillRect(-9, -3, 18, 3)
+    ctx.fillStyle = 'rgba(255,220,150,.2)'; ctx.beginPath(); ctx.arc(0, -76, 24, 0, TAU); ctx.fill()
+    ctx.fillStyle = '#c9952e'; ctx.beginPath(); ctx.moveTo(-10, -70); ctx.lineTo(10, -70); ctx.lineTo(6, -84); ctx.lineTo(-6, -84); ctx.fill()
   }
   ctx.restore()
 }
@@ -460,4 +485,47 @@ export function drawWave(ctx, x, t) {
   ctx.fillStyle = 'rgba(255,255,255,.85)'
   ctx.beginPath(); ctx.moveTo(x - 14, 0); ctx.quadraticCurveTo(x, -26 - Math.sin(t * 30) * 3, x + 14, 0); ctx.fill()
   ctx.fillStyle = 'rgba(127,211,255,.5)'; ctx.beginPath(); ctx.moveTo(x - 20, 0); ctx.quadraticCurveTo(x, -14, x + 20, 0); ctx.fill()
+}
+
+// Sello gigante de la Junta: baja de golpe. (x = centro, y = borde de abajo del sello)
+export function drawSello(ctx, x, y, t, warn) {
+  ctx.save(); ctx.translate(x + (warn ? Math.sin(t * 70) * 1.5 : 0), y)
+  line(ctx, 0, -60, 0, -420, '#6b6b7a', 3)
+  ctx.fillStyle = '#7a4a2a'; rr(ctx, -9, -64, 18, 26, 6); ctx.fill(); circle(ctx, 0, -66, 11, '#8f5a34'); circle(ctx, -3, -69, 4, 'rgba(255,255,255,.2)')
+  ctx.fillStyle = '#5a3420'; ctx.fillRect(-26, -40, 52, 26); ctx.fillStyle = '#7a4a2a'; ctx.fillRect(-26, -40, 52, 5)
+  ctx.fillStyle = '#c81d2e'; ctx.fillRect(-28, -14, 56, 14); ctx.fillStyle = '#ff6b6b'; ctx.fillRect(-28, -14, 56, 3)
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 8px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('DENEGADO', 0, -27)
+  if (warn) { ctx.fillStyle = '#ff3b5c'; ctx.font = 'bold 16px system-ui'; ctx.fillText('!', 34, -40) }
+  ctx.restore()
+}
+export function drawSelloMark(ctx, x, a) {
+  ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#c81d2e'; ctx.lineWidth = 2; ctx.strokeRect(x - 26, -7, 52, 6)
+  ctx.fillStyle = '#c81d2e'; ctx.font = 'bold 6px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('DENEGADO', x, -4); ctx.restore()
+}
+// Tomo enorme que cae de la estantería (x = centro, y = borde de abajo); sombra en el suelo mientras avisa
+export function drawTomo(ctx, x, y, t, c = '#7a1a1a') {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 9 + x) * 0.08)
+  ctx.fillStyle = c; rr(ctx, -20, -26, 40, 26, 3); ctx.fill(); ctx.fillStyle = '#f6ecd2'; ctx.fillRect(-17, -5, 34, 4)
+  ctx.fillStyle = '#c9952e'; ctx.fillRect(-20, -20, 40, 2); ctx.fillRect(-20, -10, 40, 2); ctx.font = 'bold 6px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('TOMO I', 0, -15)
+  ctx.restore()
+}
+export function drawShadow(ctx, x, w, a) { w = Math.max(1, w); ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.beginPath(); ctx.ellipse(x, -1, w, 4, 0, 0, TAU); ctx.fill() }
+// Fotocopia que cae planeando y grapa disparada por la grapadora
+export function drawPaper(ctx, x, y, t) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 6 + x) * 0.5)
+  ctx.fillStyle = '#fff'; ctx.fillRect(-9, -11, 18, 22); ctx.fillStyle = '#9aa'; for (let i = 0; i < 5; i++) ctx.fillRect(-6, -7 + i * 4, 12 - (i % 2) * 4, 1.2)
+  ctx.strokeStyle = '#ccd'; ctx.lineWidth = 0.8; ctx.strokeRect(-9, -11, 18, 22); ctx.restore()
+}
+export function drawStaple(ctx, x, y, d) {
+  ctx.strokeStyle = '#d8dee6'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - 7 * d, y - 4); ctx.lineTo(x + 6 * d, y - 4); ctx.lineTo(x + 6 * d, y + 4); ctx.lineTo(x - 7 * d, y + 4); ctx.stroke()
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 10 * d, y); ctx.lineTo(x - 22 * d, y); ctx.stroke()
+}
+// Carpeta de anillas que el becario se pone de casco
+export function drawHelmet(ctx, x, y, t, crack) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.12 + Math.sin(t * 3) * 0.04)
+  ctx.fillStyle = '#1f6bb5'; rr(ctx, -24, -10, 48, 14, 3); ctx.fill(); ctx.fillStyle = '#3f8ad5'; ctx.fillRect(-24, -10, 48, 4)
+  ctx.fillStyle = '#d8dee6'; for (const u of [-10, 0, 10]) { ctx.beginPath(); ctx.arc(u, -1, 2.4, 0, TAU); ctx.fill() }
+  ctx.fillStyle = '#fff'; ctx.fillRect(10, -7, 11, 7); ctx.fillStyle = '#123'; ctx.font = 'bold 4px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('EPI', 15.5, -3.5)
+  if (crack) { ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-14, -10); ctx.lineTo(-10, -3); ctx.lineTo(-14, 3); ctx.stroke() }
+  ctx.restore()
 }
