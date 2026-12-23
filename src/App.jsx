@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { api, authed, loadSession, saveSession } from './api'
 import { DialogHost, usePlayingNow } from './ui'
 import { Avatar } from './caras'
-import { dayPodium, leaguePodium } from './liga'
+import { dayPodium, leaguePodium, podiumSig } from './liga'
 import Login from './screens/Login'
 import Today, { pendingToday } from './screens/Today'
 import { DayCoverFull } from './screens/Portada'
@@ -97,8 +97,12 @@ function Main() {
   const [gala, setGala] = useState(null)
   const showGala = (b, auto) => {
     const final = day === 'final', pod = final ? leaguePodium(b) : dayPodium(b.days[0]), key = final ? 'final' : b.days[0]?.day
-    if (!pod.length || (auto && localStorage.getItem('tp_gala_seen') === key)) return
-    localStorage.setItem('tp_gala_seen', key); setGala({ b, final })
+    if (!pod.length) return
+    // Una partida empezada antes de medianoche aún cuenta hasta las 00:20: si el podio que se vio ya no es el bueno, se repite la gala avisando.
+    const sig = podiumSig(pod), old = localStorage.getItem('tp_gala_pod')
+    const seen = localStorage.getItem('tp_gala_seen') === key, changed = seen && !!old && old !== sig
+    if (auto && seen && !changed) return
+    localStorage.setItem('tp_gala_seen', key); localStorage.setItem('tp_gala_pod', sig); setGala({ b, final, changed })
   }
   useEffect(() => {
     if (!A || !day || playing || (welcome && !me.tester) || galaFor === day) return
@@ -108,10 +112,21 @@ function Main() {
     A.board().then(b => { if (alive) showGala(b, true) }).catch(() => {}).finally(() => { clearTimeout(late); done() })
     return () => { alive = false; clearTimeout(late) }
   }, [A, day, playing, welcome])
+  const [entrega, setEntrega] = useState(null) // trofeos nuevos que se están abriendo
+  // Con la app abierta se vuelve a mirar al volver a ella, al cambiar de pestaña y cuando ya no puede entrar ninguna partida.
+  // Nunca durante una partida ni en el muro, para no cortar a quien está escribiendo.
+  useEffect(() => {
+    if (!A || !day || galaFor !== day || gala || entrega || playing || tab === 'muro') return
+    let alive = true
+    const check = () => { if (document.visibilityState === 'visible') A.board().then(b => { if (alive) showGala(b, true) }).catch(() => {}) }
+    check()
+    const end = setTimeout(check, 21 * 60000)
+    document.addEventListener('visibilitychange', check)
+    return () => { alive = false; clearTimeout(end); document.removeEventListener('visibilitychange', check) }
+  }, [A, day, galaFor, gala, entrega, playing, tab])
 
   // Trofeos: los nuevos se avisan arriba y se abren cuando uno quiere (nunca saltan solos encima de la gala o de una partida)
   const [trofeos, setTrofeos] = useTrofeos(A, `${tab}${playing}${day}`)
-  const [entrega, setEntrega] = useState(null)
   const nuevo = me && !entrega ? nuevos(me, trofeos) : []
   const wear = (id) => setTrofeos(all => ({ ...all, [me.name]: { ...all[me.name], wear: all[me.name].list.find(t => t.id === id) || null } }))
 
@@ -143,7 +158,7 @@ function Main() {
       </header>
       <main key={tab}>
         {tab !== 'muro' && <AvisoTrofeos list={nuevo} onOpen={() => setEntrega(nuevo)} />}
-        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala && galaFor === (day || galaFor)} goWall={() => setTab('muro')} onDay={setDay} trofeos={trofeos} goTrophies={() => setTab('yo')} />}
+        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={setDay} trofeos={trofeos} goTrophies={() => setTab('yo')} />}
         {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} trofeos={trofeos} />}
         {tab === 'salon' && <Arcade A={A} />}
         {tab === 'historico' && <History A={A} />}
