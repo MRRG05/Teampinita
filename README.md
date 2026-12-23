@@ -21,7 +21,7 @@ Volver a jugar en el Salón a juegos de días ya cerrados da piñitas (`supabase
 
 «¿Quién es más probable que…?» (`supabase/025_quien.sql`, `src/screens/Quien.jsx`): cada día, una pregunta en la sala de apuestas. Votar da 5 piñitas y se puede apostar hasta 50 a quién saldrá, al triple. Se destapa a las 23:00 y nunca se dice quién ha votado a quién. Solo aparece los días que tienen pregunta en `quien_days`; las preguntas no están en el repo para no destriparlas.
 
-Rasca y gana gratis (`supabase/026_rasca.sql`, `src/screens/Rasca.jsx`): 3 boletos al día, desde el día que diga la clave `rasca` de `app_config`. Con menos de 20 piñitas toca siempre (de 30 a 100); con más, 6 de cada 10 veces (de 10 a 100).
+Rasca y gana gratis (`supabase/026_rasca.sql`, `src/screens/Rasca.jsx`): 3 boletos al día, desde el día que diga la clave `rasca` de `app_config`. Con menos de 20 piñitas toca siempre (de 30 a 100); con más, 6 de cada 10 veces (de 10 a 100). Las monedas para rascar (`supabase/028_monedas.sql`, `src/screens/Lamina.jsx`) se compran en la tienda y solo cambian el dibujo.
 
 Tragaperras (`supabase/027_tragaperras.sql`, `src/screens/Tragaperras.jsx`): 20 tiradas al día de 5, 10 o 20 piñitas, desde el día que diga la clave `tragaperras` de `app_config`. Tres piñas pagan 50 veces lo apostado; de media devuelve 95 de cada 100. Los premios están en `TRAGA` (`src/casino.js`) y en `tp_traga_paga`: si se cambian, en los dos sitios.
 
