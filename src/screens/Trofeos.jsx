@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Avatar, faceSrc } from '../caras'
+import { Avatar, Muneco, faceSrc } from '../caras'
 import { Titulo, MuteBtn } from '../games/portada'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
@@ -62,7 +62,7 @@ export function Vitrina({ A, name, emoji, d, me = false, onWear }) {
     <div className="tr-vit">
       <div className="panel center tr-head">
         <div className="tr-id">
-          {faceSrc(name) ? <img className="tr-face" src={faceSrc(name, 'happy')} alt="" /> : <div className="emoji-xl">{emoji}</div>}
+          {faceSrc(name) ? <Muneco className="tr-face" name={name} /> : <div className="emoji-xl">{emoji}</div>}
           <div><h2>{name} {faceSrc(name) && emoji}</h2><p className="hint">🏅 {d.count} de {d.list.length} trofeos</p></div>
         </div>
         <Level d={d} />

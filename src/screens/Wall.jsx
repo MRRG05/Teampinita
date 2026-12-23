@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { fmtMsgTime } from '../util'
-import { Avatar } from '../caras'
+import { Avatar, Mote } from '../caras'
+import { useLooks } from '../looks'
 import { listNames } from '../liga'
 import { Trofeo } from './Trofeos'
 import { MisionCard, useMision } from './Mision'
@@ -14,6 +15,7 @@ export default function Wall({ A, me, trofeos }) {
   const [err, setErr] = useState('')
   const [reacts, setReacts] = useState([]) // { m: mensaje, e: emoji, name, mine }
   const [open, setOpen] = useState(null) // mensaje con el selector abierto
+  const looks = useLooks() // colores de mensaje de la tienda
   const end = useRef(null)
   const loadReacts = () => A.reactions().then((r) => setReacts(Array.isArray(r) ? r : [])).catch(() => {})
   const load = () => A.messages().then(m => { setMsgs(m); setErr(''); localStorage.setItem('tp_wall_seen', String(m.reduce((a, x) => Math.max(a, x.id), 0))) }).catch(e => setErr(e.message))
@@ -45,8 +47,8 @@ export default function Wall({ A, me, trofeos }) {
               {!m.mine && <Avatar name={m.name} emoji={m.emoji} size={36} badge />}
               <div className="msg-col">
               {open === m.id && <div className="rx-pick">{REACTS.map((e) => <button key={e} className={mineR === e ? 'on' : ''} aria-label={`Reaccionar con ${e}`} onClick={() => react(m.id, e)}>{e}</button>)}</div>}
-              <div className={`msg ${m.mine ? 'mine' : ''} ${rs.length ? 'has' : ''}`} role="button" tabIndex={0} aria-label="Reaccionar" onClick={() => setOpen(open === m.id ? null : m.id)}>
-                {!m.mine && msgs[i - 1]?.name !== m.name && <div className="msg-who">{m.name}{trofeos?.[m.name]?.wear && <Trofeo t={trofeos[m.name].wear} size={19} label />}</div>}
+              <div className={`msg ${m.mine ? 'mine' : ''} ${rs.length ? 'has' : ''} mb-${looks[m.name]?.muro || 'no'}`} role="button" tabIndex={0} aria-label="Reaccionar" onClick={() => setOpen(open === m.id ? null : m.id)}>
+                {!m.mine && msgs[i - 1]?.name !== m.name && <div className="msg-who">{m.name}{trofeos?.[m.name]?.wear && <Trofeo t={trofeos[m.name].wear} size={19} label />}<Mote name={m.name} /></div>}
                 <div className="msg-body">{m.body}</div>
                 <div className="msg-time">{fmtMsgTime(m.created_at)}</div>
               </div>

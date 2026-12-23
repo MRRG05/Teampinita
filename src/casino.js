@@ -1,0 +1,53 @@
+// Casino Piñita: monedas de mentira. Aquí, los nombres y las cuentas que comparten las pantallas; los precios y las cuotas los manda el servidor.
+export const APUESTAS = [
+  { k: 'gana', icon: '👑', name: 'Gana el día', ask: '¿Quién suma más puntos mañana?', say: (a) => `${a} gana el día` },
+  { k: 'podio', icon: '🏆', name: 'Top 3', ask: '¿Quién acaba entre los 3 primeros?', say: (a) => `${a}, entre los 3 primeros` },
+  { k: 'duelo', icon: '⚔️', name: 'Duelo', ask: 'Elige a dos: el primero que toques queda por delante', say: (a, b) => `${a} queda por delante de ${b}` },
+  { k: 'ultimo', icon: '🥔', name: 'Último', ask: '¿Quién juega y queda el último?', say: (a) => `${a} queda el último` },
+  { k: 'olvida', icon: '😴', name: 'Se olvida', ask: '¿A quién se le pasa jugar?', say: (a) => `A ${a} se le olvida jugar` },
+]
+export const corto = (n) => (n || '¿?').split(' ')[0]
+export const quien = (d, id) => d.gente.find((p) => p.id === id) || { id, name: 'Modo pruebas', emoji: '🕵️' }
+export const decir = (d, b) => APUESTAS.find((x) => x.k === b.kind).say(corto(quien(d, b.target).name), b.rival && corto(quien(d, b.rival).name))
+// La misma cuenta que tp_cuota_duelo en la base de datos
+export const cuotaDuelo = (a, b) => Math.round(Math.min(6, Math.max(1.1, (0.95 * (a.w + b.w)) / a.w)) * 10) / 10
+export const cobra = (stake, odds) => Math.round(stake * odds)
+export const fmtCuota = (n) => `x${String(n).replace('.', ',')}`
+
+export const TIENDA = {
+  gorro: { name: 'Gorros', icon: '🎩', items: { santa: 'Papá Noel', reno: 'Rodolfo', cotillon: 'Cotillón', elfo: 'Elfo currante', gafas: 'Me da igual', cordobes: 'Señorito', pina: 'Piña entera', corona: 'Corona' } },
+  marco: { name: 'Marcos', icon: '⭕', items: { nieve: 'Nevada', espumillon: 'Espumillón', luces: 'Lucecitas', fuego: 'En llamas', oro: 'Oro macizo' } },
+  titulo: { name: 'Títulos', icon: '🏷️', items: { polvoron: 'Come polvorones', cunado: 'Cuñado del año', siesta: 'Siesta de oro', gambas: 'Pelagambas oficial', vip: 'VIP del Mercadona', ludopata: 'Ludópata oficial', leyenda: 'Leyenda en su casa', jeque: 'Jeque de Triana', lobo: 'El lobo de Sierpes' } },
+  muro: { name: 'Mensajes', icon: '💬', items: { caramelo: 'Bastón de caramelo', nevada: 'Nevada', noche: 'Noche estrellada', neon: 'Neón', dorado: 'Lingote' } },
+  broma: { name: 'Bromas', icon: '🤡', items: { beso: 'Beso de la abuela', carbon: 'Saco de carbón', tomate: 'Tomatazo', payaso: 'Kit de payaso', rotulador: 'Rotulador en la siesta' } },
+}
+export const tituloDe = (k) => TIENDA.titulo.items[k]
+export const BROMA = { beso: 'te ha plantado los besos de la abuela', carbon: 'te ha echado un saco de carbón encima', tomate: 'te ha estampado un tomatazo', payaso: 'te ha vestido de payaso', rotulador: 'te ha pintado la cara mientras dormías' }
+
+export const RETOS = [
+  { k: 'dado', icon: '🎲', name: 'Dados', how: 'Dos dados cada uno. Quien más saque se lo lleva.' },
+  { k: 'ppt', icon: '✊', name: 'Piedra, papel, tijera', how: 'Tres manos. Las eliges ahora y no las ve nadie hasta que conteste.' },
+  { k: 'pares', icon: '🖐️', name: 'Pares o nones', how: 'Escoge lado y cuántos dedos sacas. Se suman los de los dos.' },
+  { k: 'moneda', icon: '🪙', name: 'Cara o cruz', how: 'Tú eliges lado y la piñita vuela cuando te contesten.' },
+]
+export const MANO = { p: ['✊', 'Piedra'], a: ['✋', 'Papel'], t: ['✌️', 'Tijera'] }
+export const DEDOS = ['✊', '☝️', '✌️', '🤟', '🖖', '🖐️']
+
+export const RUEDA = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26]
+const ROJOS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36])
+export const colorDe = (n) => (n === 0 ? 'verde' : ROJOS.has(n) ? 'rojo' : 'negro')
+export const FUERA = [['d1', '1.ª docena'], ['d2', '2.ª docena'], ['d3', '3.ª docena'], ['rojo', 'Rojo'], ['negro', 'Negro'], ['par', 'Par'], ['impar', 'Impar'], ['baja', '1 a 18'], ['alta', '19 a 36']]
+// ¿Entra la casilla k si sale n?
+export const acierta = (k, n) => (/^\d+$/.test(k) ? +k === n : n > 0 && (k[0] === 'd' ? Math.ceil(n / 12) === +k[1] : { rojo: ROJOS.has(n), negro: !ROJOS.has(n), par: n % 2 === 0, impar: n % 2 === 1, baja: n <= 18, alta: n > 18 }[k]))
+// Veces que se multiplica lo apostado (la base de datos hace la misma cuenta)
+export const paga = (k) => (/^\d+$/.test(k) ? 36 : k[0] === 'd' ? 3 : 2)
+
+// Cosas ya vistas en este móvil (duelos contestados, bromas, mesas pagadas)
+let clave = 'tp_casino_'
+export const enEnsayo = () => { clave = 'tp_ensayo_'; Object.keys(localStorage).filter((k) => k.startsWith(clave)).forEach((k) => localStorage.removeItem(k)) } // para no mezclar lo visto con la app de verdad
+export const vistos = (id) => { try { return JSON.parse(localStorage.getItem(`${clave}${id}`)) || {} } catch { return {} } }
+export const marcar = (id, k, v) => localStorage.setItem(`${clave}${id}`, JSON.stringify({ ...vistos(id), [k]: v }))
+// Lo que pide atención: retos para mí, duelos míos que ya han contestado
+export const meRetan = (d, me) => d.retos.filter((r) => r.b === me.id)
+export const contestados = (d, me) => { const v = vistos(me.id).retos || []; return d.jugados.filter((r) => r.a === me.id && !v.includes(r.id)) }
+export const verReto = (me, id) => marcar(me.id, 'retos', [...(vistos(me.id).retos || []).slice(-60), id])

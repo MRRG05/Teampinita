@@ -5,13 +5,14 @@ import { DayCover, DayCoverFull, useDayCover } from './Portada'
 import { Apuesta, FinalCountdown, LockScreen, TomorrowCard, useServerNow } from './Candado'
 import { Avatar } from '../caras'
 import { TrofeosHoy } from './Trofeos'
+import { CasinoHoy } from './CasinoHoy'
 import { MisionCard, useMision } from './Mision'
 import { ask, notify, useOcupado, useWakeLock } from '../ui'
 import { RastroDelMalo } from '../hackeo'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
-export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack }) {
+export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack, casino, goCasino }) {
   const [data, setData] = useState(null)
   // La portada espera a saber si antes toca la gala de ESTE día (App va un paso por detrás cuando entra el día nuevo)
   const dayKey = data?.today?.day || (data?.season_over ? 'final' : null)
@@ -178,6 +179,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
 
       <MisionCard A={A} me={me} data={mision} reload={loadMision} now={now} />
       {trofeos?.[me.name] && <TrofeosHoy d={trofeos[me.name]} onOpen={goTrophies} />}
+      {casino && <CasinoHoy d={casino} me={me} onOpen={goCasino} />}
 
       <InstallBanner compact />
 
