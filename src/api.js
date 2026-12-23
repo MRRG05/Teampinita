@@ -62,6 +62,7 @@ export function authed(s) {
     playReto: (reto, move) => call('play_reto', { ...a, p_reto: reto, p_move: move }),
     traga: (stake) => call('play_tragaperras', { ...a, p_stake: stake }),
     rasca: () => call('play_rasca', a),
+    dorado: () => call('play_dorado', a),
     quien: () => call('get_quien', a),
     playQuien: (day, vote, bet = null, stake = 0) => call('play_quien', { ...a, p_day: day, p_vote: vote, p_bet: bet, p_stake: stake }),
     salon: () => call('get_salon', a),

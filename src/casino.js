@@ -1,4 +1,17 @@
 // Casino Piñita: monedas de mentira. Aquí, los nombres y las cuentas que comparten las pantallas; los precios y las cuotas los manda el servidor.
+// Cómo se ganan más rascas y tiradas. Los da el servidor (tp_ganar); aquí, cómo se cuentan y cómo va cada uno hoy
+const veces = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
+export const boletos = (x) => (x.what === 'dorado' ? 'un rasca dorado' : x.what === 'traga' ? veces(x.n, 'tirada', 'tiradas') : veces(x.n, 'rasca', 'rascas'))
+export const PORQUE = { juego: 'por jugar a los juegos del día', trivial: 'por tus aciertos en el trivial', marca: 'por batir tu marca en el Salón', racha: 'por tu racha de días jugando', podio: 'por quedar en el podio', rescate: 'porque te has quedado a dos velas' }
+export const GANAR = [
+  { k: 'juego', icon: '🎮', da: '1 rasca y 5 tiradas', por: 'por cada juego del día que juegues', va: (e) => (e.dejuegos ? `Hoy llevas ${e.juegos} de ${e.dejuegos}` : null) },
+  { k: 'marca', icon: '🕹️', da: '1 rasca', por: 'cada vez que batas tu marca en un juego del Salón', va: (e) => `Hoy llevas ${e.marcas} de 3` },
+  { k: 'trivial', icon: '🧠', da: '1 rasca', por: 'por cada acierto en el trivial, cuando salen los resultados' },
+  { k: 'racha', icon: '🔥', da: '10 tiradas y un rasca dorado', por: 'si juegas todos los juegos 3 días seguidos, y el dorado a los 5', va: (e) => `Llevas ${veces(e.racha, 'día', 'días')}` },
+  { k: 'podio', icon: '🏆', da: '3, 2 y 1 rascas', por: 'para los tres primeros de cada día' },
+  { k: 'rescate', icon: '🛟', da: '1 rasca', por: 'al día si te quedas con menos de 20 piñitas, y con tan pocas toca siempre', va: (e) => (e.rescate ? 'Hoy ya lo tienes' : null) },
+]
+
 export const APUESTAS = [
   { k: 'gana', icon: '👑', name: 'Gana el día', ask: '¿Quién suma más puntos el próximo día?', say: (a) => `${a} gana el día` },
   { k: 'podio', icon: '🏆', name: 'Top 3', ask: '¿Quién acaba entre los 3 primeros?', say: (a) => `${a}, entre los 3 primeros` },

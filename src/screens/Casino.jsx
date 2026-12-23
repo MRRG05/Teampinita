@@ -8,6 +8,7 @@ import { APUESTAS, TIENDA, cobra, contestados, corto, cuotaDuelo, decir, fmtCuot
 import { ask, notify, useOcupado } from '../ui'
 import { fmtLeft, fmtMsgTime, fmtShort, fmtTime } from '../util'
 import { Pin, sinCobrar } from './CasinoHoy'
+import Ganar, { Ganado } from './Ganar'
 import Poker from './Poker'
 import Quien from './Quien'
 import Rasca from './Rasca'
@@ -22,7 +23,8 @@ export default function Casino({ A, me, d, reload, ir }) {
   const [sala, setSala] = useState(() => ir?.sala || (meRetan(d, me).length || contestados(d, me).length ? 'retos' : 'apuestas'))
   const [hold, setHold] = useState(null) // saldo que se enseña mientras rueda la bola o vuelan los dados, para no destripar el final
   const [seccion, setSeccion] = useState(0) // se ha pedido ir a las monedas de la tienda
-  const P = { A, me, d, reload, setHold, go: setSala }
+  const [mas, setMas] = useState(!!ir?.mas) // cómo conseguir más rascas y tiradas
+  const P = { A, me, d, reload, setHold, go: setSala, onMas: () => { sfx.tap(); setMas(true) } }
   const retos = meRetan(d, me).length + contestados(d, me).length
   const salas = SALAS.filter(([k]) => (k !== 'poker' || d.poker) && (k !== 'traga' || d.traga))
   return (
@@ -31,8 +33,10 @@ export default function Casino({ A, me, d, reload, ir }) {
         <div className="cs-bulbs" aria-hidden="true">{Array.from({ length: 15 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>
         <Titulo text="Casino Piñita" />
         <Pin n={hold ?? d.yo.saldo} />
-        {d.rasca != null && <Rasca A={A} me={me} d={d} reload={reload} setHold={setHold} irMonedas={() => { setSeccion(seccion + 1); setSala('tienda') }} />}
+        {d.rasca != null && <Rasca A={A} me={me} d={d} reload={reload} setHold={setHold} irMonedas={() => { setSeccion(seccion + 1); setSala('tienda') }} onMas={P.onMas} />}
       </div>
+      {d.extra && <Ganado d={d} me={me} onMas={P.onMas} />}
+      {mas && d.extra && <Ganar d={d} onClose={() => setMas(false)} />}
       <div className={`tr-tabs cs-tabs ${salas.length > 6 ? 'dos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={sala === k ? 'on' : ''} aria-pressed={sala === k} onClick={() => { setSeccion(0); setSala(k) }}><i>{i}</i>{l}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}</button>)}</div>
       {sala === 'apuestas' && <Apuestas {...P} />}
       {sala === 'traga' && d.traga && <Tragaperras {...P} />}
@@ -204,7 +208,7 @@ function Ricos({ me, d }) {
       <div className="panel">
         <h3>De dónde salen tus piñitas</h3>
         <table className="cs-cuentas"><tbody>{rows.map(([l, n]) => <tr key={l}><td>{l}</td><td className={n < 0 ? 'dn' : ''}>{n > 0 ? '+' : ''}{n}</td></tr>)}<tr className="sum"><td>Tienes</td><td>{y.saldo}</td></tr></tbody></table>
-        <p className="hint">Si te arruinas, rasca tus boletos gratis o espera a la paga de mañana. Jugar los juegos del día también da piñitas, ganes o pierdas. Y en el Salón, volver a jugar a los de otros días da hasta 300 más.{d.quien && ' Votar en «¿Quién es más probable que…?», 5.'}</p>
+        <p className="hint">Si te arruinas, rasca tus boletos gratis o espera a la paga de mañana.{d.extra && ' Usando la app se ganan más rascas y tiradas.'} Jugar los juegos del día también da piñitas, ganes o pierdas. Y en el Salón, volver a jugar a los de otros días da hasta 300 más.{d.quien && ' Votar en «¿Quién es más probable que…?», 5.'}</p>
       </div>
       {d.bromas.length > 0 && <div className="panel"><h3>🤡 Últimas fechorías</h3>{d.bromas.map((b) => <p key={b.id} className="cs-fech"><b>{corto(quien(d, b.de).name)}</b> a <b>{corto(quien(d, b.a).name)}</b>: {TIENDA.broma.items[b.item].toLowerCase()} <small>{fmtMsgTime(b.at)}</small></p>)}</div>}
     </>

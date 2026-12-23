@@ -44,7 +44,7 @@ export function CasinoHoy({ d, me, onOpen }) {
         : d.traga && !vistos(me.id).traga ? ['🎰', '¡Ya está la tragaperras!', d.rasca > 0 ? 'Y tienes boletos de rasca y gana gratis' : 'Tres piñas pagan 50 veces lo apostado']
         : quienNuevo(d, me) ? ['🥁', 'Ya se sabe quién ha salido', `¿Quién es más probable que ${d.quien.res.q}?`]
         : sinVotar(d) ? ['🫵', '¿Quién es más probable que…?', 'Vota y te llevas 5 piñitas']
-        : d.rasca > 0 && d.yo.saldo < 20 ? ['🎟️', '¿Sin blanca? Rasca gratis', d.rasca === 1 ? 'Te queda 1 boleto hoy' : `Te quedan ${d.rasca} boletos hoy`]
+        : d.rasca > 0 && d.yo.saldo < 20 ? ['🎟️', '¿Sin blanca? Rasca gratis', d.rasca === 1 ? 'Te queda 1 boleto' : `Te quedan ${d.rasca} boletos`]
         : d.poker?.length ? ['🃏', d.poker.includes(me.id) ? 'Tienes sitio en la mesa de póker' : d.poker.length > 1 ? `Hay ${d.poker.length} jugando al póker` : `${corto(quien(d, d.poker[0]).name)} espera en la mesa de póker`, 'Entra y siéntate']
           : left > 0 ? ['🎰', n ? `Llevas ${n} ${n === 1 ? 'apuesta' : 'apuestas'} para el próximo día` : '¿Quién gana el próximo día? Apuesta', `La mesa cierra en ${fmtLeft(left)}`]
           : vivas ? ['🤞', `Tienes ${vivas} ${vivas === 1 ? 'apuesta en juego' : 'apuestas en juego'}`, 'Se pagan esta noche'] : ['🎰', 'Casino Piñita', 'Ruleta, retos y tienda']

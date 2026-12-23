@@ -7,8 +7,8 @@ import { PINITA, dadoSrc } from '../tiendaArt'
 import { hayAlgoAbierto, useOcupado } from '../ui'
 import { Pin } from './CasinoHoy'
 
-const LLUVIA = Array.from({ length: 14 }, (_, i) => ({ left: `${(i * 37 + 5) % 97}%`, width: 20 + ((i * 7) % 5) * 5, animationDelay: `${-((i * 1.7) % 7)}s`, animationDuration: `${5.5 + ((i * 3) % 4)}s` }))
-const libre = () => document.visibilityState === 'visible' && !hayAlgoAbierto() && !document.querySelector('[aria-modal="true"], .modal-bg') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '')
+export const LLUVIA = Array.from({ length: 14 }, (_, i) => ({ left: `${(i * 37 + 5) % 97}%`, width: 20 + ((i * 7) % 5) * 5, animationDelay: `${-((i * 1.7) % 7)}s`, animationDuration: `${5.5 + ((i * 3) % 4)}s` }))
+export const libre = () => document.visibilityState === 'visible' && !hayAlgoAbierto() && !document.querySelector('[aria-modal="true"], .modal-bg') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '')
 
 // El estreno del casino: se cuenta a lo grande una vez por persona y móvil, y nunca encima de una partida ni de otra ventana
 export default function AnuncioCasino({ d, me, pausa, onOpen }) {
