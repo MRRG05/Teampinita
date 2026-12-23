@@ -392,3 +392,72 @@ export function plazaIcon() {
   } catch { ICON = '' }
   return ICON
 }
+
+// El becario (secuaz del malo misterioso): elfo verde de media jornada, gorro rojo y su acreditación.
+// (x, y) = pies; st: { face, mood: 'angry'|'dizzy'|'cry'|'smug', windup, t }
+export function drawBecario(ctx, x, y, t, st = {}) {
+  const f = st.face || -1, mood = st.mood || 'smug'
+  ctx.save(); ctx.translate(x, y)
+  if (st.windup) ctx.translate(Math.sin(t * 60) * 1.6, 0)
+  ctx.scale(-f, 1) // dibujado mirando a la izquierda
+  const run = st.run ? Math.sin(t * 16) : 0
+  // piernas y zapatos con cascabel
+  for (const [s, a] of [[-1, run], [1, -run]]) { line(ctx, s * 7, -18, s * 7 + a * 8, -3, '#1d3f50', 7); ell(ctx, s * 7 + a * 8 - 4, -2, 7, 3.5, '#6d1220'); circle(ctx, s * 7 + a * 8 - 10, -5, 2, '#c9952e') }
+  // abrigo
+  ctx.fillStyle = '#12283a'; ctx.beginPath(); ctx.moveTo(-15, -46); ctx.quadraticCurveTo(-24, -30, -21, -14); ctx.lineTo(21, -14); ctx.quadraticCurveTo(24, -30, 15, -46); ctx.closePath(); ctx.fill()
+  ctx.fillStyle = '#2a5568'; ctx.fillRect(-2, -46, 4, 32)
+  ctx.fillStyle = '#2d0c14'; ctx.fillRect(-19, -22, 38, 5); ctx.fillStyle = '#8a6a24'; ctx.fillRect(-3.5, -23, 7, 7)
+  // acreditación de BECARIO
+  line(ctx, -7, -46, -2, -32, '#c81d2e', 1.4); line(ctx, 7, -46, 2, -32, '#c81d2e', 1.4)
+  ctx.fillStyle = '#fff'; rr(ctx, -8, -33, 16, 10, 2); ctx.fill()
+  ctx.fillStyle = '#123'; ctx.font = 'bold 3.6px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('BECARIO', 0, -29.5); ctx.fillStyle = '#c81d2e'; ctx.fillText('½ JORNADA', 0, -25.5)
+  // brazo con el taco de fotocopias
+  const arm = st.throwing ? -1.6 : -0.3 + Math.sin(t * 3) * 0.15
+  ctx.save(); ctx.translate(-14, -42); ctx.rotate(arm); line(ctx, 0, 0, 0, 14, '#12283a', 6); circle(ctx, 0, 16, 3.5, '#4f8a68')
+  ctx.fillStyle = '#fff'; ctx.fillRect(-7, 14, 12, 8); ctx.strokeStyle = '#aab'; ctx.lineWidth = 0.6; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-7, 16 + i * 2); ctx.lineTo(5, 16 + i * 2); ctx.stroke() }
+  ctx.restore()
+  line(ctx, 14, -42, 17, -27, '#12283a', 6); circle(ctx, 17, -25, 3.5, '#4f8a68')
+  // cabeza: orejas puntiagudas y cara verde
+  const hy = -64 + Math.sin(t * 2.1) * 1
+  ctx.fillStyle = '#3d7558'
+  for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(d * 15, hy - 4); ctx.quadraticCurveTo(d * 27, hy - 15, d * 33, hy - 12 + (mood === 'dizzy' ? 5 : 0)); ctx.quadraticCurveTo(d * 27, hy + 1, d * 15, hy + 5); ctx.fill() }
+  ell(ctx, 0, hy, 19, 17, '#4f8a68'); ell(ctx, -5, hy - 6, 9, 6, 'rgba(255,255,255,.12)')
+  // gorro rojo con banda y pompón dorado
+  const pt = Math.sin(t * 2.3) * 2
+  ctx.fillStyle = '#b3263a'; ctx.beginPath(); ctx.moveTo(-20, hy - 8); ctx.quadraticCurveTo(-14, hy - 36, 4, hy - 42); ctx.quadraticCurveTo(19, hy - 43, 26, hy - 28 + pt); ctx.quadraticCurveTo(16, hy - 33, 12, hy - 28); ctx.quadraticCurveTo(19, hy - 18, 20, hy - 8); ctx.closePath(); ctx.fill()
+  ctx.fillStyle = '#7f8fb8'; rr(ctx, -22, hy - 13, 44, 8, 4); ctx.fill()
+  circle(ctx, 27, -24 + hy + pt - 4 + 0, 3.2, '#c9952e')
+  // ojos
+  if (mood === 'dizzy') {
+    for (const d of [-1, 1]) { ctx.strokeStyle = '#0a0a12'; ctx.lineWidth = 1.4; ctx.beginPath(); for (let a = 0; a < 12; a += 0.4) ctx.lineTo(d * 7 + Math.cos(a + t * 8) * a * 0.45, hy + 1 + Math.sin(a + t * 8) * a * 0.45); ctx.stroke() }
+    for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; ctx.fillStyle = '#ffe066'; ctx.font = '8px system-ui'; ctx.textAlign = 'center'; ctx.fillText('★', Math.cos(a) * 20, hy - 30 + Math.sin(a) * 4) }
+  } else {
+    for (const d of [-1, 1]) { ell(ctx, d * 7, hy + 1, 5, 6, '#fffdf2'); circle(ctx, d * 7 - 1.5, hy + 2, 2.2, '#0a0a12'); circle(ctx, d * 7 - 0.6, hy + 1, 0.8, '#fff') }
+    if (mood === 'angry') { line(ctx, -12, hy - 7, -3, hy - 4, '#12271f', 2); line(ctx, 12, hy - 7, 3, hy - 4, '#12271f', 2) }
+    if (mood === 'cry') for (const d of [-1, 1]) { const k = (t * 1.5) % 1; ell(ctx, d * 9, hy + 6 + k * 10, 1.6, 2.4, '#8fd3ff') }
+  }
+  ell(ctx, 0, hy + 5, 3, 2.4, '#5f9a78')
+  // boca
+  if (mood === 'cry' || mood === 'dizzy') { ctx.strokeStyle = '#0a1410'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, hy + 13, 4, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke() }
+  else if (mood === 'angry') { ell(ctx, 0, hy + 11, 4, 2.6, '#0a1410'); ctx.fillStyle = '#fff'; ctx.fillRect(-3, hy + 9, 6, 1.2) }
+  else { ctx.strokeStyle = '#0a1410'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-5, hy + 10); ctx.quadraticCurveTo(1, hy + 14, 6, hy + 9); ctx.stroke() }
+  ctx.restore()
+  if (st.windup) { ctx.fillStyle = '#ff3b5c'; ctx.font = 'bold 22px system-ui'; ctx.textAlign = 'center'; ctx.fillText('!', x, y - 118) }
+}
+
+// Jaula colgante donde el becario tiene encerrada la plaza
+export function drawCage(ctx, x, y, t, open = 0) {
+  line(ctx, x, y - 34, x, y - 300, '#6b6b7a', 1.5)
+  ctx.strokeStyle = '#c9a23a'; ctx.lineWidth = 2
+  ctx.beginPath(); ctx.ellipse(x, y - 26, 26, 8, 0, Math.PI, 0); ctx.stroke()
+  for (let i = -2; i <= 2; i++) { if (open && i > 0) continue; ctx.beginPath(); ctx.moveTo(x + i * 11, y - 28 + Math.abs(i) * 1.5); ctx.lineTo(x + i * 11, y + 24); ctx.stroke() }
+  ctx.fillStyle = '#9a7a22'; rr(ctx, x - 28, y + 22, 56, 6, 3); ctx.fill()
+  if (open) { ctx.save(); ctx.translate(x + 26, y + 24); ctx.rotate(-open * 1.6); for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.moveTo(-i * 11 - 4, 0); ctx.lineTo(-i * 11 - 4, -50); ctx.stroke() } ctx.restore() }
+}
+
+// Onda de choque del salto del becario
+export function drawWave(ctx, x, t) {
+  ctx.fillStyle = 'rgba(255,255,255,.85)'
+  ctx.beginPath(); ctx.moveTo(x - 14, 0); ctx.quadraticCurveTo(x, -26 - Math.sin(t * 30) * 3, x + 14, 0); ctx.fill()
+  ctx.fillStyle = 'rgba(127,211,255,.5)'; ctx.beginPath(); ctx.moveTo(x - 20, 0); ctx.quadraticCurveTo(x, -14, x + 20, 0); ctx.fill()
+}

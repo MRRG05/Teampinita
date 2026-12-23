@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Summary } from './common'
 import { sfx, isMuted } from './sfx'
-import { drawChar, drawPlaza, drawEnemy, drawBook, drawCoffee, drawSolid, drawBg, drawCastle, drawPole, drawProp, drawSnow, plazaIcon, rr } from './plazaArt'
+import { drawChar, drawPlaza, drawEnemy, drawBook, drawCoffee, drawSolid, drawBg, drawCastle, drawPole, drawProp, drawSnow, drawBecario, drawCage, drawWave, plazaIcon, rr } from './plazaArt'
+import { makeFaces } from './caras'
 import { plazaBg } from './plazaFondos'
 import { pic } from './portadaArt'
 
@@ -10,12 +11,15 @@ import { pic } from './portadaArt'
 // 1) Claudia y el temario de la Junta (Sevilla), 2) Michel y las opos de Historia (ruinas), 3) los dos juntos de noche.
 // La plaza (un pergamino con alas) se escapa por delante y cada nivel acaba en su "castillo": bandera + puerta.
 // Enemigos: opositores rivales vestidos de elfos mafiosos; el Padrino lanza chuletas. Pablo y Miguel (ya con plaza) ayudan.
+// Nivel 3: jefe final, El becario (secuaz del malo misterioso, sin nombrarlo), con la plaza enjaulada. Se pelea en tándem:
+// Claudia le pisa la cabeza (lo deja mareado) y Michel le tira libros de historia (dobles si está mareado).
+// Al ganar, la plaza se parte en dos y todo el grupo lo celebra en el castillo.
 const T = 32
 const GRAV = 2100, JUMP = 700, CUT = 260
 const LEVELS = [
   { who: 'claudia', time: 70, speed: 185, name: 'Claudia y el temario de la Junta', desc: 'Pisa a los elfos mafiosos y llega a la Junta' },
   { who: 'michel', time: 70, speed: 195, name: 'Michel y las opos de Historia', desc: 'Cuidado con las fechas voladoras' },
-  { who: 'both', time: 75, speed: 205, name: '¡Los dos a por la plaza!', desc: 'Esta vez no se escapa' },
+  { who: 'both', time: 115, speed: 205, name: '¡Los dos a por la plaza!', desc: 'Al final os espera el becario…' },
 ]
 const DATES = ['1492', '1812', '711', '1898', '1588', '1212']
 const LINES = {
@@ -98,7 +102,7 @@ function buildLevel(lvl, seed) {
   // zona de salida
   ground(0, 10); for (let i = 5; i < 9; i++) book(i, 1); x += 10 * T
   let last = ''
-  const N = 20
+  const N = lvl === 2 ? 13 : 20
   for (let n = 0; n < N; n++) {
     if (n === 6 || n === 14) { // cameo: Miguel o Pablo, que ya tienen plaza
       ground(0, 9); C.push({ who: n === 6 ? 'miguel' : 'pablo', x: x + 5 * T + 16, used: false }); book(2, 1); book(3, 1); x += 9 * T; continue
@@ -106,16 +110,23 @@ function buildLevel(lvl, seed) {
     let k = pick(); if (k === last) k = pick(); last = k
     x += T_[k]() * T
   }
-  // escalera final, mástil y castillo
-  ground(0, 40); for (let i = 0; i < 5; i++) stack(1 + i, i + 1, 1); stack(6, 5, 1)
-  const poleX = x + 10 * T + 16, castleX = x + 14 * T
+  // escalera final, mástil y castillo; en el nivel 3, la sala del jefe antes del castillo
+  let poleX, castleX, boss = null
+  if (lvl === 2) {
+    ground(0, 54); for (let i = 1; i < 5; i++) book(i, 1)
+    boss = { x0: x + 6 * T, x1: x + 16 * T }
+    castleX = boss.x1 + 5 * T; poleX = Infinity
+  } else {
+    ground(0, 40); for (let i = 0; i < 5; i++) stack(1 + i, i + 1, 1); stack(6, 5, 1)
+    poleX = x + 10 * T + 16; castleX = x + 14 * T
+  }
   // adornos sobre el suelo (sin pisar escaleras ni pilas)
   const KINDS = [['farola', 'maceta', 'farola', 'cartel'], ['antorcha', 'anfora', 'busto', 'pergamino'], ['arbolito', 'muneco', 'regalos', 'arbolito']][lvl]
   const SIGNS = [['OPOSICIONES →', 'JUNTA 2 km', 'TEMA 47 →', '¡ÁNIMO!'], ['TEMA 1', 'AÑO 711', 'ITÁLICA', 'TEMA 63']][lvl] || []
-  const free = (px) => S.some((s) => s.k === 'ground' && px > s.x + 20 && px < s.x + s.w - 20) && !S.some((s) => s.k === 'stack' && px > s.x - 24 && px < s.x + s.w + 24)
-  for (let px = 5 * T; px < poleX - 6 * T; px += T * (3 + r.int(0, 3))) if (free(px)) D.push({ k: r.pick(KINDS), x: px, txt: r.pick(SIGNS) })
-  x += 40 * T
-  return { S, I, E, C, D, poleX, castleX, endX: x }
+  const free = (px) => S.some((s) => s.k === 'ground' && px > s.x + 20 && px < s.x + s.w - 20) && !S.some((s) => s.k === 'stack' && px > s.x - 24 && px < s.x + s.w + 24) && !(boss && px > boss.x0 - 2 * T && px < boss.x1 + 2 * T)
+  for (let px = 5 * T; px < Math.min(poleX, castleX) - 6 * T; px += T * (3 + r.int(0, 3))) if (free(px)) D.push({ k: r.pick(KINDS), x: px, txt: r.pick(SIGNS) })
+  x += (lvl === 2 ? 54 : 40) * T
+  return { S, I, E, C, D, poleX, castleX, boss, goalX: lvl === 2 ? castleX + 70 : poleX, endX: x }
 }
 
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
@@ -138,6 +149,7 @@ export default function Plaza({ seed, theme, onFinish }) {
   const [left, setLeft] = useState(LEVELS[0].time)
   const [banner, setBanner] = useState(null)
   const [end, setEnd] = useState(null)
+  const [fight, setFight] = useState(false)
   const nameA = theme.p1 || 'Claudia', nameB = theme.p2 || 'Michel'
 
   useEffect(() => {
@@ -156,6 +168,10 @@ export default function Plaza({ seed, theme, onFinish }) {
     const stars = Array.from({ length: 70 }, () => ({ x: rs.next(), y: rs.next() * 0.8, s: rs.next() < 0.2 ? 2 : 1, a: 0.3 + rs.next() * 0.6 }))
     const G = { score: 0, books: 0, stomps: 0, hits: 0, falls: 0, flags: 0, timeBonus: 0, caught: false, done: false, t: 0, lvl: -1 }
     let L, P, cam, tl, phase, seq, plaza, parts, floats, say, trail, dust, wasAir, fallLog, inv, star, boost, shield, combo, ctrlLock, lastSafe, pops
+    let B, waves, shots, plaza2, shotCd, shake, script
+    const CROWD = ['antonio', 'mario', 'paula', 'alvarito', 'carmen', 'esther', 'mabel', 'cristina', 'andrea', 'camille']
+    const faces = makeFaces(Math.min(2, (window.devicePixelRatio || 1)) * 1.6); faces.preload(CROWD, ['happy'])
+    G.tandem = 0; G.bossDown = false
     const push = () => setHud({ score: G.score, books: G.books, lvl: G.lvl })
     const float = (x, y, txt, c = '#ffe066') => floats.push({ x, y, txt, c, t: G.t })
     const burst = (x, y, cols, n = 10) => { for (let k = 0; k < n; k++) parts.push({ x, y, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 280 - 60, t: G.t, c: cols[k % cols.length] }) }
@@ -170,6 +186,7 @@ export default function Plaza({ seed, theme, onFinish }) {
       cam = 0; tl = LEVELS[i].time; phase = 'play'; seq = 0
       plaza = { x: 9 * T, y: -150, inCastle: false }
       parts = []; floats = []; trail = []; pops = []; dust = []; wasAir = false; fallLog = []; say = null
+      B = null; waves = []; shots = []; plaza2 = null; shotCd = 0; shake = 0; script = null; G.boss = null; setFight(false)
       inv = 0; star = 0; boost = 0; shield = false; combo = 0; ctrlLock = 0; lastSafe = { x: 3 * T, y: -44 }
       setLeft(tl); push()
       setBanner({ i, name: LEVELS[i].name, desc: LEVELS[i].desc }); setTimeout(() => setBanner(null), 2300)
@@ -235,6 +252,117 @@ export default function Plaza({ seed, theme, onFinish }) {
     function puff(n = 4) { for (let k = 0; k < n; k++) dust.push({ x: P.x + P.w / 2 + (k - (n - 1) / 2) * 7, y: P.y + P.h - 2, d: (k - (n - 1) / 2), t: G.t }) }
     function doJump() { puff(3); P.vy = -JUMP; P.onG = false; P.coyote = 0; P.buf = 0; P.jumping = true; snd.jump() }
 
+    // ---------- jefe: el becario ----------
+    const bossCx = () => B.x + B.w / 2
+    const cageX = () => (L.boss.x0 + L.boss.x1) / 2
+    const mate = () => { const q = trail[Math.max(0, trail.length - 14)]; return q ? { x: q.x + P.w / 2 - 30, y: q.y + P.h } : { x: P.x - 20, y: P.y + P.h } }
+    function startBoss() {
+      G.boss = 'intro'; seq = 0; ctrlLock = 99; P.vx = 0; keys.current.r = 0; keys.current.l = 0
+      B = { x: L.boss.x1 - 3 * T, y: -520, w: 40, h: 76, vx: 0, vy: 0, hp: 10, max: 10, st: 'drop', tt: 0, face: -1, inv: 0, calls: 0, onG: false }
+      script = [[1.0, 'b', '¡Alto ahí, opositores!', 1.6], [2.7, 'b', 'Órdenes del jefe: la plaza se queda en la jaula', 2.1], [4.9, 'p', '¿Y quién es tu jefe?', 1.4],
+        [6.4, 'b', 'Pues… ni idea. Yo cobro media jornada 😅', 1.9], [8.4, 'm', '¡A por él, en equipo!', 1.3]].map(([at, who, text, d]) => ({ at, who, text, d }))
+      setBanner({ i: 'boss', boss: true, name: '¡El becario!', desc: 'Jefe final · peleadlo en tándem' }); setTimeout(() => setBanner(null), 2300)
+      sfx.boom(); talk('¡Socorro! 😱', 'plaza', 1.4)
+    }
+    function throwBook() {
+      if (G.boss !== 'fight' || shotCd > 0 || phase !== 'play') return
+      const m = mate(), dir = bossCx() > m.x ? 1 : -1
+      shots.push({ x: m.x, y: m.y - 34, vx: 430 * dir, vy: -170, r: 0 }); shotCd = 0.75
+      beep(520, 0.09, 'triangle', 0.05, 900)
+      if (Math.random() < 0.25) talk(['¡Toma, 1492!', '¡Lección de Historia!', '¡Por Itálica!', 'Tema 1: ¡fuera becarios!'][Math.floor(Math.random() * 4)], 'm', 1.2)
+    }
+    function hitBoss(n, kind) {
+      if (!B || B.st === 'defeat') return
+      B.hp = Math.max(0, B.hp - n); B.inv = 0.25
+      const pts = kind === 'stomp' ? 300 : kind === 'tandem' ? 500 : 100
+      G.score += pts; if (kind === 'tandem') G.tandem++
+      float(bossCx(), B.y - 40, kind === 'tandem' ? `¡TÁNDEM! +${pts}` : `+${pts}`, kind === 'tandem' ? '#7dffb0' : '#ffe066')
+      burst(bossCx(), B.y + 20, kind === 'tandem' ? ['#7dffb0', '#ffe066', '#fff'] : ['#4f8a68', '#b3263a', '#fff'], kind === 'tandem' ? 16 : 9)
+      kind === 'book' ? beep(240, 0.12, 'square', 0.06, 120) : sfx.good()
+      shake = kind === 'book' ? 0.08 : 0.22; push()
+      if (B.hp <= 0) bossDown()
+    }
+    function bossDown() {
+      B.st = 'defeat'; B.tt = 0; B.vx = 0; G.boss = 'won'; G.bossDown = true; setFight(false)
+      G.score += 1500; float(bossCx(), B.y - 70, '¡BECARIO DERROTADO! +1500', '#7dffb0'); sfx.end(); shake = 0.4
+      for (const e of L.E) if (!e.dead && e.x > L.boss.x0 - 40 && e.x < L.boss.x1 + 40) kill(e, 50)
+      talk('¡Me rindo! Total, me pagan media jornada…', 'b', 2.3)
+      plaza2 = { x: plaza.x, y: plaza.y }; push()
+    }
+    function stepBoss(dt, prevBottom) {
+      const { x0, x1 } = L.boss, k = keys.current
+      B.inv -= dt; B.tt -= dt
+      const hpK = 1 + (1 - B.hp / B.max) * 0.6
+      // física sencilla: suelo plano en la sala
+      const wasG = B.onG
+      B.vy = Math.min(B.vy + GRAV * dt, 1100); B.y += B.vy * dt; B.x += B.vx * dt
+      if (B.y + B.h >= 0) {
+        if (!wasG && B.vy > 300) { // aterriza: polvo, temblor y, si venía de un salto, ondas de choque
+          shake = 0.25; burst(bossCx(), -4, ['#fff', '#cfe0ff'], 8)
+          if (B.st === 'jump') { waves.push({ x: bossCx() - 20, d: -1 }, { x: bossCx() + 20, d: 1 }); B.st = 'walk'; B.tt = 1.1 / hpK; sfx.boom() }
+          if (B.st === 'drop') { B.st = 'pose'; sfx.boom() }
+        }
+        B.y = -B.h; B.vy = 0; B.onG = true
+      } else B.onG = false
+      if (B.st !== 'defeat') {
+        if (B.x < x0 + 4) { B.x = x0 + 4; if (B.st === 'charge') { B.st = 'walk'; B.tt = 0.9; shake = 0.2; sfx.boom() } }
+        if (B.x + B.w > x1 - 4) { B.x = x1 - 4 - B.w; if (B.st === 'charge') { B.st = 'walk'; B.tt = 0.9; shake = 0.2; sfx.boom() } }
+      }
+      const toP = P.x + P.w / 2 > bossCx() ? 1 : -1
+      if (G.boss === 'fight') {
+        if (B.st === 'walk') {
+          B.face = toP; B.vx = 65 * hpK * B.face
+          if (B.tt <= 0) {
+            if ((B.hp <= 6 && B.calls === 0) || (B.hp <= 3 && B.calls === 1)) { B.st = 'call'; B.tt = 1.2; B.vx = 0; B.calls++ }
+            else { const q = ra.next(); B.st = q < 0.36 ? 'throw' : q < 0.7 ? 'windup' : 'jump'; B.tt = B.st === 'windup' ? 0.75 / hpK : B.st === 'throw' ? 1.3 : 0; B.thrown = 0
+              if (B.st === 'jump') { B.vy = -840; B.vx = Math.max(-300, Math.min(300, (P.x - B.x) / 0.8)); B.onG = false; beep(200, 0.3, 'square', 0.05, 600) }
+              else B.vx = 0 }
+          }
+        } else if (B.st === 'windup') { B.vx = 0; B.face = toP; if (B.tt <= 0) { B.st = 'charge'; B.vx = 340 * hpK * B.face; beep(150, 0.4, 'sawtooth', 0.05, 90) } }
+        else if (B.st === 'throw') {
+          B.vx = 0; B.face = toP
+          const due = Math.floor((1.3 - B.tt) / 0.38)
+          if (due > B.thrown && B.thrown < 3) {
+            B.thrown++
+            const vx = Math.max(-320, Math.min(320, (P.x - B.x) / 0.95 + (ra.next() - 0.5) * 90))
+            L.E.push({ k: 'chuleta', x: bossCx() + B.face * 16, y: B.y + 18, w: 16, h: 10, vx, vy: -430 })
+            beep(700, 0.1, 'triangle', 0.05, 300)
+          }
+          if (B.tt <= 0) { B.st = 'walk'; B.tt = 1.2 / hpK }
+        } else if (B.st === 'call') {
+          B.vx = 0
+          if (B.tt < 1.15 && !B.called) { B.called = true; talk('¡Becarios en prácticas, a mí!', 'b', 1.6); for (const ex of [x0 + 12, x1 - 34]) L.E.push({ k: 'elfo', x: ex, y: -260, w: 20, h: 34, vx: ex < (x0 + x1) / 2 ? 50 : -50, vy: 0 }) }
+          if (B.tt <= 0) { B.st = 'walk'; B.tt = 1; B.called = false }
+        } else if (B.st === 'stun') { B.vx = 0; if (B.tt <= 0) { B.st = 'walk'; B.tt = 0.7 } }
+      }
+      if (B.st === 'defeat') {
+        B.tt += dt
+        if (B.tt > 2.4 && !B.said) { B.said = true; talk('¡Se lo diré al jefe! 😭', 'b', 1.8) }
+        if (B.tt > 3.2) { B.face = 1; B.vx = 260; if (B.onG) B.vy = -420 }
+        if (B.x > L.castleX + 600) B.gone = true
+      }
+      // choque con el becario
+      if (G.boss === 'fight' && B.st !== 'defeat') {
+        const hb = { x: B.x + 4, y: B.y + 8, w: B.w - 8, h: B.h - 8 }
+        if (overlap(P, hb)) {
+          if (P.vy > 0 && prevBottom <= B.y + 18) {
+            if (B.st !== 'stun' && B.inv <= 0) { hitBoss(2, 'stomp'); if (B.hp > 0) { B.st = 'stun'; B.tt = 2.5; B.vx = 0; talk(['¡Ahora, Michel!', '¡Dale con un libro!', '¡Está mareado!'][Math.floor(Math.random() * 3)], 'p', 1.4) } }
+            P.vy = k.j ? -700 : -540; P.jumping = true; snd.stomp()
+          } else if (B.st !== 'stun') hurt()
+        }
+      }
+      // ondas de choque
+      for (const w of waves) { w.x += w.d * 270 * dt; if (w.x < x0 || w.x > x1) w.dead = true; if (!w.dead && overlap(P, { x: w.x - 12, y: -18, w: 24, h: 18 })) hurt() }
+      waves = waves.filter((w) => !w.dead)
+      // libros de Michel
+      for (const b of shots) {
+        b.vy += 650 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += dt * 14
+        if (b.y > 0 || b.x < x0 - 40 || b.x > x1 + 40) { b.dead = true; continue }
+        if (B.st !== 'defeat' && B.inv <= 0 && overlap({ x: b.x - 7, y: b.y - 7, w: 14, h: 14 }, { x: B.x, y: B.y, w: B.w, h: B.h })) { b.dead = true; hitBoss(B.st === 'stun' ? 2 : 1, B.st === 'stun' ? 'tandem' : 'book') }
+      }
+      shots = shots.filter((b) => !b.dead)
+    }
+
     function step(dt) {
       G.t += dt
       const lv = LEVELS[G.lvl], k = keys.current
@@ -242,6 +370,8 @@ export default function Plaza({ seed, theme, onFinish }) {
       if (star > 0) star -= dt
       if (boost > 0) boost -= dt
       if (ctrlLock > 0) ctrlLock -= dt
+      if (shotCd > 0) shotCd -= dt
+      if (shake > 0) shake -= dt
       for (const s of L.S) if (s.bump > 0) s.bump -= dt
 
       if (phase === 'play') {
@@ -257,6 +387,18 @@ export default function Plaza({ seed, theme, onFinish }) {
         const prevBottom = P.y + P.h
         moveBody(P, dt, true)
         if (P.x < 4) { P.x = 4; if (P.vx < 0) P.vx = 0 }
+        if (L.boss && !G.boss && P.x > L.boss.x0 + 50) startBoss()
+        if (G.boss === 'intro' || G.boss === 'fight') {
+          if (P.x < L.boss.x0 + 2) { P.x = L.boss.x0 + 2; if (P.vx < 0) P.vx = 0 }
+          if (P.x + P.w > L.boss.x1 - 2) { P.x = L.boss.x1 - 2 - P.w; if (P.vx > 0) P.vx = 0 }
+        }
+        if (G.boss === 'intro') {
+          seq += dt
+          for (const sc of script) if (!sc.done && seq >= sc.at) { sc.done = true; talk(sc.text, sc.who, sc.d) }
+          if (seq > 9.6) { G.boss = 'fight'; ctrlLock = 0; B.st = 'walk'; B.tt = 1.2; setFight(true); sfx.level() }
+        }
+        if (B && !B.gone) stepBoss(dt, prevBottom)
+        if (G.boss === 'won' && P.x + P.w >= L.castleX + 40) { phase = 'walk'; seq = 0; G.flags++ }
         if (P.onG && wasAir) puff(4)
         wasAir = !P.onG
         if (P.onG) {
@@ -346,25 +488,39 @@ export default function Plaza({ seed, theme, onFinish }) {
         if (P.x < L.castleX + 70) { moveBody(P, dt, true) } else if (!P.inside) {
           P.inside = true; const bonus = Math.round(Math.max(0, tl)) * 10; G.timeBonus += bonus; G.score += bonus; push()
           float(L.castleX + 150, -150, `⏱️ +${bonus}`)
-          if (G.lvl === 2) { G.caught = true; G.score += 2000; float(L.castleX + 80, -235, '¡PLAZA CONSEGUIDA! +2000', '#7dffb0'); sfx.end(); push() }
+          if (G.lvl === 2) { G.caught = true; G.score += 2000; float(L.castleX + 80, -235, '¡DOS PLAZAS! +2000', '#7dffb0'); sfx.end(); push() }
           else sfx.level()
         }
-        if (seq > (G.lvl === 2 ? 3.4 : 2.4)) nextLevel()
+        if (G.lvl === 2 && P.inside) { phase = 'party'; seq = 0 }
+        else if (seq > 2.4) nextLevel()
+      } else if (phase === 'party') {
+        seq += dt
+        if (Math.random() < dt * 3) { const fx = L.castleX + 80 + (Math.random() - 0.5) * 300, fy = -200 - Math.random() * 120, cols = [['#ffe066', '#fff6c8'], ['#ff5a6e', '#ffb3c7'], ['#7dffb0', '#c8ffe0'], ['#7fd3ff', '#d4f0ff']][Math.floor(Math.random() * 4)]; for (let q = 0; q < 22; q++) { const a = q / 22 * 6.283; parts.push({ x: fx, y: fy, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, t: G.t, c: cols[q % 2], g: 0.25 }) } if (Math.random() < 0.5) sfx.boom() }
+        if (seq > 7) finish()
       } else if (phase === 'timeout') {
         seq += dt
         if (seq > 1.8) nextLevel()
       }
 
       // la plaza vuela por delante, burlona, y al final se mete en el castillo
-      const target = phase === 'play' ? Math.min(P.x + 220, L.castleX + 80, cam + viewW - 34) : L.castleX + 80
-      const ty = phase === 'play' ? -150 + Math.sin(G.t * 2.2) * 26 : G.caught ? -82 : -60
+      let target = phase === 'play' ? Math.min(P.x + 220, L.castleX + 80, cam + viewW - 34) : L.castleX + 80
+      let ty = phase === 'play' ? -150 + Math.sin(G.t * 2.2) * 26 : G.caught ? -82 : -60
+      if (G.boss === 'intro' || G.boss === 'fight') { target = cageX(); ty = -190 + Math.sin(G.t * 3) * 3 }
+      if (G.boss === 'won' || phase === 'party') { // dos plazas: una para cada uno
+        const home = phase === 'party'
+        target = home ? L.castleX + 80 - 38 : L.castleX + 50; ty = home ? -150 + Math.sin(G.t * 4) * 4 : -130 + Math.sin(G.t * 2.2) * 14
+        const t2 = home ? L.castleX + 80 + 38 : L.castleX + 110, ty2 = home ? -150 + Math.sin(G.t * 4 + 1) * 4 : -150 + Math.sin(G.t * 2.4) * 14
+        plaza2.x += Math.max(-300 * dt, Math.min(320 * dt, t2 - plaza2.x)); plaza2.y += (ty2 - plaza2.y) * Math.min(1, dt * 3)
+      }
       plaza.x += Math.max(-300 * dt, Math.min(320 * dt, target - plaza.x)); plaza.y += (ty - plaza.y) * Math.min(1, dt * 3)
       if (Math.random() < dt * 14) parts.push({ x: plaza.x + (Math.random() - 0.5) * 30, y: plaza.y + 8, vx: -40 - Math.random() * 40, vy: -20, t: G.t, c: Math.random() < 0.5 ? '#ffe066' : '#fff6c8', g: 0.15 })
-      if (phase === 'play' && Math.random() < dt / 9) talk(TAUNT[Math.floor(Math.random() * TAUNT.length)], 'plaza', 1.8)
+      if (phase === 'play' && !G.boss && Math.random() < dt / 9) talk(TAUNT[Math.floor(Math.random() * TAUNT.length)], 'plaza', 1.8)
 
       // la cámara sigue al personaje hacia delante y también hacia atrás (se puede retroceder)
       if (P.x - cam > viewW * 0.4) cam = P.x - viewW * 0.4
       else if (P.x - cam < viewW * 0.25) cam = P.x - viewW * 0.25
+      if (G.boss === 'intro' || G.boss === 'fight') { const { x0, x1 } = L.boss; cam = x1 - x0 <= viewW ? (x0 + x1) / 2 - viewW / 2 : Math.max(x0, Math.min(cam, x1 - viewW)) }
+      if (phase === 'party' || (phase === 'walk' && G.lvl === 2)) cam += (L.castleX + 80 - viewW / 2 - cam) * Math.min(1, dt * 4)
       cam = Math.max(0, Math.min(cam, L.endX - viewW))
       trail.push({ x: P.x, y: P.y, air: !P.onG, run: Math.abs(P.vx) > 10 }); if (trail.length > 40) trail.shift()
       for (const q of parts) { q.vy += 900 * (q.g ?? 1) * dt; q.x += q.vx * dt; q.y += q.vy * dt }
@@ -380,8 +536,9 @@ export default function Plaza({ seed, theme, onFinish }) {
       G.done = true
       setEnd({ total: G.score, rows: [
         ['📚 Temas estudiados', G.books], ['🥸 Elfos mafiosos pisados', G.stomps], ['🏰 Niveles superados', `${G.flags}/3`],
-        ['⏱️ Bonus de tiempo', G.timeBonus], ['📜 La plaza', G.caught ? '¡CONSEGUIDA! 🎉' : 'Se escapó…'],
-      ] })
+        ['🤓 El becario', G.bossDown ? `Derrotado${G.tandem ? ` · ${G.tandem} en tándem` : ''}` : 'Se salió con la suya'],
+        ['⏱️ Bonus de tiempo', G.timeBonus], ['📜 Las plazas', G.caught ? '¡LAS DOS! 🎉' : 'Se escaparon…'],
+      ], caught: G.caught })
     }
 
     // ---------- dibujo ----------
@@ -389,7 +546,8 @@ export default function Plaza({ seed, theme, onFinish }) {
       const lv = G.lvl, t = G.t
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       drawBg(ctx, W, H, lv, cam * sc, t, gy, sc, stars)
-      ctx.setTransform(dpr * sc, 0, 0, dpr * sc, -cam * sc * dpr, gy * dpr)
+      const sh = shake > 0 ? (Math.random() - 0.5) * 10 * shake / 0.3 : 0
+      ctx.setTransform(dpr * sc, 0, 0, dpr * sc, (-cam * sc + sh) * dpr, (gy + sh * 0.6) * dpr)
       const x0 = cam - 60, x1 = cam + viewW + 60
       if (L.castleX < x1 + 200) drawCastle(ctx, L.castleX, lv, t, P.inside)
       if (L.poleX > x0 && L.poleX < x1 + 60) drawPole(ctx, L.poleX, L.flagY ?? -284, t)
@@ -411,7 +569,19 @@ export default function Plaza({ seed, theme, onFinish }) {
         drawEnemy(ctx, e, t); ctx.globalAlpha = 1
       }
       // plaza
-      if (!(P.inside && G.lvl < 2)) drawPlaza(ctx, plaza.x, plaza.y, t, 1.25, G.caught)
+      if (L.boss && B) {
+        const open = G.boss === 'won' || phase === 'party' ? 1 : 0
+        drawCage(ctx, cageX(), -190, t, open)
+      }
+      if (!(P.inside && G.lvl < 2)) drawPlaza(ctx, plaza.x, plaza.y, t, phase === 'party' ? 0.95 : 1.25, G.caught || G.boss === 'won')
+      if (plaza2) drawPlaza(ctx, plaza2.x, plaza2.y, t + 0.4, phase === 'party' ? 0.95 : 1.25, true)
+      if (B && !B.gone && B.x < x1 + 60) {
+        if (!(B.inv > 0 && Math.floor(t * 20) % 2)) drawBecario(ctx, bossCx(), B.y + B.h, t, { face: B.face, windup: B.st === 'windup', run: Math.abs(B.vx) > 20, throwing: B.st === 'throw' && B.thrown < 3,
+          mood: B.st === 'stun' ? 'dizzy' : B.st === 'defeat' ? 'cry' : B.hp <= 5 ? 'angry' : 'smug' })
+        if (B.onG && B.st !== 'defeat') { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(bossCx(), 0, 24, 5, 0, 0, 6.28); ctx.fill() }
+      }
+      for (const w of waves) drawWave(ctx, w.x, t)
+      for (const b of shots) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r); drawBook(ctx, 0, 0, 0, 4); ctx.restore() }
       // compañero en el nivel 3 (va un pelín por detrás)
       if (LEVELS[lv].who === 'both' && !P.inside && trail.length > 14) {
         const q = trail[trail.length - 14]
@@ -423,17 +593,24 @@ export default function Plaza({ seed, theme, onFinish }) {
       if (!P.inside && !(inv > 0 && Math.floor(t * 14) % 2 && phase === 'play')) {
         if (star > 0) { ctx.shadowColor = `hsl(${(t * 400) % 360},90%,60%)`; ctx.shadowBlur = 18 }
         ctx.save(); ctx.translate(P.x + P.w / 2, P.y + P.h); if (P.face < 0) ctx.scale(-1, 1)
-        drawChar(ctx, lead(), 0, 0, t, { run: Math.abs(P.vx) > 10, air: !P.onG && phase === 'play', hurt: ctrlLock > 0, mood: combo > 0 || G.caught ? 'laugh' : 'ok' })
+        drawChar(ctx, lead(), 0, 0, t, { run: Math.abs(P.vx) > 10, air: !P.onG && phase === 'play', hurt: ctrlLock > 0 && ctrlLock < 1, mood: combo > 0 || G.caught ? 'laugh' : 'ok' })
         ctx.restore(); ctx.shadowBlur = 0
         if (shield) { ctx.strokeStyle = 'rgba(127,211,255,.8)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(P.x + P.w / 2, P.y + P.h / 2 - 4, 22, 32, 0, 0, 6.28); ctx.stroke() }
         if (boost > 0 && Math.abs(P.vx) > 60) for (let i = 0; i < 3; i++) { ctx.fillStyle = `rgba(255,255,255,${0.5 - i * 0.15})`; ctx.fillRect(P.x - 10 - i * 10 * P.face, P.y + 12 + i * 9, 8, 2.5) }
       }
-      if (P.inside && G.lvl === 2) { // final: los dos con la plaza en la puerta, y Pablo y Miguel celebrando
+      if (P.inside && G.lvl === 2) { // final: todo el grupo celebra las dos plazas en la puerta del castillo
         const cx = L.castleX + 80
-        drawChar(ctx, 'claudia', cx - 22, 0, t, { mood: 'laugh' }); drawChar(ctx, 'michel', cx + 22, 0, t, { mood: 'laugh' })
-        drawChar(ctx, 'miguel', cx - 70, 0, t, { mood: 'cool' }); drawChar(ctx, 'pablo', cx + 70, 0, t, {})
-        if (Math.random() < 0.3) burst(cx + (Math.random() - 0.5) * 160, -120 - Math.random() * 80, ['#ffe066', '#ff5a6e', '#7dffb0', '#7fd3ff'], 3)
-        bubble(cx, -165, '¡POR FIN! 🎉', '#fffbe0')
+        CROWD.forEach((k2, i) => { // el resto del grupo, dando saltos detrás
+          const n = CROWD.length, u = i / (n - 1), x = cx - 150 + u * 300, row = i % 2
+          const jy = Math.abs(Math.sin(t * 5 + i * 0.9)) * 10
+          faces.face(ctx, k2, x, -58 - row * 22 - jy, 15, { ring: ['#ffe066', '#ff5a6e', '#7dffb0', '#7fd3ff'][i % 4] })
+        })
+        const hop = (o) => -Math.abs(Math.sin(t * 6 + o)) * 8
+        drawChar(ctx, 'miguel', cx - 78, hop(1), t, { mood: 'cool' }); drawChar(ctx, 'pablo', cx + 78, hop(2), t, { mood: 'laugh' })
+        drawChar(ctx, 'claudia', cx - 24, hop(0), t, { mood: 'laugh', air: true }); drawChar(ctx, 'michel', cx + 24, hop(0.5), t, { mood: 'laugh', air: true })
+        if (Math.random() < 0.35) burst(cx + (Math.random() - 0.5) * 220, -140 - Math.random() * 60, ['#ffe066', '#ff5a6e', '#7dffb0', '#7fd3ff'], 3)
+        if (seq > 1.2) bubble(cx - 50, -186, '¡APROBADA! 😂', '#fffbe0')
+        if (seq > 2.2) bubble(cx + 50, -212, '¡Por la Historia! 🥸', '#fffbe0')
       }
       for (const q of parts) { const a = (t - q.t) / 0.8; if (a > 1) continue; ctx.globalAlpha = 1 - a; ctx.fillStyle = q.c; const z = q.g ? 3 : 5; ctx.fillRect(q.x - z / 2, q.y - z / 2, z, z) }
       ctx.globalAlpha = 1
@@ -444,13 +621,33 @@ export default function Plaza({ seed, theme, onFinish }) {
       if (say && t < say.until) {
         if (say.who === 'plaza') bubble(plaza.x, plaza.y - 28, say.text, '#fff6c8')
         else if (say.who === 'p' && !P.inside) bubble(P.x + P.w / 2, P.y - 14, say.text, '#fff')
+        else if (say.who === 'b' && B && !B.gone) bubble(bossCx(), B.y - 40, say.text, '#e2ffe9')
+        else if (say.who === 'm' && !P.inside) { const m = mate(); bubble(m.x, m.y - 58, say.text, '#fff') }
         else if (say.who === 'miguel' || say.who === 'pablo') { const c = L.C.find((q) => q.who === say.who && q.used); if (c) bubble(c.x, -76, say.text, '#e8fff0') }
       }
       // barra de progreso hasta el castillo
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       if (lv === 2) drawSnow(ctx, W, H, t, sc)
+      if (phase === 'party') { // cartel final
+        const a = Math.min(1, seq / 0.6), z = 0.6 + 0.4 * a + Math.sin(seq * 4) * 0.02
+        ctx.save(); ctx.translate(W / 2, Math.min(150, gy * 0.3)); ctx.scale(z, z); ctx.globalAlpha = a
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'
+        ctx.font = '900 34px system-ui'; ctx.lineWidth = 8; ctx.strokeStyle = '#7a1a1a'; ctx.strokeText('¡ENHORABUENA!', 0, 0); ctx.fillStyle = '#ffe066'; ctx.fillText('¡ENHORABUENA!', 0, 0)
+        ctx.font = '800 14px system-ui'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.6)'
+        for (const [i, tx] of [`${nameA}: plaza en la Junta ✔`, `${nameB}: plaza de Historia ✔`].entries()) { ctx.strokeText(tx, 0, 34 + i * 22); ctx.fillStyle = '#fff'; ctx.fillText(tx, 0, 34 + i * 22) }
+        ctx.restore(); ctx.globalAlpha = 1
+      }
+      if (B && (G.boss === 'intro' || G.boss === 'fight')) { // vida del becario
+        const bx = 92, bw = W - 106, by = 72
+        ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.strokeText('EL BECARIO', 12, 76); ctx.fillStyle = '#ffb3bd'; ctx.fillText('EL BECARIO', 12, 76)
+        ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(ctx, bx, by - 2, bw, 12, 6); ctx.fill()
+        ctx.fillStyle = B.inv > 0 ? '#fff' : '#ff3b5c'; rr(ctx, bx, by - 2, Math.max(6, bw * B.hp / B.max), 12, 6); ctx.fill()
+        ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1; for (let i = 1; i < B.max; i++) { ctx.beginPath(); ctx.moveTo(bx + bw * i / B.max, by - 2); ctx.lineTo(bx + bw * i / B.max, by + 10); ctx.stroke() }
+        return
+      }
+      if (phase === 'party') return
       ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.strokeText(`NIVEL ${lv + 1}/3`, 12, 76); ctx.fillStyle = '#fff'; ctx.fillText(`NIVEL ${lv + 1}/3`, 12, 76)
-      const bx = 78, bw = W - 92, by = 72, prog = Math.max(0, Math.min(1, (P.x - 3 * T) / (L.poleX - 3 * T)))
+      const bx = 78, bw = W - 92, by = 72, prog = Math.max(0, Math.min(1, (P.x - 3 * T) / (L.goalX - 3 * T)))
       ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(ctx, bx, by, bw, 8, 4); ctx.fill()
       ctx.fillStyle = ['#ffb36b', '#e07a6a', '#7fd3ff'][lv]; rr(ctx, bx, by, Math.max(8, bw * prog), 8, 4); ctx.fill()
       ctx.font = '15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🏰', bx + bw - 2, by + 3)
@@ -483,6 +680,7 @@ export default function Plaza({ seed, theme, onFinish }) {
     const kd = (e) => {
       if (KEYS[e.key]) { keys.current[KEYS[e.key]] = 1; e.preventDefault() }
       else if ([' ', 'ArrowUp', 'w', 'W', 'z', 'Z'].includes(e.key)) { if (!e.repeat) press(); e.preventDefault() }
+      else if (['x', 'X', 'Enter'].includes(e.key)) { if (!e.repeat) throwBook(); e.preventDefault() }
     }
     const ku = (e) => {
       if (KEYS[e.key]) keys.current[KEYS[e.key]] = 0
@@ -493,7 +691,7 @@ export default function Plaza({ seed, theme, onFinish }) {
     window.addEventListener('keydown', kd); window.addEventListener('keyup', ku)
     cv.addEventListener('pointerdown', cvDown); window.addEventListener('pointerup', cvUp)
     window.addEventListener('resize', fit)
-    jumpRef.current = press
+    jumpRef.current = press; throwRef.current = throwBook
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku)
@@ -502,9 +700,9 @@ export default function Plaza({ seed, theme, onFinish }) {
     }
   }, [started])
 
-  const jumpRef = useRef(() => {})
+  const jumpRef = useRef(() => {}), throwRef = useRef(() => {})
   const btn = (k) => ({
-    onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); if (k === 'j') jumpRef.current(); else keys.current[k] = 1 },
+    onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); if (k === 'j') jumpRef.current(); else if (k === 'b') throwRef.current(); else keys.current[k] = 1 },
     onPointerUp: () => { keys.current[k] = 0 },
     onPointerCancel: () => { keys.current[k] = 0 },
     onContextMenu: (e) => e.preventDefault(),
@@ -515,7 +713,8 @@ export default function Plaza({ seed, theme, onFinish }) {
       <p>{nameA} y {nameB} están opositando y <b>la plaza se les escapa</b>. Corre, salta y llega al castillo de cada nivel.</p>
       <p>◀ ▶ para moverte y <b>⤒ para saltar</b> (mantén = más alto). Pisa a los <b>opositores rivales</b>, que van de elfos mafiosos 🥸, y golpea los bloques ❓.</p>
       <p>📚 Temas +10 · ☕ turbo · 🛡️ escudo. Pablo y Miguel, que ya tienen plaza, te echan un cable.</p>
-      <p><b>3 niveles · unos 3 min.</b> Cuanto más alto cojas la bandera y más tiempo te sobre, más puntos. ¡En el último se atrapa la plaza!</p>
+      <p><b>Jefe final: el becario</b> 🤓 tiene la plaza enjaulada. Pelead en tándem: {nameA} le <b>pisa la cabeza</b> para marearlo y {nameB} le <b>tira libros</b> con 📚 (mareado, el doble).</p>
+      <p><b>3 niveles · unos 3-4 min.</b> Cuanto más alto cojas la bandera y más tiempo te sobre, más puntos.</p>
     </Ready>
   )
   return (
@@ -524,10 +723,10 @@ export default function Plaza({ seed, theme, onFinish }) {
       <canvas ref={canvasRef} className="pz-canvas" />
       {!end && <div className="pz-pad">
         <div className="pz-dir"><button {...btn('l')} aria-label="izquierda">◀</button><button {...btn('r')} aria-label="derecha">▶</button></div>
-        <button className="pz-jump" {...btn('j')} aria-label="saltar">⤒</button>
+        <div className="pz-act">{fight && <button className="pz-throw" {...btn('b')} aria-label="Michel lanza un libro">📚</button>}<button className="pz-jump" {...btn('j')} aria-label="saltar">⤒</button></div>
       </div>}
-      {banner && !end && <div className="phase-banner" key={banner.i}><small>NIVEL {banner.i + 1}/3</small>{banner.name}<span>{banner.desc}</span></div>}
-      {end && <Summary rows={end.rows} total={end.total} title={end.rows[4][1].startsWith('¡') ? '¡Plaza conseguida!' : '¡Fin!'} onDone={() => onFinish(end.total)} />}
+      {banner && !end && <div className={`phase-banner${banner.boss ? ' pz-boss' : ''}`} key={banner.i}><small>{banner.boss ? 'JEFE FINAL' : `NIVEL ${banner.i + 1}/3`}</small>{banner.name}<span>{banner.desc}</span></div>}
+      {end && <Summary rows={end.rows} total={end.total} title={end.caught ? '¡Plazas conseguidas!' : '¡Fin!'} onDone={() => onFinish(end.total)} />}
     </div>
   )
 }
