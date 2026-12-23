@@ -57,6 +57,7 @@ export function authed(s) {
     spin: (bets) => call('spin_ruleta', { ...a, p_bets: bets }),
     reto: (game, to, stake, move) => call('send_reto', { ...a, p_game: game, p_to: to, p_stake: stake, p_move: move }),
     playReto: (reto, move) => call('play_reto', { ...a, p_reto: reto, p_move: move }),
+    traga: (stake) => call('play_tragaperras', { ...a, p_stake: stake }),
     rasca: () => call('play_rasca', a),
     quien: () => call('get_quien', a),
     playQuien: (day, vote, bet = null, stake = 0) => call('play_quien', { ...a, p_day: day, p_vote: vote, p_bet: bet, p_stake: stake }),

@@ -41,6 +41,7 @@ export function CasinoHoy({ d, me, onOpen }) {
   const say = r ? ['⚔️', `${corto(quien(d, r.a).name)} te reta`, `Se juega ${r.stake} piñitas contigo`]
     : c ? ['⚔️', c > 1 ? `Te han contestado a ${c} retos` : 'Te han contestado a un reto', 'Entra a ver quién gana']
       : m ? ['💰', 'Ya se han pagado las apuestas', 'Mira si te has forrado o arruinado']
+        : d.traga && !vistos(me.id).traga ? ['🎰', '¡Ya está la tragaperras!', d.rasca > 0 ? 'Y tienes boletos de rasca y gana gratis' : 'Tres piñas pagan 50 veces lo apostado']
         : quienNuevo(d, me) ? ['🥁', 'Ya se sabe quién ha salido', `¿Quién es más probable que ${d.quien.res.q}?`]
         : sinVotar(d) ? ['🫵', '¿Quién es más probable que…?', 'Vota y te llevas 5 piñitas']
         : d.rasca > 0 && d.yo.saldo < 20 ? ['🎟️', '¿Sin blanca? Rasca gratis', d.rasca === 1 ? 'Te queda 1 boleto hoy' : `Te quedan ${d.rasca} boletos hoy`]

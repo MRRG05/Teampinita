@@ -42,6 +42,15 @@ export const acierta = (k, n) => (/^\d+$/.test(k) ? +k === n : n > 0 && (k[0] ==
 // Veces que se multiplica lo apostado (la base de datos hace la misma cuenta)
 export const paga = (k) => (/^\d+$/.test(k) ? 36 : k[0] === 'd' ? 3 : 2)
 
+// Tragaperras: [símbolo, cuántas veces se cobra lo apostado con tres iguales, con dos, cuántas casillas ocupa en cada rodillo de 20]
+export const TRAGA = [['pina', 50, 5, 2], ['cara', 20, 3, 3], ['estrella', 12, 2, 4], ['regalo', 10, 1, 4], ['campana', 8, 0, 4], ['carbon', 0, 0, 3]]
+export const RODILLO = TRAGA.flatMap(([k, , , n]) => Array(n).fill(k))
+// La misma cuenta que tp_traga_paga en la base de datos: { veces, k: el símbolo que paga, n: cuántos hay }
+export function premioTraga(r) {
+  const k = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : null, n = r.filter((x) => x === k).length, t = TRAGA.find((x) => x[0] === k)
+  return { veces: t ? t[n === 3 ? 1 : 2] : 0, k, n }
+}
+
 // Cosas ya vistas en este móvil (duelos contestados, bromas, mesas pagadas)
 let clave = 'tp_casino_'
 export const enEnsayo = () => { clave = 'tp_ensayo_'; Object.keys(localStorage).filter((k) => k.startsWith(clave)).forEach((k) => localStorage.removeItem(k)) } // para no mezclar lo visto con la app de verdad
