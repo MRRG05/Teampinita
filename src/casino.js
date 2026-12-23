@@ -15,6 +15,7 @@ export const cobra = (stake, odds) => Math.round(stake * odds)
 export const fmtCuota = (n) => `x${String(n).replace('.', ',')}`
 
 export const TIENDA = {
+  lujo: { name: 'Lujo', icon: '💎', items: { ventisca: 'Marco de ventisca', tapete: 'Tapete de póker propio', magnate: 'Magnate de la piñita', alfombra: 'Alfombra roja', diamantes: 'Corona de diamantes', trono: 'Trono de oro' } },
   gorro: { name: 'Gorros', icon: '🎩', items: { santa: 'Papá Noel', reno: 'Rodolfo', cotillon: 'Cotillón', elfo: 'Elfo currante', gafas: 'Me da igual', cordobes: 'Señorito', pina: 'Piña entera', corona: 'Corona' } },
   marco: { name: 'Marcos', icon: '⭕', items: { nieve: 'Nevada', espumillon: 'Espumillón', luces: 'Lucecitas', fuego: 'En llamas', oro: 'Oro macizo' } },
   titulo: { name: 'Títulos', icon: '🏷️', items: { polvoron: 'Come polvorones', cunado: 'Cuñado del año', siesta: 'Siesta de oro', gambas: 'Pelagambas oficial', vip: 'VIP del Mercadona', ludopata: 'Ludópata oficial', leyenda: 'Leyenda en su casa', jeque: 'Jeque de Triana', lobo: 'El lobo de Sierpes' } },
@@ -22,7 +23,10 @@ export const TIENDA = {
   moneda: { name: 'Monedas', icon: '🪙', items: { 'moneda-duro': 'Veinte duros', 'moneda-euro': 'El euro del carro', 'moneda-choco': 'De chocolate', 'moneda-jengibre': 'Jengibre', 'moneda-jamon': 'Loncha de jamón', 'moneda-copo': 'Copo de hielo', 'moneda-pirata': 'Doblón pirata', 'moneda-careto': 'Tu careto', 'moneda-diamante': 'Diamante' } },
   broma: { name: 'Bromas', icon: '🤡', items: { beso: 'Beso de la abuela', carbon: 'Saco de carbón', tomate: 'Tomatazo', payaso: 'Kit de payaso', rotulador: 'Rotulador en la siesta' } },
 }
-export const tituloDe = (k) => TIENDA.titulo.items[k]
+// Lo de lujo va junto en su sección, pero cada cosa se lleva puesta en su sitio
+export const LUJO = { ventisca: 'marco', tapete: 'tapete', magnate: 'titulo', alfombra: 'entrada', diamantes: 'gorro', trono: 'trono' }
+export const LUCE = { ventisca: 'En tu cara, en toda la app', tapete: 'Lo ves siempre, y toda la mesa cuando repartes tú', magnate: 'Título negro y oro junto a tu nombre', alfombra: 'Te anuncian al sentarte al póker y tu placa va de rojo y oro', diamantes: 'Brilla en tu cara, en toda la app', trono: 'Detrás de ti en el podio, los duelos y tu perfil' }
+export const tituloDe = (k) => TIENDA.titulo.items[k] || (LUJO[k] === 'titulo' ? TIENDA.lujo.items[k] : undefined)
 export const BROMA = { beso: 'te ha plantado los besos de la abuela', carbon: 'te ha echado un saco de carbón encima', tomate: 'te ha estampado un tomatazo', payaso: 'te ha vestido de payaso', rotulador: 'te ha pintado la cara mientras dormías' }
 
 export const RETOS = [

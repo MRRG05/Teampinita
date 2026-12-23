@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Avatar } from '../caras'
+import { Avatar, faceSrc } from '../caras'
 import { corto, quien } from '../casino'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
 import { sfx } from '../games/sfx'
+import { lookDe, useLook } from '../looks'
 import { DORSO, GESTOS, HECHO, MANOS, cartaSrc, cinco, nombreMano, rango } from '../poker'
 import { ask, notify, useWakeLock } from '../ui'
 import { Fichas } from './Casino'
@@ -83,6 +84,12 @@ function MiReloj({ left }) {
   return <><div className="pk-barra" aria-hidden="true"><i style={{ animationDelay: `${desde.left - 30}s` }} /></div>{s > 0 && s <= 6 && <b key={s} className="pk-cuenta" aria-hidden="true">{s}</b>}</>
 }
 
+// El tapete de la mesa. Quien se ha comprado el suyo lo ve siempre, y los demás cuando reparte
+export function Tapete({ de, siempre }) {
+  const suyo = useLook(de)?.tapete || siempre
+  return <div className={`pk-ovalo ${de && suyo ? 'suyo' : ''}`}>{de && suyo && <span>{faceSrc(de) && <img src={faceSrc(de, 'happy')} alt="" />}<b>Mesa de {corto(de)}</b></span>}</div>
+}
+
 function Mesa({ A, me, d, id, onClose }) {
   const [t, setT] = useState(null)
   const [mal, setMal] = useState(0) // peticiones seguidas sin respuesta
@@ -111,7 +118,7 @@ function Mesa({ A, me, d, id, onClose }) {
   const yo = t?.seats.find((s) => s.id === me.id), show = t?.stage === 'show', last = show ? t.last : null, toca = !!yo && t.turn === yo.seat && !show
   useWakeLock(!!yo)
   const base = yo?.seat || 1, donde = (seat) => { const r = (seat - base + 8) % 8; return { cara: yo && r === 0 ? [50, 103] : SITIOS[r][0], apuesta: SITIOS[r][1] } }
-  const fx = usePokerFx(t, { capa, tapete, sitio: donde, meId: me.id, nombre: (s) => corto(quien(d, s.id).name) })
+  const fx = usePokerFx(t, { capa, tapete, sitio: donde, meId: me.id, nombre: (s) => corto(quien(d, s.id).name), alfombra: (s) => !!lookDe(quien(d, s.id).name)?.entrada })
   useEffect(() => {
     if (!t) return
     if (sentado.current && !yo && !saliendo.current) notify('Te has levantado de la mesa por no contestar. Tus piñitas han vuelto a tu saldo.')
@@ -148,7 +155,7 @@ function Mesa({ A, me, d, id, onClose }) {
 
   const pide = yo ? Math.min(yo.stack, Math.max(0, t.cur - yo.bet)) : 0, tope = yo ? yo.bet + yo.stack : 0, min = Math.min(t.min, tope), rivales = t.seats.some((s) => s.id !== me.id && s.status === 'in')
   const quieto = !yo || !viva(yo) || ['wait', 'show'].includes(t.stage), cartas = yo?.cards
-  const N = (s) => corto(quien(d, s.id).name), turno = t.seats.find((s) => s.seat === t.turn)
+  const N = (s) => corto(quien(d, s.id).name), reparte = t.seats.find((s) => s.seat === t.button), turno = t.seats.find((s) => s.seat === t.turn)
   async function hace(f) { if (busy) return; setBusy(true); try { await f() } catch (e) { notify(e.message) } if (alive.current) { setBusy(false); setSube(null); pull() } }
   const juega = (act, to) => { sfx.tap(); return hace(() => A.pokerAct(t.hand, act, to)) }
   async function salir() {
@@ -168,7 +175,7 @@ function Mesa({ A, me, d, id, onClose }) {
     <div className="pk-show" role="dialog" aria-modal="true">
       <div className="pk-top"><button onClick={salir}>{yo ? 'Levantarme' : 'Salir'}</button><span><b>{t.name}</b><small>{mal > 2 ? 'Sin conexión, reintentando…' : `Ciegas de ${t.sb} y ${t.bb}`}</small></span><button aria-label="Qué gana a qué" onClick={() => setAbre('ayuda')}>?</button></div>
       <div ref={tapete} className={`pk-tapete ${last && !fin ? 'tenso' : ''}`}>
-        <div className="pk-ovalo" />
+        <Tapete de={lookDe(me.name)?.tapete && yo ? me.name : reparte && quien(d, reparte.id).name} />
         {turno && !show && <div className={`pk-foco ${toca ? 'mio' : ''}`} style={{ left: `${donde(turno.seat).cara[0]}%`, top: `${donde(turno.seat).cara[1]}%` }} />}
         <div className="pk-centro">
           <div className="pk-bote">{t.pot > 0 && !fin && <><small>Bote</small><span key={t.pot} className="pk-bump"><Pin n={t.pot} /></span></>}</div>
@@ -186,7 +193,7 @@ function Mesa({ A, me, d, id, onClose }) {
                   {u?.cards ? <span className="pk-suyas ve">{u.cards.map((c, i) => <Carta key={c} c={c} style={{ '--i': i }} cls={buenas ? (buenas.includes(c) ? 'bien' : 'gris') : ''} />)}</span> : viva(s) && <span key={t.hand} className={`pk-suyas ${x > 60 ? 'izq' : ''}`}>{[0, 1].map((i) => <Carta key={i} cls="llega" style={{ animationDelay: `${llega(t, s.seat, i)}s` }} />)}</span>}
                   {t.button === s.seat && t.stage !== 'wait' && <em className="pk-d" title="Reparte">R</em>}
                 </div>
-                <div className="pk-placa"><b>{corto(p.name)}</b><span>{fin && u?.cards ? MANOS[8 - u.rank][0] : s.lejos ? 'Ausente' : s.act && !show && s.act !== 'sb' && s.act !== 'bb' ? HECHO[s.act] : s.stack - (show && !fin ? u?.win || 0 : 0)}</span></div>
+                <div className={`pk-placa ${lookDe(p.name)?.entrada ? 'vip' : ''}`}><b>{corto(p.name)}</b><span>{fin && u?.cards ? MANOS[8 - u.rank][0] : s.lejos ? 'Ausente' : s.act && !show && s.act !== 'sb' && s.act !== 'bb' ? HECHO[s.act] : s.stack - (show && !fin ? u?.win || 0 : 0)}</span></div>
                 {s.say && <div className={`pk-dice ${x > 60 ? 'izq' : ''} ${s.say.length < 4 ? 'emo' : ''}`}>{s.say}</div>}
               </div>}
               {s.bet > 0 && !show && <div className="pk-apuesta" style={{ left: `${bx}%`, top: `${by}%` }}><Pin n={s.bet} /></div>}

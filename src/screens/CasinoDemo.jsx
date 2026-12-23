@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '../caras'
-import { TIRADAS, RODILLO, TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga, premioTraga } from '../casino'
+import { LUJO, TIRADAS, RODILLO, TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga, premioTraga } from '../casino'
 import { mesaDemo } from '../pokerDemo'
 import { DialogHost, notify } from '../ui'
 import { fmtShort } from '../util'
 import munecos from '../../supabase/022_munecos.sql?raw'
 import monedas from '../../supabase/028_monedas.sql?raw'
+import lujo from '../../supabase/035_lujo.sql?raw'
 import AnuncioCasino from './AnuncioCasino'
 import Casino from './Casino'
 import { AvisoBroma, CasinoHoy, casinoDot, useCasino } from './CasinoHoy'
@@ -15,7 +16,7 @@ import Wall from './Wall'
 const NAMES = ['Alvarito', 'Andrea Zapico', 'Antonio', 'Camille', 'Carmen', 'Claudia', 'Cristi', 'Esther', 'Mabel', 'Mario', 'Michel', 'Miguel', 'Pablo', 'Paula']
 const ICONS = ['⚡', '💉', '🚒', '🥐', '🏖️', '📣', '👶', '✈️', '💊', '🪖', '📜', '💻', '🧠', '🍎']
 const PRECIO = { santa: 50, reno: 50, cotillon: 60, elfo: 80, gafas: 100, cordobes: 130, pina: 200, corona: 400, nieve: 40, espumillon: 70, luces: 110, fuego: 180, oro: 300, polvoron: 30, cunado: 40, siesta: 40, gambas: 50, vip: 60, ludopata: 70, leyenda: 80, jeque: 150, lobo: 250, caramelo: 60, nevada: 60, noche: 100, neon: 140, dorado: 250, beso: 15, carbon: 25, tomate: 25, payaso: 30, rotulador: 40, limpiar: 10 }
-for (const [, id, precio] of (munecos + monedas).matchAll(/\('([a-z]+-[a-z]+)','[a-z]+',(\d+)\)/g)) PRECIO[id] = +precio // las piezas del muñeco y las monedas, con los precios de verdad
+for (const [, id, precio] of (munecos + monedas + lujo).matchAll(/\('([a-z]+(?:-[a-z]+)?)','[a-z]+',(\d+)\)/g)) PRECIO[id] = +precio // las piezas del muñeco y las monedas, con los precios de verdad
 const ME = 12, dia = (i) => new Date(Date.UTC(2026, 11, 23 + i)).toISOString().slice(0, 10)
 const rnd = (n) => Math.floor(Math.random() * n), de = (a) => a[rnd(a.length)], hace = (m) => new Date(Date.now() - m * 60000).toISOString(), en = (h) => new Date(Date.now() + h * 3600000).toISOString()
 const medianoche = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return new Date(d - Date.now() < 600000 ? +d + 86400000 : +d).toISOString() }
@@ -29,7 +30,7 @@ function servidor(limpio) {
   const yo = { paga: 60, juegos: 40, trivial: 20, apuestas: 320, retos: 0, mesas: 0, gastado: 0, en_juego: 0 }
   const saldo = () => 100 + yo.paga + yo.juegos + yo.trivial + yo.apuestas + yo.retos + yo.mesas - yo.gastado - yo.en_juego
   const otros = Object.fromEntries(gente.map((p) => [p.id, { total: 120 + rnd(260), net: rnd(160) - 80 }]))
-  const looks = { Pablo: { pelo: 'pelo-verde', corte: 'corte-cresta', titulo: 'siesta', muro: 'neon', broma: { id: 1, item: 'tomate', de: 'Antonio', hasta: en(20) } }, Mabel: { gorro: 'corona', marco: 'oro', titulo: 'jeque', muro: 'dorado' }, Claudia: { pelo: 'pelo-rosa', corte: 'corte-princesa', marco: 'luces', muro: 'caramelo' }, Antonio: { titulo: 'lobo', marco: 'fuego', muro: 'noche', compcol: 'compcol-oro' }, Esther: { gorro: 'reno', marco: 'nieve', muro: 'nevada' }, Mario: { gorro: 'gafas', titulo: 'cunado' }, Miguel: { broma: { id: 2, item: 'rotulador', de: 'Pablo', hasta: en(22) } } }
+  const looks = { Pablo: { pelo: 'pelo-verde', corte: 'corte-cresta', titulo: 'siesta', muro: 'neon', broma: { id: 1, item: 'tomate', de: 'Antonio', hasta: en(20) } }, Mabel: { gorro: 'diamantes', marco: 'ventisca', titulo: 'magnate', muro: 'dorado', tapete: 'tapete', entrada: 'alfombra', trono: 'trono' }, Claudia: { pelo: 'pelo-rosa', corte: 'corte-princesa', marco: 'luces', muro: 'caramelo' }, Antonio: { titulo: 'lobo', marco: 'fuego', muro: 'noche', compcol: 'compcol-oro' }, Esther: { gorro: 'reno', marco: 'nieve', muro: 'nevada' }, Mario: { gorro: 'gafas', titulo: 'cunado' }, Miguel: { broma: { id: 2, item: 'rotulador', de: 'Pablo', hasta: en(22) } } }
   if (limpio) delete looks.Miguel // sin la broma de Pablo tapando la cara
   const tengo = []
   const bromas = [{ id: 2, de: 13, a: ME, item: 'rotulador', at: hace(90) }, { id: 1, de: 3, a: 13, item: 'tomate', at: hace(200) }]
@@ -104,13 +105,13 @@ function servidor(limpio) {
       cobrarme(PRECIO[item]); yo.gastado += PRECIO[item]
       if (item === 'limpiar') return void (looks.Miguel = { ...looks.Miguel, broma: null })
       if (target) { const n = NAMES[target - 1]; bromas.unshift({ id: ++id, de: ME, a: target, item, at: new Date().toISOString() }); looks[n] = { ...looks[n], broma: { id, item, de: 'Miguel', hasta: en(24) } }; return }
-      tengo.push(item); A.wear(Object.keys(TIENDA).find((k) => TIENDA[k].items[item]), item)
+      tengo.push(item); A.wear(LUJO[item] || Object.keys(TIENDA).find((k) => TIENDA[k].items[item]), item)
     },
     wear: async (kind, item) => { looks.Miguel = { ...looks.Miguel, [kind]: item } },
     saveLook: async (look) => {
       const falta = Object.values(look).filter((k) => k && !tengo.includes(k)), total = falta.reduce((a, k) => a + PRECIO[k], 0)
       cobrarme(total); yo.gastado += total; tengo.push(...falta)
-      const { gorro, marco, titulo, muro, broma } = looks.Miguel || {}; looks.Miguel = { gorro, marco, titulo, muro, broma, ...look }
+      const { gorro, marco, titulo, muro, broma, moneda, tapete, entrada, trono } = looks.Miguel || {}; looks.Miguel = { gorro, marco, titulo, muro, broma, moneda, tapete, entrada, trono, ...look }
     },
     spin: async (bets) => {
       const stake = cobrarme(Object.values(bets).reduce((a, x) => a + x, 0)), n = rnd(37), pays = Object.entries(bets).reduce((a, [k, v]) => a + (acierta(k, n) ? v * paga(k) : 0), 0)
@@ -119,7 +120,7 @@ function servidor(limpio) {
     reto: async (game, to, stake, move) => { cobrarme(stake); yo.en_juego += stake; const r = quedo({ id: ++id, a: ME, b: to, game, stake, ma: move }); retos.unshift(r); contesta(r) },
     playReto: async (rid, move) => { const r = retos.find((x) => x.id === rid); cobrarme(r.stake); r.b = ME; return structuredClone(resolver(r, move)) },
     dropReto: async (rid) => { const r = retos.find((x) => x.id === rid); if (!r) fallo('Ese reto ya no está'); if (r.a === ME) yo.en_juego -= r.stake; retos = retos.filter((x) => x !== r) },
-    messages: async () => msgs.slice(), reactions: async () => [], react: async () => {},
+    mission: async () => null, messages: async () => msgs.slice(), reactions: async () => [], react: async () => {},
     post: async (body) => { msgs.push({ id: msgs.length + 1, name: 'Miguel', emoji: '💻', body, mine: true, created_at: new Date().toISOString() }) },
   }
   // Pasa una noche: se paga lo que estaba en juego, se destapa lo apostado y se abre la mesa del día siguiente

@@ -18,10 +18,10 @@ const orden = (t) => t.seats.filter(viva).sort((a, b) => ((a.seat - t.button + 7
 const PASO = 0.085, VUELO = 0.38
 export const llega = (t, seat, segunda = 1) => { const o = orden(t), i = o.findIndex((s) => s.seat === seat); return i < 0 ? 0 : (i + segunda * o.length) * PASO + VUELO }
 
-export function usePokerFx(t, { capa, tapete, sitio, meId, nombre }) {
+export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra }) {
   const prev = useRef(null), visto = useRef(0)
   const C = useRef(null)
-  C.current = { sitio, nombre }
+  C.current = { sitio, nombre, alfombra }
   const api = useRef(null)
   api.current ||= {
     // Algo que va de un punto a otro de la mesa (en %)
@@ -55,11 +55,14 @@ export function usePokerFx(t, { capa, tapete, sitio, meId, nombre }) {
 
   useEffect(() => {
     if (!t) return
-    const p = prev.current, F = api.current, { sitio, nombre } = C.current, hueco = Date.now() - visto.current
+    const p = prev.current, F = api.current, { sitio, nombre, alfombra } = C.current, hueco = Date.now() - visto.current
     prev.current = t; visto.current = Date.now()
+    const antes = (s) => p.seats.find((x) => x.seat === s.seat && x.id === s.id)
+    // Quien tenga la alfombra roja entra anunciándose; al llegar yo, me la veo si aún no he jugado ninguna mano
+    const vip = t.seats.find((s) => alfombra(s) && (p?.id === t.id ? !antes(s) && hueco <= 9000 : s.id === meId && ['out', 'wait'].includes(s.status) && !s.act))
+    if (vip) { F.cartel(`¡Abran paso a ${nombre(vip)}!`, 'gala', 2600); fanfarria.tachan(false) }
     if (!p || p.id !== t.id || hueco > 9000) return // recién llegado, o el móvil estaba en otra cosa: no se repasa lo perdido
     const S = (s) => sitio(s.seat), BOTE = [50, 30], juega = !['wait', 'show'].includes(t.stage), otra = t.hand !== p.hand
-    const antes = (s) => p.seats.find((x) => x.seat === s.seat && x.id === s.id)
     if (otra && juega) {
       const o = orden(t), mazo = t.seats.some((s) => s.seat === t.button) ? S({ seat: t.button }).cara : [50, 30]
       for (let v = 0; v < 2; v++) o.forEach((s, i) => F.vuela(DORSO, 'fx-carta', mazo, S(s).cara, { ms: VUELO * 1000, delay: (i + v * o.length) * PASO * 1000, giro: 360, fin: son.carta }))
