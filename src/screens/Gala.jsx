@@ -7,6 +7,7 @@ import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
 import { dayPodium, leaguePodium, listNames, moves } from '../liga'
 import { fmtDay, MEDALS } from '../util'
+import { FraseAutores, fraseDe } from './Frase'
 import './gala.css'
 
 // Gala de medianoche: el podio de la jornada se destapa del 5.º al 1.º y luego se ve cómo queda la liga.
@@ -18,7 +19,7 @@ const FRASE = {
 const face = (p, mood) => faceSrc(p.name, mood)
 const ORDER = [3, 1, 0, 2, 4] // de izquierda a derecha: 4.º, 2.º, 1.º, 3.º, 5.º
 
-export default function Gala({ b, me, final = false, changed = false, onClose }) {
+export default function Gala({ A, b, me, final = false, changed = false, onClose }) {
   const day = b.days[0]
   const pod = useMemo(() => (final ? leaguePodium(b) : dayPodium(day)), [b, final])
   const n = pod.length
@@ -26,6 +27,8 @@ export default function Gala({ b, me, final = false, changed = false, onClose })
   const [open, setOpen] = useState(false) // ¿ya se ha visto quién es?
   const [page, setPage] = useState('podio')
   const [out, setOut] = useState(false)
+  const [frase, setFrase] = useState(null) // la frase de esa jornada, con sus autores: cierra la gala
+  useEffect(() => { if (A && !final && day) A.frase().then((d) => setFrase(fraseDe(d, day.day))).catch(() => {}) }, [])
   const next = useRef(0)
   useEffect(() => () => { clearTimeout(next.current); musica.stop(0.6) }, [])
 
@@ -57,7 +60,7 @@ export default function Gala({ b, me, final = false, changed = false, onClose })
   return (
     <div className={`gl ${k != null ? 'on' : ''} ${won ? 'won' : ''} ${out ? 'out' : ''}`} role="dialog" aria-modal="true" onClick={tap}>
       <div className="gl-back" /><div className="gl-spot a" /><div className="gl-spot b" />
-      <div className="gl-top"><button className="gl-x" onClick={(e) => { e.stopPropagation(); close() }}>{k == null ? 'Ahora no' : page === 'liga' ? 'Cerrar' : 'Saltar'}</button><MuteBtn className="cv-mute" /></div>
+      <div className="gl-top"><button className="gl-x" onClick={(e) => { e.stopPropagation(); close() }}>{k == null ? 'Ahora no' : page !== 'podio' ? 'Cerrar' : 'Saltar'}</button><MuteBtn className="cv-mute" /></div>
 
       {page === 'podio' && k != null && <>
         <div className="gl-main" key={k}>
@@ -87,7 +90,8 @@ export default function Gala({ b, me, final = false, changed = false, onClose })
         {open && <div className="fc-white" key={`w${k}`} />}
       </>}
 
-      {page === 'liga' && <League b={b} me={me} final={final} close={close} />}
+      {page === 'liga' && <League b={b} me={me} final={final} close={close} goFrase={frase && (() => setPage('frase'))} />}
+      {page === 'frase' && <div className="fr"><FraseAutores x={frase} me={me} onDone={close} done="Vamos con el juego de hoy" /></div>}
 
       <div className="gl-curtain l" /><div className="gl-curtain r" />
       {k == null && <div className="gl-intro">
@@ -100,7 +104,7 @@ export default function Gala({ b, me, final = false, changed = false, onClose })
   )
 }
 
-function League({ b, me, final, close }) {
+function League({ b, me, final, close, goFrase }) {
   const day = b.days[0], mv = moves(b), list = b.ranking
   const at = list.findIndex((p) => p.name === me.name), my = list[at], fifth = list[4]
   const top = list.slice(0, 5).filter((p) => p.total > 0), rows = top.concat(my && !top.includes(my) ? [my] : []), gap = fifth ? fifth.total - (my?.total || 0) : 0
@@ -122,7 +126,7 @@ function League({ b, me, final, close }) {
         {facts.map((f) => <p key={f.t}>{f.icon} <b>{listNames(f.w)}</b> {f.w.length > 1 ? 'ganan' : 'gana'} en {f.t}</p>)}
         {full.length > 0 && <p>🧠 Trivial perfecto: <b>{listNames(full)}</b></p>}
       </div>
-      <button className="r2-play cv-play" onClick={close}><span className="r2-shine" />{final ? '¡Feliz año, piñitas!' : 'Vamos con el juego de hoy'}</button>
+      <button className="r2-play cv-play" onClick={goFrase || close}><span className="r2-shine" />{final ? '¡Feliz año, piñitas!' : goFrase ? '¿Quién escribió cada frase?' : 'Vamos con el juego de hoy'}</button>
     </div>
   )
 }

@@ -8,6 +8,7 @@ import { TrofeosHoy } from './Trofeos'
 import { CasinoHoy } from './CasinoHoy'
 import { HypeHour } from './Hype'
 import { MisionCard, useMision } from './Mision'
+import { FraseCard, useFrase } from './Frase'
 import { ask, notify, SinAtras, useOcupado, useWakeLock } from '../ui'
 import { RastroDelMalo } from '../hackeo'
 import { InstallBanner } from '../install'
@@ -34,6 +35,8 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
 
   const [mision, loadMision] = useMision(A)
   useEffect(() => { if (data?.today) loadMision() }, [data?.today?.day]) // al cambiar el día, sobre nuevo
+  const [frase, loadFrase] = useFrase(A)
+  useEffect(() => { if (data?.today) loadFrase() }, [data?.today?.day, hype]) // frase nueva a las 00:00 y votación a las 23:00
 
   const retry = useRef(0)
   useEffect(() => () => clearTimeout(retry.current), [])
@@ -178,13 +181,15 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     </div>
   )
 
+  const fraseCard = <FraseCard A={A} me={me} data={frase} reload={loadFrase} now={now} />
+
   // De 23:00 a 00:00: juegos cerrados y a esperar la gala
   if (hype) {
     return (
       <div className="today">
         {resultPop}
         {countdown}
-        <HypeHour day={t.day} next={tease?.next} now={now} until={new Date(t.reveal_at).getTime()} goRanking={goRanking} parar={!!launch}>
+        <HypeHour day={t.day} next={tease?.next} now={now} until={new Date(t.reveal_at).getTime()} goRanking={goRanking} parar={!!launch} frase={fraseCard}>
           {tease?.next && !me.tester && <Apuesta A={A} next={tease.next} people={data.status} goWall={goWall} />}
           {extras}
           {pushPanel}
@@ -206,6 +211,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
 
       <TodoStrip data={data} tester={me.tester} />
       {extras}
+      {fraseCard}
       <RastroDelMalo hoy={t} onVer={onHack} />
 
       <InstallBanner compact />

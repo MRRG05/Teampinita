@@ -56,7 +56,13 @@ Deno.serve(async (req) => {
     payload = { title: "", body: "" };
   } else if (kind === "hype") {
     if (!day) return new Response("no day");
-    payload = { title: "🔥 Empieza la hora del hype", body: "Los juegos de hoy están cerrados y el podio, tapado hasta las 00:00. Entra a ver qué viene 👀", url: "/", tag: "hype" };
+    // Si hay frase del día con votación (3 respuestas o más), el aviso lo dice
+    const { data: frase } = await sb.from("frases").select("day").eq("day", today).eq("active", true).maybeSingle();
+    const { count } = frase ? await sb.from("frase_answers").select("id", { count: "exact", head: true }).eq("day", today) : { count: 0 };
+    const body = (count ?? 0) >= 3
+      ? `Los juegos están cerrados y el podio, tapado hasta las 00:00. Hay ${count} frases del día esperando tu voto ✍️`
+      : "Los juegos de hoy están cerrados y el podio, tapado hasta las 00:00. Entra a ver qué viene 👀";
+    payload = { title: "🔥 Empieza la hora del hype", body, url: "/", tag: "hype" };
   } else if (kind === "final") {
     payload = { title: "🏆 ¡RESULTADOS FINALES!", body: "Ya se sabe quién se lleva los regalos. Abre el ranking 🎁", url: "/?tab=ranking", tag: "final" };
   }
