@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { enablePush, isIOS, isStandalone, pushSupported } from '../push'
 import { notify } from '../ui'
 import { Muneco, faceSrc } from '../caras'
+import Editor, { BotonEditor } from './Editor'
 import { Vitrina } from './Trofeos'
 
 const EMOJIS = ['🚒', '💊', '👶', '✈️', '📜', '🥐', '🪖', '🍎', '💉', '⚡', '🏖️', '📣', '🧠', '💻', '🎄', '🎅', '🤶', '⛄', '🦌', '🎁', '⭐', '🍪', '🧦', '🔔', '🐧', '🍷', '🥂', '🍫', '🧑‍🎄', '🌲', '❄️', '🍗', '🦃', '👑', '🤡', '😎', '🐻', '🦊']
 
-export default function Me({ A, me, setMe, logout, trofeos, onWear }) {
+export default function Me({ A, me, setMe, logout, trofeos, onWear, casino, loadCasino }) {
+  const [editor, setEditor] = useState(false)
   const has = !!trofeos?.[me.name]
   const [view, setView] = useState('vitrina')
   const [pin, setPin] = useState('')
@@ -20,11 +22,13 @@ export default function Me({ A, me, setMe, logout, trofeos, onWear }) {
   async function push() {
     try { await enablePush(A); setPushOn(true); notify('¡Avisos activados! 🔔') } catch (x) { notify(x.message) }
   }
+  const muneco = <><BotonEditor d={casino} me={me} onOpen={() => setEditor(true)} />{editor && casino && <Editor A={A} me={me} d={casino} reload={loadCasino} onClose={() => setEditor(false)} />}</>
   const sub = has && <div className="tr-tabs">{[['vitrina', '🏅 Mis trofeos'], ['ajustes', '⚙️ Ajustes']].map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} aria-pressed={view === k} onClick={() => setView(k)}>{l}</button>)}</div>
-  if (has && view === 'vitrina') return <div>{sub}<Vitrina A={A} name={me.name} emoji={me.emoji} d={trofeos[me.name]} me onWear={onWear} /></div>
+  if (has && view === 'vitrina') return <div>{sub}{muneco}<Vitrina A={A} name={me.name} emoji={me.emoji} d={trofeos[me.name]} me onWear={onWear} /></div>
   return (
     <div>
       {sub}
+      {muneco}
       <div className="panel center">
         {faceSrc(me.name) ? <Muneco className="me-face" name={me.name} /> : <div className="emoji-xl">{me.emoji}</div>}
         <h2>{me.name} {faceSrc(me.name) && me.emoji}</h2>
