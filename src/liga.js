@@ -4,6 +4,8 @@
 export const withPlace = (list) => list.map((r) => ({ ...r, place: 1 + list.filter((x) => x.total > r.total).length }))
 export const dayPodium = (day) => withPlace((day?.results || []).filter((r) => r.total > 0)).slice(0, 5)
 export const leaguePodium = (b) => withPlace(b.ranking.filter((r) => r.total > 0)).slice(0, 5)
+// Quién está en el podio y en qué puesto, para saber si ha cambiado
+export const podiumSig = (pod) => pod.map((p) => `${p.place}:${p.name}`).sort().join('|')
 
 // Cuántos puestos ha subido (+) o bajado (−) cada uno con la última jornada. Vacío el primer día.
 export function moves(b) {

@@ -5,7 +5,7 @@ import { fanfarria } from '../fanfarria'
 import { sfx } from '../games/sfx'
 import { Titulo } from '../games/portada'
 import { APUESTAS, TIENDA, cobra, contestados, corto, cuotaDuelo, decir, fmtCuota, marcar, meRetan, quien } from '../casino'
-import { ask, notify } from '../ui'
+import { ask, notify, useOcupado } from '../ui'
 import { fmtLeft, fmtMsgTime, fmtShort, fmtTime } from '../util'
 import { Pin, sinCobrar } from './CasinoHoy'
 import Poker from './Poker'
@@ -77,6 +77,7 @@ function Apuestas({ A, me, d, reload }) {
   const P = sel.map((id) => quien(d, id)), ready = sel.length === (duelo ? 2 : 1)
   const odds = !ready ? 0 : duelo ? cuotaDuelo(P[0], P[1]) : P[0][kind]
   const bet = Math.min(stake, d.yo.saldo)
+  useOcupado(sel.length > 0 || busy)
   const pagada = sinCobrar(d, me)
   const off = kind === 'ultimo' || kind === 'olvida' ? [me.id] : []
   function pick(id) {

@@ -6,12 +6,17 @@ import { Apuesta, FinalCountdown, LockScreen, TomorrowCard, useServerNow } from 
 import { Avatar } from '../caras'
 import { TrofeosHoy } from './Trofeos'
 import { CasinoHoy } from './CasinoHoy'
-import { ask, notify, useWakeLock } from '../ui'
+import { MisionCard, useMision } from './Mision'
+import { ask, notify, useOcupado, useWakeLock } from '../ui'
+import { RastroDelMalo } from '../hackeo'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
-export default function Today({ A, me, ready = true, goWall, onDay, trofeos, goTrophies, casino, goCasino }) {
+export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack, casino, goCasino }) {
   const [data, setData] = useState(null)
+  // La portada espera a saber si antes toca la gala de ESTE día (App va un paso por detrás cuando entra el día nuevo)
+  const dayKey = data?.today?.day || (data?.season_over ? 'final' : null)
+  const ready = open && (!dayKey || galaFor === dayKey)
   const [err, setErr] = useState('')
   const [playing, setPlaying] = useState(null) // {attempt_id, seed, kind, n}
   const [result, setResult] = useState(null)
@@ -23,6 +28,9 @@ export default function Today({ A, me, ready = true, goWall, onDay, trofeos, goT
   const [pushAsk, setPushAsk] = useState(() => (pushSupported() && Notification.permission === 'default') || (isIOS() && !isStandalone()))
 
   const [cover, closeCover] = useDayCover((data?.today?.counts || me.tester) && data?.today?.day, data?.today?.game_key, ready && !playing && !result)
+
+  const [mision, loadMision] = useMision(A)
+  useEffect(() => { if (data?.today) loadMision() }, [data?.today?.day]) // al cambiar el día, sobre nuevo
 
   const retry = useRef(0)
   useEffect(() => () => clearTimeout(retry.current), [])
@@ -42,7 +50,7 @@ export default function Today({ A, me, ready = true, goWall, onDay, trofeos, goT
     if (playing || !data?.today || new Date(data.today.reveal_at).getTime() > now || Date.now() - lastLoad.current < 1000) return
     lastLoad.current = Date.now(); load()
   }, [now])
-  useEffect(() => { if (data) onDay?.(data.today?.day || (data.season_over ? 'final' : null)) }, [data?.today?.day, data?.season_over])
+  useEffect(() => { if (data) onDay?.(dayKey) }, [data?.today?.day, data?.season_over])
   // últimos 10 segundos: cuenta atrás a pantalla completa, que aguanta hasta que sale la portada del día nuevo
   const [launch, setLaunch] = useState(null)
   useEffect(() => { const left = opens - now; if (ready && !playing && !result && left > 0 && left <= 10000) setLaunch(tease.next) }, [now])
@@ -52,6 +60,7 @@ export default function Today({ A, me, ready = true, goWall, onDay, trofeos, goT
     const t = setTimeout(() => setLaunch(null), data?.today?.day === launch.day ? 2500 : 25000)
     return () => clearTimeout(t)
   }, [launch, data?.today?.day])
+  useOcupado(!!(cover || launch || result || busy))
   const countdown = launch && <FinalCountdown next={launch} left={new Date(launch.opens_at) - now} />
 
   if (err) return <div className="panel err">{err} <button className="btn" onClick={() => { setErr(''); load() }}>Reintentar</button></div>
@@ -165,6 +174,9 @@ export default function Today({ A, me, ready = true, goWall, onDay, trofeos, goT
       </DayCover>
 
       <TodoStrip data={data} tester={me.tester} />
+      <RastroDelMalo hoy={t} onVer={onHack} />
+
+      <MisionCard A={A} me={me} data={mision} reload={loadMision} now={now} />
       {trofeos?.[me.name] && <TrofeosHoy d={trofeos[me.name]} onOpen={goTrophies} />}
       {casino && <CasinoHoy d={casino} me={me} onOpen={goCasino} />}
 

@@ -3,7 +3,7 @@ import { Avatar, Muneco, faceSrc } from '../caras'
 import { sfx } from '../games/sfx'
 import { TIENDA, corto, tituloDe } from '../casino'
 import { bromaDe } from '../looks'
-import { ask, notify } from '../ui'
+import { ask, notify, useOcupado } from '../ui'
 import { Pin } from './CasinoHoy'
 import { Caras } from './Casino'
 
@@ -13,6 +13,7 @@ export default function Tienda({ A, me, d, reload, victima: name }) {
   const [sel, setSel] = useState(null)
   const [victima, setVictima] = useState(() => d.gente.find((p) => p.name === name)?.id || null)
   const [busy, setBusy] = useState(false)
+  useOcupado(!!sel || busy)
   const mine = d.looks[me.name] || {}, sucio = bromaDe(mine)
   const esBroma = kind === 'broma', price = sel && d.items[sel], owned = sel && d.tengo.includes(sel), worn = sel && mine[kind] === sel
   const v = victima && d.gente.find((p) => p.id === victima)

@@ -3,7 +3,7 @@ import { Avatar, Muneco, faceSrc } from '../caras'
 import { Titulo, MuteBtn } from '../games/portada'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
-import { ask, notify } from '../ui'
+import { ask, notify, useOcupado } from '../ui'
 import { CATS, STARS, closest, fresh, howTo, tierName, trophies } from '../trofeos'
 import { medals } from './Medallas'
 import Compartir from './Compartir'
@@ -182,6 +182,7 @@ export const nuevos = (me, all) => (all?.[me.name] ? fresh(me.id, all[me.name]) 
 
 // Entrega: cada trofeo nuevo sale de su paquete. A partir del cuarto, el resto sale junto.
 export function Entrega({ A, list, onClose }) {
+  useOcupado(true)
   const [items] = useState(list)
   const solo = items.length > 4 ? items.slice(0, 3) : items, rest = items.slice(solo.length)
   const [i, setI] = useState(0)

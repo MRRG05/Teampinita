@@ -6,7 +6,7 @@ import { sfx } from '../games/sfx'
 import { Titulo } from '../games/portada'
 import { DEDOS, MANO, RETOS, contestados, corto, meRetan, quien, verReto } from '../casino'
 import { CARA, CRUZ, dadoSrc } from '../tiendaArt'
-import { ask, notify } from '../ui'
+import { ask, notify, useOcupado } from '../ui'
 import { fmtLeft } from '../util'
 import { Pin } from './CasinoHoy'
 import { Caras, Fichas } from './Casino'
@@ -76,6 +76,7 @@ function Lanzar({ A, me, d, reload, llenos }) {
   const [move, setMove] = useState('')
   const [stake, setStake] = useState(10)
   const [busy, setBusy] = useState(false)
+  useOcupado(to != null || !!move || busy)
   const bet = Math.min(stake, d.yo.saldo), ok = to != null && lista(game, true, move) && bet >= 5
   async function send() {
     setBusy(true)

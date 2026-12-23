@@ -1,8 +1,9 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { api, authed, loadSession, saveSession } from './api'
 import { DialogHost, usePlayingNow } from './ui'
+import { Hackeo, useHackeo } from './hackeo'
 import { Avatar } from './caras'
-import { dayPodium, leaguePodium } from './liga'
+import { dayPodium, leaguePodium, podiumSig } from './liga'
 import Login from './screens/Login'
 import Today, { pendingToday } from './screens/Today'
 import { DayCoverFull } from './screens/Portada'
@@ -13,6 +14,7 @@ import History from './screens/History'
 import Wall from './screens/Wall'
 import Me from './screens/Me'
 import Gala from './screens/Gala'
+import { MisionDemo } from './screens/Mision'
 import Admin from './screens/Admin'
 import Arcade from './screens/Arcade'
 import { AvisoTrofeos, Entrega, nuevos, useTrofeos } from './screens/Trofeos'
@@ -66,12 +68,44 @@ function GalaDemo({ final }) {
   return <Gala b={b} me={{ name: 'Miguel' }} final={final} onClose={() => { location.href = '/' }} />
 }
 
+// Ensayo del hackeo sobre un "Hoy" inventado: /?hackeo=1&yo=Mabel&dia=2026-12-28 (y &pista=… para probar otra)
+function HackDemo({ q }) {
+  const me = { name: q.get('yo') || 'Miguel', emoji: '🎄' }, day = q.get('dia') || '2026-12-28', pista = q.get('pista') || undefined
+  const [hack, setHack] = useState(null)
+  const [A] = useState(() => {
+    const no = () => Promise.reject(new Error('Esto es un ensayo: aquí no se juega ni se guarda nada.'))
+    const status = ['Mabel', 'Antonio', 'Claudia', 'Pablo', 'Esther', 'Mario'].map((name, i) => ({ name, emoji: '🎄', played: i % 2 === 0 }))
+    const today = { day, counts: true, game_key: 'psico', honoree: 'Pablo', title: 'El psicotécnico de Pablo', reveal_at: new Date(Date.now() + 7 * 3600000).toISOString(), theme: { hack: { pista, ensayo: true } } }
+    return {
+      today: async () => ({ today, my_attempts: [], trivia: [], my_answers: {}, status }),
+      teaser: async () => ({ now: new Date().toISOString(), next: null }),
+      start: no, answer: no, savePush: no, mission: no,
+      finish: () => Promise.reject(new Error('Error de conexión')), // así, si este móvil tiene un resultado real pendiente de enviar, no se pierde
+    }
+  })
+  useEffect(() => { const t = setTimeout(() => setHack({ day, pista }), 3500); return () => clearTimeout(t) }, [])
+  return (
+    <div className="app">
+      <header className="top"><img src="/logo.svg" alt="" /><span>Team Piñita</span><span className="who-mini"><Avatar name={me.name} emoji={me.emoji} size={28} mood="happy" /> {me.name}</span></header>
+      <main>
+        <button className="btn big" style={{ marginBottom: 12 }} onClick={() => setHack({ day, pista })}>🧪 Ensayo · Repetir el hackeo</button>
+        <Today A={A} me={me} ready={false} goWall={() => {}} onHack={setHack} />
+      </main>
+      <nav className="tabs">{TABS.map(([k, i, l]) => <button key={k} className={k === 'hoy' ? 'on' : ''}><span>{i}</span>{l}</button>)}</nav>
+      <DialogHost />
+      {hack && <Hackeo {...hack} me={me} onClose={() => setHack(null)} />}
+    </div>
+  )
+}
+
 export default function App() {
   const demo = new URLSearchParams(location.search).get('demo')
   if (demo) return <Demo k={demo} />
   const q = new URLSearchParams(location.search)
+  if (q.get('hackeo')) return <HackDemo q={q} />
   if (q.get('gala')) return <GalaDemo final={!!q.get('final')} />
   if (q.get('trofeos')) return <Suspense fallback={<div className="loading">Cargando…</div>}><TrofeosDemo /></Suspense>
+  if (q.get('mision')) return <><MisionDemo /><DialogHost /></>
   if (q.get('casino')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo /></Suspense>
   if (q.get('ensayo')) return <Ensayo k={q.get('ensayo')} q={q} G={GAMES[q.get('ensayo')]} />
   if (q.get('portada')) return <CoverDemo k={q.get('portada')} q={q} />
@@ -102,8 +136,12 @@ function Main() {
   const [gala, setGala] = useState(null)
   const showGala = (b, auto) => {
     const final = day === 'final', pod = final ? leaguePodium(b) : dayPodium(b.days[0]), key = final ? 'final' : b.days[0]?.day
-    if (!pod.length || (auto && localStorage.getItem('tp_gala_seen') === key)) return
-    localStorage.setItem('tp_gala_seen', key); setGala({ b, final })
+    if (!pod.length) return
+    // Una partida empezada antes de medianoche aún cuenta hasta las 00:20: si el podio que se vio ya no es el bueno, se repite la gala avisando.
+    const sig = podiumSig(pod), old = localStorage.getItem('tp_gala_pod')
+    const seen = localStorage.getItem('tp_gala_seen') === key, changed = seen && !!old && old !== sig
+    if (auto && seen && !changed) return
+    localStorage.setItem('tp_gala_seen', key); localStorage.setItem('tp_gala_pod', sig); setGala({ b, final, changed })
   }
   useEffect(() => {
     if (!A || !day || playing || (welcome && !me.tester) || galaFor === day) return
@@ -113,13 +151,27 @@ function Main() {
     A.board().then(b => { if (alive) showGala(b, true) }).catch(() => {}).finally(() => { clearTimeout(late); done() })
     return () => { alive = false; clearTimeout(late) }
   }, [A, day, playing, welcome])
+  const [entrega, setEntrega] = useState(null) // trofeos nuevos que se están abriendo
+  // Con la app abierta se vuelve a mirar al volver a ella, al cambiar de pestaña y cuando ya no puede entrar ninguna partida.
+  // Nunca durante una partida ni en el muro, para no cortar a quien está escribiendo.
+  useEffect(() => {
+    if (!A || !day || galaFor !== day || gala || entrega || playing || tab === 'muro') return
+    let alive = true
+    const check = () => { if (document.visibilityState === 'visible') A.board().then(b => { if (alive) showGala(b, true) }).catch(() => {}) }
+    check()
+    const end = setTimeout(check, 21 * 60000)
+    document.addEventListener('visibilitychange', check)
+    return () => { alive = false; clearTimeout(end); document.removeEventListener('visibilitychange', check) }
+  }, [A, day, galaFor, gala, entrega, playing, tab])
 
   // Trofeos: los nuevos se avisan arriba y se abren cuando uno quiere (nunca saltan solos encima de la gala o de una partida)
   const [trofeos, setTrofeos] = useTrofeos(A, `${tab}${playing}${day}`)
-  const [entrega, setEntrega] = useState(null)
   const nuevo = me && !entrega ? nuevos(me, trofeos) : []
   const wear = (id) => setTrofeos(all => ({ ...all, [me.name]: { ...all[me.name], wear: all[me.name].list.find(t => t.id === id) || null } }))
 
+  // Hackeo del malo: lo que haya programado para hoy, en cualquier pestaña y nunca encima de otra cosa
+  const [hoy, setHoy] = useState(null)
+  const [hack, setHack] = useHackeo(hoy, !!me && !playing && !gala && (!welcome || !!me.tester) && tab !== 'admin')
   // Casino: solo aparece si está encendido en el servidor. Guarda también lo que lleva puesto cada uno
   const [casino, loadCasino] = useCasino(A, `${tab}${playing}${day}`)
   const [ir, setIr] = useState(null) // sala en la que se entra: { sala, victima }
@@ -131,7 +183,7 @@ function Main() {
     let alive = true
     const check = () => {
       if (document.visibilityState !== 'visible') return
-      A.today().then(d => { const p = pendingToday(d); alive && setDots(x => ({ ...x, hoy: !me.tester && d.today?.counts !== false && !!p?.left })) }).catch(() => {})
+      A.today().then(d => { if (alive) setHoy(d.today); const p = pendingToday(d); alive && setDots(x => ({ ...x, hoy: !me.tester && d.today?.counts !== false && !!p?.left })) }).catch(() => {})
       A.messages().then(m => {
         const last = m.filter(x => !x.mine).reduce((a, x) => Math.max(a, x.id), 0)
         alive && setDots(x => ({ ...x, muro: last > (+localStorage.getItem('tp_wall_seen') || 0) }))
@@ -154,13 +206,13 @@ function Main() {
       </header>
       <main key={tab}>
         {tab !== 'muro' && <AvisoTrofeos list={nuevo} onOpen={() => setEntrega(nuevo)} />}
+        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={setDay} trofeos={trofeos} goTrophies={() => setTab('yo')} onHack={setHack} casino={casino} goCasino={() => goCasino(null)} />}
         {tab !== 'casino' && <AvisoBroma d={casino} me={me} onOpen={goCasino} />}
-        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala && galaFor === (day || galaFor)} goWall={() => setTab('muro')} onDay={setDay} trofeos={trofeos} goTrophies={() => setTab('yo')} casino={casino} goCasino={() => goCasino(null)} />}
         {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} trofeos={trofeos} />}
         {tab === 'salon' && <Arcade A={A} />}
         {tab === 'casino' && (casino ? <Suspense fallback={<div className="loading">Cargando…</div>}><Casino A={A} me={me} d={casino} reload={loadCasino} ir={ir} /></Suspense> : <div className="loading">Cargando…</div>)}
         {tab === 'historico' && <History A={A} />}
-        {tab === 'muro' && <Wall A={A} trofeos={trofeos} />}
+        {tab === 'muro' && <Wall A={A} me={me} trofeos={trofeos} />}
         {tab === 'yo' && <Me A={A} me={me} setMe={setMe} logout={() => setMe(null)} trofeos={trofeos} onWear={wear} />}
         {tab === 'admin' && me.is_admin && <Admin A={A} />}
       </main>
@@ -173,6 +225,7 @@ function Main() {
       {entrega && !playing && <Entrega A={A} list={entrega} onClose={() => { markSeen(me.id, entrega); setEntrega(null); setTab('yo') }} />}
       {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
       <DialogHost />
+      {hack && !playing && <Hackeo {...hack} me={me} onClose={() => setHack(null)} />}
     </div>
   )
 }

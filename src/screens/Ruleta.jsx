@@ -3,7 +3,7 @@ import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
 import { sfx } from '../games/sfx'
 import { FUERA, RUEDA, colorDe, corto, quien } from '../casino'
-import { notify } from '../ui'
+import { notify, useOcupado, useWakeLock } from '../ui'
 import { Pin } from './CasinoHoy'
 
 const HEX = { verde: '#1f9a55', rojo: '#d0203a', negro: '#1d1822' }, STEP = 360 / 37, SECS = 5.2
@@ -34,6 +34,8 @@ export default function Ruleta({ A, me, d, reload, setHold }) {
   const alive = useRef(true), timers = useRef([]), antes = useRef(0)
   useEffect(() => { alive.current = true; return () => { alive.current = false; timers.current.forEach(clearTimeout); setHold(null) } }, [])
   const total = Object.values(bets).reduce((a, x) => a + x, 0), quedan = d.ruleta.quedan
+  useOcupado(total > 0)
+  useWakeLock(show) // que ni la gala ni nada tape la rueda mientras gira
   function put(k) {
     if (rolling) return
     const base = bets, sum = total, isN = /^\d+$/.test(k), v = isN ? Math.min(10, (base[k] || 0) + ficha) : (base[k] || 0) + ficha, next = sum - (base[k] || 0) + v
