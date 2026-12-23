@@ -22,18 +22,18 @@ export default function Rasca({ A, d, reload, setHold }) {
   const hay = d.rasca > 0
   async function coger() {
     setBusy(true); setHold(d.yo.saldo)
-    try { const { premio, quedan } = await A.rasca(); setBoleto({ premio, quedan, c: casillas(premio) }); sfx.tap() } catch (e) { setHold(null); notify(e.message) }
+    try { const { premio, quedan } = await A.rasca(); setBoleto({ premio, quedan, c: casillas(premio) }); sfx.tap() } catch (e) { setHold(null); setBoleto(null); notify(e.message) }
     reload(); setBusy(false)
   }
   return (
     <>
       <button className={`rc-boton ${hay ? 'on' : ''}`} disabled={!hay || busy} onClick={coger}>🎟️ {hay ? 'Rasca y gana gratis' : 'Mañana, 3 rascas más'}{hay && <em>{d.rasca}</em>}</button>
-      {boleto && <Boleto b={boleto} onVer={() => setHold(null)} onClose={() => { setHold(null); setBoleto(null) }} />}
+      {boleto && <Boleto key={boleto.quedan} b={boleto} busy={busy} onVer={() => setHold(null)} onOtro={coger} onClose={() => { setHold(null); setBoleto(null) }} />}
     </>
   )
 }
 
-function Boleto({ b, onVer, onClose }) {
+function Boleto({ b, busy, onVer, onOtro, onClose }) {
   const [fin, setFin] = useState(false)
   const cv = useRef(null), R = useRef({ hechas: new Set(), last: null })
   useEffect(() => { // la capa plateada
@@ -71,7 +71,7 @@ function Boleto({ b, onVer, onClose }) {
           <canvas ref={cv} className={fin ? 'fuera' : ''} onPointerDown={rasca} onPointerMove={rasca} onPointerUp={suelta} onPointerCancel={suelta} />
         </div>
         <div className="rc-pie" aria-live="polite">
-          {fin ? <><p>{b.premio ? <>¡Te llevas <Pin n={b.premio} />!</> : 'Esta vez no ha tocado'}</p><button className="cs-go" onClick={onClose}>{b.premio ? 'Me las llevo' : b.quedan > 0 ? 'A por otro' : 'Mañana más'}</button></>
+          {fin ? <><p>{b.premio ? <>¡Te llevas <Pin n={b.premio} />!</> : 'Esta vez no ha tocado'}</p><button className="cs-go" disabled={busy} onClick={!b.premio && b.quedan > 0 ? onOtro : onClose}>{b.premio ? 'Me las llevo' : b.quedan > 0 ? 'A por otro' : 'Mañana más'}</button></>
             : <><p>Pasa el dedo por encima</p><button className="rl-otra" onClick={ver}>Destaparlo todo</button></>}
         </div>
       </div>
