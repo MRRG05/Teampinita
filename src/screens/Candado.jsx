@@ -24,12 +24,12 @@ const PISTAS = {
 }
 export const pista = (k) => PISTAS[k] || 'Ni los elfos saben lo que hay detrás.'
 
-function Silueta({ k }) {
+export function Silueta({ k }) {
   const src = art(`${k}-gente`)
   return src ? <img className="lk-sil" src={src} alt="" draggable={false} /> : <div className="lk-gift">🎁</div>
 }
 const two = (n) => String(n).padStart(2, '0')
-function Reloj({ ms }) {
+export function Reloj({ ms }) {
   const s = Math.max(0, Math.ceil(ms / 1000)), parts = [[Math.floor(s / 3600), 'horas'], [Math.floor(s / 60) % 60, 'min'], [s % 60, 'seg']]
   return <div className={`lk-clock ${s <= 600 ? 'hot' : ''}`} role="timer">{parts.map(([v, l]) => <div key={l}><b key={v}>{two(v)}</b><small>{l}</small></div>)}</div>
 }

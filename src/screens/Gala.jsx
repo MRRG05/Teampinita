@@ -107,8 +107,6 @@ function League({ b, me, final, close }) {
   const best = (slot) => day.results.filter((r) => (slot === 1 ? r.played && r.rank === 1 : r.played2 && r.rank2 === 1)).map((r) => r.name)
   const facts = [1, 2].map((s) => { const key = s === 1 ? day.game_key : day.game2_key, w = key && best(s); return w?.length ? { icon: gameFor(key, s)?.icon, t: s === 1 ? day.title : day.title2, w } : null }).filter(Boolean)
   const full = (day.trivia || []).length ? day.results.filter((r) => r.q_pts === 2 * day.trivia.length).map((r) => r.name) : []
-  // hasta las 00:20 aún puede entrar una partida empezada antes de medianoche
-  const late = !final && Date.now() - (new Date(day.day + 'T23:00:00Z').getTime()) < 20 * 60000
   return (
     <div className="gl-liga">
       <Titulo text={final ? 'Clasificación final' : 'Así queda la liga'} />
@@ -123,7 +121,6 @@ function League({ b, me, final, close }) {
       <div className="gl-facts">
         {facts.map((f) => <p key={f.t}>{f.icon} <b>{listNames(f.w)}</b> {f.w.length > 1 ? 'ganan' : 'gana'} en {f.t}</p>)}
         {full.length > 0 && <p>🧠 Trivial perfecto: <b>{listNames(full)}</b></p>}
-        {late && <p>⏳ Hasta las 00:20 puede moverse, si alguien está terminando una partida. Si cambia el podio, te lo enseñamos otra vez.</p>}
       </div>
       <button className="r2-play cv-play" onClick={close}><span className="r2-shine" />{final ? '¡Feliz año, piñitas!' : 'Vamos con el juego de hoy'}</button>
     </div>

@@ -6,13 +6,14 @@ import { Apuesta, FinalCountdown, LockScreen, TomorrowCard, useServerNow } from 
 import { Avatar } from '../caras'
 import { TrofeosHoy } from './Trofeos'
 import { CasinoHoy } from './CasinoHoy'
+import { HypeHour } from './Hype'
 import { MisionCard, useMision } from './Mision'
 import { ask, notify, useOcupado, useWakeLock } from '../ui'
 import { RastroDelMalo } from '../hackeo'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
-export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack, casino, goCasino }) {
+export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack, casino, goCasino, goRanking }) {
   const [data, setData] = useState(null)
   // La portada espera a saber si antes toca la gala de ESTE día (App va un paso por detrás cuando entra el día nuevo)
   const dayKey = data?.today?.day || (data?.season_over ? 'final' : null)
@@ -27,7 +28,9 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   useWakeLock(!!playing)
   const [pushAsk, setPushAsk] = useState(() => (pushSupported() && Notification.permission === 'default') || (isIOS() && !isStandalone()))
 
-  const [cover, closeCover] = useDayCover((data?.today?.counts || me.tester) && data?.today?.day, data?.today?.game_key, ready && !playing && !result)
+  const hype = !!data?.today && now >= Date.parse(data.today.close_at) && data.today.close_at < data.today.reveal_at // de 23:00 a 00:00
+  const [cover, closeCover] = useDayCover((data?.today?.counts || me.tester) && data?.today?.day, data?.today?.game_key, ready && !playing && !result && !hype)
+  useEffect(() => { if (hype) closeCover() }, [hype])
 
   const [mision, loadMision] = useMision(A)
   useEffect(() => { if (data?.today) loadMision() }, [data?.today?.day]) // al cambiar el día, sobre nuevo
@@ -101,9 +104,9 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
         <InstallBanner compact />
         <div className="panel rules">
           <h3>Mientras tanto…</h3>
-          <p>Cada noche a las 00:00 se abre un día nuevo, dedicado a alguien del grupo, y tienes 24 horas para jugar.</p>
+          <p>Cada noche a las 00:00 se abre un día nuevo, dedicado a alguien del grupo, y tienes hasta las 23:00 para jugar.</p>
           <p>En cada juego hay una partida de prueba y 3 intentos que cuentan. Vale el mejor.</p>
-          <p>Las notas de los demás no se ven hasta medianoche.</p>
+          <p>El podio de cada día se destapa a medianoche.</p>
         </div>
       </div>
     )
@@ -114,11 +117,12 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   const atts = data.my_attempts
   const triesOf = (slot) => data.tries?.[slot - 1] || 3
   const revealIn = new Date(t.reveal_at).getTime() - now
+  const closeIn = new Date(t.close_at || t.reveal_at).getTime() - now
   const theme = t.theme || {}
 
   async function play(kind, slot = 1) {
     const sc = atts.filter(a => a.kind === 'scored' && (a.slot || 1) === slot)
-    const late = revealIn < 15 * 60000 ? ` ⚠️ Quedan solo ${fmtLeft(revealIn)} para medianoche: si la partida no ha terminado a las 00:20, no contará.` : ''
+    const late = closeIn < 15 * 60000 ? ` ⚠️ Quedan solo ${fmtLeft(closeIn)} para el cierre. Si empiezas ya, puedes acabarla con calma, pero no habrá tiempo para otra.` : ''
     if (kind === 'scored' && !me.tester && !(await ask(`Vas a gastar el intento ${sc.length + 1} de ${triesOf(slot)} de este juego. Una vez empieces, cuenta aunque salgas: no cierres la app ni bloquees el móvil hasta el final.${late} ¿Vamos?`, { ok: '¡Vamos!' }))) return
     setBusy(true)
     // descarga el juego ANTES de gastar el intento: si no se puede, no se pierde nada
@@ -156,22 +160,40 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     try { await A.answer(i, n); load() } catch (e) { notify(e.message) }
   }
 
-  return (
-    <div className="today">
-      {result && (
+  const resultPop = result && (
         <div className="panel result-pop" onClick={() => setResult(null)}>
           <div className="emoji-xl">{result.kind === 'practice' ? '🧪' : '🎉'}</div>
           <h2>{Math.round(result.score)} puntos</h2>
-          <p>{result.kind === 'practice' ? 'Era la de prueba: no cuenta.' : result.saved ? `Intento ${result.n} guardado. Los puestos se ven a medianoche.` : `⚠️ No hay conexión y aún no se ha podido guardar el intento ${result.n}. No cierres sesión: se volverá a enviar solo al abrir la app con internet.`}</p>
+          <p>{result.kind === 'practice' ? 'Era la de prueba: no cuenta.' : result.saved ? `Intento ${result.n} guardado. Lo verás en la próxima actualización del ranking.` : `⚠️ No hay conexión y aún no se ha podido guardar el intento ${result.n}. No cierres sesión: se volverá a enviar solo al abrir la app con internet.`}</p>
           <button className="btn">Vale</button>
         </div>
-      )}
+  )
+
+  // De 23:00 a 00:00: juegos cerrados y a esperar la gala
+  if (hype) {
+    return (
+      <div className="today">
+        {resultPop}
+        {countdown}
+        <HypeHour day={t.day} next={tease?.next} now={now} until={new Date(t.reveal_at).getTime()} goRanking={goRanking} parar={!!launch}>
+          {tease?.next && !me.tester && <Apuesta A={A} next={tease.next} people={data.status} goWall={goWall} />}
+          <MisionCard A={A} me={me} data={mision} reload={loadMision} now={now} />
+          {casino && <CasinoHoy d={casino} me={me} onOpen={goCasino} />}
+          {pushPanel}
+        </HypeHour>
+      </div>
+    )
+  }
+
+  return (
+    <div className="today">
+      {resultPop}
 
       {countdown}
       {cover && <DayCoverFull today={t} me={me} G={G} onClose={closeCover} />}
       <DayCover today={t} me={me} G={G}>
         {theme.intro && <p className="dc-intro">{theme.intro}</p>}
-        <div className="dc-reveal">Resultados en <b>{fmtLeft(revealIn)}</b></div>
+        <div className="dc-reveal">Se cierra en <b>{fmtLeft(closeIn)}</b>{closeIn < revealIn && ' · gala a las 00:00'}</div>
       </DayCover>
 
       <TodoStrip data={data} tester={me.tester} />
@@ -217,7 +239,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
             </div>
           ))}
         </div>
-        <p className="hint">Las puntuaciones de los demás se esconden hasta medianoche. 🤫</p>
+        <p className="hint">Las puntuaciones de los demás se esconden hasta medianoche, pero el ranking va dando pistas durante el día. 🤫</p>
       </div>
 
       {tease?.next && <><TomorrowCard next={tease.next} now={now} />{!me.tester && <Apuesta A={A} next={tease.next} people={data.status} goWall={goWall} />}</>}
@@ -259,7 +281,7 @@ function GameCard({ slot, G, tries, atts, busy, play, tester }) {
 // Lo que te queda por hacer hoy (también lo usa la app para el punto rojo de la pestaña "Hoy")
 export function pendingToday(data) {
   const t = data?.today
-  if (!t) return null
+  if (!t || Date.now() >= Date.parse(t.close_at || t.reveal_at)) return null // en la hora de hype ya no queda nada por jugar
   const atts = data.my_attempts || []
   const done = (slot) => atts.some(a => a.kind === 'scored' && (a.slot || 1) === slot)
   const nTriv = (data.trivia || []).length

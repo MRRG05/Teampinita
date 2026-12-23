@@ -1,0 +1,22 @@
+/* la hora de hype (23:00-00:00) y el ranking tapado */
+.lk.hy { min-height: min(560px, calc(100dvh - 190px)); }
+.hy .dc-kick { background: linear-gradient(#ff7a2e, #d0263d); border-color: #ffe27a; }
+.hy-telon { display: flex; align-items: flex-end; justify-content: center; gap: 4px; flex: none; }
+.hy-telon i { display: grid; place-items: center; width: 24px; border-radius: 6px 6px 0 0; font: 400 16px 'Lilita', system-ui; color: #ffe27a;
+  background: repeating-linear-gradient(90deg, #8d1226 0 4px, #b3172e 4px 9px); box-shadow: inset 0 3px 0 #ffcf3f; }
+.hy-telon .t1 { height: 58px; } .hy-telon .t2 { height: 46px; } .hy-telon .t3 { height: 38px; } .hy-telon .t4 { height: 30px; } .hy-telon .t5 { height: 24px; }
+.hy-podio { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; text-align: left; color: var(--ink); }
+.hy-podio b, .hy-podio small { display: block; } .hy-podio small { margin-top: 3px; font-size: 13px; line-height: 1.35; }
+.hy-tapado .hy-telon { gap: 7px; margin: 14px 0; } .hy-tapado .hy-telon i { width: 17%; max-width: 62px; font-size: 30px; border-radius: 10px 10px 0 0; }
+.hy-tapado .t1 { height: 132px; } .hy-tapado .t2 { height: 106px; } .hy-tapado .t3 { height: 88px; } .hy-tapado .t4 { height: 70px; } .hy-tapado .t5 { height: 56px; }
+.hy-tapado .lk-clock { justify-content: center; }
+.hy-cine { text-align: center; } .hy-cine .btn { margin: 10px 0 0; }
+.hy-cine video, .hy-poster { display: block; width: min(100%, 300px); aspect-ratio: 9 / 16; margin: 0 auto; border-radius: 16px; background: #05060f center / cover; }
+.hy-poster { position: relative; border: 0; padding: 0; color: #fff; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 18px; box-shadow: inset 0 -120px 80px -40px rgba(0,0,0,.85); }
+.hy-poster span { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px; padding-left: 6px; display: grid; place-items: center; border-radius: 50%; background: #d0263d; border: 3px solid #fff; font-size: 30px; }
+.hy-poster b { font: 400 22px 'Lilita', system-ui; } .hy-poster small { color: #fff; font-size: 13px; }
+/* ranking provisional */
+.rk-vivo { display: inline-flex; align-items: center; gap: 7px; padding: 5px 13px; border-radius: 99px; background: #fff0d0; font-weight: 800; font-size: 14px; }
+.rk-vivo i { width: 9px; height: 9px; border-radius: 50%; background: #e0243d; animation: rkVivo 1.6s infinite; }
+@keyframes rkVivo { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .rk-vivo i { animation: none; } }

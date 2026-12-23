@@ -19,7 +19,8 @@ export default function Welcome({ A, me, onClose }) {
         <ol className="welcome-steps">
           <li><b>Cada día a las 00:00</b> sale un juego dedicado a alguien del grupo, casi siempre otro extra y un trivial de 3 preguntas.</li>
           <li>En cada juego tienes <b>una partida de prueba</b> y <b>3 intentos que cuentan</b>. Vale el mejor.</li>
-          <li>Las notas de los demás se ven <b>a medianoche</b>. Si un día no juegas, 0 puntos.</li>
+          <li>Se puede jugar <b>hasta las 23:00</b>. Si un día no juegas, 0 puntos.</li>
+          <li>El ranking se actualiza a las <b>12:00, 18:00 y 20:00</b>, y el podio del día se destapa en la gala de <b>las 00:00</b>.</li>
           <li>El <b>2 de enero</b>, los <b>5 primeros</b> se llevan regalo en la comida. 🎁</li>
         </ol>
         {iosBrowser

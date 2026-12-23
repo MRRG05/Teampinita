@@ -32,7 +32,7 @@ export const TROFEOS = [
   { id: 'final', cat: 'tuyo', icon: '🎄', name: 'Regalo bajo el brazo', goals: [1], what: () => 'Acaba la liga entre los 5 primeros' },
 
   // Secretos: hasta ganarlos solo se ve la pista
-  { id: 'zapato', cat: 'secreto', icon: '👠', name: 'Cenicienta', hint: 'El reloj está a punto de dar las doce…', goals: [1], what: () => 'Empezaste una partida después de las 23:30' },
+  { id: 'zapato', cat: 'secreto', icon: '👠', name: 'Cenicienta', hint: 'El baile se acaba a las once…', goals: [1], what: () => 'Empezaste una partida después de las 22:30' },
   { id: 'buho', cat: 'secreto', icon: '🦉', name: 'Insomnio navideño', hint: 'A esas horas no hay ni Reyes Magos', goals: [1], what: () => 'Jugaste entre las 3 y las 6 de la madrugada' },
   { id: 'gamba', cat: 'secreto', icon: '🦐', name: 'Escaqueo de Nochebuena', hint: 'Alguien se ha levantado de la mesa', goals: [1], what: () => 'Jugaste en plena cena de Nochebuena' },
   { id: 'resaca', cat: 'secreto', icon: '🥂', name: 'Con las uvas en la boca', hint: 'Año nuevo, vicio viejo', goals: [1], what: () => 'Jugaste antes de las 8 de la mañana del 1 de enero' },
@@ -79,7 +79,7 @@ export function trophies(b, st) {
       if (m.g1 && (!d.two || m.g2) && m.n >= d.nq) add(p.name, 'pleno')
       if (m.t.some((t) => t < H / 4)) add(p.name, 'estreno')
       if (m.t.some((t) => t >= 6 * H && t < 9 * H)) add(p.name, 'gallo')
-      if (m.t.some((t) => t >= 23.5 * H)) max(p.name, 'zapato', 1)
+      if (m.t.some((t) => t >= 22.5 * H)) max(p.name, 'zapato', 1)
       if (m.t.some((t) => t >= 3 * H && t < 6 * H)) max(p.name, 'buho', 1)
       if (d.d.endsWith('-12-24') && m.t.some((t) => t >= 21 * H && t < 23.5 * H)) max(p.name, 'gamba', 1)
       if (d.d.endsWith('-01-01') && m.t.some((t) => t < 8 * H)) max(p.name, 'resaca', 1)
