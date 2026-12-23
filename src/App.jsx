@@ -21,10 +21,11 @@ import { AvisoTrofeos, Entrega, nuevos, useTrofeos } from './screens/Trofeos'
 import { markSeen } from './trofeos'
 import AnuncioCasino from './screens/AnuncioCasino'
 import { AvisoBroma, casinoDot, useCasino } from './screens/CasinoHoy'
+import { editorNuevo } from './screens/Editor'
 import { GAMES, STUDENT_GAMES } from './games'
 
 const Casino = lazy(() => import('./screens/Casino'))
-const CasinoDemo = lazy(() => import('./screens/CasinoDemo')) // ensayo con datos inventados: /?casino=1
+const CasinoDemo = lazy(() => import('./screens/CasinoDemo')) // ensayo con datos inventados: /?casino=1 (o /?muneco=1, directo al editor del muñeco)
 const TrofeosDemo = lazy(() => import('./screens/TrofeosDemo')) // ensayo con datos inventados: /?trofeos=1
 
 const TABS = [
@@ -107,6 +108,7 @@ export default function App() {
   if (q.get('gala')) return <GalaDemo final={!!q.get('final')} />
   if (q.get('trofeos')) return <Suspense fallback={<div className="loading">Cargando…</div>}><TrofeosDemo /></Suspense>
   if (q.get('mision')) return <><MisionDemo /><DialogHost /></>
+  if (q.get('muneco')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo muneco /></Suspense>
   if (q.get('casino')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo /></Suspense>
   if (q.get('ensayo')) return <Ensayo k={q.get('ensayo')} q={q} G={GAMES[q.get('ensayo')]} />
   if (q.get('portada')) return <CoverDemo k={q.get('portada')} q={q} />
@@ -198,7 +200,7 @@ function Main() {
 
   if (!me) return <><Login onLogin={setMe} /><DialogHost /></>
   const tabs = [...TABS.filter(([k]) => k !== 'casino' || casino), ...(me.is_admin ? [['admin', '👑', 'Admin']] : [])]
-  const dot = (k) => dots[k] || (k === 'yo' && nuevo.length > 0) || (k === 'casino' && casinoDot(casino, me))
+  const dot = (k) => dots[k] || (k === 'yo' && (nuevo.length > 0 || editorNuevo(casino, me))) || (k === 'casino' && casinoDot(casino, me))
   return (
     <div className="app">
       <header className="top">
@@ -214,7 +216,7 @@ function Main() {
         {tab === 'casino' && (casino ? <Suspense fallback={<div className="loading">Cargando…</div>}><Casino A={A} me={me} d={casino} reload={loadCasino} ir={ir} /></Suspense> : <div className="loading">Cargando…</div>)}
         {tab === 'historico' && <History A={A} />}
         {tab === 'muro' && <Wall A={A} me={me} trofeos={trofeos} />}
-        {tab === 'yo' && <Me A={A} me={me} setMe={setMe} logout={() => setMe(null)} trofeos={trofeos} onWear={wear} />}
+        {tab === 'yo' && <Me A={A} me={me} setMe={setMe} logout={() => setMe(null)} trofeos={trofeos} onWear={wear} casino={casino} loadCasino={loadCasino} />}
         {tab === 'admin' && me.is_admin && <Admin A={A} />}
       </main>
       <nav className="tabs">

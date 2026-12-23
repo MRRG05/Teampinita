@@ -32,7 +32,7 @@ export default function Casino({ A, me, d, reload, ir }) {
       {sala === 'ruleta' && <Ruleta {...P} />}
       {sala === 'poker' && d.poker && <Poker {...P} />}
       {sala === 'retos' && <Retos {...P} />}
-      {sala === 'tienda' && <Tienda {...P} victima={ir?.victima} />}
+      {sala === 'tienda' && <Tienda {...P} victima={ir?.victima} editor={ir?.editor} />}
       {sala === 'ricos' && <Ricos {...P} />}
       <p className="cs-legal">Las piñitas son de mentira: no se compran, no se cambian por nada y no dan puntos en la liga.</p>
     </div>

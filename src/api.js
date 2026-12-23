@@ -53,6 +53,7 @@ export function authed(s) {
     unbet: (bet) => call('cancel_bet', { ...a, p_bet: bet }),
     buy: (item, target = null) => call('buy_item', { ...a, p_item: item, p_target: target }),
     wear: (kind, item) => call('wear_item', { ...a, p_kind: kind, p_item: item }),
+    saveLook: (look) => call('save_look', { ...a, p_look: look }),
     spin: (bets) => call('spin_ruleta', { ...a, p_bets: bets }),
     reto: (game, to, stake, move) => call('send_reto', { ...a, p_game: game, p_to: to, p_stake: stake, p_move: move }),
     playReto: (reto, move) => call('play_reto', { ...a, p_reto: reto, p_move: move }),
