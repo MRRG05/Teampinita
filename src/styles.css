@@ -1046,3 +1046,4 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .hoy-extras .ms-card .ms-sobre { width: 46px; } .hoy-extras .cs-hoy .pin-n { font-size: 16px; }
 .hoy-extras > button b { text-align: center; }
 button.todo-item { border: 0; font-family: inherit; color: inherit; cursor: pointer; }
+.sin-atras { position: absolute; top: calc(env(safe-area-inset-top) + 40px); left: 50%; transform: translateX(-50%); z-index: 60; padding: 8px 14px; border-radius: 999px; background: rgba(20,10,30,.88); color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; pointer-events: none; }
