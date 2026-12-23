@@ -175,11 +175,12 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
       </DayCover>
 
       <TodoStrip data={data} tester={me.tester} />
+      <div className="hoy-extras">
+        <MisionCard A={A} me={me} data={mision} reload={loadMision} now={now} />
+        {casino && <CasinoHoy d={casino} me={me} onOpen={goCasino} />}
+        {trofeos?.[me.name] && <TrofeosHoy d={trofeos[me.name]} onOpen={goTrophies} />}
+      </div>
       <RastroDelMalo hoy={t} onVer={onHack} />
-
-      <MisionCard A={A} me={me} data={mision} reload={loadMision} now={now} />
-      {trofeos?.[me.name] && <TrofeosHoy d={trofeos[me.name]} onOpen={goTrophies} />}
-      {casino && <CasinoHoy d={casino} me={me} onOpen={goCasino} />}
 
       <InstallBanner compact />
 
@@ -189,7 +190,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
       {G2 && <GameCard slot={2} G={G2} tries={triesOf(2)} atts={atts} busy={busy} play={play} tester={me.tester} />}
 
       {(data.trivia || []).length > 0 && (
-        <div className="panel tv">
+        <div id="trivial" className="panel tv">
           <h3>🧠 Trivial del día <small>· 2 puntos por acierto</small></h3>
           {data.trivia.map((q, n) => {
             const mine = data.my_answers?.[n]
@@ -231,7 +232,7 @@ function GameCard({ slot, G, tries, atts, busy, play, tester }) {
   const scored = mine.filter(a => a.kind === 'scored')
   const best = scored.length ? Math.max(...scored.map(a => a.score || 0)) : null
   return (
-    <div className={`panel game-card ${slot === 2 ? 'alumnos' : ''}`}>
+    <div id={`juego-${slot}`} className={`panel game-card ${slot === 2 ? 'alumnos' : ''}`}>
       {slot === 2 && <span className="alumnos-tag">{G.file ? '🎓 Juego extra · hecho por los alumnos de Miguel' : '⭐ Juego extra del día'}</span>}
       <h3>{slot === 2 ? `${G.icon} ${G.name}` : 'Juego 1 · tu partida de hoy'}</h3>
       {slot === 2 && G.how && <p className="hint" style={{ marginTop: 0 }}>{G.how}</p>}
@@ -264,9 +265,9 @@ export function pendingToday(data) {
   const done = (slot) => atts.some(a => a.kind === 'scored' && (a.slot || 1) === slot)
   const nTriv = (data.trivia || []).length
   const answered = Object.keys(data.my_answers || {}).length
-  const items = [{ label: 'Juego 1', ok: done(1) }]
-  if (t.game2_key) items.push({ label: 'Juego 2', ok: done(2) })
-  if (nTriv) items.push({ label: `Trivial ${Math.min(answered, nTriv)}/${nTriv}`, ok: answered >= nTriv })
+  const items = [{ label: 'Juego 1', to: 'juego-1', ok: done(1) }]
+  if (t.game2_key) items.push({ label: 'Juego 2', to: 'juego-2', ok: done(2) })
+  if (nTriv) items.push({ label: `Trivial ${Math.min(answered, nTriv)}/${nTriv}`, to: 'trivial', ok: answered >= nTriv })
   return { items, left: items.filter(i => !i.ok).length }
 }
 
@@ -276,7 +277,7 @@ function TodoStrip({ data, tester }) {
   return (
     <div className={`panel todo-strip ${p.left ? '' : 'all-done'}`}>
       <b>{p.left ? 'Hoy te falta:' : '¡Todo hecho hoy! 🎉'}</b>
-      <div className="todo-items">{p.items.map(i => <span key={i.label} className={`todo-item ${i.ok ? 'ok' : ''}`}>{i.ok ? '✅' : '⏳'} {i.label}</span>)}</div>
+      <div className="todo-items">{p.items.map(i => <button key={i.label} className={`todo-item ${i.ok ? 'ok' : ''}`} onClick={() => document.getElementById(i.to)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>{i.ok ? '✅' : '⏳'} {i.label}</button>)}</div>
     </div>
   )
 }
