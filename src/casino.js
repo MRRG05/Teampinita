@@ -19,6 +19,7 @@ export const TIENDA = {
   marco: { name: 'Marcos', icon: '⭕', items: { nieve: 'Nevada', espumillon: 'Espumillón', luces: 'Lucecitas', fuego: 'En llamas', oro: 'Oro macizo' } },
   titulo: { name: 'Títulos', icon: '🏷️', items: { polvoron: 'Come polvorones', cunado: 'Cuñado del año', siesta: 'Siesta de oro', gambas: 'Pelagambas oficial', vip: 'VIP del Mercadona', ludopata: 'Ludópata oficial', leyenda: 'Leyenda en su casa', jeque: 'Jeque de Triana', lobo: 'El lobo de Sierpes' } },
   muro: { name: 'Mensajes', icon: '💬', items: { caramelo: 'Bastón de caramelo', nevada: 'Nevada', noche: 'Noche estrellada', neon: 'Neón', dorado: 'Lingote' } },
+  moneda: { name: 'Monedas', icon: '🪙', items: { 'moneda-duro': 'Veinte duros', 'moneda-euro': 'El euro del carro', 'moneda-choco': 'De chocolate', 'moneda-jengibre': 'Jengibre', 'moneda-jamon': 'Loncha de jamón', 'moneda-copo': 'Copo de hielo', 'moneda-pirata': 'Doblón pirata', 'moneda-careto': 'Tu careto', 'moneda-diamante': 'Diamante' } },
   broma: { name: 'Bromas', icon: '🤡', items: { beso: 'Beso de la abuela', carbon: 'Saco de carbón', tomate: 'Tomatazo', payaso: 'Kit de payaso', rotulador: 'Rotulador en la siesta' } },
 }
 export const tituloDe = (k) => TIENDA.titulo.items[k]
@@ -41,6 +42,15 @@ export const FUERA = [['d1', '1.ª docena'], ['d2', '2.ª docena'], ['d3', '3.ª
 export const acierta = (k, n) => (/^\d+$/.test(k) ? +k === n : n > 0 && (k[0] === 'd' ? Math.ceil(n / 12) === +k[1] : { rojo: ROJOS.has(n), negro: !ROJOS.has(n), par: n % 2 === 0, impar: n % 2 === 1, baja: n <= 18, alta: n > 18 }[k]))
 // Veces que se multiplica lo apostado (la base de datos hace la misma cuenta)
 export const paga = (k) => (/^\d+$/.test(k) ? 36 : k[0] === 'd' ? 3 : 2)
+
+// Tragaperras: [símbolo, cuántas veces se cobra lo apostado con tres iguales, con dos, cuántas casillas ocupa en cada rodillo de 20]
+export const TRAGA = [['pina', 50, 5, 2], ['cara', 20, 3, 3], ['estrella', 12, 2, 4], ['regalo', 10, 1, 4], ['campana', 8, 0, 4], ['carbon', 0, 0, 3]]
+export const RODILLO = TRAGA.flatMap(([k, , , n]) => Array(n).fill(k))
+// La misma cuenta que tp_traga_paga en la base de datos: { veces, k: el símbolo que paga, n: cuántos hay }
+export function premioTraga(r) {
+  const k = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : null, n = r.filter((x) => x === k).length, t = TRAGA.find((x) => x[0] === k)
+  return { veces: t ? t[n === 3 ? 1 : 2] : 0, k, n }
+}
 
 // Cosas ya vistas en este móvil (duelos contestados, bromas, mesas pagadas)
 let clave = 'tp_casino_'

@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { isIOS } from './push'
 
 let push = null
@@ -67,4 +67,18 @@ export function SinAtras() {
   }, [])
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(0), 1800); return () => clearTimeout(t) }, [aviso])
   return aviso ? <div className="sin-atras" role="status">«Atrás» no funciona mientras juegas</div> : null
+}
+
+// En Android, «atrás» cierra la ventana abierta en vez de salir de la app. En iPhone no hace falta: allí no hay botón.
+let vuelta = 0 // cuándo hemos retrocedido nosotros al cerrar una ventana: ese aviso no es del usuario
+export function useAtras(abierta, cerrar) {
+  const f = useRef(cerrar); f.current = cerrar
+  useEffect(() => {
+    if (!abierta || isIOS()) return
+    const tope = () => history.pushState({ tpVentana: true }, '')
+    const atras = () => { if (Date.now() - vuelta < 400) return; tope(); f.current() }
+    tope()
+    window.addEventListener('popstate', atras)
+    return () => { window.removeEventListener('popstate', atras); if (history.state?.tpVentana) { vuelta = Date.now(); history.back() } }
+  }, [abierta])
 }
