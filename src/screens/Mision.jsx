@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Titulo } from '../games/portada'
 import { Avatar, faceSrc } from '../caras'
 import { listNames } from '../liga'
-import { ask, notify } from '../ui'
+import { ask, notify, useOcupado } from '../ui'
 import { fmtDay, fmtLeft, fmtMsgTime } from '../util'
 import './mision.css'
 
@@ -72,6 +72,7 @@ export function MisionCard({ A, me, data, reload, bar = false, now = Date.now() 
 }
 
 function Mision({ A, me, data, reload, onClose, now }) {
+  useOcupado(true)
   const t = data.today
   // primero el expediente de ayer si no se ha visto, después el sobre de hoy
   const [page, setPage] = useState(() => (data.past[0] && localStorage.getItem(FILE) !== data.past[0].day ? 'ayer' : t ? 'hoy' : 'archivo'))

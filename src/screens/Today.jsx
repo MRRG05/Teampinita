@@ -6,11 +6,12 @@ import { Apuesta, FinalCountdown, LockScreen, TomorrowCard, useServerNow } from 
 import { Avatar } from '../caras'
 import { TrofeosHoy } from './Trofeos'
 import { MisionCard, useMision } from './Mision'
-import { ask, notify, useWakeLock } from '../ui'
+import { ask, notify, useOcupado, useWakeLock } from '../ui'
+import { RastroDelMalo } from '../hackeo'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
-export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies }) {
+export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack }) {
   const [data, setData] = useState(null)
   // La portada espera a saber si antes toca la gala de ESTE día (App va un paso por detrás cuando entra el día nuevo)
   const dayKey = data?.today?.day || (data?.season_over ? 'final' : null)
@@ -58,6 +59,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     const t = setTimeout(() => setLaunch(null), data?.today?.day === launch.day ? 2500 : 25000)
     return () => clearTimeout(t)
   }, [launch, data?.today?.day])
+  useOcupado(!!(cover || launch || result || busy))
   const countdown = launch && <FinalCountdown next={launch} left={new Date(launch.opens_at) - now} />
 
   if (err) return <div className="panel err">{err} <button className="btn" onClick={() => { setErr(''); load() }}>Reintentar</button></div>
@@ -171,6 +173,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
       </DayCover>
 
       <TodoStrip data={data} tester={me.tester} />
+      <RastroDelMalo hoy={t} onVer={onHack} />
 
       <MisionCard A={A} me={me} data={mision} reload={loadMision} now={now} />
       {trofeos?.[me.name] && <TrofeosHoy d={trofeos[me.name]} onOpen={goTrophies} />}

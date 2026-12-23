@@ -9,6 +9,7 @@ export function notify(text) { return new Promise(res => push ? push({ text, ok:
 export function DialogHost() {
   const [d, setD] = useState(null)
   useEffect(() => { push = setD; return () => { push = null } }, [])
+  useOcupado(!!d)
   if (!d) return null
   const close = (v) => { setD(null); d.res(v) }
   return (
@@ -29,6 +30,13 @@ let playing = 0
 const watchers = new Set()
 const setPlaying = (d) => { playing += d; watchers.forEach(f => f()) }
 export const usePlayingNow = () => useSyncExternalStore((f) => { watchers.add(f); return () => watchers.delete(f) }, () => playing > 0)
+
+// Otras cosas que no conviene interrumpir (preguntas, portada, cuenta atrás, resultado…), aparte de las partidas
+let ocupado = 0
+export function useOcupado(active) {
+  useEffect(() => { if (!active) return; ocupado++; return () => { ocupado-- } }, [active])
+}
+export const hayAlgoAbierto = () => playing > 0 || ocupado > 0
 
 // Mantiene la pantalla encendida mientras se juega (si el navegador lo permite).
 // iOS/Android sueltan el bloqueo al salir de la app, así que se vuelve a pedir al volver.
