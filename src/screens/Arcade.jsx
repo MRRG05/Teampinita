@@ -1,20 +1,33 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { gameFor } from '../games'
 import { fmtShort } from '../util'
 import { useWakeLock } from '../ui'
+import { Pin } from './CasinoHoy'
 
 // Salón de juegos: cada juego se desbloquea cuando se revelan los resultados de su día
-// (ya nadie puede cambiar esa puntuación). Se juega libre: no cuenta para la liga.
+// (ya nadie puede cambiar esa puntuación). Se juega libre: no cuenta para la liga, pero da unas pocas piñitas (las reparte el servidor, con tope diario).
 const bestKey = (k) => `tp_arcade_best_${k}`
 const getBest = (k) => +localStorage.getItem(bestKey(k)) || 0
 
-export default function Arcade({ A }) {
+const NADA = {
+  tope: 'Hoy ya has sacado todas las piñitas del Salón. Mañana, más.',
+  corta: 'Para dar piñitas hay que aguantar 15 segundos y sumar algún punto.',
+  tarde: 'Se te ha quedado abierta demasiado rato y ya no da piñitas.',
+  red: 'No había conexión, así que esta no ha dado piñitas.',
+}
+
+export default function Arcade({ A, reloadCasino }) {
   const [b, setB] = useState(null)
   const [err, setErr] = useState('')
   const [playing, setPlaying] = useState(null) // { G, theme, key, seed }
   const [result, setResult] = useState(null)
+  const [salon, setSalon] = useState(null) // lo que llevo ganado hoy; null si el casino está apagado
+  const play = useRef(null) // promesa con el número de partida en el servidor
   useWakeLock(!!playing)
-  useEffect(() => { A.board().then(setB).catch(e => setErr(e.message)) }, [])
+  const loadSalon = () => A.salon().then(s => setSalon(s?.on ? s : null)).catch(() => {})
+  useEffect(() => { A.board().then(setB).catch(e => setErr(e.message)); loadSalon() }, [])
+
+  const paga = !!salon && salon.hoy < salon.tope
 
   if (err) return <div className="panel err">{err}</div>
   if (!b) return <div className="loading">Cargando…</div>
@@ -36,10 +49,28 @@ export default function Arcade({ A }) {
     }
   }
 
+  function start(it) {
+    setResult(null)
+    play.current = paga ? A.salonStart(it.day, it.slot).catch(() => 'red') : null
+    setPlaying({ ...it, seed: Math.floor(Math.random() * 1e9) })
+  }
+
+  async function cobrar(run, s, it) {
+    if (!salon) return null
+    if (!run) return { por: 'tope' }
+    const id = await run
+    if (id === 'red') return { por: 'red' }
+    const r = id ? await A.salonFinish(id, s).catch(() => ({ por: 'red' })) : { por: 'tope' }
+    loadSalon(); if (r.gana) reloadCasino?.()
+    return r
+  }
+
   function finish(score) {
     const k = playing.key, prev = getBest(k), s = Math.round(score)
     if (s > prev) localStorage.setItem(bestKey(k), String(s))
-    setResult({ score: s, record: s > prev, prev, title: playing.title })
+    const res = { score: s, record: s > prev, prev, title: playing.title }
+    setResult(res)
+    cobrar(play.current, s, playing).then(pin => pin && setResult(r => (r === res ? { ...res, pin } : r)))
     setPlaying(null)
   }
 
@@ -59,13 +90,21 @@ export default function Arcade({ A }) {
     <div>
       <div className="panel center">
         <h2>🕹️ Salón de juegos</h2>
-        <p className="hint">Cuando se revelan los resultados de un día, sus juegos se desbloquean aquí para jugar las veces que quieras. No cuentan para la liga: solo para tu récord.</p>
+        <p className="hint">Cuando se revelan los resultados de un día, sus juegos se desbloquean aquí para jugar las veces que quieras. No cuentan para la liga: solo para tu récord{salon ? ' y para ganar piñitas' : ''}.</p>
+        {salon && (
+          <div className="arc-pin">
+            <b>{salon.hoy >= salon.tope ? '¡Tope de hoy conseguido!' : 'Hoy llevas'} <Pin n={salon.hoy} /> de {salon.tope}</b>
+            <i><u style={{ width: `${(100 * salon.hoy) / salon.tope}%` }} /></i>
+            <small>{salon.paga} por partida acabada. Puedes repetir el mismo juego.</small>
+          </div>
+        )}
       </div>
       {result && (
         <div className="panel result-pop" onClick={() => setResult(null)}>
           <div className="emoji-xl">{result.record ? '🏆' : '🎮'}</div>
           <h2>{result.score} puntos</h2>
           <p>{result.record ? (result.prev ? `¡Nuevo récord! Antes tenías ${result.prev}.` : '¡Primer récord en este juego!') : `Tu récord sigue en ${result.prev}.`}</p>
+          {result.pin && (result.pin.gana ? <p className="arc-gana"><Pin n={result.pin.gana} sign /> piñitas</p> : <p className="hint">{NADA[result.pin.por]}</p>)}
           <button className="btn">Vale</button>
         </div>
       )}
@@ -79,7 +118,8 @@ export default function Arcade({ A }) {
         {list.map(it => {
           const best = getBest(it.key)
           return (
-            <button key={it.id} className={`arc-card ${it.slot === 2 ? 'alumnos' : ''}`} onClick={() => { setResult(null); setPlaying({ ...it, seed: Math.floor(Math.random() * 1e9) }) }}>
+            <button key={it.id} className={`arc-card ${it.slot === 2 ? 'alumnos' : ''}`} onClick={() => start(it)}>
+              {paga && <em className="arc-mas"><Pin n={salon.paga} sign /></em>}
               <span className="arc-icon">{it.theme.hero || it.G.icon}</span>
               <b>{it.title}</b>
               <small>{fmtShort(it.day)}{it.honoree ? ` · ${it.honoree}` : ''}{it.slot === 2 ? ' · 🎓 alumnos' : ''}</small>
