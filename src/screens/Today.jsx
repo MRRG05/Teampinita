@@ -101,7 +101,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
         <div className="panel rules">
           <h3>Mientras tanto…</h3>
           <p>Cada noche a las 00:00 se abre un día nuevo, dedicado a alguien del grupo, y tienes 24 horas para jugar.</p>
-          <p>En cada juego hay una partida de prueba y 2 intentos que cuentan. Vale el mejor.</p>
+          <p>En cada juego hay una partida de prueba y 3 intentos que cuentan. Vale el mejor.</p>
           <p>Las notas de los demás no se ven hasta medianoche.</p>
         </div>
       </div>
@@ -111,13 +111,14 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   const G = gameFor(t.game_key, 1)
   const G2 = t.game2_key ? gameFor(t.game2_key, 2) : null
   const atts = data.my_attempts
+  const triesOf = (slot) => data.tries?.[slot - 1] || 3
   const revealIn = new Date(t.reveal_at).getTime() - now
   const theme = t.theme || {}
 
   async function play(kind, slot = 1) {
     const sc = atts.filter(a => a.kind === 'scored' && (a.slot || 1) === slot)
     const late = revealIn < 15 * 60000 ? ` ⚠️ Quedan solo ${fmtLeft(revealIn)} para medianoche: si la partida no ha terminado a las 00:20, no contará.` : ''
-    if (kind === 'scored' && !me.tester && !(await ask(`Vas a gastar el intento ${sc.length + 1} de 2 de este juego. Una vez empieces, cuenta aunque salgas: no cierres la app ni bloquees el móvil hasta el final.${late} ¿Vamos?`, { ok: '¡Vamos!' }))) return
+    if (kind === 'scored' && !me.tester && !(await ask(`Vas a gastar el intento ${sc.length + 1} de ${triesOf(slot)} de este juego. Una vez empieces, cuenta aunque salgas: no cierres la app ni bloquees el móvil hasta el final.${late} ¿Vamos?`, { ok: '¡Vamos!' }))) return
     setBusy(true)
     // descarga el juego ANTES de gastar el intento: si no se puede, no se pierde nada
     try { await (slot === 2 ? G2 : G).C.preload?.() }
@@ -140,7 +141,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     const PG = playing.PG
     return (
       <div className="playing">
-        <div className="playing-bar">{PG.name} · {playing.kind === 'practice' ? '🧪 prueba (no puntúa)' : `🎯 intento ${playing.attempt_no} de 2`}</div>
+        <div className="playing-bar">{PG.name} · {playing.kind === 'practice' ? '🧪 prueba (no puntúa)' : `🎯 intento ${playing.attempt_no} de ${triesOf(playing.slot)}`}</div>
         <Suspense fallback={<div className="loading">Cargando juego…</div>}>
           <PG.C seed={playing.seed} theme={playing.theme} onFinish={finish} />
         </Suspense>
@@ -182,8 +183,8 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
 
       {pushPanel}
 
-      <GameCard slot={1} G={G} atts={atts} busy={busy} play={play} tester={me.tester} />
-      {G2 && <GameCard slot={2} G={G2} atts={atts} busy={busy} play={play} tester={me.tester} />}
+      <GameCard slot={1} G={G} tries={triesOf(1)} atts={atts} busy={busy} play={play} tester={me.tester} />
+      {G2 && <GameCard slot={2} G={G2} tries={triesOf(2)} atts={atts} busy={busy} play={play} tester={me.tester} />}
 
       {(data.trivia || []).length > 0 && (
         <div className="panel tv">
@@ -222,7 +223,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   )
 }
 
-function GameCard({ slot, G, atts, busy, play, tester }) {
+function GameCard({ slot, G, tries, atts, busy, play, tester }) {
   const mine = atts.filter(a => (a.slot || 1) === slot)
   const practiceUsed = mine.some(a => a.kind === 'practice')
   const scored = mine.filter(a => a.kind === 'scored')
@@ -233,11 +234,11 @@ function GameCard({ slot, G, atts, busy, play, tester }) {
       <h3>{slot === 2 ? `${G.icon} ${G.name}` : 'Juego 1 · tu partida de hoy'}</h3>
       {slot === 2 && G.how && <p className="hint" style={{ marginTop: 0 }}>{G.how}</p>}
       <div className="attempts">
-        {[1, 2].map(n => {
+        {Array.from({ length: tries }, (_, i) => i + 1).map(n => {
           const a = scored.find(x => x.n === n)
           return <div key={n} className={`attempt ${a ? 'used' : ''}`}>
             <span>Intento {n}</span>
-            <b>{a ? (a.finished ? `${a.score} pts` : 'abandonado (0)') : '—'}</b>
+            <b>{a ? (a.finished ? `${a.score} pts` : 'sin acabar (0)') : '—'}</b>
           </div>
         })}
       </div>
@@ -245,8 +246,8 @@ function GameCard({ slot, G, atts, busy, play, tester }) {
       <div className="col">
         {tester && <p className="hint">🕵️ Modo pruebas: juega todas las veces que quieras, no cuenta en el ranking.</p>}
         {(!practiceUsed || tester) && <button className="btn big" disabled={busy} onClick={() => play('practice', slot)}>🧪 Partida de prueba (no puntúa)</button>}
-        {scored.length < 2 || tester
-          ? <button className="btn primary big" disabled={busy} onClick={() => play('scored', slot)}>▶️ Jugar intento {scored.length + 1}{tester ? '' : ' de 2'}</button>
+        {scored.length < tries || tester
+          ? <button className="btn primary big" disabled={busy} onClick={() => play('scored', slot)}>▶️ Jugar intento {scored.length + 1}{tester ? '' : ` de ${tries}`}</button>
           : <p className="done-msg">✅ Ya has jugado a este. ¡Mañana más!</p>}
       </div>
     </div>
