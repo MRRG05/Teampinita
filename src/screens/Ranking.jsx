@@ -66,6 +66,7 @@ export default function Ranking({ A, me, onGala, trofeos }) {
         </table>
         <p className="hint">🎁 Los 5 primeros se llevan regalo en la comida del 2 de enero. Empate: gana quien tenga más juegos ganados (🥇).</p>
       </div>
+      <Medallas A={A} b={b} me={me} />
       <div className="panel rules">
         <h3>¿Cómo se puntúa?</h3>
         <p>En cada juego: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 · 7º 8 … hasta 1 punto.</p>
