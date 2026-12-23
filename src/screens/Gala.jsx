@@ -9,7 +9,7 @@ import { dayPodium, leaguePodium, listNames, moves } from '../liga'
 import { fmtDay, MEDALS } from '../util'
 import './gala.css'
 
-// Gala de medianoche: el podio de la jornada se destapa del 5.º al 1.º y luego se ve cómo queda la liga.
+// La gala de cada noche: el podio de la jornada se destapa del 5.º al 1.º y luego se ve cómo queda la liga.
 // final=true (al acabar la liga): se destapa el podio de toda la liga, el de los regalos.
 const FRASE = {
   5: ['Entra por los pelos, pero entra', '¡Dentro! Aunque sea de refilón'], 4: ['A un pasito de las medallas', 'Se queda a las puertas del bronce'],
@@ -92,7 +92,7 @@ export default function Gala({ b, me, final = false, changed = false, onClose })
       <div className="gl-curtain l" /><div className="gl-curtain r" />
       {k == null && <div className="gl-intro">
         <span className="dc-kick">{final ? 'Se acabó la liga' : fmtDay(day.day)}</span>
-        <Titulo text={changed ? '¡Cambio en el podio!' : final ? 'La gran final' : 'La gala de medianoche'} />
+        <Titulo text={changed ? '¡Cambio en el podio!' : final ? 'La gran final' : 'La gala de la noche'} />
         <p>{changed ? 'Alguien ha acabado su partida justo a tiempo y los puestos han cambiado. Este es el podio bueno.' : final ? 'Ya hay podio de la liga. ¿Quién se lleva los regalos?' : `Ya hay resultados. ${n > 1 ? `¿Quién está entre los ${n} primeros?` : '¿Quién ha ganado?'}`}</p>
         <button className="r2-play cv-play" onClick={(e) => { e.stopPropagation(); setK(n - 1) }}><span className="r2-shine" />¡Que empiece!</button>
       </div>}

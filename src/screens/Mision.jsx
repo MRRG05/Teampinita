@@ -3,7 +3,7 @@ import { Titulo } from '../games/portada'
 import { Avatar, faceSrc } from '../caras'
 import { listNames } from '../liga'
 import { ask, notify, useOcupado } from '../ui'
-import { fmtDay, fmtLeft, fmtMsgTime } from '../util'
+import { diaJuego, fmtDay, fmtLeft, fmtMsgTime } from '../util'
 import './mision.css'
 
 // Misiones secretas: cada día el malo recluta a uno del grupo (el topo) y los demás intentan pillarlo en el muro.
@@ -115,8 +115,7 @@ function Topo({ A, t, act, now }) {
   const pick = async () => {
     setBusy(true)
     try {
-      const day = (ts) => new Date(ts).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
-      setMsgs((await A.messages()).filter((m) => day(m.created_at) === t.day && (t.proof === 'any' || m.mine)).reverse())
+      setMsgs((await A.messages()).filter((m) => diaJuego(m.created_at) === t.day && (t.proof === 'any' || m.mine)).reverse())
     } catch (e) { notify(e.message) } finally { setBusy(false) }
   }
   const done = async (id) => { setBusy(true); if (await act(() => A.missionDone(id))) setMsgs(null); setBusy(false) }
@@ -124,7 +123,7 @@ function Topo({ A, t, act, now }) {
   if (msgs) return (
     <>
       <h2 className="ms-h">¿Con qué mensaje la has cumplido?</h2>
-      <p className="ms-note">Al elegirlo, el grupo sabrá que el topo ya ha actuado, pero no quién es ni con qué mensaje. Eso se ve a medianoche.</p>
+      <p className="ms-note">Al elegirlo, el grupo sabrá que el topo ya ha actuado, pero no quién es ni con qué mensaje. Eso se ve en la gala.</p>
       <div className="ms-msgs">{msgs.map((m) => <button key={m.id} disabled={busy} onClick={() => done(m.id)}><small>{t.proof === 'any' ? `${m.mine ? 'Tú' : m.name} · ` : ''}{fmtMsgTime(m.created_at)}</small>{m.body}</button>)}</div>
       {!msgs.length && <p className="ms-empty">{t.proof === 'any' ? 'Hoy nadie ha escrito todavía en el muro.' : 'Hoy aún no has escrito nada en el muro.'}</p>}
       <button className="ms-go alt" onClick={() => setMsgs(null)}>Volver</button>
@@ -145,7 +144,7 @@ function Topo({ A, t, act, now }) {
         <div><b>{fmtLeft(new Date(t.closes_at) - now)}</b><span>para que se sepa todo</span></div>
       </div>
       {t.acted
-        ? <><p className="ms-note light">Ahora disimula: hasta medianoche pueden seguir señalándote.</p><button className="ms-link" disabled={busy} onClick={() => done(null)}>Me he equivocado, aún no la he cumplido</button></>
+        ? <><p className="ms-note light">Ahora disimula: hasta la gala pueden seguir señalándote.</p><button className="ms-link" disabled={busy} onClick={() => done(null)}>Me he equivocado, aún no la he cumplido</button></>
         : <><button className="ms-go" disabled={busy} onClick={pick}>Ya la he cumplido</button>{t.can_swap && <button className="ms-link" onClick={swap}>No me va, dame otra</button>}</>}
     </>
   )
@@ -161,7 +160,7 @@ function Detective({ A, me, t, people, act, now }) {
     <>
       <Ojos size={110} />
       <Dice>Hoy no trabajas para mí. Otra persona del grupo, sí.</Dice>
-      <p className="ms-note light">{t.acted ? <><b>El topo ya ha actuado.</b> Repasa el muro: uno de los mensajes de hoy es cosa suya.</> : 'El topo tiene que hacer algo raro en el muro antes de medianoche. ¿Quién es?'}</p>
+      <p className="ms-note light">{t.acted ? <><b>El topo ya ha actuado.</b> Repasa el muro: uno de los mensajes de hoy es cosa suya.</> : 'El topo tiene que hacer algo raro en el muro antes de la gala. ¿Quién es?'}</p>
       <div className="ms-grid">
         {people.map((p) => (
           <button key={p.id} className={`${cur === p.id ? 'sel' : ''} ${t.vote === p.id ? 'voted' : ''}`} aria-pressed={cur === p.id} onClick={() => setSel(p.id)}>
@@ -171,7 +170,7 @@ function Detective({ A, me, t, people, act, now }) {
       </div>
       {me.tester ? <p className="ms-note">En Modo pruebas se ve, pero no se puede señalar.</p>
         : <button className="ms-go" disabled={busy || !cur || cur === t.vote} onClick={send}>{!who ? 'Elige a alguien' : cur === t.vote ? `Has señalado a ${short(who.name)}` : `Señalar a ${short(who.name)}`}</button>}
-      <p className="ms-note">{mine ? 'Puedes cambiar de idea hasta medianoche.' : 'Es secreto y puedes cambiarlo hasta medianoche.'} No da puntos en la liga: es por la gloria. Quedan {fmtLeft(new Date(t.closes_at) - now)}.</p>
+      <p className="ms-note">{mine ? 'Puedes cambiar de idea hasta la gala.' : 'Es secreto y puedes cambiarlo hasta la gala.'} No da puntos en la liga: es por la gloria. Quedan {fmtLeft(new Date(t.closes_at) - now)}.</p>
     </>
   )
 }
@@ -220,7 +219,7 @@ export function MisionDemo() {
   const [topo, setTopo] = useState(true)
   const [st, setSt] = useState({ message_id: null, vote: null, swapped: false })
   const [run, setRun] = useState(0)
-  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
+  const today = diaJuego(Date.now())
   const [closes] = useState(() => new Date(Date.now() + 5 * 3600e3 + 12 * 60e3).toISOString())
   const text = st.swapped ? 'Pide la receta de algo que claramente no existe, y ponte pesado hasta que alguien conteste.' : 'Despídete del muro como si te embarcaras para América, y vuelve a los cinco minutos.'
   const past = [

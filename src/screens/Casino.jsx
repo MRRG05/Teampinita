@@ -109,7 +109,7 @@ function Apuestas({ A, me, d, reload }) {
       {d.quien && <Quien A={A} me={me} d={d} reload={reload} />}
       {d.next && left > 0 ? (
         <div className="cs-felt">
-          <div className="cs-close"><b>¿Qué pasará mañana?</b><span>Cierra en {fmtLeft(left)}</span></div>
+          <div className="cs-close"><b>¿Qué pasará el próximo día?</b><span>Cierra en {fmtLeft(left)}</span></div>
           <div className="cs-kinds">{APUESTAS.map((x) => <button key={x.k} className={kind === x.k ? 'on' : ''} aria-pressed={kind === x.k} onClick={() => { setKind(x.k); setSel([]) }}><i>{x.icon}</i>{x.name}</button>)}</div>
           <p className="cs-ask">{t.ask}</p>
           <Caras d={d} off={off} sel={sel} onPick={pick} foot={(p) => (duelo ? (sel[0] && sel[0] !== p.id ? (sel[1] ? (sel[1] === p.id ? 'pierde' : ' ') : `gana ${fmtCuota(cuotaDuelo(quien(d, sel[0]), p))}`) : sel[0] === p.id ? 'gana' : ' ') : fmtCuota(p[kind]))} />
@@ -120,15 +120,15 @@ function Apuestas({ A, me, d, reload }) {
               <button className="cs-go" disabled={busy || bet < 5} onClick={send}>{bet < 5 ? 'No te llegan las piñitas' : <>Apostar {bet}<small>Si aciertas, cobras {cobra(bet, odds)}</small></>}</button>
             </div>
           )}
-          {ready && d.mias.length >= 5 && <p className="cs-ask">Ya tienes 5 apuestas para mañana. Quita alguna si quieres cambiar.</p>}
+          {ready && d.mias.length >= 5 && <p className="cs-ask">Ya tienes 5 apuestas para el próximo día. Quita alguna si quieres cambiar.</p>}
         </div>
       ) : <div className="cs-felt center"><p className="cs-ask">{d.next ? 'La mesa se está cerrando…' : 'Ahora no hay apuestas abiertas.'}</p></div>}
       {d.next && (
         <div className="panel">
-          <h3>Tus apuestas para mañana <small>{d.mias.length} de 5</small></h3>
+          <h3>Tus apuestas para el próximo día <small>{d.mias.length} de 5</small></h3>
           {d.mias.length === 0 && <p className="hint">Todavía ninguna.</p>}
           {d.mias.map((b) => <Linea key={b.id} d={d} b={b} end={<button className="btn small" onClick={() => quitar(b)}>Quitar</button>} />)}
-          <p className="hint">{d.mesa ? `${d.mesa === 1 ? 'Ha apostado 1 persona' : `Han apostado ${d.mesa} personas`}. ` : ''}A las 00:00 se cierra la mesa y se destapa lo que ha apostado cada uno.</p>
+          <p className="hint">{d.mesa ? `${d.mesa === 1 ? 'Ha apostado 1 persona' : `Han apostado ${d.mesa} personas`}. ` : ''}A las {fmtTime(d.next.closes_at)} se cierra la mesa y se destapa lo que ha apostado cada uno.</p>
         </div>
       )}
       {d.mesas.map((m) => (m.done

@@ -112,7 +112,7 @@ export default function Arcade({ A, reloadCasino }) {
       {list.length === 0 && (
         <div className="panel center">
           <div className="emoji-xl">🔒</div>
-          <p>Aún no hay juegos desbloqueados. Se abren a medianoche, cuando salen los resultados de cada jornada de la liga.</p>
+          <p>Aún no hay juegos desbloqueados. Se abren en la gala, cuando salen los resultados de cada jornada de la liga.</p>
         </div>
       )}
       <div className="arc-grid">

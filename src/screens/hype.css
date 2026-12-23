@@ -1,4 +1,4 @@
-/* la hora de hype (23:00-00:00) y el ranking tapado */
+/* la hora de hype y el ranking tapado */
 .lk.hy { min-height: min(560px, calc(100dvh - 190px)); }
 .hy .dc-kick { background: linear-gradient(#ff7a2e, #d0263d); border-color: #ffe27a; }
 .hy-telon { display: flex; align-items: flex-end; justify-content: center; gap: 4px; flex: none; }

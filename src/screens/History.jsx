@@ -10,7 +10,7 @@ export default function History({ A }) {
   useEffect(() => { A.board().then(setB).catch(e => setErr(e.message)) }, [])
   if (err) return <div className="panel err">{err}</div>
   if (!b) return <div className="loading">Cargando…</div>
-  if (!b.days.length) return <div className="panel center"><div className="emoji-xl">📜</div><h2>Histórico</h2><p>Aquí aparecerá cada jornada cuando se revele a medianoche.</p></div>
+  if (!b.days.length) return <div className="panel center"><div className="emoji-xl">📜</div><h2>Histórico</h2><p>Aquí aparecerá cada jornada cuando se revele en la gala.</p></div>
   return (
     <div>
       {b.days.map((d, k) => {
