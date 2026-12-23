@@ -21,7 +21,7 @@ const medianoche = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return
 const fallo = (t) => { throw new Error(t) }
 const red1 = (x) => Math.round(x * 10) / 10
 
-function servidor() {
+function servidor(limpio) {
   let id = 100, hoy = 1
   const skill = NAMES.map((_, i) => 18 + ((i * 7) % 13) * 2.6), w = skill.map((x) => x ** 1.5), W = w.reduce((a, x) => a + x, 0), I = w.reduce((a, x) => a + 1 / x, 0), cap = (x, m) => red1(Math.min(m, Math.max(1.2, x)))
   const gente = NAMES.map((name, i) => { const p = w[i] / W; return { id: i + 1, name, emoji: ICONS[i], w: w[i], gana: cap(0.9 / p, 25), podio: cap(0.9 / (1 - (1 - p) ** 3), 12), ultimo: cap(0.9 / (1 / w[i] / I), 25), olvida: cap(0.9 / ((1 + (i % 4 === 1)) / 7), 15) } })
@@ -29,6 +29,7 @@ function servidor() {
   const saldo = () => 100 + yo.paga + yo.juegos + yo.trivial + yo.apuestas + yo.retos + yo.mesas - yo.gastado - yo.en_juego
   const otros = Object.fromEntries(gente.map((p) => [p.id, { total: 120 + rnd(260), net: rnd(160) - 80 }]))
   const looks = { Pablo: { pelo: 'pelo-verde', corte: 'corte-cresta', titulo: 'siesta', muro: 'neon', broma: { id: 1, item: 'tomate', de: 'Antonio', hasta: en(20) } }, Mabel: { gorro: 'corona', marco: 'oro', titulo: 'jeque', muro: 'dorado' }, Claudia: { pelo: 'pelo-rosa', corte: 'corte-princesa', marco: 'luces', muro: 'caramelo' }, Antonio: { titulo: 'lobo', marco: 'fuego', muro: 'noche', compcol: 'compcol-oro' }, Esther: { gorro: 'reno', marco: 'nieve', muro: 'nevada' }, Mario: { gorro: 'gafas', titulo: 'cunado' }, Miguel: { broma: { id: 2, item: 'rotulador', de: 'Pablo', hasta: en(22) } } }
+  if (limpio) delete looks.Miguel // sin la broma de Pablo tapando la cara
   const tengo = []
   const bromas = [{ id: 2, de: 13, a: ME, item: 'rotulador', at: hace(90) }, { id: 1, de: 3, a: 13, item: 'tomate', at: hace(200) }]
   const azar = (who, day) => { const kind = de(['gana', 'gana', 'podio', 'podio', 'duelo', 'ultimo', 'olvida']), t = de(gente.filter((p) => p.id !== who)), r = de(gente.filter((p) => p !== t && p.id !== who)); return { id: ++id, day, who, kind, target: t.id, rival: kind === 'duelo' ? r.id : null, stake: de([5, 10, 10, 20, 25, 50]), odds: kind === 'duelo' ? cuotaDuelo(t, r) : t[kind], payout: null } }
@@ -113,11 +114,11 @@ function servidor() {
   return { A, noche, hoy: () => dia(hoy) }
 }
 
-export default function CasinoDemo() {
-  const S = useMemo(servidor, []), { A } = S
+export default function CasinoDemo({ muneco = false }) {
+  const S = useMemo(() => servidor(muneco), []), { A } = S
   const [me] = useState(() => { enEnsayo(); return { id: ME, name: 'Miguel', emoji: '💻' } })
   const [tab, setTab] = useState('casino')
-  const [ir, setIr] = useState({ sala: 'apuestas' })
+  const [ir, setIr] = useState(muneco ? { sala: 'tienda', editor: true } : { sala: 'apuestas' })
   const [n, setN] = useState(0)
   const [d, load] = useCasino(A, `${tab}${n}`)
   useEffect(() => { const i = setInterval(load, 4000); return () => clearInterval(i) }, [load])
@@ -138,7 +139,7 @@ export default function CasinoDemo() {
         </>}
       </main>
       <nav className="tabs">{[['hoy', '🎮', 'Hoy'], ['casino', '🎰', 'Casino'], ['muro', '💬', 'Muro']].map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); scrollTo(0, 0) }}><span>{i}{k === 'casino' && tab !== k && casinoDot(d, me) && <i className="tab-dot" />}</span>{l}</button>)}</nav>
-      <AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} />
+      {!muneco && <AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} />}
       <DialogHost />
     </div>
   )

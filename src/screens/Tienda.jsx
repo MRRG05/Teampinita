@@ -9,12 +9,12 @@ import Editor, { BotonEditor } from './Editor'
 import { Caras } from './Casino'
 
 // Tienda: todo es de adorno. Tocar algo lo prueba en el probador; se compra desde ahí.
-export default function Tienda({ A, me, d, reload, victima: name }) {
+export default function Tienda({ A, me, d, reload, victima: name, editor: abierto = false }) {
   const [kind, setKind] = useState(name ? 'broma' : 'gorro')
   const [sel, setSel] = useState(null)
   const [victima, setVictima] = useState(() => d.gente.find((p) => p.name === name)?.id || null)
   const [busy, setBusy] = useState(false)
-  const [editor, setEditor] = useState(false)
+  const [editor, setEditor] = useState(abierto)
   useOcupado(!!sel || busy)
   const mine = d.looks[me.name] || {}, sucio = bromaDe(mine)
   const esBroma = kind === 'broma', price = sel && d.items[sel], owned = sel && d.tengo.includes(sel), worn = sel && mine[kind] === sel
