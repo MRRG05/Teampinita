@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { gameFor } from '../games'
 import { fmtShort } from '../util'
-import { useWakeLock } from '../ui'
+import { SinAtras, useWakeLock } from '../ui'
 import { Pin } from './CasinoHoy'
 
 // Salón de juegos: cada juego se desbloquea cuando se revelan los resultados de su día
@@ -78,6 +78,7 @@ export default function Arcade({ A, reloadCasino }) {
     const PG = playing.G
     return (
       <div className="playing">
+        <SinAtras />
         <div className="playing-bar">🕹️ Salón · {playing.title} · juego libre <button className="arc-exit" onClick={() => setPlaying(null)}>✕</button></div>
         <Suspense fallback={<div className="loading">Cargando juego…</div>}>
           <PG.C key={playing.seed} seed={playing.seed} theme={playing.theme} onFinish={finish} />

@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { isIOS } from './push'
 
 let push = null
 export function ask(text, { ok = 'Sí', cancel = 'Cancelar' } = {}) {
@@ -50,4 +51,20 @@ export function useWakeLock(active) {
     document.addEventListener('visibilitychange', get)
     return () => { alive = false; document.removeEventListener('visibilitychange', get); lock?.release().catch(() => {}) }
   }, [active])
+}
+
+// Mientras se juega, «atrás» no hace nada. En Android basta con deslizar el dedo desde el borde, algo fácil al barrer la pantalla,
+// y eso recargaba o cerraba la app y se perdía el intento.
+export function SinAtras() {
+  const [aviso, setAviso] = useState(0)
+  useEffect(() => {
+    if (isIOS() && history.length < 2) return // en iPhone, sin páginas anteriores no hay gesto que parar
+    const tope = () => history.pushState({ tpJuego: true }, '')
+    const atras = () => { tope(); setAviso(n => n + 1) }
+    tope()
+    window.addEventListener('popstate', atras)
+    return () => { window.removeEventListener('popstate', atras); if (history.state?.tpJuego) history.back() }
+  }, [])
+  useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(0), 1800); return () => clearTimeout(t) }, [aviso])
+  return aviso ? <div className="sin-atras" role="status">«Atrás» no funciona mientras juegas</div> : null
 }

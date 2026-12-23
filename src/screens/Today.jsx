@@ -8,7 +8,7 @@ import { TrofeosHoy } from './Trofeos'
 import { CasinoHoy } from './CasinoHoy'
 import { HypeHour } from './Hype'
 import { MisionCard, useMision } from './Mision'
-import { ask, notify, useOcupado, useWakeLock } from '../ui'
+import { ask, notify, SinAtras, useOcupado, useWakeLock } from '../ui'
 import { RastroDelMalo } from '../hackeo'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
@@ -123,7 +123,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   async function play(kind, slot = 1) {
     const sc = atts.filter(a => a.kind === 'scored' && (a.slot || 1) === slot)
     const late = closeIn < 15 * 60000 ? ` ⚠️ Quedan solo ${fmtLeft(closeIn)} para el cierre. Si empiezas ya, puedes acabarla con calma, pero no habrá tiempo para otra.` : ''
-    if (kind === 'scored' && !me.tester && !(await ask(`Vas a gastar el intento ${sc.length + 1} de ${triesOf(slot)} de este juego. Una vez empieces, cuenta aunque salgas: no cierres la app ni bloquees el móvil hasta el final.${late} ¿Vamos?`, { ok: '¡Vamos!' }))) return
+    if (kind === 'scored' && !me.tester && !(await ask(`Vas a gastar el intento ${sc.length + 1} de ${triesOf(slot)} de este juego. No cierres la app ni bloquees el móvil hasta el final: si se corta, te devolvemos el intento, pero solo una vez por juego y día.${late} ¿Vamos?`, { ok: '¡Vamos!' }))) return
     setBusy(true)
     // descarga el juego ANTES de gastar el intento: si no se puede, no se pierde nada
     try { await (slot === 2 ? G2 : G).C.preload?.() }
@@ -146,6 +146,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     const PG = playing.PG
     return (
       <div className="playing">
+        <SinAtras />
         <div className="playing-bar">{PG.name} · {playing.kind === 'practice' ? '🧪 prueba (no puntúa)' : `🎯 intento ${playing.attempt_no} de ${triesOf(playing.slot)}`}</div>
         <Suspense fallback={<div className="loading">Cargando juego…</div>}>
           <PG.C seed={playing.seed} theme={playing.theme} onFinish={finish} />
@@ -255,7 +256,8 @@ function GameCard({ slot, G, tries, atts, busy, play, tester }) {
   const mine = atts.filter(a => (a.slot || 1) === slot)
   const practiceUsed = mine.some(a => a.kind === 'practice')
   const scored = mine.filter(a => a.kind === 'scored')
-  const best = scored.length ? Math.max(...scored.map(a => a.score || 0)) : null
+  const devuelto = tries > 3 && scored.length < tries && scored.some(a => !a.finished)
+  const best = scored.some(a => a.finished) ? Math.max(...scored.map(a => a.score || 0)) : null
   return (
     <div id={`juego-${slot}`} className={`panel game-card ${slot === 2 ? 'alumnos' : ''}`}>
       {slot === 2 && <span className="alumnos-tag">{G.file ? '🎓 Juego extra · hecho por los alumnos de Miguel' : '⭐ Juego extra del día'}</span>}
@@ -266,10 +268,11 @@ function GameCard({ slot, G, tries, atts, busy, play, tester }) {
           const a = scored.find(x => x.n === n)
           return <div key={n} className={`attempt ${a ? 'used' : ''}`}>
             <span>Intento {n}</span>
-            <b>{a ? (a.finished ? `${a.score} pts` : 'sin acabar (0)') : '—'}</b>
+            <b>{a ? (a.finished ? `${a.score} pts` : 'se cortó') : '—'}</b>
           </div>
         })}
       </div>
+      {devuelto && <p className="hint">🎁 Se te cortó una partida y te hemos devuelto el intento. Si se corta otra, ya cuenta.</p>}
       {best != null && <p className="best">Tu mejor marca: <b>{best}</b> pts</p>}
       <div className="col">
         {tester && <p className="hint">🕵️ Modo pruebas: juega todas las veces que quieras, no cuenta en el ranking.</p>}
