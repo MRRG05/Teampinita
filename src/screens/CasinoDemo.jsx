@@ -41,7 +41,7 @@ function servidor(limpio) {
   let retos = [quedo({ id: ++id, a: 13, b: ME, game: 'ppt', stake: 20, ma: 'pta' }), quedo({ id: ++id, a: 3, b: ME, game: 'dado', stake: 15, ma: '' }), quedo({ id: ++id, a: 9, b: null, game: 'pares', stake: 25, ma: 'p3' })]
   const jugados = [{ id: ++id, a: 10, b: 8, game: 'moneda', stake: 30, ma: 'c', mb: '', result: { sale: 'x' }, winner: 8, at: hace(40) }, { id: ++id, a: 6, b: 11, game: 'dado', stake: 10, ma: '', mb: '', result: { a: [6, 5], b: [2, 2] }, winner: 6, at: hace(95) }]
   const tiradas = [7, 32, 0, 15, 22].map((n, i) => ({ id: ++id, who: [1, 9, 4, 13, 6][i], n, amount: [-10, 25, -50, 10, -5][i] })).reverse()
-  let giros = 20, boletos = 3, palancas = 20
+  let boletos = 3, palancas = 20
   const premios = [{ id: ++id, who: 8, r: ['pina', 'pina', 'pina'], pays: 250 }, { id: ++id, who: 13, r: ['cara', 'cara', 'cara'], pays: 200 }, { id: ++id, who: 3, r: ['campana', 'campana', 'campana'], pays: 160 }]
   // «¿Quién es más probable que…?»: preguntas solo para el ensayo; las de verdad son sorpresa
   const PREG = ['se coma el turrón que era para las visitas', 'se pierda yendo a un sitio que ya conoce', 'mande un mensaje al grupo que no era', 'diga «la última» y se quede tres horas más']
@@ -81,7 +81,7 @@ function servidor(limpio) {
     mesas: [{ day: dia(hoy), reveal_at: medianoche(), done: false, bets: vivas }, ...(pagadas ? [{ day: dia(hoy - 1), reveal_at: hace(300), done: true, bets: pagadas }] : [])].filter((m) => m.bets.length),
     ricos: gente.map((p) => (p.id === ME ? { id: ME, total: saldo() + yo.en_juego, apuestas: yo.apuestas + yo.retos + yo.mesas } : { id: p.id, total: otros[p.id].total, apuestas: otros[p.id].net })).sort((x, y) => y.total - x.total),
     retos: retos.map(({ ma, ...r }) => ({ ...r, lado: ['pares', 'moneda'].includes(r.game) ? ma[0] : null, move: r.a === ME ? ma : null })), jugados,
-    traga: { quedan: palancas, premios: premios.slice(0, 8) }, ruleta: { quedan: giros, ultimas: tiradas.slice(0, 10) }, items: PRECIO, tengo, looks, bromas: bromas.slice(0, 8),
+    traga: { quedan: palancas, premios: premios.slice(0, 8) }, ruleta: { ultimas: tiradas.slice(0, 10) }, items: PRECIO, tengo, looks, bromas: bromas.slice(0, 8),
   })
   const A = {
     ...poker,
@@ -114,8 +114,7 @@ function servidor(limpio) {
     },
     spin: async (bets) => {
       const stake = cobrarme(Object.values(bets).reduce((a, x) => a + x, 0)), n = rnd(37), pays = Object.entries(bets).reduce((a, [k, v]) => a + (acierta(k, n) ? v * paga(k) : 0), 0)
-      if (giros < 1) fallo('Se acabaron las 20 tiradas de hoy. ¡A la cama!')
-      giros--; yo.mesas += pays - stake; tiradas.unshift({ id: ++id, who: ME, n, amount: pays - stake }); return { n, stake, pays }
+      yo.mesas += pays - stake; tiradas.unshift({ id: ++id, who: ME, n, amount: pays - stake }); return { n, stake, pays }
     },
     reto: async (game, to, stake, move) => { cobrarme(stake); yo.en_juego += stake; const r = quedo({ id: ++id, a: ME, b: to, game, stake, ma: move }); retos.unshift(r); contesta(r) },
     playReto: async (rid, move) => { const r = retos.find((x) => x.id === rid); cobrarme(r.stake); r.b = ME; return structuredClone(resolver(r, move)) },
@@ -135,7 +134,7 @@ function servidor(limpio) {
       b.payout = y && x.total === y.total ? b.stake : ok ? cobra(b.stake, b.odds) : 0
       if (b.who === ME) { yo.en_juego -= b.stake; yo.apuestas += b.payout - b.stake } else { otros[b.who].total += b.payout - b.stake; otros[b.who].net += b.payout - b.stake }
     })
-    pagadas = vivas.sort((x, y) => y.payout - x.payout); vivas = [...ocultas, ...abiertas]; abiertas = []; hoy++; ocultas = mesaDe(dia(hoy + 1)); giros = 20; boletos = 3; palancas = 20
+    pagadas = vivas.sort((x, y) => y.payout - x.payout); vivas = [...ocultas, ...abiertas]; abiertas = []; hoy++; ocultas = mesaDe(dia(hoy + 1)); boletos = 3; palancas = 20
     yo.paga += 20; yo.juegos += 20; yo.trivial += 10; gente.forEach((p) => { otros[p.id].total += 50 })
   }
   return { A, noche, hoy: () => dia(hoy) }

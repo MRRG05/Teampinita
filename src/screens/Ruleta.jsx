@@ -33,7 +33,7 @@ export default function Ruleta({ A, me, d, reload, setHold }) {
   const [show, setShow] = useState(false) // la rueda, a pantalla completa
   const alive = useRef(true), timers = useRef([]), antes = useRef(0)
   useEffect(() => { alive.current = true; return () => { alive.current = false; timers.current.forEach(clearTimeout); setHold(null) } }, [])
-  const total = Object.values(bets).reduce((a, x) => a + x, 0), quedan = d.ruleta.quedan
+  const total = Object.values(bets).reduce((a, x) => a + x, 0)
   useOcupado(total > 0)
   useWakeLock(show) // que ni la gala ni nada tape la rueda mientras gira
   function put(k) {
@@ -83,7 +83,7 @@ export default function Ruleta({ A, me, d, reload, setHold }) {
         </div>
         <div className="cs-fichas">{[1, 5, 10, 25].map((n) => <button key={n} className={`fi f${n} ${ficha === n ? 'on' : ''}`} aria-pressed={ficha === n} onClick={() => { sfx.tap(); setFicha(n) }}>{n}</button>)}
           <button className="fi all" disabled={rolling || (!total && !last)} onClick={() => setBets(total ? {} : last)}>{total ? 'Quitar' : 'Repetir'}</button></div>
-        <button className="cs-go" disabled={rolling || total < 5 || total > d.yo.saldo || quedan < 1} onClick={() => tirar(bets)}>{quedan < 1 ? 'Mañana más' : total < 5 ? 'Apuesta 5 o más' : total > d.yo.saldo ? 'No te llegan las piñitas' : `Girar con ${total}`}<small>{quedan > 0 ? `Te quedan ${quedan} ${quedan === 1 ? 'tirada' : 'tiradas'} hoy` : 'Ya has hecho las 20 tiradas de hoy'}</small></button>
+        <button className="cs-go" disabled={rolling || total < 5 || total > d.yo.saldo} onClick={() => tirar(bets)}>{total < 5 ? 'Apuesta 5 o más' : total > d.yo.saldo ? 'No te llegan las piñitas' : `Girar con ${total}`}<small>Tiradas sin límite, hasta 100 piñitas cada una</small></button>
       </div>
       {ultimas.length > 0 && <div className="panel"><h3>Lo que ha ido saliendo</h3><div className="rl-hist">{ultimas.map((x) => <span key={x.id}><i className={`rl-n ${colorDe(x.n)}`}>{x.n || '🍍'}</i><small>{corto(quien(d, x.who).name)}</small><em className={x.amount > 0 ? 'up' : 'dn'}>{x.amount > 0 ? '+' : ''}{x.amount}</em></span>)}</div></div>}
       <div className="panel rules">
@@ -102,7 +102,7 @@ export default function Ruleta({ A, me, d, reload, setHold }) {
           </div>
           <div className="rl-pie">{res && <>
             <button className="cs-go" onClick={() => { setShow(false); setRes(null); setBets({}) }}>Volver a la mesa</button>
-            {quedan > 0 && res.stake <= d.yo.saldo && <button className="rl-otra" onClick={() => tirar(res.bets)}>Repetir la misma ({res.stake})</button>}
+            {res.stake <= d.yo.saldo && <button className="rl-otra" onClick={() => tirar(res.bets)}>Repetir la misma ({res.stake})</button>}
           </>}</div>
           {res && net > 0 && <Confeti power={net >= 50 ? 170 : 80} y={0.3} />}
         </div>
