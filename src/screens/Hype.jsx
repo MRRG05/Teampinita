@@ -8,8 +8,8 @@ import './portadaDia.css'
 import './hype.css'
 
 // La hora de hype: la hora que va del cierre a la gala. Los juegos están cerrados, el podio tapado y se calienta el día siguiente.
-// children: lo que sigue abierto a esas horas (apuesta, topo, casino…). parar: true en los últimos segundos, para callar el vídeo.
-export function HypeHour({ day, next, now, until, goRanking, parar, children }) {
+// frase: la votación de la frase del día. children: lo que sigue abierto a esas horas (apuesta, topo, casino…). parar: true en los últimos segundos, para callar el vídeo.
+export function HypeHour({ day, next, now, until, goRanking, parar, frase, children }) {
   const [t1, t2] = tintOf(next?.k)
   return (
     <>
@@ -27,6 +27,7 @@ export function HypeHour({ day, next, now, until, goRanking, parar, children }) 
           <Reloj ms={until - now} />
         </div>
       </div>
+      {frase}
       <Serie day={day} parar={parar} />
       <button className="panel hy-podio" onClick={goRanking}>
         <Telon />

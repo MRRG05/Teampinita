@@ -15,6 +15,7 @@ import Wall from './screens/Wall'
 import Me from './screens/Me'
 import Gala from './screens/Gala'
 import { MisionDemo } from './screens/Mision'
+import { FraseDemo } from './screens/Frase'
 import Admin from './screens/Admin'
 import Arcade from './screens/Arcade'
 import { AvisoTrofeos, Entrega, nuevos, useTrofeos } from './screens/Trofeos'
@@ -108,6 +109,7 @@ export default function App() {
   if (q.get('gala')) return <GalaDemo final={!!q.get('final')} />
   if (q.get('trofeos')) return <Suspense fallback={<div className="loading">Cargando…</div>}><TrofeosDemo /></Suspense>
   if (q.get('mision')) return <><MisionDemo /><DialogHost /></>
+  if (q.get('frase')) return <><FraseDemo /><DialogHost /></>
   if (q.get('muneco')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo muneco /></Suspense>
   if (q.get('casino')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo /></Suspense>
   if (q.get('ensayo')) return <Ensayo k={q.get('ensayo')} q={q} G={GAMES[q.get('ensayo')]} />
@@ -224,7 +226,7 @@ function Main() {
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setIr(null); setTab(k) }}><span>{i}{dot(k) && tab !== k && <i className="tab-dot" />}</span>{l}</button>
         ))}
       </nav>
-      {gala && !playing && <Gala {...gala} me={me} onClose={() => setGala(null)} />}
+      {gala && !playing && <Gala {...gala} A={A} me={me} onClose={() => setGala(null)} />}
       {entrega && !playing && <Entrega A={A} list={entrega} onClose={() => { markSeen(me.id, entrega); setEntrega(null); setTab('yo') }} />}
       {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
       <AnuncioCasino d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
