@@ -143,3 +143,15 @@
 .qn-antes { margin: 2px 6px 4px; text-align: center; font-weight: 700; font-size: 15px; text-wrap: balance; } .qn-gana { display: flex; justify-content: center; gap: 12px; } .qn-gana .mn { width: 116px; height: 116px; } .qn-gana div { text-align: center; } .qn-gana div > b { display: block; font: 400 27px/1.1 'Lilita', system-ui; color: #ffe27a; }
 .qn-n { margin: 3px 0 9px; text-align: center; font-weight: 700; } .qn-otros { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; } .qn-otros span:not(.av) { display: flex; align-items: center; gap: 6px; padding: 5px 12px 4px 6px; border-radius: 99px; background: rgba(0,0,0,.28); font-weight: 700; }
 .qn-yo { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 0; font: 400 19px 'Lilita', system-ui; } .qn-yo .pin-n { color: #ffd45a; font-size: 24px; }
+
+/* rasca y gana */
+.rc-boton { display: block; margin: 11px auto 0; padding: 8px 18px; border: 0; border-radius: 99px; background: rgba(0,0,0,.3); color: #f3cdd4; font: 800 14px system-ui; } .rc-boton.on { background: linear-gradient(#ffe27a, #f1a91c); color: #4a2607; font: 400 17px 'Lilita', system-ui; box-shadow: 0 3px 0 #9c6200; animation: rcLate 2.4s infinite; }
+.rc-boton em { display: inline-block; min-width: 21px; margin-left: 7px; padding: 2px 5px 1px; border-radius: 99px; background: #b3172e; color: #fff; font-style: normal; font-size: 14px; }
+@keyframes rcLate { 0%, 70%, 100% { transform: none; } 80% { transform: rotate(-2deg) scale(1.04); } 90% { transform: rotate(2deg) scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .rc-boton.on { animation: none; } }
+.modal.rc-boleto { padding: 18px 14px 14px; color: #fff; background: radial-gradient(circle at 50% 0, #d42a4a, #6b0f24 85%); box-shadow: inset 0 0 0 3px #ffd45a, var(--shadow); } .rc-boleto .cv-title { font-size: 36px; } .rc-como { margin: 4px 0 11px; font-weight: 700; }
+.rc-zona { position: relative; border-radius: 16px; overflow: hidden; background: #fff8e6; } .rc-casillas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; } .rc-casillas > span { display: grid; place-items: center; height: 82px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 2px #ecdcc8; color: var(--ink); } .rc-casillas .pin-n { font-size: 25px; }
+.rc-casillas .si { background: #ffe27a; box-shadow: inset 0 0 0 3px #e09a10; animation: rcSi .5s; } @keyframes rcSi { 50% { transform: scale(1.12); } }
+.rc-zona canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; transition: opacity .35s; } .rc-zona .fuera { opacity: 0; pointer-events: none; }
+.rc-pie { min-height: 104px; margin-top: 10px; } .rc-pie p { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 10px; font: 400 20px 'Lilita', system-ui; } .rc-pie .pin-n { font-size: 25px; color: #ffd45a; } .rc-pie .rl-otra { width: 100%; padding: 11px; border: 0; background: none; color: #ffe27a; font: 800 15px system-ui; }
+.rc-boleto .pin-n { padding: 0; background: none; }
