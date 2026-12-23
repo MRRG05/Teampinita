@@ -41,6 +41,18 @@ function servidor(limpio) {
   const jugados = [{ id: ++id, a: 10, b: 8, game: 'moneda', stake: 30, ma: 'c', mb: '', result: { sale: 'x' }, winner: 8, at: hace(40) }, { id: ++id, a: 6, b: 11, game: 'dado', stake: 10, ma: '', mb: '', result: { a: [6, 5], b: [2, 2] }, winner: 6, at: hace(95) }]
   const tiradas = [7, 32, 0, 15, 22].map((n, i) => ({ id: ++id, who: [1, 9, 4, 13, 6][i], n, amount: [-10, 25, -50, 10, -5][i] })).reverse()
   let giros = 20
+  // «¿Quién es más probable que…?»: preguntas solo para el ensayo; las de verdad son sorpresa
+  const PREG = ['se coma el turrón que era para las visitas', 'se pierda yendo a un sitio que ya conoce', 'mande un mensaje al grupo que no era', 'diga «la última» y se quede tres horas más']
+  const votan = () => { const fav = [de(gente).id, de(gente).id, de(gente).id]; return gente.filter((p) => p.id !== ME && Math.random() < 0.8).map((p) => ({ who: p.id, vote: Math.random() < 0.7 ? de(fav) : de(gente).id, bet: Math.random() < 0.4 ? de(fav) : null })) }
+  let votos = votan(), miVoto = null, salio = null
+  const destapar = () => {
+    const n = {}; [...votos, ...(miVoto ? [{ vote: miVoto.vote }] : [])].forEach((v) => { n[v.vote] = (n[v.vote] || 0) + 1 })
+    const top = Object.entries(n).map(([i, k]) => ({ id: +i, n: k, pos: 1 + Object.values(n).filter((x) => x > k).length })).sort((x, y) => x.pos - y.pos), ok = (b) => top.some((t) => t.pos === 1 && t.id === b)
+    const neto = !miVoto?.stake ? 0 : ok(miVoto.bet) ? 2 * miVoto.stake : -miVoto.stake
+    if (miVoto) { yo.en_juego -= miVoto.stake; yo.apuestas += neto }
+    salio = { day: dia(hoy), q: PREG[(hoy - 1) % PREG.length], total: votos.length + !!miVoto, top: top.filter((t) => t.pos <= 3).slice(0, 6), aciertan: [...(neto > 0 ? [ME] : []), ...votos.filter((v) => v.bet && ok(v.bet)).map((v) => v.who)], yo: miVoto && { ...miVoto, neto } }
+    votos = votan(); miVoto = null
+  }
   const msgs = [['Pablo', '¿QUIÉN HA SIDO EL DEL TOMATE?'], ['Antonio', 'Yo solo pasaba por allí 🍅'], ['Mabel', 'Las que tenemos corona no hablamos de esas cosas'], ['Esther', 'He puesto 50 a que Pablo se olvida de jugar mañana'], ['Claudia', '¡Yo también! 😂'], ['Mario', 'Esto es la ruina del grupo']].map(([name, body], i) => ({ id: i + 1, name, emoji: ICONS[NAMES.indexOf(name)], body, mine: false, created_at: hace(60 - i * 7) }))
 
   function resolver(r, mb) {
@@ -72,6 +84,8 @@ function servidor(limpio) {
   const A = {
     ...poker,
     casino: async () => get(),
+    quien: async () => structuredClone({ hoy: { day: dia(hoy), q: PREG[(hoy - 1) % PREG.length], closes_at: medianoche(), votos: votos.length + !!miVoto, yo: miVoto }, res: salio }),
+    playQuien: async (day, vote, bet, stake) => { const antes = miVoto?.stake || 0; if (stake > saldo() + antes) fallo('No te llegan las piñitas'); if (!miVoto) yo.juegos += 5; yo.en_juego += stake - antes; miVoto = { vote, bet, stake } },
     bet: async (day, kind, target, rival, stake) => { cobrarme(stake); if (abiertas.some((b) => b.kind === kind && b.target === target && b.rival === rival)) fallo('Esa ya la tienes apostada'); abiertas.push(mia(kind, target, rival, stake, day)) },
     unbet: async (b) => { const x = abiertas.find((y) => y.id === b); yo.en_juego -= x.stake; abiertas = abiertas.filter((y) => y !== x) },
     buy: async (item, target) => {
@@ -100,6 +114,7 @@ function servidor(limpio) {
   // Pasa una noche: se paga lo que estaba en juego, se destapa lo apostado y se abre la mesa del día siguiente
   function noche() {
     if (hoy >= 10) return
+    destapar()
     const R = gente.map((p, i) => ({ id: p.id, jugo: Math.random() > (i % 4 === 1 ? 0.25 : 0.1), total: Math.round(skill[i] * (0.5 + Math.random() * 1.1)) })).map((r) => (r.jugo ? r : { ...r, total: 0 })), J = R.filter((r) => r.jugo)
     const top = Math.max(...J.map((r) => r.total)), bot = Math.min(...J.map((r) => r.total))
     vivas.forEach((b) => {

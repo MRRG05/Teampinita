@@ -9,6 +9,7 @@ import { ask, notify, useOcupado } from '../ui'
 import { fmtLeft, fmtMsgTime, fmtShort, fmtTime } from '../util'
 import { Pin, sinCobrar } from './CasinoHoy'
 import Poker from './Poker'
+import Quien from './Quien'
 import Retos from './Retos'
 import Ruleta from './Ruleta'
 import Tienda from './Tienda'
@@ -40,11 +41,11 @@ export default function Casino({ A, me, d, reload, ir }) {
 }
 
 // Cuánto apostar: fichas y "todo"
-export function Fichas({ value, onChange, max, opts = [5, 10, 25, 50, 100] }) {
+export function Fichas({ value, onChange, max, opts = [5, 10, 25, 50, 100], todo = true }) {
   return (
     <div className="cs-fichas">
       {opts.map((n) => <button key={n} className={`fi f${n} ${value === n ? 'on' : ''}`} disabled={n > max} aria-pressed={value === n} onClick={() => { sfx.tap(); onChange(n) }}>{n}</button>)}
-      <button className={`fi all ${value === max && !opts.includes(max) ? 'on' : ''}`} disabled={max < 5} onClick={() => { sfx.tap(); onChange(max) }}>Todo</button>
+      {todo && <button className={`fi all ${value === max && !opts.includes(max) ? 'on' : ''}`} disabled={max < 5} onClick={() => { sfx.tap(); onChange(max) }}>Todo</button>}
     </div>
   )
 }
@@ -99,6 +100,7 @@ function Apuestas({ A, me, d, reload }) {
   return (
     <>
       {pagada && <Cobro d={d} me={me} mesa={pagada} onClose={() => { marcar(me.id, 'mesa', pagada.day); reload() }} />}
+      {d.quien && <Quien A={A} me={me} d={d} reload={reload} />}
       {d.next && left > 0 ? (
         <div className="cs-felt">
           <div className="cs-close"><b>¿Qué pasará mañana?</b><span>Cierra en {fmtLeft(left)}</span></div>
@@ -180,7 +182,7 @@ function Cobro({ d, me, mesa, onClose }) {
 }
 
 function Ricos({ me, d }) {
-  const y = d.yo, rows = [['Para empezar', 100], ['Paga diaria (20 cada día)', y.paga], ['Por jugar (los del día y el Salón, 10 cada vez)', y.juegos], ['Por contestar el trivial (10 al día)', y.trivial], ['Apuestas', y.apuestas], ['En las mesas de juego', y.mesas], ['Retos', y.retos], ['Gastado en la tienda', -y.gastado], ['Apartado en apuestas, retos y póker', -y.en_juego]].filter((r) => r[1])
+  const y = d.yo, rows = [['Para empezar', 100], ['Paga diaria (20 cada día)', y.paga], ['Por jugar y votar', y.juegos], ['Por contestar el trivial (10 al día)', y.trivial], ['Apuestas', y.apuestas], ['En las mesas de juego', y.mesas], ['Retos', y.retos], ['Gastado en la tienda', -y.gastado], ['Apartado en apuestas, retos y póker', -y.en_juego]].filter((r) => r[1])
   return (
     <>
       <div className="panel">
@@ -196,7 +198,7 @@ function Ricos({ me, d }) {
       <div className="panel">
         <h3>De dónde salen tus piñitas</h3>
         <table className="cs-cuentas"><tbody>{rows.map(([l, n]) => <tr key={l}><td>{l}</td><td className={n < 0 ? 'dn' : ''}>{n > 0 ? '+' : ''}{n}</td></tr>)}<tr className="sum"><td>Tienes</td><td>{y.saldo}</td></tr></tbody></table>
-        <p className="hint">Si te arruinas, mañana hay paga otra vez. Jugar los juegos del día también da piñitas, ganes o pierdas. Y en el Salón, volver a jugar a los de otros días da hasta 100 más.</p>
+        <p className="hint">Si te arruinas, mañana hay paga otra vez. Jugar los juegos del día también da piñitas, ganes o pierdas. Y en el Salón, volver a jugar a los de otros días da hasta 100 más.{d.quien && ' Votar en «¿Quién es más probable que…?», 5.'}</p>
       </div>
       {d.bromas.length > 0 && <div className="panel"><h3>🤡 Últimas fechorías</h3>{d.bromas.map((b) => <p key={b.id} className="cs-fech"><b>{corto(quien(d, b.de).name)}</b> a <b>{corto(quien(d, b.a).name)}</b>: {TIENDA.broma.items[b.item].toLowerCase()} <small>{fmtMsgTime(b.at)}</small></p>)}</div>}
     </>
