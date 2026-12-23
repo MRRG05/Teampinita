@@ -5,6 +5,7 @@ import { sfx } from './sfx'
 import { bustSrc } from './paulaArt'
 import { boticaSrc, counterSrc } from './memoriaArt'
 import { nieve } from './portadaArt'
+import Laboratorio from './Laboratorio'
 
 const DEFAULT = ['🎅', '🎄', '🎁', '⛄', '🦌', '🔔', '⭐', '🍪', '🧦', '🕯️']
 // 3 niveles: 6, 8 y 10 parejas. Siempre hay un vistazo inicial (cada vez más corto) y el reloj no corre hasta que acaba.
@@ -16,6 +17,8 @@ const LEVELS = [
 // Puntos por nivel: 150 por pareja, +50 por cada pareja seguida sin fallar (hasta +200) y +150 si es la que pide la receta.
 // Si lo completas, +1000 + 20 por segundo sobrante − 40 por fallo (nunca menos que lo de las parejas).
 // Si se acaba el tiempo en un nivel, la partida termina ahí.
+// La botica de Mabel (cardBack 'pharmacy') es distinta: 2 niveles de memoria (6 y 8 parejas) para reunir los ingredientes y luego
+// el laboratorio (Laboratorio.jsx), al que se llega siempre, aunque se acabe el tiempo. Con theme.lab = false vuelve a los 3 niveles de memoria.
 const SAY = {
   hi: ['¡Buenas! ¿Trae receta?', 'Hoy viene mucha gente…', '¡Última tanda y cerramos!'],
   recipe: ['¡Receta lista! 💊', '¡Marchando, con sello y todo!', '¡Eso es atención farmacéutica!'],
@@ -27,22 +30,24 @@ const SAY = {
 const any = (a) => a[Math.floor(Math.random() * a.length)]
 
 export default function Memoria({ seed, theme, onFinish }) {
+  const botica = theme.cardBack === 'pharmacy', lab = botica && theme.lab !== false
+  const themeLevels = lab && theme.levels?.length > 2 ? [theme.levels[0], theme.levels.at(-1)] : theme.levels
+  const nLevels = lab ? 2 : LEVELS.length
   const pool = useRef(null)
   if (!pool.current) {
     const base = theme.emojis && theme.emojis.length >= 6 ? theme.emojis : []
     const all = [...base, ...DEFAULT.filter(e => !base.includes(e))].slice(0, 10)
     const rng = makeRng(seed), ro = makeRng(seed + 5)
     pool.current = LEVELS.map((L, i) => {
-      const own = theme.levels?.[i]?.emojis
+      const own = themeLevels?.[i]?.emojis
       const src = own && own.length >= L.pairs ? own : all
       const em = rng.shuffle(src).slice(0, L.pairs)
       return { deck: rng.shuffle([...em, ...em]), order: ro.shuffle(em) }
     })
   }
-  const botica = theme.cardBack === 'pharmacy'
   const [started, setStarted] = useState(false)
   const [lvl, setLvl] = useState(0)
-  const [stage, setStage] = useState('intro') // intro → peek → play
+  const [stage, setStage] = useState('intro') // intro → peek → play (→ lab)
   const [open, setOpen] = useState([])
   const [done, setDone] = useState([])
   const [bad, setBad] = useState([])
@@ -56,7 +61,7 @@ export default function Memoria({ seed, theme, onFinish }) {
   const settled = useRef(false)
   const st = useRef({ combo: 0, best: 0, recipes: 0, results: [], timers: [], missTimer: 0 })
   const L = LEVELS[lvl]
-  const lname = theme.levels?.[lvl]?.name
+  const lname = themeLevels?.[lvl]?.name
   const { deck, order } = pool.current[lvl]
   const left = useCountdown(L.time, started && stage === 'play' && !end, () => levelDone(false))
   const pairs = done.length / 2
@@ -82,12 +87,17 @@ export default function Memoria({ seed, theme, onFinish }) {
     if (settled.current) return
     settled.current = true; lock.current = true
     const extra = win ? Math.max(0, 1000 + Math.round(live.left) * 20 - live.misses * 40) : 0
+    if (!win && lab) talk('¡Se acabó el tiempo! Con esto nos apañamos', 'oops')
     const r = { lvl: lvl + 1, win, pts: live.pts + extra, pairs: live.pairs, misses: live.misses }
     const all = st.current.results = [...st.current.results, r]
     const total = all.reduce((a, x) => a + x.pts, 0)
-    if (win && lvl < LEVELS.length - 1) { sfx.level(); later(() => { setBanked(total); setPts(0); setLvl(lvl + 1) }, 900) }
-    else later(() => { setBanked(total); setPts(0); setEnd({ total, all: all.length === 3 && win, rows: [...all.map(x => [`Nivel ${x.lvl} ${x.win ? '✅' : '⏰'}`, `${x.pairs} parejas · ${x.misses} ${x.misses === 1 ? 'fallo' : 'fallos'} · ${x.pts}`]), [botica ? '💊 Recetas servidas' : '🎯 Objetivos', st.current.recipes], ['⚡ Mejor racha', st.current.best]] }) }, win ? 700 : 0)
+    if (lab ? lvl < nLevels - 1 : win && lvl < nLevels - 1) { sfx.level(); later(() => { setBanked(total); setPts(0); setLvl(lvl + 1) }, 900) }
+    else if (lab) later(() => { setBanked(total); setPts(0); setStage('lab') }, 900)
+    else later(() => { setBanked(total); setPts(0); setEnd({ total, all: all.length === 3 && win, rows: [...levelRows(all), [botica ? '💊 Recetas servidas' : '🎯 Objetivos', st.current.recipes], ['⚡ Mejor racha', st.current.best]] }) }, win ? 700 : 0)
   }
+
+  const levelRows = (all) => all.map(x => [`Nivel ${x.lvl} ${x.win ? '✅' : '⏰'}`, `${x.pairs} parejas · ${x.misses} ${x.misses === 1 ? 'fallo' : 'fallos'} · ${x.pts}`])
+  const labDone = (r) => setEnd({ total: banked + r.pts, saved: r.saved, rows: [...levelRows(st.current.results), ...r.rows] })
 
   function flip(i) {
     if (settled.current || end || stage !== 'play' || open.includes(i) || done.includes(i)) return
@@ -121,14 +131,23 @@ export default function Memoria({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title={theme.gameName || 'Memoria navideña'} icon={botica ? <img src={bustSrc('mabel', 'happy', true)} alt="" width="104" height="104" draggable={false} /> : theme.hero || '🧠'} variant="cozy" music="deck" cover={botica ? { bg: boticaSrc(), heroes: [{ src: bustSrc('mabel', 'happy', true), h: 96 }], tint: ['#ffe27a', '#1d8a52'], by: 'La farmacia de Mabel', time: '3 niveles', props: ['💊', '🧪', '🎄'] } : { bg: nieve('rojo'), tint: ['#ffe066', '#b3172e'], time: '3 niveles' }} onGo={() => setStarted(true)}>
-      {theme.levels
+    <Ready title={theme.gameName || 'Memoria navideña'} icon={botica ? <img src={bustSrc('mabel', 'happy', true)} alt="" width="104" height="104" draggable={false} /> : theme.hero || '🧠'} variant="cozy" music="deck" cover={botica ? { bg: boticaSrc(), heroes: [{ src: bustSrc('mabel', 'happy', true), h: 96 }], tint: ['#ffe27a', '#1d8a52'], by: 'La farmacia de Mabel', time: lab ? 'Memoria + laboratorio' : '3 niveles', props: ['💊', '🧪', '🎄'] } : { bg: nieve('rojo'), tint: ['#ffe066', '#b3172e'], time: '3 niveles' }} onGo={() => setStarted(true)}>
+      {lab && <p>¡Han <b>envenenado a Piñita</b>! Hay que formular el antídoto: primero reúnes los <b>ingredientes</b> y luego lo preparas en el <b>laboratorio</b>.</p>}
+      {lab ? <p><b>Ingredientes:</b> 2 niveles de parejas. Al empezar verás las cartas un momento: ¡memoriza!</p> : theme.levels
         ? <p><b>3 niveles</b>: {theme.levels.map((l, i) => <span key={i}>{i ? ', ' : ''}<b>{l.name}</b> ({LEVELS[i].pairs})</span>)}.</p>
         : <p><b>3 niveles</b>: 6, 8 y 10 parejas.</p>}
-      <p>Al empezar verás las cartas un momento: ¡memoriza! El reloj no corre hasta que se tapan.</p>
+      {!lab && <p>Al empezar verás las cartas un momento: ¡memoriza! El reloj no corre hasta que se tapan.</p>}
       <p>{botica ? <><b>📋 La receta:</b> si haces la pareja que pide Mabel, <b>+150</b>.</> : <><b>🎯 Objetivo:</b> si haces la pareja que se pide, <b>+150</b>.</>} Seguidas sin fallar suman <b>racha</b>.</p>
-      <p>Completar un nivel da +1000 y bonus por tiempo; cada fallo resta 40. Si se acaba el tiempo, se acaba la partida.</p>
+      {lab
+        ? <p><b>🧪 Laboratorio:</b> pesar, machacar, mezclar <b>en orden</b>, calentar, <b>enrasar</b> y agitar. Puntúan la precisión y el tiempo que sobre.</p>
+        : <p>Completar un nivel da +1000 y bonus por tiempo; cada fallo resta 40. Si se acaba el tiempo, se acaba la partida.</p>}
     </Ready>
+  )
+  if (stage === 'lab') return (
+    <Scene variant="cozy">
+      <Laboratorio seed={seed} base={banked} onDone={labDone} />
+      {end && <Summary title={end.saved ? '¡Piñita salvada! 🍍' : '¡Por los pelos! 🍍'} rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}
+    </Scene>
   )
   const mood = say?.mood || 'idle'
   return (
