@@ -41,6 +41,8 @@ export function authed(s) {
     reactions: () => call('get_reactions', a),
     react: (message, emoji) => call('react_message', { ...a, p_message: message, p_emoji: emoji }),
     medalStats: () => call('get_medal_stats', a),
+    trophyStats: () => call('get_trophy_stats', a),
+    wearTrophy: (id) => call('wear_trophy', { ...a, p_trophy: id }),
     mission: () => call('get_mission', a),
     missionVote: (suspect) => call('vote_mission', { ...a, p_suspect: suspect }),
     missionDone: (message) => call('finish_mission', { ...a, p_message: message }),

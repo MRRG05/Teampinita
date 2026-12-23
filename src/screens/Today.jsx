@@ -4,13 +4,17 @@ import { fmtDay, fmtLeft } from '../util'
 import { DayCover, DayCoverFull, useDayCover } from './Portada'
 import { Apuesta, FinalCountdown, LockScreen, TomorrowCard, useServerNow } from './Candado'
 import { Avatar } from '../caras'
+import { TrofeosHoy } from './Trofeos'
 import { MisionCard, useMision } from './Mision'
 import { ask, notify, useWakeLock } from '../ui'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
-export default function Today({ A, me, ready = true, goWall, onDay }) {
+export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies }) {
   const [data, setData] = useState(null)
+  // La portada espera a saber si antes toca la gala de ESTE día (App va un paso por detrás cuando entra el día nuevo)
+  const dayKey = data?.today?.day || (data?.season_over ? 'final' : null)
+  const ready = open && (!dayKey || galaFor === dayKey)
   const [err, setErr] = useState('')
   const [playing, setPlaying] = useState(null) // {attempt_id, seed, kind, n}
   const [result, setResult] = useState(null)
@@ -44,7 +48,7 @@ export default function Today({ A, me, ready = true, goWall, onDay }) {
     if (playing || !data?.today || new Date(data.today.reveal_at).getTime() > now || Date.now() - lastLoad.current < 1000) return
     lastLoad.current = Date.now(); load()
   }, [now])
-  useEffect(() => { if (data) onDay?.(data.today?.day || (data.season_over ? 'final' : null)) }, [data?.today?.day, data?.season_over])
+  useEffect(() => { if (data) onDay?.(dayKey) }, [data?.today?.day, data?.season_over])
   // últimos 10 segundos: cuenta atrás a pantalla completa, que aguanta hasta que sale la portada del día nuevo
   const [launch, setLaunch] = useState(null)
   useEffect(() => { const left = opens - now; if (ready && !playing && !result && left > 0 && left <= 10000) setLaunch(tease.next) }, [now])
@@ -169,6 +173,7 @@ export default function Today({ A, me, ready = true, goWall, onDay }) {
       <TodoStrip data={data} tester={me.tester} />
 
       <MisionCard A={A} me={me} data={mision} reload={loadMision} now={now} />
+      {trofeos?.[me.name] && <TrofeosHoy d={trofeos[me.name]} onOpen={goTrophies} />}
 
       <InstallBanner compact />
 
