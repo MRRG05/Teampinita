@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Summary } from './common'
 import { sfx, audioCtx } from './sfx'
-import { sound } from './sound'
+import { sound, NOCHE_DE_PAZ } from './sound'
 import * as A from './paritorioArt'
 import { pic } from './portadaArt'
 
@@ -12,16 +12,24 @@ import { pic } from './portadaArt'
 // Abajo, el nido: arrastra (o toca y toca) cada bebé a SU incubadora. Equivocarse -80.
 //  F1 (0-55 s): manda el COLOR de la pulsera.
 //  F2 (55-115 s): manda el NOMBRE de la mamá (el color ya no vale: es una trampa). Contracciones falsas, gemelos y papás nerviosos en la puerta.
-//  F3 (115-175 s): prematuros (< 2,5 kg) a la TÉRMICA y amarillitos a la LUZ AZUL, sea cual sea el nombre. Nombres parecidos e incubadoras que cambian de sitio.
-//  Desde 2:28, Paula se pone de parto: nace Leo y Mario se desmaya.
-const TIME = 175
-const P2 = 55000, P3 = 115000, PAULA = 148000
+//  F3 (100-146 s): prematuros (< 2,5 kg) a la TÉRMICA y amarillitos a la LUZ AZUL, sea cual sea el nombre. Nombres parecidos.
+//    A los 1:52 Paula se pone de parto: Mario llega cuadrándose, nace Leo (incubadora dorada) y Mario se desmaya.
+//  Final (146-185 s), Noche de paz en Belén: la sala se vuelve el portal, María da a luz con aros dorados (sin falsas),
+//    el Niño Jesús va al pesebre y luego se le arrulla: cada aro acertado sobre la estrella toca una nota de «Noche de paz».
+const TIME = 185
+const P2 = 50000, P3 = 100000, PAULA = 112000, BELEN = 146000
 const PHASES = [
   { at: 0, name: 'Primeros partos', desc: 'Cada bebé a la incubadora de SU COLOR' },
   { at: P2, name: '¡Manda el nombre!', desc: 'Ahora el color no cuenta: mira el NOMBRE' },
   { at: P3, name: 'Guardia de Navidad', desc: '🔥 < 2,5 kg a la térmica · 💡 amarillitos a la luz' },
+  { at: BELEN, tag: 'FINAL', name: 'Noche de paz en Belén ⭐', desc: 'Esta noche nace alguien muy especial' },
 ]
-const phaseAt = (t) => (t < P2 ? 0 : t < P3 ? 1 : 2)
+const phaseAt = (t) => (t < P2 ? 0 : t < P3 ? 1 : t < BELEN ? 2 : 3)
+const MARIA_LOOK = { hair: '#5a3420', style: 'long', acc: ['veil'], gown: '#efe4cc', sheet: '#f1e3c0', straw: true }
+const JOSE = { body: '#8a5a34', robe: true, staff: true, sash: '#c9a36a', head: { hair: '#4a3020', style: 'short', acc: ['beard', 'headcloth'] } }
+const MARIO = { body: '#4f6b34', flag: true, head: { hair: '#4a3220', style: 'short', acc: ['army'] } }
+const MARIO_SAYS = ['¡Respira, cariño! ¡Uno, dos!', '¡Firmes, Leo, que ya llegas!', '¡Ánimo, mi capitana! 🇪🇸']
+const PAULA_SAYS = ['PUSH? I\'m pushing, darling!', 'Mario, shut up! 😤', 'Breathe… breathe…']
 
 const PALETTE = ['#e63946', '#ff8c1a', '#f4c430', '#2fbf71', '#8e5be8', '#16b5c9']
 // Mamás con guiño Disney (por Cristina)
@@ -75,6 +83,7 @@ const snd = {
   cry: () => { const AC = audioCtx(); if (!AC) return; try { for (let i = 0; i < 2; i++) { const o = osc(AC, 560, 0.42, 'sawtooth', 0.07, 420, i * 0.5, 1300); const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 7; lg.gain.value = 25; l.connect(lg).connect(o.frequency); l.start(AC.currentTime + i * 0.5); l.stop(AC.currentTime + i * 0.5 + 0.5) } } catch {} },
   push: () => { const AC = audioCtx(); if (!AC) return; try { osc(AC, 150, 0.22, 'sawtooth', 0.06, 95, 0, 600) } catch {} },
   beep: () => { const AC = audioCtx(); if (!AC) return; try { osc(AC, 990, 0.07, 'sine', 0.05) } catch {} },
+  note: (f) => { const AC = audioCtx(); if (!AC) return; try { osc(AC, f, 1.4, 'sine', 0.16); osc(AC, f * 2, 0.8, 'sine', 0.04); osc(AC, f * 3, 0.4, 'triangle', 0.015) } catch {} },
 }
 // Nana de Brahms (1868, dominio público) para la caja de música
 const C4 = 261.63, D4 = 293.66, E4 = 329.63, F4 = 349.23, G4 = 392, A4 = 440, B4 = 493.88, C5 = 523.25
@@ -131,6 +140,8 @@ export default function Paritorio({ seed, theme, onFinish }) {
     const mh0 = momHead()
     const belly = { x: mh0.x + mh0.r * 2.25, y: mh0.y - mh0.r * 0.15, r: Math.max(18, mh0.r * 0.85) }
     const mini = { w: Math.min(80, W * 0.21), h: 44 }
+    const starPos = { x: W * 0.8, y: roomTop + 40, r: 18 }
+    const pr = cr * 0.86, door2 = () => ({ x: door.x + door.w / 2 - 4, y: floorY - pr * 2.55 })
     mini.x = door.x - mini.w - 10; mini.y = roomTop + 16
 
     // ---------- estado ----------
@@ -145,11 +156,13 @@ export default function Paritorio({ seed, theme, onFinish }) {
     const babies = []
     let slots = []
     let dad = null, nextDad = P2 + 7000, dadN = Math.floor(rd.next() * DADS.length)
-    let paula = null, phase = 0
+    let paula = null, phase = 0, mario = null, maria = null, stableAt = null, lullaby = null, noteI = 0, starGlow = 0
     let cris_ = null, momB = null, dadB = null
     const floats = [], parts = [], altas = []
     let drag = null, sel = null, uid = 1, lastCry = 0, cryTick = 0, lastBeep = 0, cheerUntil = 0, angryUntil = 0
-    const t0 = performance.now()
+    // ?bot=1&skip=N (solo pruebas): empieza la partida en el segundo N
+    const skip = /[?&]bot=1/.test(location.search) ? +(new URLSearchParams(location.search).get('skip') || 0) : 0
+    const t0 = performance.now() - skip * 1000
     const clock = () => performance.now() - t0
 
     const push = () => setHud({ score: S.score, born: S.born, mult: S.mult })
@@ -164,7 +177,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
     // ---------- incubadoras ----------
     // Son muebles fijos: el bebé se queda dormido dentro un rato y luego se va de alta con su mamá.
     // Entonces la placa cambia al nombre (o color) de la siguiente mamá.
-    const STAY = [9000, 9000, 8000]
+    const STAY = [9000, 9000, 8000, 8000]
     const visibleNames = () => slots.filter(s => s.kind === 'name' && !s.leaveAt).map(s => s.name)
     function setLabel(s, kind) {
       s.kind = kind
@@ -229,16 +242,17 @@ export default function Paritorio({ seed, theme, onFinish }) {
         if (victim) { victim.retire = true; if (victim === free) victim.leaveAt = now }
         for (const k of ['warm', 'light']) slots.splice(Math.floor(rsl.next() * (slots.length + 1)), 0, newSlot(k, now))
       }
+      if (p === 3) { sound.stopMusic(); if (mario) mario.leaveAt = now }
     }
 
     // ---------- contracciones ----------
     function genContr(now) {
       while (nextPeak < now + 6500) {
         const ph = phaseAt(nextPeak)
-        const fake = ph >= 1 && rng.next() < [0, 0.25, 0.32][ph]
-        const c = { peak: nextPeak, w: [430, 380, 340][ph] * (0.85 + rng.next() * 0.3), amp: fake ? 0.36 + rng.next() * 0.12 : 0.78 + rng.next() * 0.22, fake }
+        const fake = ph >= 1 && rng.next() < [0, 0.25, 0.32, 0][ph]
+        const c = { peak: nextPeak, w: [430, 380, 340, 380][ph] * (0.85 + rng.next() * 0.3), amp: fake ? 0.36 + rng.next() * 0.12 : 0.78 + rng.next() * 0.22, fake }
         contr.push(c)
-        nextPeak += [1750, 1500, 1300][ph] + rng.next() * [650, 550, 500][ph]
+        nextPeak += [1750, 1500, 1300, 950][ph] + rng.next() * [650, 550, 500, 150][ph]
       }
       while (contr.length && contr[0].peak < now - 4000) contr.shift()
     }
@@ -246,13 +260,24 @@ export default function Paritorio({ seed, theme, onFinish }) {
     // ---------- mamás ----------
     function startMom(now) {
       const ph = phase
+      if (ph === 3) {
+        if (maria) return false
+        maria = { at: now }; stableAt = now
+        const mid = Math.floor(slots.length / 2)
+        slots.splice(mid, 0, newSlot('manger', now))
+        mom = { name: 'María', look: MARIA_LOOK, special: 'jesus', twins: false, need: 100, prog: 0, state: 'in', at: now, band: '#f4c430', maria: true, mode: 'name' }
+        say('c', '¡Qué noche tan especial! ⭐', now + 300, 2000); say('m', 'Gracias por venir, Cristina 💙', now + 1800, 2000)
+        say('d', 'Ya llega… ¡ya llega!', now + 900, 2000)
+        return true
+      }
       if (ph === 2 && now >= PAULA && !paula) {
         paula = { at: now }
         const s = newSlot('leo', now); slots.push(s)
         mom = { name: 'Paula', look: PAULA_LOOK, special: 'leo', twins: false, need: 120, prog: 0, state: 'in', at: now, band: '#f4c430', paula: true }
-        setBanner({ i: 'P', tag: '¡SORPRESA!', name: '¡Paula se ha puesto de parto!', desc: 'Nace Leo… y Mario se ha desmayado' }); sfx.level()
-        setTimeout(() => setBanner(null), 2600)
-        say('m', 'PUSH? I\'m pushing, darling!', now + 600, 2200); say('c', '¡Vamos, Paula, que es Leo!', now, 2000)
+        if (!mario) mario = { at: now }
+        setBanner({ i: 'P', tag: '¡SORPRESA!', name: '¡Paula se ha puesto de parto!', desc: '¡Que viene Leo! Y Mario, de los nervios' }); sfx.level()
+        setTimeout(() => setBanner(b => (b && b.i === 'P' ? null : b)), 2600)
+        say('m', PAULA_SAYS[0], now + 600, 2200); say('c', '¡Vamos, Paula, que es Leo!', now, 2000)
         return true
       }
       if (cartList().length >= 5) { if (now - waitSaid > 4000) { waitSaid = now; say('c', '¡El carrito está lleno!', now, 1600) } return false }
@@ -300,18 +325,24 @@ export default function Paritorio({ seed, theme, onFinish }) {
           id: uid++, state: 'fly', at: now + k * 220, fx: bed.x + bed.w * 0.86, fy: bed.y + bed.h * 0.25,
           x: bed.x + bed.w * 0.86, y: bed.y + bed.h * 0.25,
           name: mom.name, band: mom.band, special: mom.special, slotId: mom.slotId, mode: mom.special === 'leo' ? 'name' : mom.mode,
-          kg: `${kg.toFixed(1).replace('.', ',')} kg`, blanket: mom.special === 'leo' ? 'blue' : r.next() < 0.5 ? 'pink' : 'blue',
+          kg: `${kg.toFixed(1).replace('.', ',')} kg`, blanket: mom.special === 'leo' ? 'blue' : mom.special === 'jesus' ? 'white' : r.next() < 0.5 ? 'pink' : 'blue',
           tuft: mom.look.hair, skin: mom.look.skin && mom.look.skin !== A.SKIN ? shade(mom.look.skin) : undefined,
         })
       }
-      S.born += mom.special === 'leo' ? 1 : n
-      const pts = mom.special === 'leo' ? 500 : n === 2 ? 300 : 150
+      S.born += n
+      const pts = mom.special === 'leo' || mom.special === 'jesus' ? 500 : n === 2 ? 300 : 150
       add(Math.round(pts * S.mult))
-      float(bed.x + bed.w * 0.62, bed.y + bed.h * 0.55, `${mom.special === 'leo' ? '¡LEO! ' : n === 2 ? '¡Gemelos! ' : ''}+${Math.round(pts * S.mult)}`, true)
+      float(bed.x + bed.w * 0.62, bed.y + bed.h * 0.55, `${mom.special === 'leo' ? '¡LEO! ' : mom.special === 'jesus' ? '⭐ ' : n === 2 ? '¡Gemelos! ' : ''}+${Math.round(pts * S.mult)}`, true)
       burst(bed.x + bed.w * 0.8, bed.y + bed.h * 0.3, ['#ff8fc7', '#ffe066', '#7fd3ff', '#fff'], 20)
       sfx.star(); setTimeout(snd.cry, 250)
       cheerUntil = now + 1400
-      if (mom.special === 'leo') { S.leo = true; say('c', '¡Bienvenido, Leo! 💙', now, 2000); say('m', 'Oh my God… ¡qué bonito! 😍', now + 200, 2000) }
+      if (mom.special === 'leo') { S.leo = true; say('c', '¡Bienvenido, Leo! 💙', now, 2000); say('m', 'Oh my God… ¡qué bonito! 😍', now + 200, 2000); if (mario) { mario.faint = now; say('d', '', now, 1) } }
+      else if (mom.special === 'jesus') {
+        S.jesus = true; starGlow = 1
+        setBanner({ i: 'J', tag: 'NOCHE DE PAZ', name: '¡Ha nacido el Niño Jesús! ⭐', desc: 'Llévalo al pesebre, con mucho cuidado' })
+        setTimeout(() => setBanner(b => (b && b.i === 'J' ? null : b)), 2600)
+        say('c', '¡Feliz Navidad! ⭐', now, 2200); say('m', 'Mi niño… 💙', now + 200, 2000); say('d', 'Se llamará Jesús.', now + 900, 2200)
+      }
       else { say('c', SAY.born, now, 1500); say('m', n === 2 ? '¡Mis bebés! 😍' : '¡Mi bebé! 😍', now + 150, 1300) }
       push()
     }
@@ -325,26 +356,33 @@ export default function Paritorio({ seed, theme, onFinish }) {
       return { x: 8 + sp * (i + 0.5), y: cartY }
     }
     function place(b, s, now) {
-      const ok = b.special === 'prem' ? s.kind === 'warm' : b.special === 'jaund' ? s.kind === 'light' : b.special === 'leo' ? s.kind === 'leo' : s.id === b.slotId
+      const ok = b.special === 'prem' ? s.kind === 'warm' : b.special === 'jaund' ? s.kind === 'light' : b.special === 'leo' ? s.kind === 'leo' : b.special === 'jesus' ? s.kind === 'manger' : s.id === b.slotId
       if (!ok) {
         bad(); S.wrong++; add(-80); s.bad = now; s.shake = 1; b.state = 'cart'
         float(s.x + s.w / 2, s.y - 10, '−80', false); sfx.bad(); angryUntil = now + 900
-        const why = b.special === 'prem' ? '¡Pesa poquito! A la térmica 🔥' : b.special === 'jaund' ? '¡Está amarillito! A la luz 💡' : SAY.wrong
+        const why = b.special === 'prem' ? '¡Pesa poquito! A la térmica 🔥' : b.special === 'jaund' ? '¡Está amarillito! A la luz 💡' : b.special === 'jesus' ? 'Él va al pesebre ⭐' : s.kind === 'manger' ? 'El pesebre es para el Niño Jesús ⭐' : SAY.wrong
         say('c', why, now, 1700)
         push(); return
       }
       good(); S.placed++; if (sel === b) sel = null
       const wait = now - (b.landed || now)
-      const base = b.special === 'leo' ? 300 : 100
+      const base = b.special === 'leo' || b.special === 'jesus' ? 300 : 100
       const pts = Math.round((base + Math.round(60 * Math.max(0, 1 - wait / 6000))) * S.mult)
       add(pts); float(s.x + s.w / 2, s.y - 10, `+${pts}${S.mult > 1 ? ` x${S.mult}` : ''}`, true)
       burst(s.x + s.w / 2, s.y + 20, b.special === 'leo' ? ['#ffe066', '#fff6a0', '#7fd3ff'] : ['#ff8fc7', '#7fd3ff', '#fff'], 14)
       b.state = 'in'
-      s.occ.push({ b, at: now, until: s.kind === 'leo' ? Infinity : now + STAY[phase] })
+      s.occ.push({ b, at: now, until: s.kind === 'leo' || s.kind === 'manger' ? Infinity : now + STAY[phase] })
       if (s.kind === 'name' || s.kind === 'color') { s.got++; if (s.got >= s.need) s.res = false }
       if (s.kind === 'leo') say('c', '¡Leo, calentito! 👑', now, 1500)
+      if (s.kind === 'manger') {
+        lullaby = { at: now + 1200 }; S.jesusPlaced = true
+        if (mom && mom.maria) mom.state = 'rest'
+        say('c', '¡Vamos a cantarle una nana! 🎵', now, 2400)
+        setBanner({ i: 'N', tag: '🎵 NANA', name: 'Haz brillar la estrella', desc: 'Toca cuando el aro dorado llegue: cada acierto es una nota' })
+        setTimeout(() => setBanner(b => (b && b.i === 'N' ? null : b)), 2600)
+      }
       if (S.placed % 4 === 0) say('c', ['¡Ahí, calentito!', '¡Qué bien se te da!', '¡Eres un hada madrina!'], now, 1300)
-      b.special === 'leo' ? sfx.star() : sfx.good()
+      b.special === 'leo' || b.special === 'jesus' ? sfx.star() : sfx.good()
       push()
     }
 
@@ -354,6 +392,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
     const hitSlot = (p, pad = 8) => slots.find(s => !s.leaveAt && p.x >= s.x - pad / 2 && p.x <= s.x + s.w + pad / 2 && p.y >= s.y - 24 && p.y <= H)
     function doPush(now) {
       sound.unlock()
+      if (lullaby && now >= lullaby.at) return doNote(now)
       if (!mom || mom.state !== 'labor') { sfx.tap(); return }
       let best = null, bd = 421
       for (const c of contr) { if (c.fake || c.hit) continue; const d = Math.abs(now - c.peak); if (d < bd) { bd = d; best = c } }
@@ -376,6 +415,24 @@ export default function Paritorio({ seed, theme, onFinish }) {
       bad(); S.offs++; add(-30); angryUntil = now + 900
       float(hx, hy, '−30', false); sfx.bad()
       say('c', fake ? '¡Era una falsa! ✋ Las grises no' : SAY.off, now, 1300); say('m', mom.paula ? 'Not yet!! 😤' : '¡Que aún no! 😤', now, 1000)
+      push()
+    }
+    // nana: cada aro acertado sobre la estrella toca la siguiente nota de «Noche de paz»
+    function doNote(now) {
+      let best = null, bd = 421
+      for (const c of contr) { if (c.fake || c.hit || c.peak < lullaby.at) continue; const d = Math.abs(now - c.peak); if (d < bd) { bd = d; best = c } }
+      const sx = starPos.x, sy = starPos.y
+      if (!best) { bad(); add(-30); float(sx, sy + 30, '−30', false); sfx.tap(); say('c', 'Shhh… espera al aro 🎵', now, 1100); push(); return }
+      const g = bd <= 130 ? 'perfect' : bd <= 260 ? 'good' : 'ok'
+      best.hit = g; best.hitAt = now; good()
+      const pts = Math.round({ perfect: 80, good: 50, ok: 25 }[g] * S.mult)
+      add(pts); S.notes = (S.notes || 0) + 1; if (g === 'perfect') S.perfect++
+      let [f] = NOCHE_DE_PAZ[noteI % NOCHE_DE_PAZ.length]; noteI++
+      if (!f) { [f] = NOCHE_DE_PAZ[noteI % NOCHE_DE_PAZ.length]; noteI++ }
+      snd.note(f)
+      starGlow = Math.min(2.2, starGlow + 0.12)
+      float(sx, sy + 34, g === 'perfect' ? `♪ +${pts}` : `♪ +${pts}`, true)
+      burst(sx, sy, ['#ffe066', '#fff6c8', '#ffffff'], g === 'perfect' ? 14 : 7)
       push()
     }
     function onDown(e) {
@@ -420,7 +477,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
 
     // pruebas automáticas (?bot=1)
     if (/[?&]bot=1/.test(location.search)) window.__pt = {
-      get mom() { return mom }, get babies() { return babies }, get slots() { return slots }, contr, S, clock,
+      get mom() { return mom }, get singing() { return !!(lullaby && clock() >= lullaby.at) }, get babies() { return babies }, get slots() { return slots }, contr, S, clock,
       push: () => doPush(clock()),
       place: (b, s) => place(b, s, clock()),
       shoo: () => { if (dad && !dad.out && !dad.faint) { dad.out = clock(); S.dads++; add(50) } },
@@ -435,7 +492,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
       const secLeft = Math.max(0, TIME - now / 1000)
       if (Math.ceil(secLeft) !== lastSec) { lastSec = Math.ceil(secLeft); setLeft(secLeft) }
       const ph = phaseAt(now)
-      if (ph !== phase) onPhase(ph, now)
+      while (phase < ph) onPhase(phase + 1, now)
       genContr(now)
       slotStep(now)
       layoutSlots(now, dt)
@@ -444,21 +501,34 @@ export default function Paritorio({ seed, theme, onFinish }) {
       if (!mom && now >= waitMomAt && !S.done) startMom(now)
       if (mom) {
         if (mom.state === 'in' && now - mom.at > 500) mom.state = 'labor'
-        if (mom.state === 'born' && now - mom.at > 1400) { mom = null; waitMomAt = now + 450 }
+        if (mom.state === 'born' && now - mom.at > 1400) { if (mom.maria) mom.state = 'rest'; else { mom = null; waitMomAt = now + 450 } }
       }
       const labor = mom && mom.state === 'labor'
+      const singing = lullaby && now >= lullaby.at - 1200
       // pitido al empezar cada contracción y aviso si se pasa sin empujar
       for (const c of contr) {
-        if (!labor || c.fake) continue
+        if ((!labor && !singing) || c.fake) continue
+        if (singing) continue
         if (!c.beeped && now > c.peak - 300 && now < c.peak) { c.beeped = true; if (now - lastBeep > 400) { lastBeep = now; snd.beep() } }
         if (!c.hit && !c.missed && now > c.peak + 420) { c.missed = true; if (!cris_ || now - cris_.at > cris_.dur) say('c', '¡Toca cuando el aro llegue!', now, 1100) }
       }
 
       // papás nerviosos
-      if (ph >= 1 && !paula && !dad && now >= nextDad && !S.done) { dad = { who: DADS[dadN++ % DADS.length], at: now, until: now + (ph === 2 ? 2900 : 3500) }; say('d', dad.who.line, now, 2600); sfx.go() }
+      if (ph >= 1 && !paula && !mario && now < PAULA - 10000 && !dad && now >= nextDad && !S.done) { dad = { who: DADS[dadN++ % DADS.length], at: now, until: now + (ph === 2 ? 2900 : 3500) }; say('d', dad.who.line, now, 2600); sfx.go() }
       if (dad) {
         if (!dad.out && !dad.faint && now > dad.until) { dad.faint = now; S.faints++; add(-60); float(door.x, door.y + 10, '−60', false); sfx.boom(); say('c', `¡${dad.who.name} se ha desmayado! 😵`, now, 1500); dadB = null }
         if ((dad.out && now - dad.out > 500) || (dad.faint && now - dad.faint > 1800)) { dad = null; nextDad = now + 9500 + rd.next() * 6000 }
+      }
+      // Mario: llega cuadrándose, anima a Paula, se desmaya con Leo y se levanta orgulloso
+      if (!mario && ph === 2 && now >= PAULA - 6000 && !S.done) { mario = { at: now }; say('d', '¡Capitán Mario, a sus órdenes! ¿Ha llegado Leo?', now, 2600); sfx.go() }
+      if (mario && !mario.leaveAt && !S.done) {
+        if (mom && mom.paula && mom.state === 'labor' && now - (mario.talk || 0) > 4200) {
+          mario.talk = now; const k = (mario.k = (mario.k || 0) + 1)
+          say('d', MARIO_SAYS[k % MARIO_SAYS.length], now, 1800)
+          if (k % 2 === 0) say('m', PAULA_SAYS[1 + (k / 2) % 2], now + 1300, 1700)
+        }
+        if (mario.faint && !mario.up && now - mario.faint > 5000) { mario.up = now; say('d', '¡Ese es mi Leo! 🇪🇸', now, 2200); sfx.star() }
+        if (mario.up && now - mario.up > 9000) mario.leaveAt = now
       }
       // bebés
       for (const b of babies) {
@@ -472,7 +542,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
           const tg = cartTarget(b); b.x += (tg.x - b.x) * Math.min(1, dt * 12); b.y += (tg.y - b.y) * Math.min(1, dt * 12)
         }
       }
-      const crying = babies.filter(b => (b.state === 'cart' || b.state === 'drag') && now - b.landed > 9000)
+      const crying = babies.filter(b => (b.state === 'cart' || b.state === 'drag') && now - b.landed > 9000 && b.special !== 'jesus')
       if (crying.length && now - cryTick > 1000 && !S.done) {
         cryTick = now; const loss = 6 * crying.length; S.cry += loss; add(-loss); push()
         if (now - lastCry > 2600) { lastCry = now; snd.cry(); say('c', SAY.cry, now, 1300) }
@@ -481,10 +551,33 @@ export default function Paritorio({ seed, theme, onFinish }) {
       // ---------- dibujo ----------
       const tg = ctx.createLinearGradient(0, 0, 0, topY)
       tg.addColorStop(0, '#5a2a5e'); tg.addColorStop(1, '#8a3f78'); ctx.fillStyle = tg; ctx.fillRect(0, 0, W, topY + 2)
-      A.drawRoom(ctx, W, topY, floorY, now, roomTop)
-      A.drawMonitor(ctx, mini.x, mini.y, mini.w, mini.h, now, contr, 0.75, 4000, labor, true)
-      // puerta + papá
-      A.drawDoor(ctx, door.x, door.y, door.w, door.h, !!dad)
+      const stA = stableAt == null ? 0 : Math.min(1, (now - stableAt) / 1500)
+      if (stA < 1) {
+        A.drawRoom(ctx, W, topY, floorY, now, roomTop)
+        A.drawMonitor(ctx, mini.x, mini.y, mini.w, mini.h, now, contr, 0.75, 4000, labor, true)
+        A.drawDoor(ctx, door.x, door.y, door.w, door.h, !!dad || (mario && !mario.gone))
+      }
+      if (stA > 0) {
+        ctx.save(); ctx.globalAlpha = stA; A.drawStable(ctx, W, topY, floorY, now, roomTop); ctx.restore()
+        A.drawStar(ctx, starPos.x, starPos.y, 11 + starGlow * 2.5, now, 0.6 + starGlow * 0.45)
+        const d2 = door2()
+        ctx.save(); ctx.globalAlpha = stA; A.drawPerson(ctx, d2.x, d2.y, pr, { ...JOSE, now, head: { ...JOSE.head, eyes: S.jesus ? 'happy' : 'open', mouth: S.jesus ? 'big' : 'smile' } }); ctx.restore()
+      }
+      // Mario
+      if (mario && !mario.gone) {
+        const d2 = door2()
+        if (mario.leaveAt && now - mario.leaveAt > 700) mario.gone = true
+        else if (mario.faint && !mario.up) {
+          const mx = cris.x - cris.r * 2.4, my = floorY - 3
+          ctx.fillStyle = MARIO.body; A.rr(ctx, mx - pr * 2.3, my - pr * 0.55, pr * 2.2, pr * 0.9, pr * 0.4); ctx.fill()
+          ctx.fillStyle = '#1d1d1d'; A.rr(ctx, mx - pr * 2.75, my - pr * 0.5, pr * 0.5, pr * 0.75, pr * 0.2); ctx.fill()
+          A.drawHead(ctx, mx + pr * 0.4, my - pr * 0.5, pr * 0.8, { ...MARIO.head, acc: ['army', 'stars'], eyes: 'x', mouth: 'open', rot: 1.4, now })
+        } else {
+          const enter = Math.min(1, (now - mario.at) / 400), leave = mario.leaveAt ? Math.min(1, (now - mario.leaveAt) / 600) : 0
+          const shake = mom && mom.paula && mom.state === 'labor' ? Math.sin(now / 45) * 1.5 : 0
+          A.drawPerson(ctx, d2.x + (1 - enter) * 30 + leave * 60 + shake, d2.y, pr, { ...MARIO, now, salute: now - mario.at < 2600, wave: !!mario.up, head: { ...MARIO.head, eyes: mario.up ? 'happy' : 'wide', mouth: mario.up ? 'big' : 'open', sweat: !mario.up } })
+        }
+      }
       if (dad) {
         const dx = door.x + door.w / 2, dyy = door.y + door.h * 0.32, r = door.w * 0.42
         if (dad.faint) {
@@ -511,10 +604,10 @@ export default function Paritorio({ seed, theme, onFinish }) {
         ctx.restore()
       } else A.drawBed(ctx, bed.x, bed.y, bed.w, bed.h, null, now, 0)
       // cartel de la cama
-      if (mom && mom.state !== 'born') {
+      if (mom && mom.state !== 'born' && mom.state !== 'rest') {
         const sx = bed.x + bed.w * 0.56, sy = bed.y + bed.h * 0.72
         ctx.font = 'bold 11px system-ui'
-        const txt = mom.paula ? '👑 PAULA' : phase === 0 ? 'Mamá' : mom.name
+        const txt = mom.paula ? '👑 PAULA' : mom.maria ? '⭐ MARÍA' : phase === 0 ? 'Mamá' : mom.name
         const tw = Math.max(46, ctx.measureText(txt).width + 22)
         ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.2; A.rr(ctx, sx - tw / 2, sy - 16, tw, 18, 7); ctx.fill(); ctx.stroke()
         ctx.fillStyle = mom.band; ctx.beginPath(); ctx.arc(sx - tw / 2 + 9, sy - 7, 4.5, 0, 6.283); ctx.fill()
@@ -526,26 +619,35 @@ export default function Paritorio({ seed, theme, onFinish }) {
         for (let i = 0; i < (mom.twins ? 2 : 1); i++) A.drawBaby(ctx, px0 + pw + 10 + i * 13, py0 + 3, 0.34, BELLY_BABY, now, { awake: true })
       }
       // aros de contracción sobre la barriga: toca cuando el aro llega al círculo
-      if (labor) {
-        const lead = [1400, 1200, 1000][phase]
-        const near = contr.some(c => !c.fake && !c.hit && Math.abs(now - c.peak) <= 140)
+      if (labor || singing) {
+        const lead = [1400, 1200, 1000, 1100][phase]
+        const gold = phase === 3
+        const T = singing ? starPos : belly
+        const near = contr.some(c => !c.fake && !c.hit && Math.abs(now - c.peak) <= 140 && (!singing || c.peak >= lullaby.at))
         ctx.save()
-        ctx.lineWidth = 3; ctx.strokeStyle = near ? '#3dff8f' : 'rgba(255,255,255,.95)'; ctx.fillStyle = near ? 'rgba(200,255,220,.85)' : 'rgba(255,255,255,.7)'
-        if (near) { ctx.shadowColor = '#3dff8f'; ctx.shadowBlur = 18 }
-        ctx.beginPath(); ctx.arc(belly.x, belly.y, belly.r, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0
-        A.drawBaby(ctx, belly.x, belly.y - (near ? 2 : 0), belly.r / 34 * (near ? 1.12 : 1), BELLY_BABY, now, { awake: near, wiggle: near })
+        if (!singing) {
+          ctx.lineWidth = 3; ctx.strokeStyle = near ? '#3dff8f' : 'rgba(255,255,255,.95)'; ctx.fillStyle = near ? 'rgba(200,255,220,.85)' : 'rgba(255,255,255,.7)'
+          if (near) { ctx.shadowColor = '#3dff8f'; ctx.shadowBlur = 18 }
+          ctx.beginPath(); ctx.arc(T.x, T.y, T.r, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0
+          A.drawBaby(ctx, T.x, T.y - (near ? 2 : 0), T.r / 34 * (near ? 1.12 : 1), gold ? { ...BELLY_BABY, blanket: 'white' } : BELLY_BABY, now, { awake: near, wiggle: near })
+        } else {
+          ctx.lineWidth = 2.5; ctx.strokeStyle = near ? '#3dff8f' : 'rgba(255,236,160,.9)'; ctx.setLineDash([4, 4])
+          ctx.beginPath(); ctx.arc(T.x, T.y, T.r, 0, 6.283); ctx.stroke(); ctx.setLineDash([])
+        }
+        const belly_ = T
         for (const c of contr) {
+          if (singing && c.peak < lullaby.at) continue
           const dtp = now - c.peak
           if (dtp < -lead || dtp > 320) continue
           if (c.hit) continue
           const a = dtp <= 0 ? 1 + dtp / lead : 1
-          const R = dtp <= 0 ? belly.r + (belly.r * 2.3) * (1 - a) : belly.r * (1 - dtp / 320 * 0.35)
+          const R = dtp <= 0 ? belly_.r + (belly_.r * 2.3) * (1 - a) : belly_.r * (1 - dtp / 320 * 0.35)
           const al = dtp <= 0 ? Math.min(1, a * 2.5) : 1 - dtp / 320
           ctx.globalAlpha = Math.max(0, al)
           if (c.fake) { ctx.setLineDash([6, 5]); ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 4 }
-          else { ctx.setLineDash([]); ctx.strokeStyle = Math.abs(dtp) <= 140 ? '#3dff8f' : '#ff2f7a'; ctx.lineWidth = 5 }
-          ctx.beginPath(); ctx.arc(belly.x, belly.y, R, 0, 6.283); ctx.stroke()
-          if (c.fake) { A.drawStop(ctx, belly.x + R * 0.72, belly.y - R * 0.72, 9) }
+          else { ctx.setLineDash([]); ctx.strokeStyle = Math.abs(dtp) <= 140 ? '#3dff8f' : gold ? '#ffc43a' : '#ff2f7a'; ctx.lineWidth = 5 }
+          ctx.beginPath(); ctx.arc(belly_.x, belly_.y, R, 0, 6.283); ctx.stroke()
+          if (c.fake) { A.drawStop(ctx, belly_.x + R * 0.72, belly_.y - R * 0.72, 9) }
         }
         ctx.setLineDash([]); ctx.globalAlpha = 1
         // destellos de los empujones acertados
@@ -553,17 +655,10 @@ export default function Paritorio({ seed, theme, onFinish }) {
           if (!c.hit || !c.hitAt || now - c.hitAt > 350) continue
           const a = (now - c.hitAt) / 350
           ctx.globalAlpha = 1 - a; ctx.strokeStyle = c.hit === 'perfect' ? '#ffe066' : '#3dff8f'; ctx.lineWidth = 4
-          ctx.beginPath(); ctx.arc(belly.x, belly.y, belly.r * (1 + a * 1.2), 0, 6.283); ctx.stroke()
+          ctx.beginPath(); ctx.arc(belly_.x, belly_.y, belly_.r * (1 + a * 1.2), 0, 6.283); ctx.stroke()
         }
         ctx.globalAlpha = 1
         ctx.restore()
-      }
-      // Mario desmayado (parto de Paula)
-      if (paula && now - paula.at < 22000) {
-        const mx = bed.x + bed.w * 0.86, my = floorY - 4
-        ctx.fillStyle = '#5b6b35'; A.rr(ctx, mx - 30, my - 8, 30, 12, 6); ctx.fill()
-        A.drawHead(ctx, mx + 6, my - 6, 11, { hair: '#2a1a14', style: 'short', acc: ['army', 'stars'], eyes: 'x', mouth: 'open', rot: 1.35, now })
-        if ((now - paula.at) % 5000 < 1800) A.bubble(ctx, mx, my - 22, 'Mario: 😵', W, 0.95)
       }
       // Cristina
       A.drawCristina(ctx, cris.x, cris.y, cris.r, { now, mood: now < angryUntil ? 'angry' : now < cheerUntil ? 'cheer' : cris_ && now - cris_.at < cris_.dur ? 'talk' : 'idle', cheer: now < cheerUntil, jump: now < cheerUntil ? Math.abs(Math.sin(now / 120)) : 0 })
@@ -584,12 +679,12 @@ export default function Paritorio({ seed, theme, onFinish }) {
       // incubadoras
       const dragging = drag && drag.moved ? drag.b : null
       const hov = dragging ? hitSlot({ x: dragging.x, y: dragging.y + 6 }, 16) : null
-      for (const s of slots) A.drawSlot(ctx, s.x, s.y, s.w, incH, s, now, s === hov || (sel && !s.leaveAt))
+      for (const s of slots) if (s.x != null && s.y != null) A.drawSlot(ctx, s.x, s.y, s.w, incH, s, now, s === hov || (sel && !s.leaveAt))
       // bebés en el carrito / volando
       for (const b of babies) {
         if (b.state !== 'cart' && b.state !== 'fly') continue
         if (b.state === 'fly' && now < b.at) continue
-        const cry = b.state === 'cart' && now - b.landed > 9000
+        const cry = b.state === 'cart' && now - b.landed > 9000 && b.special !== 'jesus'
         if (b === sel) { ctx.fillStyle = 'rgba(255,224,102,.45)'; ctx.beginPath(); ctx.arc(b.x, b.y + 2, 30, 0, 6.283); ctx.fill() }
         A.drawBaby(ctx, b.x, b.y, 1, b, now, { cry, wiggle: cry, awake: b.state === 'fly', glow: b.special === 'leo' ? '#ffd34d' : null })
         if (b.state === 'cart') A.drawTag(ctx, b.x, b.y + 25, b, b.mode, (W - 16) / Math.max(4, cartList().length) - 4)
@@ -607,6 +702,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
         ctx.fillStyle = '#ffe066'; ctx.fillText(txt, x, y + 0.5); ctx.restore()
       }
       if (labor && momN <= 1 && now < 14000) hint('👆 Toca cuando el aro rosa llegue al círculo', W / 2, roomTop + 18)
+      if (singing && now - lullaby.at < 6000) hint('🎵 Toca cuando el aro dorado llegue a la estrella', W / 2, starPos.y + 58)
       if (S.placed === 0 && babies.some(b => b.state === 'cart')) hint(sel ? '👇 Ahora toca su incubadora' : '👇 Arrástralo a la incubadora de su color', W / 2, incTop + incH * 0.3)
       // altas: el bebé se va con su mamá
       for (const al of altas) {
@@ -641,7 +737,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
       const bub = (b, x, y) => { if (b && now >= b.at && now - b.at < b.dur) A.bubble(ctx, x, y, b.txt, W, Math.min(1, (b.dur - (now - b.at)) / 200)) }
       if (mom) { const mh = momHead(); bub(momB, mh.x + 10, mh.y - mh.r * 1.25) }
       bub(cris_, cris.x - 20, cris.y - cris.r * 1.25)
-      if (dad && !dad.out && !dad.faint) bub(dadB, door.x - 30, door.y - 6)
+      if ((dad && !dad.out && !dad.faint) || (mario && !mario.gone && (!mario.faint || mario.up)) || stableAt != null) bub(dadB, door.x - 30, door.y - 6)
       if (labor && contr.some(c => !c.fake && !c.hit && Math.abs(now - c.peak) <= 140) && mom.prog < mom.need) {
         ctx.save(); ctx.globalAlpha = 0.85 + 0.15 * Math.sin(now / 60)
         ctx.font = 'bold 15px system-ui'; ctx.fillStyle = '#ff2f7a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.textAlign = 'center'
@@ -655,6 +751,8 @@ export default function Paritorio({ seed, theme, onFinish }) {
         const waiting = babies.filter(b => b.state === 'cart' || b.state === 'fly' || b.state === 'drag').length
         const rows = [['👶 Bebés nacidos', S.born], ['🛏️ Bien colocados', S.placed], ['💪 Empujones perfectos', S.perfect], ['❌ Fallos', S.wrong + S.offs], ['🚪 Papás echados', S.dads]]
         if (S.leo) rows.push(['👑 Leo', '¡nació!'])
+        if (S.jesusPlaced) rows.push(['⭐ Niño Jesús', 'en su pesebre'])
+        if (S.notes) rows.push(['🎵 Notas de «Noche de paz»', S.notes])
         if (S.cry) rows.push(['😭 Llantos', `−${S.cry}`])
         if (waiting) rows.push(['🛒 Sin colocar', waiting])
         setEnd({ total: S.score, rows })
@@ -676,7 +774,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
       <p>Navidad en el paritorio y {heroName} está de guardia. <b>Arriba:</b> en cada contracción un <b>aro rosa</b> se cierra sobre la barriga. <b>Toca la pantalla</b> (donde sea, arriba) justo cuando llegue al círculo. Los aros <b>grises</b> son falsas: no toques.</p>
       <p><b>Abajo:</b> arrastra cada bebé a <b>su incubadora</b>; se queda dormidito y luego se va de alta con su mamá. Primero manda el <b>color</b>, luego el <b>nombre</b>… y al final, los que pesan poco y los amarillitos tienen sitio especial.</p>
       <p>Equivocarte −80. Si se acumulan, lloran 😭. Y echa a los papás nerviosos de la puerta.</p>
-      <p><b>3 fases · 2:55 min.</b> Al final… ¡sorpresa! 👶</p>
+      <p><b>3 fases y un final muy especial · 3 min.</b> Esta noche hay sorpresas de Navidad ⭐</p>
     </Ready>
   )
   return (
@@ -684,7 +782,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
       <div className="pt-hud"><HUD left={left} total={TIME} score={hud.score} extra={<span className={`pill ${hud.mult > 1 ? 'fire' : ''}`}>👶 {hud.born}{hud.mult > 1 ? ` · x${hud.mult}` : ''}</span>} /></div>
       <canvas ref={canvasRef} className="pt-canvas" />
       {banner && !end && <div className="phase-banner pt-banner" key={banner.i}><small>{banner.tag}</small>{banner.name}<span>{banner.desc}</span></div>}
-      {end && <Summary rows={end.rows} total={end.total} title="¡Fin de la guardia!" onDone={() => onFinish(end.total)} />}
+      {end && <Summary rows={end.rows} total={end.total} title="¡Feliz Navidad! ⭐" onDone={() => onFinish(end.total)} />}
     </div>
   )
 }
