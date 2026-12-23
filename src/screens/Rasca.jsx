@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
 import { sfx } from '../games/sfx'
 import { TIENDA } from '../casino'
-import { notify, useOcupado } from '../ui'
+import { notify, useAtras, useOcupado } from '../ui'
 import { Pin } from './CasinoHoy'
 import Lamina, { Moneda, monedaDe } from './Lamina'
 
@@ -20,17 +20,21 @@ export default function Rasca({ A, me, d, reload, setHold, irMonedas }) {
   const [boleto, setBoleto] = useState(null)
   const [busy, setBusy] = useState(false)
   useOcupado(busy || !!boleto)
-  const hay = d.rasca > 0
+  const hay = d.rasca > 0, fuera = useRef(false), visto = useRef(false)
+  // Se puede salir cuando se quiera: el premio ya está cobrado, así que si no se ha llegado a ver, se dice
+  const avisa = (premio) => { if (premio) notify(`Ese boleto tenía premio: te llevas ${premio} piñitas.`) }
   async function coger() {
-    setBusy(true); setHold(d.yo.saldo)
-    try { const { premio, quedan } = await A.rasca(); setBoleto({ id: Date.now(), premio, quedan, c: casillas(premio) }); sfx.tap() } catch (e) { setHold(null); setBoleto(null); notify(e.message) }
+    setBusy(true); setHold(d.yo.saldo); fuera.current = false
+    try { const { premio, quedan } = await A.rasca(); if (fuera.current) avisa(premio); else visto.current = false, setBoleto({ id: Date.now(), premio, quedan, c: casillas(premio) }); sfx.tap() } catch (e) { setHold(null); setBoleto(null); notify(e.message) }
     reload(); setBusy(false)
   }
-  const cerrar = () => { setHold(null); setBoleto(null) }
+  const cerrar = () => { fuera.current = true; setHold(null); setBoleto(null) }
+  const salir = () => { sfx.tap(); cerrar(); if (!visto.current) avisa(boleto.premio) }
+  useAtras(!!boleto, salir)
   return (
     <>
       <button className={`rc-boton ${hay ? 'on' : ''}`} disabled={!hay || busy} onClick={coger}>🎟️ {hay ? 'Rasca y gana gratis' : 'Mañana, 3 rascas más'}{hay && <em>{d.rasca}</em>}</button>
-      {boleto && <Boleto key={boleto.id} b={boleto} A={A} me={me} d={d} reload={reload} busy={busy} onVer={() => setHold(null)} onOtro={coger} onClose={cerrar} onMonedas={() => { cerrar(); irMonedas() }} />}
+      {boleto && <Boleto key={boleto.id} b={boleto} A={A} me={me} d={d} reload={reload} busy={busy} onVer={() => { visto.current = true; setHold(null) }} onOtro={coger} onClose={salir} onMonedas={() => { cerrar(); irMonedas() }} />}
     </>
   )
 }
@@ -53,9 +57,11 @@ function Boleto({ b, A, me, d, reload, busy, onVer, onOtro, onClose, onMonedas }
     sfx.tap(); setMoneda(k)
     try { await A.wear('moneda', k); reload() } catch (e) { setMoneda(antes); notify(e.message) }
   }
+  const otro = !b.premio && b.quedan > 0
   const num = String(b.id).slice(-6)
   return (
-    <div className="modal-bg" role="dialog" aria-modal="true" aria-label="Rasca y gana">
+    <div className="modal-bg rc-fondo" role="dialog" aria-modal="true" aria-label="Rasca y gana">
+      <button className="rc-x" aria-label="Cerrar" onClick={onClose}>✕</button>
       <div className="rc-sombra"><div className="rc-boleto">
         <div className="rc-cab"><img src="/logo.svg" alt="" /><h2><span>Rasca</span> y gana</h2><i>Hasta<b>100</b></i></div>
         <p className="rc-como">Tres cifras iguales y te las llevas</p>
@@ -67,8 +73,8 @@ function Boleto({ b, A, me, d, reload, busy, onVer, onOtro, onClose, onMonedas }
         </div>
         <div className="rc-pie" aria-live="polite">
           {fin ? <><p>{b.premio ? <>Te llevas <Pin n={b.premio} /></> : 'Esta vez no ha tocado'}</p>
-            <button className="cs-go" disabled={busy} onClick={!b.premio && b.quedan > 0 ? onOtro : onClose}>{b.premio ? 'Me las llevo' : b.quedan > 0 ? 'A por otro' : 'Mañana más'}</button>
-            <button className="rl-otra" onClick={onMonedas}>Rascar con otra moneda</button></>
+            <button className="cs-go" disabled={busy} onClick={otro ? onOtro : onClose}>{b.premio ? 'Me las llevo' : otro ? 'A por otro' : 'Mañana más'}</button>
+            <div className="rc-fila"><button className="rl-otra" onClick={onMonedas}>Otra moneda</button>{otro && <button className="rl-otra" onClick={onClose}>Salir</button>}</div></>
             : <>{mias.length > 0 ? <div className="rc-monedas" role="group" aria-label="Con qué moneda rascas">{[null, ...mias].map((k) => <button key={k || 'pina'} className={moneda === k ? 'on' : ''} aria-pressed={moneda === k} aria-label={k ? TIENDA.moneda.items[k] : 'Piñita'} onClick={() => cambiar(k)}><Moneda k={k} name={me.name} emoji={me.emoji} /></button>)}</div> : <p>Rasca las bolas con el dedo</p>}
               <button className="rl-otra" onClick={ver}>Destaparlo todo</button></>}
         </div>
