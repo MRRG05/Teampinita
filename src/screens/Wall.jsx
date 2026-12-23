@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { fmtMsgTime } from '../util'
 import { Avatar } from '../caras'
 import { listNames } from '../liga'
+import { Trofeo } from './Trofeos'
+import { MisionCard, useMision } from './Mision'
 
 const QUICK = ['🔥', '😂', '🤡', '👑', '🧑‍🍳', '🪨 carbón pa ti', 'GG', 'Mañana os reviento']
 const REACTS = ['❤️', '😂', '🔥', '👏', '😱', '🤡']
-export default function Wall({ A }) {
+export default function Wall({ A, me, trofeos }) {
+  const [mision, loadMision] = useMision(A, 30000)
   const [msgs, setMsgs] = useState([])
   const [text, setText] = useState('')
   const [err, setErr] = useState('')
@@ -29,6 +32,7 @@ export default function Wall({ A }) {
   }
   return (
     <div className="wall">
+      <MisionCard bar A={A} me={me} data={mision} reload={loadMision} />
       <div className="panel msgs">
         <h3>💬 Muro de piques</h3>
         {msgs.length === 0 && <p className="hint">Nadie ha dicho nada todavía. Rompe el hielo… 🧊</p>}
@@ -42,7 +46,7 @@ export default function Wall({ A }) {
               <div className="msg-col">
               {open === m.id && <div className="rx-pick">{REACTS.map((e) => <button key={e} className={mineR === e ? 'on' : ''} aria-label={`Reaccionar con ${e}`} onClick={() => react(m.id, e)}>{e}</button>)}</div>}
               <div className={`msg ${m.mine ? 'mine' : ''} ${rs.length ? 'has' : ''}`} role="button" tabIndex={0} aria-label="Reaccionar" onClick={() => setOpen(open === m.id ? null : m.id)}>
-                {!m.mine && msgs[i - 1]?.name !== m.name && <div className="msg-who">{m.name}</div>}
+                {!m.mine && msgs[i - 1]?.name !== m.name && <div className="msg-who">{m.name}{trofeos?.[m.name]?.wear && <Trofeo t={trofeos[m.name].wear} size={19} label />}</div>}
                 <div className="msg-body">{m.body}</div>
                 <div className="msg-time">{fmtMsgTime(m.created_at)}</div>
               </div>

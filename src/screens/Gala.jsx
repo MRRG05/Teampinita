@@ -18,7 +18,7 @@ const FRASE = {
 const face = (p, mood) => faceSrc(p.name, mood)
 const ORDER = [3, 1, 0, 2, 4] // de izquierda a derecha: 4.º, 2.º, 1.º, 3.º, 5.º
 
-export default function Gala({ b, me, final = false, onClose }) {
+export default function Gala({ b, me, final = false, changed = false, onClose }) {
   const day = b.days[0]
   const pod = useMemo(() => (final ? leaguePodium(b) : dayPodium(day)), [b, final])
   const n = pod.length
@@ -92,8 +92,8 @@ export default function Gala({ b, me, final = false, onClose }) {
       <div className="gl-curtain l" /><div className="gl-curtain r" />
       {k == null && <div className="gl-intro">
         <span className="dc-kick">{final ? 'Se acabó la liga' : fmtDay(day.day)}</span>
-        <Titulo text={final ? 'La gran final' : 'La gala de medianoche'} />
-        <p>{final ? 'Ya hay podio de la liga. ¿Quién se lleva los regalos?' : `Ya hay resultados. ${n > 1 ? `¿Quién está entre los ${n} primeros?` : '¿Quién ha ganado?'}`}</p>
+        <Titulo text={changed ? '¡Cambio en el podio!' : final ? 'La gran final' : 'La gala de medianoche'} />
+        <p>{changed ? 'Alguien ha acabado su partida justo a tiempo y los puestos han cambiado. Este es el podio bueno.' : final ? 'Ya hay podio de la liga. ¿Quién se lleva los regalos?' : `Ya hay resultados. ${n > 1 ? `¿Quién está entre los ${n} primeros?` : '¿Quién ha ganado?'}`}</p>
         <button className="r2-play cv-play" onClick={(e) => { e.stopPropagation(); setK(n - 1) }}><span className="r2-shine" />¡Que empiece!</button>
       </div>}
     </div>
@@ -123,7 +123,7 @@ function League({ b, me, final, close }) {
       <div className="gl-facts">
         {facts.map((f) => <p key={f.t}>{f.icon} <b>{listNames(f.w)}</b> {f.w.length > 1 ? 'ganan' : 'gana'} en {f.t}</p>)}
         {full.length > 0 && <p>🧠 Trivial perfecto: <b>{listNames(full)}</b></p>}
-        {late && <p>⏳ Hasta las 00:20 puede moverse, si alguien está terminando una partida.</p>}
+        {late && <p>⏳ Hasta las 00:20 puede moverse, si alguien está terminando una partida. Si cambia el podio, te lo enseñamos otra vez.</p>}
       </div>
       <button className="r2-play cv-play" onClick={close}><span className="r2-shine" />{final ? '¡Feliz año, piñitas!' : 'Vamos con el juego de hoy'}</button>
     </div>

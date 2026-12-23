@@ -11,12 +11,13 @@ const importar = () => import('./screens/Hackeo')
 const Escena = lazy(importar)
 
 export const hackVisto = (day) => !!day && localStorage.getItem(VISTO) === day
+const ventana = () => !!document.querySelector('[aria-modal="true"]') // cualquier otra ventana a pantalla completa
 const escribiendo = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')
 
 // ¿Se puede interrumpir ahora mismo? Ni antes de la hora, ni en los 5 minutos previos a los resultados.
 export function buenMomento(hoy, now = Date.now()) {
   const desde = Date.parse(hoy?.theme?.hack?.desde), fin = Date.parse(hoy?.reveal_at)
-  return now >= desde && now < fin - 5 * 60000 && document.visibilityState === 'visible' && !escribiendo() && !hayAlgoAbierto()
+  return now >= desde && now < fin - 5 * 60000 && document.visibilityState === 'visible' && !escribiendo() && !ventana() && !hayAlgoAbierto()
 }
 
 export function useHackeo(hoy, libre) {

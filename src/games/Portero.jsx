@@ -4,6 +4,7 @@ import { Ready, HUD, Scene, Summary, Burst } from './common'
 import { sfx, audioCtx, isMusicOff } from './sfx'
 import { personSrc, stampSrc, boothSrc } from './porteroArt'
 import { NOCHE_DE_PAZ } from './sound'
+import { maloOculto } from '../util'
 import './portero.css'
 
 // El portero del grupo: Pablo, el que gestiona las entradas y salidas del grupo de WhatsApp,
@@ -89,7 +90,7 @@ function leoCase() {
 
 // Ex del grupo (se pueden cambiar desde theme.exes: [{ name, job, why, hi, look }]). Con cariño, sin hacer sangre.
 const EXES = [
-  { name: 'Matías', job: 'Embolioman', why: 'Se enfadó y desapareció', hi: 'Vengo en son de paz… y sin cubo de fregona 🪣', look: { hair: '#5a3a22', style: 'short', shirt: '#4a6a8a', grumpy: true } },
+  { name: 'Matías', job: maloOculto() ? 'Prefiere no decirlo' : 'Embolioman', why: 'Se enfadó y desapareció', hi: 'Vengo en son de paz… y sin cubo de fregona 🪣', look: { hair: '#5a3a22', style: 'short', shirt: '#4a6a8a', grumpy: true } },
   { name: 'Juan', bribe: true, job: 'Maquinista de tren', why: 'Fardar de millonario (era mentira)', hi: 'Abre, que os invito a todos… la semana que viene 💸🚂', look: { hair: '#2a2a2a', style: 'short', acc: 'train', shirt: '#2a3a6a', collar: true, gold: true } },
 ]
 // Mensajes que llevan a la expulsión (fase 3)

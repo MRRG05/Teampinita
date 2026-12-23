@@ -2,10 +2,13 @@ import { useState } from 'react'
 import { enablePush, isIOS, isStandalone, pushSupported } from '../push'
 import { notify } from '../ui'
 import { faceSrc } from '../caras'
+import { Vitrina } from './Trofeos'
 
 const EMOJIS = ['🚒', '💊', '👶', '✈️', '📜', '🥐', '🪖', '🍎', '💉', '⚡', '🏖️', '📣', '🧠', '💻', '🎄', '🎅', '🤶', '⛄', '🦌', '🎁', '⭐', '🍪', '🧦', '🔔', '🐧', '🍷', '🥂', '🍫', '🧑‍🎄', '🌲', '❄️', '🍗', '🦃', '👑', '🤡', '😎', '🐻', '🦊']
 
-export default function Me({ A, me, setMe, logout }) {
+export default function Me({ A, me, setMe, logout, trofeos, onWear }) {
+  const has = !!trofeos?.[me.name]
+  const [view, setView] = useState('vitrina')
   const [pin, setPin] = useState('')
   const [pushOn, setPushOn] = useState(pushSupported() && Notification.permission === 'granted')
   async function pick(e) {
@@ -17,8 +20,11 @@ export default function Me({ A, me, setMe, logout }) {
   async function push() {
     try { await enablePush(A); setPushOn(true); notify('¡Avisos activados! 🔔') } catch (x) { notify(x.message) }
   }
+  const sub = has && <div className="tr-tabs">{[['vitrina', '🏅 Mis trofeos'], ['ajustes', '⚙️ Ajustes']].map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} aria-pressed={view === k} onClick={() => setView(k)}>{l}</button>)}</div>
+  if (has && view === 'vitrina') return <div>{sub}<Vitrina A={A} name={me.name} emoji={me.emoji} d={trofeos[me.name]} me onWear={onWear} /></div>
   return (
     <div>
+      {sub}
       <div className="panel center">
         {faceSrc(me.name) ? <img className="me-face" src={faceSrc(me.name, 'happy')} alt="" /> : <div className="emoji-xl">{me.emoji}</div>}
         <h2>{me.name} {faceSrc(me.name) && me.emoji}</h2>
