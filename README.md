@@ -17,4 +17,6 @@ Con `supabase/020_hora_hype.sql` y dos claves en `app_config`: `cierre` (primer 
 ## Casino Piñita
 Apuestas, ruleta, retos y tienda con piñitas, monedas de mentira que no dan puntos ni ventaja en la liga (`supabase/017_casino.sql`, `src/casino.js`, `src/screens/Casino.jsx`). Solo aparece si existe la clave `casino` en `app_config` (primer día por el que se puede apostar). Ensayo sin guardar nada: `/?casino=1`.
 
+Volver a jugar en el Salón a juegos de días ya cerrados da piñitas (`supabase/021_salon.sql`): 5 por partida, 2 veces por juego y 20 al día como mucho. Se guarda en `salon_plays`, aparte de `attempts`, así que no toca la liga.
+
 Sala de póker en directo (`supabase/018_poker.sql`, `src/poker.js`, `src/screens/Poker.jsx`): Texas Hold'em de 2 a 8 por mesa. Las cartas tapadas solo salen del servidor para su dueño y las mesas avanzan cuando alguien las mira, sin procesos de fondo. Va aparte del resto del casino: solo aparece si existe la clave `poker` en `app_config`. `src/pokerDemo.js` es la mesa de mentira del ensayo.

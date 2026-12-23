@@ -31,7 +31,7 @@ export default function AnuncioCasino({ d, me, pausa, onOpen }) {
         <div className="an-foto"><img src={dadoSrc(5)} alt="" /><Muneco name={me.name} look={{ gorro: 'corona' }} /><img src={dadoSrc(6)} alt="" /></div>
         <p className="an-saldo">Ya tienes <Pin n={d.yo.saldo} /> piñitas</p>
         <ul>
-          <li><i>🍍</i><span><b>Cómo se consiguen</b>Todos empezáis con 100. Cada día caen 20 más, y otras 10 por cada juego que juegues y 10 por contestar el trivial.</span></li>
+          <li><i>🍍</i><span><b>Cómo se consiguen</b>Todos empezáis con 100. Cada día caen 20 más, y otras 10 por cada juego que juegues y 10 por contestar el trivial. Repetir juegos de otros días en el Salón da hasta 20 más.</span></li>
           <li><i>🎰</i><span><b>Dónde se juegan</b>Apuesta quién gana mañana, gira la ruleta, reta a alguien{d.poker ? ' o siéntate en la mesa de póker en directo' : ''}.</span></li>
           <li><i>🛍️</i><span><b>En qué se gastan</b>Gorros, marcos y motes para ti. Y bromas para los demás, como un tomatazo en la cara.</span></li>
         </ul>

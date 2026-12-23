@@ -180,7 +180,7 @@ function Cobro({ d, me, mesa, onClose }) {
 }
 
 function Ricos({ me, d }) {
-  const y = d.yo, rows = [['Para empezar', 100], ['Paga diaria (20 cada día)', y.paga], ['Por jugar (10 cada juego)', y.juegos], ['Por contestar el trivial (10 al día)', y.trivial], ['Apuestas', y.apuestas], ['En las mesas de juego', y.mesas], ['Retos', y.retos], ['Gastado en la tienda', -y.gastado], ['Apartado en apuestas, retos y póker', -y.en_juego]].filter((r) => r[1])
+  const y = d.yo, rows = [['Para empezar', 100], ['Paga diaria (20 cada día)', y.paga], ['Por jugar (10 cada juego del día, 5 en el Salón)', y.juegos], ['Por contestar el trivial (10 al día)', y.trivial], ['Apuestas', y.apuestas], ['En las mesas de juego', y.mesas], ['Retos', y.retos], ['Gastado en la tienda', -y.gastado], ['Apartado en apuestas, retos y póker', -y.en_juego]].filter((r) => r[1])
   return (
     <>
       <div className="panel">
@@ -196,7 +196,7 @@ function Ricos({ me, d }) {
       <div className="panel">
         <h3>De dónde salen tus piñitas</h3>
         <table className="cs-cuentas"><tbody>{rows.map(([l, n]) => <tr key={l}><td>{l}</td><td className={n < 0 ? 'dn' : ''}>{n > 0 ? '+' : ''}{n}</td></tr>)}<tr className="sum"><td>Tienes</td><td>{y.saldo}</td></tr></tbody></table>
-        <p className="hint">Si te arruinas, mañana hay paga otra vez. Jugar los juegos del día también da piñitas, ganes o pierdas.</p>
+        <p className="hint">Si te arruinas, mañana hay paga otra vez. Jugar los juegos del día también da piñitas, ganes o pierdas. Y en el Salón, volver a jugar a los de otros días da hasta 20 más.</p>
       </div>
       {d.bromas.length > 0 && <div className="panel"><h3>🤡 Últimas fechorías</h3>{d.bromas.map((b) => <p key={b.id} className="cs-fech"><b>{corto(quien(d, b.de).name)}</b> a <b>{corto(quien(d, b.a).name)}</b>: {TIENDA.broma.items[b.item].toLowerCase()} <small>{fmtMsgTime(b.at)}</small></p>)}</div>}
     </>

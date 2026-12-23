@@ -899,6 +899,10 @@ table.rank { width: 100%; border-collapse: collapse; font-size: 15px; }
 .tabs button { font-size: 10px; min-width: 0; }
 .arc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 12px 12px; }
 .arc-card { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 8px 12px; border: 0; border-radius: 18px; background: linear-gradient(160deg, #fffdf6, #f3e6cf); color: #3a2400; box-shadow: 0 5px 0 rgba(0,0,0,.18), 0 10px 20px rgba(0,0,0,.18); font: inherit; text-align: center; }
+.arc-card { position: relative; } .arc-mas { position: absolute; top: 8px; right: 8px; font-style: normal; } .arc-mas .pin-n { font-size: 15px; color: #8a5200; }
+.arc-pin { margin-top: 10px; } .arc-pin b { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; } .arc-pin small { display: block; font-size: 12.5px; color: var(--muted); }
+.arc-pin i { display: block; height: 10px; margin: 8px 0 6px; border-radius: 99px; background: rgba(0,0,0,.12); overflow: hidden; } .arc-pin u { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ffb92e, #ffd45a); transition: width .5s; }
+.arc-gana { display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 800; } .arc-gana .pin-n { font-size: 26px; color: #8a5200; }
 .arc-card:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
 .arc-card.alumnos { background: linear-gradient(160deg, #eef6ff, #d6e6fb); }
 .arc-icon { font-size: 40px; line-height: 1.1; }
