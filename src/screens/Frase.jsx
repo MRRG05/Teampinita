@@ -192,13 +192,13 @@ export function FraseAutores({ x, me, onDone, done }) {
 
 // Ensayo con frases inventadas, sin guardar nada: /?frase=1
 export function FraseDemo() {
-  const text = 'Cristi nunca olvidará al bebé que nada más nacer le dijo: «____»'
+  const text = 'El peor regalo de amigo invisible de la historia fue ____' // inventada: las de verdad no van en el repositorio
   const [fase, setFase] = useState('escribe')
   const [st, setSt] = useState({ mine: null, votes: [] })
   const [t0] = useState(Date.now)
   const otras = [
-    ['Antonio', '¿Esto es todo? En la barriga había mejor ambiente', 5], ['Mabel', 'Ponme lo de siempre', 4], ['Pablo', '¿Hay wifi o me vuelvo?', 3], ['Esther', 'Yo había pedido ventanilla', 3],
-    ['Claudia', 'Cinco minutitos más', 1], ['Mario', 'A sus órdenes, mi matrona', 1], ['Paula', 'Hello, good morning', 0],
+    ['Antonio', 'media docena de calcetines, todos del pie izquierdo', 5], ['Mabel', 'un vale por un abrazo, caducado', 4], ['Pablo', 'el mismo que regalé yo el año pasado', 3], ['Esther', 'una vela con olor a lentejas', 3],
+    ['Claudia', 'un puzle de mil piezas con novecientas', 1], ['Mario', 'un calendario de 2019', 1], ['Paula', 'una piedra, pero envuelta con cariño', 0],
   ].map(([name, body, votes], i) => ({ id: `a${i}`, name, emoji: '🎄', body, votes }))
   const all = [...otras, ...(st.mine ? [{ id: 'yo', name: 'Miguel', emoji: '🧑‍💻', body: st.mine, votes: 2 }] : [])].map((a) => ({ ...a, votes: a.votes + (st.votes.includes(a.id) ? 1 : 0) })).sort((a, b) => b.votes - a.votes)
   const day = '2026-12-25', at = (m) => new Date(t0 + m * 60000).toISOString()
