@@ -18,6 +18,7 @@ import './laboratorio.css'
 //  5 quitar el carbón que ha echado el malo · 6 calentar en la zona verde · 7 enrasar (el menisco en la raya: chorro y gotas)
 //  8 agitar · 9 darle tres cucharadas a Piñita cuando abre la boca. Los pasos perfectos seguidos hacen racha.
 // Si el reloj llega a 0, Mabel acaba la fórmula a ojo: Piñita se cura igual, pero sin los puntos que faltaban ni el extra de tiempo.
+// Guiño a Breaking Bad: de calentar a agitar Mabel lleva sombrero negro y gafas, y la partida acaba con «Breaking Bata» (epilogo), que no da puntos.
 const TIME = 180
 const FINAL = '#37e0a0'
 const STEPS = [
@@ -26,7 +27,7 @@ const STEPS = [
   { k: 'mostrador', name: '¡Din, don! Clientes', how: <>Viene medio Team Piñita con prisas. Lee qué le pasa a cada uno y toca <b>lo que necesita</b>. ¡Piñita espera!</> },
   { k: 'mezclar', name: 'Al matraz, en orden', how: <>Toca los tarros <b>en el orden de la receta</b> y echa cada uno hasta la <b>raya amarilla</b>. ¡Lee bien la etiqueta!</> },
   { k: 'filtrar', name: '¡Sabotaje! Carbón', how: <>Alguien ha echado <b>carbón</b> en la mezcla. <b>Tócalo</b> antes de que llegue arriba. Las estrellas ⭐, ni tocarlas.</> },
-  { k: 'calentar', name: 'Calienta la fórmula', how: <>Mantén pulsado para dar gas. Deja la temperatura en la <b>zona verde</b>. Si hierve, se sale.</> },
+  { k: 'calentar', name: 'Calienta la fórmula', how: <>Mabel se pone el sombrero: va en serio. Mantén pulsado para dar gas y deja la temperatura en la <b>zona verde</b>. Si hierve, se sale.</> },
   { k: 'enrasar', name: 'Enrasa', how: <>Mantén pulsado para echar agua y acaba <b>gota a gota, con toques</b>. La curva, por abajo, tiene que tocar la raya.</> },
   { k: 'agitar', name: '¡Tapa y agita!', how: <>Sacude el matraz con el dedo, <b>arriba y abajo</b>, con ganas.</> },
   { k: 'dar', name: '¡Abre la boquita!', how: <>Dale <b>3 cucharadas</b> a Piñita: toca justo cuando <b>abra la boca</b>. Si la tiene cerrada, se cae todo.</> },
@@ -43,6 +44,7 @@ const LIQUIDOS = [
 ]
 const ZONES = [{ z: [58, 66], t: 3.5 }, { z: [82, 89], t: 3.5 }]
 const NOTAS = 15 // 2 pesadas, mortero, mostrador, 5 líquidos, carbón, 2 puntos de calor, enrasar, agitar y cucharadas
+const SOMBRERO = ['calentar', 'enrasar', 'agitar'] // pasos en los que Mabel lleva el sombrero de Breaking Bad
 const GRIND = 8, SHAKES = 12, LV0 = -46
 const SAY = {
   perfect: ['¡Precisión de farmacéutica! ✨', '¡Clavado!', '¡Ni con pipeta de oro!'],
@@ -91,7 +93,7 @@ export default function Laboratorio({ seed, base = 0, onDone }) {
       const id = k + m; if (id in caras) return caras[id]
       caras[id] = null; const i = new Image()
       i.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 360; c.getContext('2d').drawImage(i, 0, 0, 360, 360); caras[id] = c }
-      i.src = bustSrc(k, m, k === 'mabel'); return null
+      i.src = bustSrc(k, m, k === 'mabel' || k === 'heisen'); return null
     }
     const putCara = (k, m, x, y, s) => { const c = cara(k, m); if (c) g.drawImage(c, x - s / 2, y - s * 0.935, s, s) }
 
@@ -178,7 +180,7 @@ export default function Laboratorio({ seed, base = 0, onDone }) {
       if (k === 'mezclar') nextJar()
       if (k === 'filtrar') talk('¡Fuera ese carbón! ¡Las estrellas se quedan!', 'oops')
       if (k === 'dar') talk('¡Que viene el avioncito…!', 'happy')
-      if (k === 'calentar') talk('Primero, templadito: entre 58 y 66 grados')
+      if (k === 'calentar') talk('Decid mi nombre… 😎 Y el gas, entre 58 y 66 grados')
       if (k === 'enrasar') { talk('El menisco, ¡a la altura de los ojos!'); setBtn(true) }
       if (k === 'agitar') talk('¡Con salero, que se mezcle!', 'happy')
     }
@@ -267,7 +269,7 @@ export default function Laboratorio({ seed, base = 0, onDone }) {
     const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * (W / r.width), (e.clientY - r.top) * (H / r.height)] }
     let pid = null
     function down(e) {
-      e.preventDefault(); if (S.stage === 'final') { if (S.now - S.finalAt > (S.late ? 4800 : 3600)) endNow(); return }
+      e.preventDefault(); if (S.stage === 'final') { if (S.ep) { if (S.now - S.ep > 1200) endNow() } else if (S.now - S.finalAt > (S.late ? 4800 : 3600)) epilogo(); return }
       if (S.stage !== 'play') return
       if (!S.run) { return }
       if (STEPS[S.step].k === 'filtrar') { quita(...at(e)); return }
@@ -577,7 +579,37 @@ export default function Laboratorio({ seed, base = 0, onDone }) {
         g.save(); g.translate(L.cx, L.bench + 37); g.rotate(-0.025); g.fillStyle = '#efe4c8'; A.rr(g, -W * 0.42, -21, W * 0.84, 42, 4); g.fill(); A.text(g, '«¡Maldita boticaria! Esto no queda así…»', 0, -6, 13.5, '#3a1a1a', { weight: 800, max: W * 0.8 }); A.text(g, 'Firmado: ???', 0, 11, 12, '#a01828', { max: W * 0.8 }); g.restore(); g.globalAlpha = 1
       }
       if (S.flash) { const f = 1 - (now - S.flash) / 420; if (f > 0) { g.fillStyle = `rgba(255,255,255,${f})`; g.fillRect(0, 0, W, H) } }
-      if (t > 11) endNow()
+      if (t > 10) epilogo()
+    }
+    // «Breaking Bata»: Mabel con sombrero negro delante de la autocaravana. Dura 8 s y se salta tocando.
+    let desierto = null
+    function epilogo() {
+      if (S.ep || S.over) return
+      S.ep = S.now; S.parts = []; S.floats = []; musica.stop(0.3)
+      ;[[165, 0], [196, 0.22], [220, 0.44], [165, 0.88], [147, 1.1], [165, 1.5]].forEach(([f, d]) => { synth.tone(f * 1.06, 0.55, 'sawtooth', 0.05, f, d); synth.tone(f / 2, 0.7, 'triangle', 0.11, null, d) }) // guitarra polvorienta
+    }
+    function paintEpilogo(now) {
+      const t = (now - S.ep) / 1000, pop = (d) => { const z = clamp((t - d) * 4, 0, 1); return z < 1 ? z * (1.6 - 0.6 * z) : 1 }
+      if (!desierto || desierto.width !== cv.width || desierto.height !== cv.height) { desierto = document.createElement('canvas'); desierto.width = cv.width; desierto.height = cv.height; const b = desierto.getContext('2d'); b.scale(dpr, dpr); A.drawDesert(b, W, H) }
+      g.drawImage(desierto, 0, 0, W, H)
+      const ms = Math.min(W * 0.5, H * 0.36, 300), mx = W / 2 - ms * 0.42, px = W / 2 + ms * 0.52, k = ms / 92, cw = Math.min(W * 0.56, H * 0.36, 380)
+      A.drawCaravan(g, W / 2 + W * 0.02, H - ms * 0.86, cw, now)
+      // título: dos casillas de la tabla periódica
+      const s = Math.min(W * 0.18, H * 0.105, 92), y0 = 58 + H * 0.02, x0 = W / 2 - s * 1.78, f = { font: A.LILITA, weight: 400, align: 'left', stroke: '#0c2a1c', sw: 7 }
+      for (const [i, sy, n, resto] of [[0, 'Br', 35, 'eaking'], [1, 'Ba', 56, 'ta']]) {
+        const z = pop(0.25 + i * 0.55), x = x0 + i * s * 1.1, y = y0 + i * s * 1.1; if (z <= 0) continue
+        g.save(); g.translate(x + s / 2, y + s / 2); g.scale(z, z); A.drawTile(g, -s / 2, -s / 2, s, sy, n); g.restore()
+        g.globalAlpha = clamp((t - 0.45 - i * 0.55) * 4, 0, 1); A.text(g, resto, x + s * 1.12, y + s * 0.6, s * 0.84, '#fff', f); g.globalAlpha = 1
+      }
+      const habla = t > 3.4
+      A.drawPina(g, px, H - 26 * k, k * 0.8, { mood: habla ? 'happy' : 'idle', now }); A.drawShades(g, px, H - 26 * k, k * 0.8)
+      putCara('heisen', habla ? 'happy' : 'idle', mx, H + ms * 0.02 - (habla ? 0 : Math.sin(now / 500) * 1.5), ms)
+      const sz = clamp(W * 0.047, 16, 23), yb = H - ms * 0.99 - 12, bw = Math.min(W - 24, 420)
+      if (t > 1.7 && !habla) A.speech(g, 'Oye… ¿y tú quién eres?', px, yb, bw, sz, px, W)
+      if (habla) { const z = pop(3.4); g.save(); g.translate(mx, yb); g.scale(z, z); g.translate(-mx, -yb); A.speech(g, 'Yo soy la que receta.', mx, yb, bw, sz * 1.12, mx, W); g.restore(); if (!S.epTon) { S.epTon = true; synth.tone(82, 1.4, 'triangle', 0.2); synth.tone(98, 1.4, 'sawtooth', 0.04); sfx.boom() } }
+      if (t > 5) { g.globalAlpha = clamp((t - 5) * 3, 0, 1); chip('El azul es de otra serie. Lo nuestro es verde menta.', W / 2, y0 + s * 2.1 + 26, 13); g.globalAlpha = 1 }
+      if (t < 0.4) { g.fillStyle = `rgba(0,0,0,${1 - t / 0.4})`; g.fillRect(0, 0, W, H) }
+      if (t > 8) endNow()
     }
     const titulo = () => TITULOS.find(([p]) => pureza() >= p)[1]
     const pureza = () => Math.round((S.q.reduce((a, b) => a + b, 0) / NOTAS) * 100)
@@ -586,7 +618,8 @@ export default function Laboratorio({ seed, base = 0, onDone }) {
       if (!bg) paintBg()
       g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0)
       if (S.shake) g.translate(Math.sin(now / 17) * S.shake * 12, Math.cos(now / 21) * S.shake * 8)
-      if (S.stage === 'final') paintFinal(now)
+      if (S.ep) paintEpilogo(now)
+      else if (S.stage === 'final') paintFinal(now)
       else if (S.stage === 'play') {
         if (STEPS[S.step]?.k !== 'dar') A.drawBed(g, L.bedX, L.bedY, L.bs, S.left / TIME, now) // en las cucharadas ya está en grande
         const st = STEPS[Math.min(S.step, STEPS.length - 1)]; if (st) paint[st.k](now)
@@ -604,7 +637,7 @@ export default function Laboratorio({ seed, base = 0, onDone }) {
       musica.volume(1)
     }
     function endNow() {
-      if (S.over) return; S.over = true
+      if (S.over) return; S.over = true; musica.play('joy', 1)
       onDone({
         pts: Math.round(S.score), saved: !S.late,
         rows: [['🧪 Pureza de la fórmula', `${pureza()} %`], ['🎓 Título', titulo()], ['📏 Enrasado', S.enr == null ? 'sin hacer' : Math.abs(S.enr) < 0.05 ? '¡clavado!' : `a ${coma(Math.abs(S.enr))} mm`], ['🍍 Piñita salvada', S.late ? 'por los pelos' : `con ${S.saved} s de sobra`], ['⚗️ Puntos de laboratorio', Math.round(S.score)]],
@@ -619,7 +652,7 @@ export default function Laboratorio({ seed, base = 0, onDone }) {
       if (S.run && S.now - hudAt > 200) { hudAt = S.now; push() }
     }
     raf = requestAnimationFrame(frame)
-    ;[...K.list.flatMap((c) => [[c.k, 'oops'], [c.k, 'happy'], [c.k, 'sad']]), ...GENTE.map((k) => [k, 'happy']), ['mabel', 'happy'], ['mabel', 'idle']].forEach(([k, m], i) => later(() => cara(k, m), 60 * i)) // poco a poco, para no dar tirones
+    ;[...K.list.flatMap((c) => [[c.k, 'oops'], [c.k, 'happy'], [c.k, 'sad']]), ...GENTE.map((k) => [k, 'happy']), ['mabel', 'happy'], ['mabel', 'idle'], ['heisen', 'idle'], ['heisen', 'happy']].forEach(([k, m], i) => later(() => cara(k, m), 60 * i)) // poco a poco, para no dar tirones
     api.current = {
       begin() { if (S.stage !== 'intro') return; S.stage = 'play'; setStage('play'); goStep(0) },
       skip: startStep, confirm, goStep,
@@ -637,7 +670,7 @@ export default function Laboratorio({ seed, base = 0, onDone }) {
       <canvas ref={canvasRef} className="lab-canvas" />
       {stage !== 'intro' && <div className="lab-hud"><HUD left={stage === 'final' ? null : hud.left} total={TIME} score={base + hud.score} extra={<span className="pill">🧪 {Math.min(hud.step + 1, STEPS.length)}/{STEPS.length}</span>} /></div>}
       {stage === 'play' && <div className="lab-strip">
-        <img key={say.id} className={say.mood} src={bustSrc('mabel', say.mood, true)} alt="Mabel" draggable={false} />
+        <img key={say.id} className={say.mood} src={bustSrc(SOMBRERO.includes(STEPS[hud.step]?.k) ? 'heisen' : 'mabel', say.mood, true)} alt="Mabel" draggable={false} />
         {say.t && <p key={'t' + say.id}>{say.t}</p>}
       </div>}
       {B && <div className="lab-banner" onPointerDown={() => api.current.skip()}>

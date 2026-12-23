@@ -309,3 +309,58 @@ export function drawSpoon(g, x, y, s, color, full = true) {
   if (full) { g.fillStyle = color; g.beginPath(); g.ellipse(0, -2, 13, 7, 0.08, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(-4, -4, 4, 2, 0, 0, TAU); g.fill() }
   g.restore()
 }
+
+// ---------- «Breaking Bata»: el guiño del final ----------
+// Fondo fijo: desierto al atardecer con nieve, cactus con luces y la autocaravana-reno. Se pinta una sola vez.
+export function drawDesert(g, W, H) {
+  const hz = H * 0.62, sky = g.createLinearGradient(0, 0, 0, hz)
+  sky.addColorStop(0, '#173a33'); sky.addColorStop(0.45, '#4f7a3e'); sky.addColorStop(0.8, '#e0b43f'); sky.addColorStop(1, '#f6d77a'); g.fillStyle = sky; g.fillRect(0, 0, W, H)
+  g.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { g.globalAlpha = 0.25 + ((i * 0.37) % 0.5); g.beginPath(); g.arc((i * 97.3) % W, (i * 53.7) % (hz * 0.6), 0.8 + (i % 3) * 0.4, 0, TAU); g.fill() } g.globalAlpha = 1
+  const mesa = (x, w, h, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x - w * 0.62, hz + 2); g.lineTo(x - w * 0.42, hz - h); g.lineTo(x + w * 0.4, hz - h); g.lineTo(x + w * 0.62, hz + 2); g.fill(); g.fillStyle = '#fffaf0'; rr(g, x - w * 0.44, hz - h - 3, w * 0.86, 7, 3.5); g.fill() }
+  mesa(W * 0.12, W * 0.42, H * 0.1, '#a8562c'); mesa(W * 0.93, W * 0.36, H * 0.13, '#94481f')
+  const gr = g.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, '#d98f45'); gr.addColorStop(1, '#8a4a22'); g.fillStyle = gr; g.fillRect(0, hz, W, H - hz)
+  g.fillStyle = 'rgba(255,250,240,.8)'; for (const [a, b, w] of [[0.1, 0.05, 0.3], [0.82, 0.12, 0.34], [0.4, 0.3, 0.4], [0.95, 0.55, 0.3]]) { g.beginPath(); g.ellipse(W * a, hz + (H - hz) * b, W * w * 0.5, 5, 0, 0, TAU); g.fill() }
+  const cactus = (x, y, s) => {
+    g.strokeStyle = '#2c6b3c'; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 13 * s; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 62 * s); g.stroke()
+    g.lineWidth = 9 * s; g.beginPath(); g.moveTo(x, y - 22 * s); g.lineTo(x - 19 * s, y - 22 * s); g.lineTo(x - 19 * s, y - 42 * s); g.moveTo(x, y - 30 * s); g.lineTo(x + 18 * s, y - 30 * s); g.lineTo(x + 18 * s, y - 52 * s); g.stroke()
+    ;['#ff5a6e', '#ffe066', '#7fd3ff', '#ff9cf0', '#ffe066'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(x + (i % 2 ? 5 : -5) * s, y - (10 + i * 12) * s, 2.8 * s, 0, TAU); g.fill() })
+    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, y - 68 * s, 7 * s, 4 * s, 0, 0, TAU); g.fill()
+  }
+  cactus(W * 0.09, hz + H * 0.05, Math.min(1.2, H / 600)); cactus(W * 0.93, hz + H * 0.035, Math.min(0.9, H / 800))
+}
+// Autocaravana con cuernos y nariz de reno. (x, y): suelo, en el centro; w: ancho
+export function drawCaravan(g, x, y, w, now) {
+  const s = w / 200; g.save(); g.translate(x, y); g.scale(s, s)
+  for (let k = 0; k < 6; k++) { const t = (now / 2600 + k / 6) % 1; g.globalAlpha = (1 - t) * 0.6; g.fillStyle = k % 2 ? '#7dffb0' : '#b9ffd6'; g.beginPath(); g.arc(28 + Math.sin(k * 2 + t * 5) * 9 + t * 26, -112 - t * 62, 6 + t * 17, 0, TAU); g.fill() } g.globalAlpha = 1
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(0, 0, 104, 7, 0, 0, TAU); g.fill()
+  g.strokeStyle = '#7a4a22'; g.lineWidth = 5; g.lineCap = 'round'; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(-72 + d * 9, -100); g.lineTo(-72 + d * 17, -124); g.moveTo(-72 + d * 13, -112); g.lineTo(-72 + d * 26, -118); g.stroke() }
+  g.fillStyle = '#8d8d85'; g.fillRect(22, -112, 12, 14)
+  g.fillStyle = '#f3ecd6'; g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-98, -14); g.lineTo(-98, -46); g.lineTo(-84, -70); g.lineTo(-94, -76); g.quadraticCurveTo(-96, -100, -80, -100); g.lineTo(88, -100); g.quadraticCurveTo(98, -100, 98, -90); g.lineTo(98, -14); g.closePath(); g.fill(); g.stroke()
+  g.fillStyle = '#b8743a'; g.fillRect(-96, -44, 193, 7); g.fillStyle = '#7a4522'; g.fillRect(-96, -35, 193, 5)
+  g.fillStyle = '#fff'; rr(g, -86, -105, 180, 8, 4); g.fill()
+  g.fillStyle = '#9fd8e8'; g.lineWidth = 2; g.beginPath(); g.moveTo(-93, -48); g.lineTo(-81, -68); g.lineTo(-64, -68); g.lineTo(-64, -48); g.closePath(); g.fill(); g.stroke()
+  g.fillStyle = Math.sin(now / 260) > 0 ? '#c9ffd9' : '#a4f7c2'; for (const a of [-46, 42]) { rr(g, a, -82, 38, 24, 4); g.fill(); g.stroke() }
+  g.fillStyle = '#e6dcc0'; rr(g, 4, -84, 27, 68, 3); g.fill(); g.stroke(); g.fillStyle = '#1d9a5b'; g.fillRect(14, -76, 7, 19); g.fillRect(8, -70, 19, 7)
+  for (const a of [-60, 62]) { g.fillStyle = '#26262c'; g.beginPath(); g.arc(a, -12, 14, 0, TAU); g.fill(); g.fillStyle = '#c9ced6'; g.beginPath(); g.arc(a, -12, 6, 0, TAU); g.fill() }
+  g.fillStyle = '#ff3b4e'; g.beginPath(); g.arc(-99, -30, 8 + Math.sin(now / 200), 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(-102, -33, 2.4, 0, TAU); g.fill()
+  ;['#ff5a6e', '#ffe066', '#7fd3ff', '#7dffb0'].forEach((c, i, l) => { for (let k = 0; k < 3; k++) { const n = i + k * 4; g.fillStyle = l[(n + Math.floor(now / 400)) % 4]; g.beginPath(); g.arc(-78 + n * 15, -92 + Math.sin(n * 1.6) * 2.5, 2.8, 0, TAU); g.fill() } })
+  g.restore()
+}
+// Casilla de la tabla periódica
+export function drawTile(g, x, y, s, sym, n) {
+  const b = g.createLinearGradient(x, y, x + s, y + s); b.addColorStop(0, '#2f8f4e'); b.addColorStop(1, '#0d4526')
+  g.fillStyle = b; g.fillRect(x, y, s, s); g.strokeStyle = '#e8ffe9'; g.lineWidth = Math.max(2, s * 0.045); g.strokeRect(x, y, s, s)
+  text(g, sym, x + s / 2, y + s * 0.58, s * 0.66, '#fff', { font: LILITA, weight: 400 }); text(g, String(n), x + s * 0.9, y + s * 0.17, s * 0.19, '#e8ffe9', { align: 'right', weight: 800 })
+}
+// Bocadillo centrado en x (sin salirse de 0..W), con el pico hacia abajo apuntando a tx. y: borde de abajo
+export function speech(g, t, x, y, w, size, tx, W) {
+  g.font = `800 ${size}px system-ui, sans-serif`; const ls = wrap(g, t, w - 28), bw = Math.min(w, Math.max(...ls.map((l) => g.measureText(l).width)) + 30), h = ls.length * size * 1.2 + 18; x = clamp(x, bw / 2 + 8, W - bw / 2 - 8)
+  g.fillStyle = '#fff'; rr(g, x - bw / 2, y - h, bw, h, 15); g.fill(); g.beginPath(); g.moveTo(tx - 9, y - 2); g.lineTo(tx + 9, y - 2); g.lineTo(tx, y + 14); g.fill()
+  ls.forEach((l, i) => text(g, l, x, y - h + 9 + size * 1.2 * (i + 0.5), size, INK, { weight: 800 }))
+}
+// Gafas de sol para Piñita (mismas x, y, s que drawPina)
+export function drawShades(g, x, y, s) {
+  g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = '#141418'; g.strokeStyle = '#141418'; g.lineWidth = 2.6
+  for (const e of [-11, 11]) { rr(g, e - 8.5, -6, 17, 12, 5); g.fill() } g.beginPath(); g.moveTo(-4, -3); g.lineTo(4, -3); g.moveTo(-19, -3); g.lineTo(-28, -5); g.moveTo(19, -3); g.lineTo(28, -5); g.stroke()
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.8; for (const e of [-11, 11]) { g.beginPath(); g.moveTo(e - 5, -3); g.lineTo(e, -3); g.stroke() } g.restore()
+}
