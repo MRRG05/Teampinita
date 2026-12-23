@@ -4,7 +4,7 @@ import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
 import { sfx } from '../games/sfx'
 import { Titulo } from '../games/portada'
-import { APUESTAS, TIENDA, cobra, contestados, corto, cuotaDuelo, decir, fmtCuota, marcar, meRetan, quien } from '../casino'
+import { APUESTAS, TIENDA, cobra, contestados, corto, cuotaDuelo, decir, fmtCuota, marcar, meRetan, quien, vistos } from '../casino'
 import { ask, notify, useOcupado } from '../ui'
 import { fmtLeft, fmtMsgTime, fmtShort, fmtTime } from '../util'
 import { Pin, sinCobrar } from './CasinoHoy'
@@ -14,14 +14,16 @@ import Rasca from './Rasca'
 import Retos from './Retos'
 import Ruleta from './Ruleta'
 import Tienda from './Tienda'
+import Tragaperras from './Tragaperras'
 
-const SALAS = [['apuestas', '🎰', 'Apuestas'], ['ruleta', '🎡', 'Ruleta'], ['poker', '🃏', 'Póker'], ['retos', '⚔️', 'Retos'], ['tienda', '🛍️', 'Tienda'], ['ricos', '🤑', 'Ricos']]
+const SALAS = [['apuestas', '🔮', 'Apuestas'], ['traga', '🎰', 'Tragaperras'], ['ruleta', '🎡', 'Ruleta'], ['poker', '🃏', 'Póker'], ['retos', '⚔️', 'Retos'], ['tienda', '🛍️', 'Tienda'], ['ricos', '🤑', 'Ricos']]
 
 export default function Casino({ A, me, d, reload, ir }) {
   const [sala, setSala] = useState(() => ir?.sala || (meRetan(d, me).length || contestados(d, me).length ? 'retos' : 'apuestas'))
   const [hold, setHold] = useState(null) // saldo que se enseña mientras rueda la bola o vuelan los dados, para no destripar el final
   const P = { A, me, d, reload, setHold, go: setSala }
   const retos = meRetan(d, me).length + contestados(d, me).length
+  const salas = SALAS.filter(([k]) => (k !== 'poker' || d.poker) && (k !== 'traga' || d.traga))
   return (
     <div className="cs">
       <div className="cs-top">
@@ -30,8 +32,9 @@ export default function Casino({ A, me, d, reload, ir }) {
         <Pin n={hold ?? d.yo.saldo} />
         {d.rasca != null && <Rasca A={A} d={d} reload={reload} setHold={setHold} />}
       </div>
-      <div className="tr-tabs cs-tabs">{SALAS.filter(([k]) => k !== 'poker' || d.poker).map(([k, i, l]) => <button key={k} className={sala === k ? 'on' : ''} aria-pressed={sala === k} onClick={() => setSala(k)}><i>{i}</i>{l}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}</button>)}</div>
+      <div className={`tr-tabs cs-tabs ${salas.length > 6 ? 'dos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={sala === k ? 'on' : ''} aria-pressed={sala === k} onClick={() => setSala(k)}><i>{i}</i>{l}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}</button>)}</div>
       {sala === 'apuestas' && <Apuestas {...P} />}
+      {sala === 'traga' && d.traga && <Tragaperras {...P} />}
       {sala === 'ruleta' && <Ruleta {...P} />}
       {sala === 'poker' && d.poker && <Poker {...P} />}
       {sala === 'retos' && <Retos {...P} />}
