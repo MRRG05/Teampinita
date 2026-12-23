@@ -90,6 +90,12 @@ const ACC = {
   xmas: () => <g><path d="M20 34 Q28 2 62 6 Q86 12 92 38 L78 34 Q70 22 50 22 Q32 22 26 36Z" fill="#d6283b" /><rect x="17" y="28" width="66" height="10" rx="5" fill="#fff" /><circle cx="92" cy="40" r="7" fill="#fff" /></g>,
   cap: () => <g><path d="M20 38 Q20 12 50 12 Q80 12 80 38Z" fill="#2f6fb0" /><path d="M80 34 Q98 36 100 42 L80 42Z" fill="#245a92" /><circle cx="50" cy="13" r="3" fill="#245a92" /></g>,
   shades: () => <g><path d="M28 44 h18 v8 q-9 6 -18 0z M54 44 h18 v8 q-9 6 -18 0z" fill="#1d1d24" /><path d="M46 46 h8" stroke="#1d1d24" strokeWidth="2.4" /></g>,
+  heisen: () => <g>
+    <circle cx="20" cy="16" r="11" fill="#1b1b1b" /><circle cx="80" cy="16" r="11" fill="#1b1b1b" />
+    <path d="M26 30 Q24 7 34 6 Q50 10 66 6 Q76 7 74 30Z" fill="#26262c" /><path d="M34 6 Q50 14 66 6 Q50 10 34 6Z" fill="#111114" />
+    <path d="M26 22 Q50 28 74 22 L74 30 H26Z" fill="#0f0f12" /><ellipse cx="50" cy="31" rx="38" ry="6.5" fill="#1d1d22" /><path d="M13 30 Q50 40 87 30" stroke="#3d3d46" strokeWidth="1.5" fill="none" />
+    <path d="M27 44 h19 v6 q-2 7 -9.5 7 q-8 0 -9.5 -7z M54 44 h19 v6 q-2 7 -9.5 7 q-8 0 -9.5 -7z" fill="#141418" /><path d="M46 46.5 h8 M27 46 l-6 -1 M73 46 l6 -1" stroke="#141418" strokeWidth="2.4" /><path d="M31 47 l5 0 M58 47 l5 0" stroke="#fff" strokeOpacity=".55" strokeWidth="2" strokeLinecap="round" />
+  </g>,
   santa: () => <g><path d="M26 58 Q24 92 50 96 Q76 92 74 58 Q66 72 50 72 Q34 72 26 58Z" fill="#fff" stroke="#e5e9f0" /><path d="M50 60 q-10 -6 -20 2 q8 6 20 0 q12 6 20 0 q-10 -8 -20 -2z" fill="#fff" stroke="#e5e9f0" /></g>,
 }
 
@@ -355,6 +361,7 @@ function uri(key, el) {
 export const studentSrc = (k, mood = 'idle') => uri(`s-${k}-${mood}`, <StudentSvg k={k} mood={mood} />)
 // Busto de alguien del grupo para otros juegos (con bata de farmacia si se pide)
 const EXTRA = { paula: { name: 'Paula', hair: P_HAIR, back: 'wavy', front: 'wavy', acc: [], shirt: '#f4c430' } }
+EXTRA.heisen = { ...PEOPLE.mabel, acc: ['heisen'], shirt: '#f2c21c' } // Mabel en plan Breaking Bad (laboratorio): sombrero negro, gafas y mono amarillo
 function BustSvg({ k, mood, coat }) {
   const p = PEOPLE[k] || EXTRA[k]
   return (
