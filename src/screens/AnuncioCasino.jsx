@@ -32,7 +32,7 @@ export default function AnuncioCasino({ d, me, pausa, onOpen }) {
         <p className="an-saldo">Ya tienes <Pin n={d.yo.saldo} /> piñitas</p>
         <ul>
           <li><i>🍍</i><span><b>Cómo se consiguen</b>Todos empezáis con 100. Cada día caen 20 más, y otras 10 por cada juego que juegues y 10 por contestar el trivial. Repetir juegos de otros días en el Salón da hasta 100 más.</span></li>
-          <li><i>🎰</i><span><b>Dónde se juegan</b>Apuesta quién gana mañana, gira la ruleta, reta a alguien{d.poker ? ' o siéntate en la mesa de póker en directo' : ''}.</span></li>
+          <li><i>🎰</i><span><b>Dónde se juegan</b>Apuesta quién gana el próximo día, gira la ruleta, reta a alguien{d.poker ? ' o siéntate en la mesa de póker en directo' : ''}.</span></li>
           <li><i>🛍️</i><span><b>En qué se gastan</b>Gorros, marcos y motes para ti. Y bromas para los demás, como un tomatazo en la cara.</span></li>
         </ul>
         <p className="an-nota">Son de mentira: no valen dinero ni dan puntos en la liga. Si te arruinas, mañana hay paga.</p>

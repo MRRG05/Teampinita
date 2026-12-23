@@ -1,5 +1,5 @@
 // Envía avisos push. Lo llama pg_cron con la cabecera x-cron-secret.
-// kind: "morning" (nuevo juego + resultados), "reminder" (a quien le falta algo de hoy), "hype" (a las 23:00: juegos cerrados), "final" (resultados finales del 2 de enero)
+// kind: "morning" (nuevo juego + resultados), "reminder" (a quien le falta algo de hoy), "hype" (al cerrarse los juegos, una hora antes de la gala), "final" (resultados finales del 2 de enero)
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -14,7 +14,10 @@ Deno.serve(async (req) => {
   webpush.setVapidDetails("mailto:noreply@example.com", conf.vapid_public, conf.vapid_private);
   const { kind = "morning" } = await req.json().catch(() => ({}));
 
-  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+  // día de juego, que no siempre es el del calendario: desde el 24 de diciembre el siguiente se abre a las 22:00
+  const { data: dia } = await sb.rpc("tp_today");
+  const today = dia ?? new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+  const hora = (ts: string) => new Date(ts).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
   const { data: day } = await sb.from("days").select("*").eq("day", today).maybeSingle();
   const { data: subs } = await sb.from("push_subs").select("endpoint,player_id,sub");
   let targets = subs ?? [];
@@ -25,9 +28,9 @@ Deno.serve(async (req) => {
     if (day) {
       const ded = day.honoree ? ` · dedicado a ${day.honoree}` : "";
       const extra = day.game2_key && day.title2 ? ` + ${day.title2}` : "";
-      payload = { title: `🎮 Hoy: ${day.title}${extra}`, body: `Ya puedes jugar${ded}. ¡Y mira cómo va el ranking! 🏆`, url: "/", tag: "morning" };
+      payload = { title: `🎮 Nuevo juego: ${day.title}${extra}`, body: `Ya puedes jugar${ded}. ¡Y mira cómo va el ranking! 🏆`, url: "/", tag: "morning" };
     } else {
-      payload = { title: "🏆 Ranking actualizado", body: "Ya están los resultados de ayer.", url: "/?tab=ranking", tag: "morning" };
+      payload = { title: "🏆 Ranking actualizado", body: "Ya están los resultados.", url: "/?tab=ranking", tag: "morning" };
     }
   } else if (kind === "reminder") {
     // Cada uno recibe lo que le falta: juego 1, juego 2 y/o trivial. Quien lo tiene todo hecho no recibe nada.
@@ -38,7 +41,7 @@ Deno.serve(async (req) => {
     const played = (pid: number, slot: number) => (att ?? []).some((a) => a.player_id === pid && (a.slot ?? 1) === slot);
     const answered = (pid: number) => (ans ?? []).filter((a) => a.player_id === pid).length;
     const { data: c } = await sb.rpc("tp_cierre", { p_day: day.day, p_reveal: day.reveal_at }); // hora a la que se cierra el día
-    const hasta = c ? ` Tienes hasta las ${new Date(c).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })}.` : "";
+    const hasta = c ? ` Tienes hasta las ${hora(c)}.` : "";
     const perPlayer = new Map<number, Record<string, string> | null>();
     for (const s of targets) {
       if (perPlayer.has(s.player_id)) continue;
@@ -56,7 +59,7 @@ Deno.serve(async (req) => {
     payload = { title: "", body: "" };
   } else if (kind === "hype") {
     if (!day) return new Response("no day");
-    payload = { title: "🔥 Empieza la hora del hype", body: "Los juegos de hoy están cerrados y el podio, tapado hasta las 00:00. Entra a ver qué viene 👀", url: "/", tag: "hype" };
+    payload = { title: "🔥 Empieza la hora del hype", body: `Los juegos de hoy están cerrados y el podio, tapado hasta las ${hora(day.reveal_at)}. Entra a ver qué viene 👀`, url: "/", tag: "hype" };
   } else if (kind === "final") {
     payload = { title: "🏆 ¡RESULTADOS FINALES!", body: "Ya se sabe quién se lleva los regalos. Abre el ranking 🎁", url: "/?tab=ranking", tag: "final" };
   }

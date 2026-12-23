@@ -13,5 +13,9 @@ export function fmtLeft(ms) {
   return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}:${String(x).padStart(2, '0')}`
 }
 export const MEDALS = ['🥇', '🥈', '🥉', '🎖️', '🎖️']
-// La identidad del malo de la liga se descubre el 2 de enero a las 00:00 (hora de Madrid)
-export const maloOculto = () => Date.now() < Date.parse('2027-01-02T00:00:00+01:00')
+// Horario (Miguel, 23-dic): desde el 24 de diciembre cada día de juego cierra a las 21:00 y el siguiente se abre a las 22:00 de la víspera.
+// Lo mismo que tp_dia() en la base de datos: a qué día de juego pertenece un momento.
+const CAMBIO = Date.parse('2026-12-24T22:00:00+01:00')
+export const diaJuego = (ts) => { const t = +new Date(ts); return madridDay(new Date(t >= CAMBIO ? t + 2 * 3600e3 : t)) }
+// La identidad del malo de la liga se descubre al abrirse el juego del 2 de enero
+export const maloOculto = () => Date.now() < Date.parse('2027-01-01T22:00:00+01:00')

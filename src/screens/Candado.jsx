@@ -62,7 +62,7 @@ export function TomorrowCard({ next, now }) {
     <div className="tm" style={{ '--t1': t1, '--t2': t2 }}>
       <img className="dc-bg" src={bgOf(next.k)} alt="" draggable={false} /><div className="lk-dark" />
       <div className="tm-pic"><Silueta k={next.k} /></div>
-      <div className="tm-txt"><span className="dc-kick">🔒 Mañana</span><p>{pista(next.k)}</p><small>Se abre en <b>{fmtLeft(new Date(next.opens_at) - now)}</b></small></div>
+      <div className="tm-txt"><span className="dc-kick">🔒 Próximo día</span><p>{pista(next.k)}</p><small>Se abre en <b>{fmtLeft(new Date(next.opens_at) - now)}</b></small></div>
     </div>
   )
 }
@@ -104,14 +104,14 @@ export function Apuesta({ A, next, people, goWall }) {
   async function send() {
     setBusy(true)
     try {
-      await A.post(`🔮 Mi apuesta: ${next.first ? 'el primer día' : 'el día de mañana'} es de ${pick}`)
+      await A.post(`🔮 Mi apuesta: ${next.first ? 'el primer día' : 'el próximo día'} es de ${pick}`)
       localStorage.setItem(KEY, JSON.stringify({ day: next.day, who: pick })); setMine(pick)
     } catch (e) { notify(e.message) } finally { setBusy(false) }
   }
   if (mine) return <div className="panel bet done"><b>🔮 Has apostado por {mine}</b><button className="btn small" onClick={goWall}>Ver apuestas en el muro</button></div>
   return (
     <div className="panel bet">
-      <h3>🔮 ¿De quién es {next.first ? 'el primer día' : 'el día de mañana'}?</h3>
+      <h3>🔮 ¿De quién es {next.first ? 'el primer día' : 'el próximo día'}?</h3>
       <div className="bet-grid">
         {people.map(({ name, emoji }) => (
           <button key={name} className={pick === name ? 'sel' : ''} aria-pressed={pick === name} onClick={() => setPick(name)}>
@@ -125,7 +125,7 @@ export function Apuesta({ A, next, people, goWall }) {
   )
 }
 
-// Ensayo de la apertura sin esperar a medianoche: /?ensayo=bombero&de=Antonio&juego=Salvar a los renos&seg=15
+// Ensayo de la apertura sin esperar a la hora: /?ensayo=bombero&de=Antonio&juego=Salvar a los renos&seg=15
 export function Ensayo({ k, q, G }) {
   const [at] = useState(() => Date.now() + (+q.get('seg') || 15) * 1000)
   const now = useServerNow(0, at), left = at - now
