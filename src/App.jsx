@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { api, authed, loadSession, saveSession } from './api'
 import { DialogHost, usePlayingNow } from './ui'
 import { Avatar } from './caras'
@@ -15,7 +15,11 @@ import Me from './screens/Me'
 import Gala from './screens/Gala'
 import Admin from './screens/Admin'
 import Arcade from './screens/Arcade'
+import { AvisoTrofeos, Entrega, nuevos, useTrofeos } from './screens/Trofeos'
+import { markSeen } from './trofeos'
 import { GAMES, STUDENT_GAMES } from './games'
+
+const TrofeosDemo = lazy(() => import('./screens/TrofeosDemo')) // ensayo con datos inventados: /?trofeos=1
 
 const TABS = [
   ['hoy', '🎮', 'Hoy'],
@@ -23,7 +27,7 @@ const TABS = [
   ['salon', '🕹️', 'Salón'],
   ['historico', '📜', 'Histórico'],
   ['muro', '💬', 'Muro'],
-  ['yo', '🙂', 'Yo'],
+  ['yo', '🏅', 'Yo'],
 ]
 
 function Demo({ k }) {
@@ -63,6 +67,7 @@ export default function App() {
   if (demo) return <Demo k={demo} />
   const q = new URLSearchParams(location.search)
   if (q.get('gala')) return <GalaDemo final={!!q.get('final')} />
+  if (q.get('trofeos')) return <Suspense fallback={<div className="loading">Cargando…</div>}><TrofeosDemo /></Suspense>
   if (q.get('ensayo')) return <Ensayo k={q.get('ensayo')} q={q} G={GAMES[q.get('ensayo')]} />
   if (q.get('portada')) return <CoverDemo k={q.get('portada')} q={q} />
   return <Main />
@@ -107,17 +112,23 @@ function Main() {
     A.board().then(b => { if (alive) showGala(b, true) }).catch(() => {}).finally(() => { clearTimeout(late); done() })
     return () => { alive = false; clearTimeout(late) }
   }, [A, day, playing, welcome])
+  const [entrega, setEntrega] = useState(null) // trofeos nuevos que se están abriendo
   // Con la app abierta se vuelve a mirar al volver a ella, al cambiar de pestaña y cuando ya no puede entrar ninguna partida.
   // Nunca durante una partida ni en el muro, para no cortar a quien está escribiendo.
   useEffect(() => {
-    if (!A || !day || galaFor !== day || gala || playing || tab === 'muro') return
+    if (!A || !day || galaFor !== day || gala || entrega || playing || tab === 'muro') return
     let alive = true
     const check = () => { if (document.visibilityState === 'visible') A.board().then(b => { if (alive) showGala(b, true) }).catch(() => {}) }
     check()
     const end = setTimeout(check, 21 * 60000)
     document.addEventListener('visibilitychange', check)
     return () => { alive = false; clearTimeout(end); document.removeEventListener('visibilitychange', check) }
-  }, [A, day, galaFor, gala, playing, tab])
+  }, [A, day, galaFor, gala, entrega, playing, tab])
+
+  // Trofeos: los nuevos se avisan arriba y se abren cuando uno quiere (nunca saltan solos encima de la gala o de una partida)
+  const [trofeos, setTrofeos] = useTrofeos(A, `${tab}${playing}${day}`)
+  const nuevo = me && !entrega ? nuevos(me, trofeos) : []
+  const wear = (id) => setTrofeos(all => ({ ...all, [me.name]: { ...all[me.name], wear: all[me.name].list.find(t => t.id === id) || null } }))
 
   // Puntos rojos en las pestañas: "Hoy" si te queda algo por jugar y "Muro" si hay mensajes nuevos
   useEffect(() => {
@@ -146,20 +157,22 @@ function Main() {
         <span className="who-mini"><Avatar name={me.name} emoji={me.emoji} size={28} mood="happy" /> {me.name}</span>
       </header>
       <main key={tab}>
-        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={setDay} />}
-        {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} />}
+        {tab !== 'muro' && <AvisoTrofeos list={nuevo} onOpen={() => setEntrega(nuevo)} />}
+        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={setDay} trofeos={trofeos} goTrophies={() => setTab('yo')} />}
+        {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} trofeos={trofeos} />}
         {tab === 'salon' && <Arcade A={A} />}
         {tab === 'historico' && <History A={A} />}
-        {tab === 'muro' && <Wall A={A} />}
-        {tab === 'yo' && <Me A={A} me={me} setMe={setMe} logout={() => setMe(null)} />}
+        {tab === 'muro' && <Wall A={A} trofeos={trofeos} />}
+        {tab === 'yo' && <Me A={A} me={me} setMe={setMe} logout={() => setMe(null)} trofeos={trofeos} onWear={wear} />}
         {tab === 'admin' && me.is_admin && <Admin A={A} />}
       </main>
       <nav className="tabs">
         {tabs.map(([k, i, l]) => (
-          <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><span>{i}{dots[k] && tab !== k && <i className="tab-dot" />}</span>{l}</button>
+          <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><span>{i}{(dots[k] || (k === 'yo' && nuevo.length > 0)) && tab !== k && <i className="tab-dot" />}</span>{l}</button>
         ))}
       </nav>
       {gala && !playing && <Gala {...gala} me={me} onClose={() => setGala(null)} />}
+      {entrega && !playing && <Entrega A={A} list={entrega} onClose={() => { markSeen(me.id, entrega); setEntrega(null); setTab('yo') }} />}
       {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
       <DialogHost />
     </div>

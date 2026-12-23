@@ -5,14 +5,19 @@ import { fmtDay } from '../util'
 
 // Imagen del ranking (1080×1350) para mandarla por WhatsApp
 const W = 1080, H = 1350, INK = '#35241a'
-const load = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src })
-export async function rankingImage(b) {
-  const list = b.ranking, day = b.days[0]
-  const [logo, , ...faces] = await Promise.all([load('/logo.svg'), document.fonts.load("400 60px 'Lilita'").catch(() => {}), ...list.map((p, i) => load(faceSrc(p.name, i < 5 ? 'happy' : 'idle')))])
-  const c = document.createElement('canvas'); c.width = W; c.height = H
+export const load = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src })
+// Lienzo con lo que comparten las imágenes para mandar: tipografía, texto con borde y cajas
+export function lienzo(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h
   const g = c.getContext('2d'), F = (s) => `400 ${s}px Lilita, system-ui, sans-serif`
   const txt = (t, x, y, font, fill, { align = 'center', stroke, max } = {}) => { g.font = font; g.textAlign = align; g.lineJoin = 'round'; if (stroke) { g.strokeStyle = stroke; g.lineWidth = parseInt(font.split(' ')[1]) * 0.2; g.strokeText(t, x, y, max) } g.fillStyle = fill; g.fillText(t, x, y, max) }
   const box = (x, y, w, h, r, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill() }
+  return { c, g, F, txt, box }
+}
+export async function rankingImage(b) {
+  const list = b.ranking, day = b.days[0]
+  const [logo, , ...faces] = await Promise.all([load('/logo.svg'), document.fonts.load("400 60px 'Lilita'").catch(() => {}), ...list.map((p, i) => load(faceSrc(p.name, i < 5 ? 'happy' : 'idle')))])
+  const { c, g, F, txt, box } = lienzo(W, H)
   const face = (i, x, y, s) => { // cuadrado s×s con el pie en y
     if (faces[i]) g.drawImage(faces[i], x - s / 2, y - s, s, s); else txt(list[i].emoji, x, y - s * 0.25, `${s * 0.6}px system-ui`, '#000')
   }
@@ -49,14 +54,15 @@ export async function rankingImage(b) {
   return new Promise((ok) => c.toBlob(ok, 'image/png'))
 }
 
-export default function Compartir({ b, onClose }) {
+// make: función que dibuja la imagen; por defecto, la del ranking de b
+export default function Compartir({ b, make = () => rankingImage(b), alt = 'Ranking de la liga', file: fname = `ranking-team-pinita-${b?.days[0].day}.png`, onClose }) {
   const [img, setImg] = useState(null) // la imagen se prepara antes: iPhone solo deja compartir justo al pulsar
   const [err, setErr] = useState('')
   useEffect(() => {
     let url, alive = true
-    rankingImage(b).then((blob) => {
+    make().then((blob) => {
       if (!alive) return
-      const file = new File([blob], `ranking-team-pinita-${b.days[0].day}.png`, { type: 'image/png' }); url = URL.createObjectURL(blob)
+      const file = new File([blob], fname, { type: 'image/png' }); url = URL.createObjectURL(blob)
       setImg({ url, file, can: !!navigator.canShare?.({ files: [file] }) })
     }).catch(() => alive && setErr('No se ha podido crear la imagen.'))
     return () => { alive = false; if (url) URL.revokeObjectURL(url) }
@@ -68,7 +74,7 @@ export default function Compartir({ b, onClose }) {
   return (
     <div className="modal-bg" onClick={onClose}>
       <div className="modal sh" onClick={(e) => e.stopPropagation()}>
-        {img ? <img src={img.url} alt="Ranking de la liga" /> : !err && <p className="hint center">Preparando la imagen…</p>}
+        {img ? <img src={img.url} alt={alt} /> : !err && <p className="hint center">Preparando la imagen…</p>}
         {err && <div className="err">{err}</div>}
         <div className="row center">
           <button className="btn" onClick={onClose}>Cerrar</button>

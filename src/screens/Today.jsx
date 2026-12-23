@@ -4,11 +4,12 @@ import { fmtDay, fmtLeft } from '../util'
 import { DayCover, DayCoverFull, useDayCover } from './Portada'
 import { Apuesta, FinalCountdown, LockScreen, TomorrowCard, useServerNow } from './Candado'
 import { Avatar } from '../caras'
+import { TrofeosHoy } from './Trofeos'
 import { ask, notify, useWakeLock } from '../ui'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
-export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay }) {
+export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies }) {
   const [data, setData] = useState(null)
   // La portada espera a saber si antes toca la gala de ESTE día (App va un paso por detrás cuando entra el día nuevo)
   const dayKey = data?.today?.day || (data?.season_over ? 'final' : null)
@@ -166,6 +167,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
       </DayCover>
 
       <TodoStrip data={data} tester={me.tester} />
+      {trofeos?.[me.name] && <TrofeosHoy d={trofeos[me.name]} onOpen={goTrophies} />}
 
       <InstallBanner compact />
 
