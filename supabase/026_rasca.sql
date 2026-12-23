@@ -1,11 +1,15 @@
 -- Rasca y gana gratis (Miguel, 23-dic): 3 boletos al día, trucados a propósito para que toque siempre a quien casi no tiene piñitas.
 -- Cada boleto es una fila de casino_mov (what = 'rasca', también las de 0). No toca partidas, puntos ni mensajes.
--- Boletos que quedan hoy (día de Madrid). A «Modo pruebas» no se le acaban.
+-- Se abre solo: app_config 'rasca' = primer día. Hasta entonces solo lo ve «Modo pruebas».
+create or replace function tp_abierto(p_player int, p_key text) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from app_config where key = p_key and case when key = p_key then value::date <= tp_today() or (select hidden from players where id = p_player) end)
+$$;
+-- Boletos que quedan hoy (día de Madrid); null si aún no ha abierto. A «Modo pruebas» no se le acaban.
 create or replace function tp_rasca(p_player int) returns int language sql stable security definer set search_path = public as $$
-  select case when (select hidden from players where id = p_player) then 3
+  select case when not tp_abierto(p_player, 'rasca') then null when (select hidden from players where id = p_player) then 3
     else greatest(0, 3 - (select count(*)::int from casino_mov where player_id = p_player and what = 'rasca' and (created_at at time zone 'Europe/Madrid')::date = tp_today())) end
 $$;
-revoke all on function tp_rasca(int) from public, anon, authenticated;
+revoke all on function tp_abierto(int, text), tp_rasca(int) from public, anon, authenticated;
 
 create or replace function play_rasca(p_id int, p_pin text) returns json
 language plpgsql security definer set search_path = public as $$
@@ -14,6 +18,7 @@ begin
   perform tp_auth(p_id, p_pin);
   if not exists (select 1 from app_config where key = 'casino') then raise exception 'El casino está cerrado'; end if;
   perform pg_advisory_xact_lock(724018, p_id); -- el mismo cerrojo que el resto del casino
+  if tp_rasca(p_id) is null then raise exception 'El rasca y gana aún no ha abierto'; end if;
   if tp_rasca(p_id) < 1 then raise exception 'Ya has rascado tus 3 boletos de hoy. Mañana, más.'; end if;
   select saldo into tengo from tp_pinitas() where player_id = p_id;
   if tengo < 20 then premio := case when r < 0.6 then 30 when r < 0.9 then 50 else 100 end; -- ni para sentarse al póker: toca siempre

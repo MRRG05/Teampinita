@@ -28,7 +28,7 @@ export default function Casino({ A, me, d, reload, ir }) {
         <div className="cs-bulbs" aria-hidden="true">{Array.from({ length: 15 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>
         <Titulo text="Casino Piñita" />
         <Pin n={hold ?? d.yo.saldo} />
-        {d.rasca !== undefined && <Rasca A={A} d={d} reload={reload} setHold={setHold} />}
+        {d.rasca != null && <Rasca A={A} d={d} reload={reload} setHold={setHold} />}
       </div>
       <div className="tr-tabs cs-tabs">{SALAS.filter(([k]) => k !== 'poker' || d.poker).map(([k, i, l]) => <button key={k} className={sala === k ? 'on' : ''} aria-pressed={sala === k} onClick={() => setSala(k)}><i>{i}</i>{l}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}</button>)}</div>
       {sala === 'apuestas' && <Apuestas {...P} />}
