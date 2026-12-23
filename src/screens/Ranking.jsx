@@ -72,7 +72,7 @@ export default function Ranking({ A, me, onGala, trofeos }) {
         <p>En cada juego: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 · 7º 8 … hasta 1 punto.</p>
         <p>Casi todos los días hay 2 juegos y cada uno puntúa por separado.</p>
         <p>+2 por cada juego jugado · Trivial diario de 3 preguntas: +2 por acierto · si no juegas, 0.</p>
-        <p>Cuenta tu mejor intento de los 2. La partida de prueba no cuenta.</p>
+        <p>Cuenta tu mejor intento de los 3. La partida de prueba no cuenta.</p>
         {b.bonuses.length > 0 && <><h3>Puntos extra</h3>{b.bonuses.map((x, i) => <p key={i}>{x.name}: {x.points > 0 ? '+' : ''}{x.points} · {x.reason}</p>)}</>}
       </div>
     </div>

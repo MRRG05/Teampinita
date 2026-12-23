@@ -9,7 +9,7 @@ App web instalable (PWA) para la liga de minijuegos del grupo: un minijuego al d
 - Trofeos (`src/trofeos.js`, `supabase/016_trofeos.sql`): se calculan a partir de partidas y muro, sin dar puntos. Ensayo con datos inventados: `/?trofeos=1`.
 
 ## Puntos
-Cada día: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 … hasta 1. +2 por jugar, +5 por acertar la pregunta. Vale el mejor de 2 intentos; hay 1 partida de prueba que no cuenta. Los resultados se revelan a medianoche (el 26 a las 13:00, editable desde Admin).
+Cada día: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 … hasta 1. +2 por jugar, +5 por acertar la pregunta. Vale el mejor de 3 intentos; hay 1 partida de prueba que no cuenta. Los resultados se revelan a medianoche (el 26 a las 13:00, editable desde Admin).
 
 ## Casino Piñita
 Apuestas, ruleta, retos y tienda con piñitas, monedas de mentira que no dan puntos ni ventaja en la liga (`supabase/017_casino.sql`, `src/casino.js`, `src/screens/Casino.jsx`). Solo aparece si existe la clave `casino` en `app_config` (primer día por el que se puede apostar). Ensayo sin guardar nada: `/?casino=1`.

@@ -19,6 +19,7 @@ import Admin from './screens/Admin'
 import Arcade from './screens/Arcade'
 import { AvisoTrofeos, Entrega, nuevos, useTrofeos } from './screens/Trofeos'
 import { markSeen } from './trofeos'
+import AnuncioCasino from './screens/AnuncioCasino'
 import { AvisoBroma, casinoDot, useCasino } from './screens/CasinoHoy'
 import { GAMES, STUDENT_GAMES } from './games'
 
@@ -224,6 +225,7 @@ function Main() {
       {gala && !playing && <Gala {...gala} me={me} onClose={() => setGala(null)} />}
       {entrega && !playing && <Entrega A={A} list={entrega} onClose={() => { markSeen(me.id, entrega); setEntrega(null); setTab('yo') }} />}
       {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
+      <AnuncioCasino d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
       <DialogHost />
       {hack && !playing && <Hackeo {...hack} me={me} onClose={() => setHack(null)} />}
     </div>

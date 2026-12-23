@@ -16,7 +16,7 @@ begin
     if coalesce(top, 0) <= 0 or new.score <= top or mine > top then return new; end if;
     game := case when new.slot = 2 then coalesce(d.title2, 'el juego extra') else d.title end;
     select jsonb_agg(jsonb_build_object('player_id', x.player_id, 'title', '😱 ¡Te han quitado el primer puesto!', 'url', '/', 'tag', 'pique-' || new.slot,
-        'body', 'Alguien acaba de superarte en ' || game || '. ' || case when x.used < 2 then '¡Te queda un intento para recuperarlo!' else 'Ya no te quedan intentos: a por el siguiente.' end))
+        'body', 'Alguien acaba de superarte en ' || game || '. ' || case when x.used < tp_tries(x.player_id, d.day, new.slot) then '¡Aún te quedan intentos para recuperarlo!' else 'Ya no te quedan intentos: a por el siguiente.' end))
       into msgs
       from (select a.player_id, count(*) as used, max(a.score) as best from attempts a join players p on p.id = a.player_id and not p.hidden
             where a.day = new.day and a.slot = new.slot and a.kind = 'scored' and a.player_id <> new.player_id group by a.player_id) x

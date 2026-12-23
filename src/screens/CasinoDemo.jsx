@@ -4,6 +4,7 @@ import { TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga } from '../ca
 import { mesaDemo } from '../pokerDemo'
 import { DialogHost, notify } from '../ui'
 import { fmtShort } from '../util'
+import AnuncioCasino from './AnuncioCasino'
 import Casino from './Casino'
 import { AvisoBroma, CasinoHoy, casinoDot, useCasino } from './CasinoHoy'
 import Wall from './Wall'
@@ -130,6 +131,7 @@ export default function CasinoDemo() {
         </>}
       </main>
       <nav className="tabs">{[['hoy', '🎮', 'Hoy'], ['casino', '🎰', 'Casino'], ['muro', '💬', 'Muro']].map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); scrollTo(0, 0) }}><span>{i}{k === 'casino' && tab !== k && casinoDot(d, me) && <i className="tab-dot" />}</span>{l}</button>)}</nav>
+      <AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} />
       <DialogHost />
     </div>
   )
