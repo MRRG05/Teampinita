@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { APUESTA, COLOR, MAX_APUESTAS, PAGO, PREMIO_MAX, RENOS, SALIDA, TIPOS, TURNO, VUELTAS, acierta, correr, decirApuesta, lugar, pinta, premio } from '../carreras'
+import { COLOR, MAX_APUESTAS, PAGO, PREMIO_MAX, REGALOS, RENOS, TIPOS, TURNO, acierta, correr, decirApuesta, lugar, pinta, premio, regalo, tiempos } from '../carreras'
+import { ICONO } from '../carrerasCoches'
 import { pistaSon } from '../carrerasSon'
 import { Avatar, faceSrc } from '../caras'
 import { corto, fmtCuota, marcar, quien } from '../casino'
@@ -43,7 +44,7 @@ export default function Carreras({ A, me, d, reload, setHold, inicial, saltar })
   useEffect(() => { vivo.current = true; if (!c || Date.now() + c.off - new Date(c.now) > 5000) pedir(); return () => { vivo.current = false; pistaSon.para(); setHold?.(null); if (sucio.current) reload() } }, [])
   const seg = useCallback(() => (c ? (Date.now() + c.off - new Date(c.abre)) / 1000 : 0), [c])
   // Reloj de la pantalla (el dibujo lleva el suyo). Pide datos solo cuando toca: a mitad de las apuestas, al cerrarse, al cobrar y al cambiar de carrera
-  const hecho = useRef({})
+  const hecho = useRef({}), { APUESTA, SALIDA } = tiempos(c?.tipo)
   useEffect(() => {
     if (!c) return
     const espera = Math.random() * 900 // que no pregunten los 14 a la vez
@@ -62,25 +63,25 @@ export default function Carreras({ A, me, d, reload, setHold, inicial, saltar })
   }, [c, seg, pedir])
 
   const nom = useCallback((n) => { const y = c?.corren.find((q) => q.n === n); return y ? nombreDe(d, c.tipo, y.quien) : '' }, [c?.slot])
-  const carrera = useMemo(() => (c?.res ? correr({ tipo: c.tipo, orden: c.res.orden, semilla: c.res.semilla, nombre: nom }) : null), [c?.slot, !!c?.res])
-  const t = x - SALIDA, fin = carrera ? Math.max(...Object.values(carrera.llega)) + 1.4 : 48
+  const carrera = useMemo(() => (c?.res ? correr({ tipo: c.tipo, orden: c.res.orden, semilla: c.res.semilla, nombre: nom, v: lugar(c.tipo, c.slot).v }) : null), [c?.slot, !!c?.res])
+  const t = x - SALIDA, fin = carrera ? Math.max(...Object.values(carrera.llega)) + 1.4 : 63
   const fase = !c || x < APUESTA ? 'apuestas' : t < 0 ? 'salida' : t < fin ? 'carrera' : 'podio'
   useOcupado(fase === 'salida' || fase === 'carrera')
   const mias = c ? c.apuestas.filter((b) => b.who === me.id) : []
   // Al ir a salir, la pista a la vista
   useEffect(() => { if (fase !== 'salida' && fase !== 'podio') return; const r = tele.current?.getBoundingClientRect(); if (r && (r.top < 0 || r.bottom > innerHeight + 40)) tele.current.scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'start' }) }, [fase, c?.slot])
   if (!c) return <div className="cs-felt center"><p className="cs-ask">Preparando la pista…</p></div>
-  const { name, v } = lugar(c.tipo, c.slot), coches = c.tipo === 'coches'
+  const { name, tiempo, arriba } = lugar(c.tipo, c.slot), coches = c.tipo === 'coches'
   async function salta() { sfx.tap(); saltar(); await pedir(true) }
   async function apostar(kind, a, b, stake) {
-    try { const r = await A.carrerasApostar(c.slot, kind, a, b, stake); sfx.star(); sucio.current = true; setSaldo(r.saldo); setHold?.(r.saldo); setC((y) => (y.slot === c.slot ? { ...y, apuestas: r.apuestas } : y)); return true } catch (e) { notify(e.message); if (/Ya no se admiten/.test(e.message)) pedir(true) }
+    try { const r = await A.carrerasApostar(c.slot, kind, a, b, stake); sfx.star(); sucio.current = true; setSaldo(r.saldo); setHold?.(r.saldo); setC((y) => (y.slot === c.slot ? { ...y, apuestas: r.apuestas, quedan: r.quedan } : y)); return true } catch (e) { notify(e.message); if (/Ya no se admiten/.test(e.message)) pedir(true) }
   }
-  const P = { c, d, me, nom, x, t, carrera, fase, mias }
+  const P = { c, d, me, nom, x, t, carrera, fase, mias, APUESTA }
   return (
     <>
       <div className={`cs-felt cr ${c.tipo}`}>
-        <div className="cs-close"><b>{coches ? '🏎️' : '🦌'} {name}</b><span>{fase === 'apuestas' ? `Cierra en ${reloj(APUESTA - x)}` : fase === 'podio' ? `Otra en ${reloj(TURNO - x)}` : '🔴 En directo'}</span></div>
-        <div className={`cr-tele ${fase === 'apuestas' ? 'corta' : ''} v${v}`} ref={tele}>
+        <div className="cs-close"><b>{coches ? '🏎️' : '🦌'} {name}{tiempo && <small>{tiempo}</small>}</b><span>{fase === 'apuestas' ? `Cierra en ${reloj(APUESTA - x)}` : fase === 'podio' ? `Otra en ${reloj(TURNO - x)}` : '🔴 En directo'}</span></div>
+        <div className={`cr-tele ${fase === 'apuestas' ? 'corta' : ''} ${arriba ? 'arriba' : ''}`} ref={tele}>
           <Tele {...P} seg={seg} />
           <Rotulos {...P} />
           <button className="cr-mudo" aria-label={mudo ? 'Activar el sonido' : 'Quitar el sonido'} onClick={() => { setMuted(!mudo); setMudo(!mudo); if (!mudo) pistaSon.para() }}>{mudo ? '🔇' : '🔊'}</button>
@@ -99,9 +100,10 @@ export default function Carreras({ A, me, d, reload, setHold, inicial, saltar })
       </div>
       <div className="panel rules">
         <h3>¿Cómo va?</h3>
-        <p>Sale una carrera cada 3 minutos, una de renos y otra de coches, y todo el grupo ve la misma a la vez. Se apuesta hasta 6 segundos antes de la salida.</p>
-        <p>La cuota es lo que se multiplica: 10 piñitas a x4,5 son 45 si aciertas. A menos favorito, más paga.</p>
-        <p>Hasta {MAX_APUESTAS} apuestas por carrera, de 10 a 100 piñitas, con un premio máximo de 1.000 por apuesta. Quién gana se sortea en cada carrera: conducir bien en la vida real no sirve de nada.</p>
+        <p>Sale una carrera cada 3 minutos, una de renos y otra de coches, y todo el grupo ve la misma a la vez. Se apuesta hasta 6 segundos antes de la salida. El circuito cambia en cada carrera de coches.</p>
+        <p>Antes de cada carrera se sortea lo fuerte que viene cada uno, y de ahí sale su probabilidad de ganar. La cuota es esa probabilidad del revés: quien gana 1 de cada 4 veces paga x4, y quien gana 1 de cada 20, x20. El tope es x100.</p>
+        <p>La casa no se queda nada. Encima, tus {REGALOS} primeras apuestas del día pagan un 10 % más si aciertas.</p>
+        <p>Hasta {MAX_APUESTAS} apuestas por carrera, de 10 a 100 piñitas, con un premio máximo de 1.000 por apuesta. El orden de llegada se sortea con esas probabilidades al salir: los pinchazos, los boxes y los regalos del cielo son parte del espectáculo y no lo cambian. Conducir bien en la vida real no sirve de nada.</p>
       </div>
     </>
   )
@@ -113,7 +115,7 @@ const Neto = ({ n }) => <span className={`cs-net ${n > 0 ? 'up' : 'dn'}`}>{n > 0
 function Tele({ c, d, carrera, seg }) {
   const ref = useRef(null), ahora = useRef({ carrera, seg }); ahora.current = { carrera, seg }
   useEffect(() => {
-    const cv = ref.current, coches = c.tipo === 'coches', E = Math.min(2.6, Math.max(1.5, (cv.clientWidth / 360) * (devicePixelRatio || 1))), g = cv.getContext('2d'), sin = quieto(), { v } = lugar(c.tipo, c.slot)
+    const cv = ref.current, coches = c.tipo === 'coches', E = Math.min(2.6, Math.max(1.5, (cv.clientWidth / 360) * (devicePixelRatio || 1))), g = cv.getContext('2d'), sin = quieto(), { v } = lugar(c.tipo, c.slot), { SALIDA } = tiempos(c.tipo)
     cv.width = 360 * E; cv.height = 400 * E
     const img = (name, mood) => { const i = new Image(), src = faceSrc(name, mood); if (src) i.src = src; return i }
     const pinta = coches ? circuito({ v, escala: E, corren: c.corren, caras: Object.fromEntries(c.corren.map((q) => [q.n, img(quien(d, q.quien).name)])) }) : hipodromo({ v, escala: E, corren: c.corren, publico: d.gente.map((p) => img(p.name, 'happy')) })
@@ -124,21 +126,21 @@ function Tele({ c, d, carrera, seg }) {
       const { carrera: k, seg: s } = ahora.current, t = s() - SALIDA
       if (t < -8 && performance.now() - antes < 45) return; antes = performance.now() // en la espera basta con la mitad de fotogramas
       g.setTransform(E, 0, 0, E, 0, 0); pinta(g, k ? t : Math.min(t, -0.01), k, performance.now() / 1000, sin)
-      if (t > -6) pistaSon.marca(c.tipo, t, k?.gana || 45)
+      if (t > -6) pistaSon.marca(c.tipo, t, k?.gana || (coches ? 56 : 45))
       const n = t < 0 && t > -5 ? Math.floor(t + 5) + 1 : t >= 0 && t < 1 ? 9 : 0; if (n !== luz) { if (n === 9) pistaSon.verde(); else if (n) pistaSon.luz(); luz = n }
-      if (k) for (const [i, y] of k.voz.entries()) if (!dicho.has(i) && t >= y.t) { dicho.add(i); if (t - y.t < 0.5) { if (y.k === 'lio') pistaSon.lio(c.tipo); if (y.k === 'gana') fanfarria.tachan(true) } }
+      if (k) for (const [i, y] of k.voz.entries()) if (!dicho.has(i) && t >= y.t) { dicho.add(i); if (t - y.t < 0.5) { if (y.k === 'lio') pistaSon.lio(c.tipo); if (y.k === 'bien' || y.q === 'boxes') pistaSon[y.q](); if (y.q === 'trineo') pistaSon.sirena(); if (y.k === 'gana') fanfarria.tachan(true) } }
     }
     loop(); return () => { cancelAnimationFrame(raf); pistaSon.para() }
   }, [c.slot])
   return <canvas ref={ref} role="img" aria-label={`Carrera de ${c.tipo}`} />
 }
 
-function Rotulos({ c, x, t, carrera, fase }) {
+function Rotulos({ c, x, t, carrera, fase, APUESTA }) {
   if (fase === 'apuestas') return x > APUESTA - 11 ? <div className="cr-cierra" key={Math.ceil(APUESTA - x)}><small>Se cierran las apuestas</small>{Math.max(1, Math.ceil(APUESTA - x))}</div> : null
   if (fase === 'salida' || (t < 1.3 && fase === 'carrera')) return <div className={`cr-luces ${t >= 0 ? 'ya' : ''}`}>{[0, 1, 2, 3, 4].map((i) => <i key={i} className={t >= 0 || t + 5 >= i ? 'on' : ''} />)}</div>
   if (!carrera || fase !== 'carrera') return null
   const lider = carrera.pos(carrera.puestos(t)[0], t)
-  return <span className="cr-marca">{lider >= 1 ? '🏁 Meta' : c.tipo === 'coches' ? `Vuelta ${Math.min(VUELTAS, 1 + Math.floor(lider * VUELTAS))}/${VUELTAS}` : `Faltan ${Math.ceil((1 - lider) * 100) * 10} m`}</span>
+  return <span className="cr-marca">{lider >= 1 ? '🏁 Meta' : c.tipo === 'coches' ? `Vuelta ${Math.min(carrera.vueltas, 1 + Math.floor(lider * carrera.vueltas))}/${carrera.vueltas}` : `Faltan ${Math.ceil((1 - lider) * 100) * 10} m`}</span>
 }
 // Lo que va cantando el comentarista
 function Voz({ c, t, carrera, fase }) {
@@ -149,10 +151,9 @@ function Voz({ c, t, carrera, fase }) {
 // Quién va delante, con los míos marcados. Las fichas cambian de sitio al adelantarse
 function Clasificacion({ c, d, t, carrera, nom, mias }) {
   const orden = carrera && t > 0 ? carrera.puestos(t) : c.corren.map((q) => q.n), N = orden.length, mia = new Set(mias.flatMap((b) => [b.a, b.b]))
-  const l = carrera?.lios || {}
   return (
     <div className="cr-clasi" style={{ '--n': N }}>
-      {c.corren.map((q) => { const i = orden.indexOf(q.n), li = l[q.n], mal = li && t > li.t && (li.que === 'roto' || t < li.t + li.dura); return <div key={q.n} className={`${mia.has(q.n) ? 'mia' : ''} ${i === 0 && t > 0 ? 'uno' : ''} ${mal ? 'mal' : ''}`} style={{ transform: `translateX(${i * 100}%)` }}><em>{t > 0 ? `${i + 1}.º` : ' '}</em><Cara d={d} tipo={c.tipo} id={q.quien} n={q.n} size={N > 6 ? 34 : 42} /><small>{nom(q.n)}</small></div> })}
+      {c.corren.map((q) => { const i = orden.indexOf(q.n), li = carrera && t > 0 && t < carrera.llega[q.n] + 1 ? carrera.pasa(q.n, t) : null, mal = li && li.que !== 'turbo' && li.que !== 'boxes'; return <div key={q.n} className={`${mia.has(q.n) ? 'mia' : ''} ${i === 0 && t > 0 ? 'uno' : ''} ${mal ? 'mal' : ''} ${li?.que === 'turbo' ? 'turbo' : ''}`} style={{ transform: `translateX(${i * 100}%)` }}><em>{t > 0 ? `${i + 1}.º` : ' '}</em><Cara d={d} tipo={c.tipo} id={q.quien} n={q.n} size={N > 6 ? 34 : 42} />{li && c.tipo === 'coches' && <u>{ICONO[li.que]}</u>}<small>{nom(q.n)}</small></div> })}
     </div>
   )
 }
@@ -170,6 +171,7 @@ function Mesa({ c, d, nom, mias, saldo, apostar }) {
     <>
       <div className="cs-kinds cr-tipos">{Object.entries(TIPOS).map(([k, y]) => <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => { sfx.tap(); setKind(k); setSel([]) }}><i>{y.icon}</i>{y.name(c.tipo)}</button>)}</div>
       <p className="cs-ask">{T.ask(c.tipo)}</p>
+      {c.quedan > 0 && <p className="cr-regalo">🎁 {c.quedan === 1 ? 'Tu próxima apuesta lleva' : `Tus próximas ${c.quedan} apuestas llevan`} un 10 % de regalo si aciertas</p>}
       <div className="cr-corren">
         {c.corren.map((q) => { const van = [...new Set(c.apuestas.filter((b) => b.a === q.n || b.b === q.n).map((b) => b.who))], no = !par && !q[kind]; return (
           <button key={q.n} className={sel.includes(q.n) ? 'sel' : ''} disabled={no} aria-pressed={sel.includes(q.n)} style={{ '--c': COLOR[q.n][0] }} onClick={() => toca(q.n)}>
@@ -181,7 +183,7 @@ function Mesa({ c, d, nom, mias, saldo, apostar }) {
       {lista && odds && mias.length < MAX_APUESTAS && (
         <div className="cs-bet"><p><b>{decirApuesta(c.tipo, { kind, a: sel[0], b: sel[1] }, nom)}</b> <em>{fmtCuota(odds)}</em></p>
           <Fichas value={bet} onChange={setStake} max={max} opts={[10, 20, 50, 100]} todo={false} />
-          <button className="cs-go" disabled={busy || !bet} onClick={manda}>{!bet ? 'No te llegan las piñitas' : <>Apostar {bet}<small>Si aciertas, cobras {premio({ stake: bet, odds })}</small></>}</button></div>)}
+          <button className="cs-go" disabled={busy || !bet} onClick={manda}>{!bet ? 'No te llegan las piñitas' : <>Apostar {bet}<small>Si aciertas, cobras {premio({ stake: bet, odds })}{c.quedan > 0 && ` + ${regalo({ stake: bet, odds, regalo: true })} de regalo`}</small></>}</button></div>)}
       {lista && mias.length >= MAX_APUESTAS && <p className="cs-ask">Ya llevas {MAX_APUESTAS} apuestas en esta carrera. ¡A mirar!</p>}
       {!lista && mias.length > 0 && <div className="cr-llevo">{mias.map((b, i) => <p key={i}>🎟️ {decirApuesta(c.tipo, b, nom)} <b>{b.stake} a {fmtCuota(b.odds)}</b></p>)}</div>}
     </>

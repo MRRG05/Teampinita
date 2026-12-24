@@ -49,6 +49,10 @@ export const pistaSon = {
   para() { const v = viva; if (!v) return; viva = null; try { const ac = rawCtx(); v.master.gain.setTargetAtTime(0, ac.currentTime, 0.12); setTimeout(() => { v.gente.stop(); v.osc?.forEach((o) => o.stop()); v.master.disconnect() }, 700) } catch { /* el móvil ya había soltado el sonido */ } },
   luz: () => { if (rawCtx()?.state === 'running') synth.tone(440, 0.22, 'square', 0.05) },
   verde: () => { if (rawCtx()?.state === 'running') { synth.tone(880, 0.6, 'square', 0.06); synth.noise(0.6, 0.18, 5000, 500) } },
+  // boxes: pistola de tuercas; volando, además, un silbido. turbo: despegue. sirena: el trineo de seguridad
+  boxes: () => { if (rawCtx()?.state !== 'running') return; [0, 0.24, 0.48].forEach((w) => { synth.tone(190, 0.17, 'sawtooth', 0.035, 340, w); synth.tone(1900, 0.05, 'square', 0.012, 1500, w + 0.17) }) },
+  turbo: () => { if (rawCtx()?.state !== 'running') return; synth.noise(1.3, 0.24, 500, 5200); synth.tone(180, 1.1, 'sawtooth', 0.04, 900); [1568, 1976, 2349].forEach((f, i) => synth.tone(f, 0.18, 'triangle', 0.05, f, i * 0.08)) },
+  sirena: () => { if (rawCtx()?.state !== 'running') return; for (let i = 0; i < 4; i++) synth.tone(i % 2 ? 620 : 830, 0.3, 'square', 0.028, i % 2 ? 620 : 830, i * 0.32) },
   lio: (tipo) => { if (rawCtx()?.state !== 'running') return; if (tipo === 'coches') { synth.tone(900, 0.7, 'sawtooth', 0.03, 520); synth.noise(0.7, 0.2, 3800, 700) } else [620, 520, 430].forEach((f, i) => synth.tone(f, 0.16, 'triangle', 0.09, f * 0.8, i * 0.12)) },
 }
 function nota(ac, out, f, t, d, v, type) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.05, d)); o.connect(g).connect(out); o.start(t); o.stop(t + Math.max(0.05, d) + 0.03) }

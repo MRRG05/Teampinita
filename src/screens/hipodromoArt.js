@@ -1,4 +1,5 @@
-import { azar, COLOR, RENOS } from '../carreras'
+import { COLOR, RENOS } from '../carreras'
+import { azar } from '../carrerasPista'
 
 // Carrera de renos vista de lado, con la cámara siguiendo a los de cabeza. Lienzo de 360 x 400. Todo se mueve según lo recorrido, así que
 // dos móviles ven lo mismo a la vez.
@@ -22,8 +23,8 @@ function pinoAlto(g, x, y, h, luces, r) {
 // Las tres decoraciones: cielo y colores de cada hipódromo
 const CIELO = [['#0b1440', '#24357e', '#6b5aa8'], ['#1a0f3a', '#5a2a72', '#e07a5f'], ['#06182f', '#0f4a63', '#3f9d8f']]
 
-// Un reno al galope mirando a la derecha, con los pies en y = 0. f: fase del galope; v: 0 parado, 1 a tope
-export function reno(g, id, n, f, v = 1, lio = null, t = 0) {
+// Un reno al galope mirando a la derecha, con los pies en y = 0. f: fase del galope; v: 0 parado, 1 a tope; suelto: sin jinete ni dorsal
+export function reno(g, id, n, f, v = 1, lio = null, t = 0, suelto = false) {
   const R = RENOS[id], [c, o] = COLOR[n], pelo = R.pelo, osc = mezcla(pelo, '#20120a', 0.42), claro = mezcla(pelo, '#fff3e0', 0.5), sal = Math.max(0, Math.sin(f)) * 5 * v, inc = Math.sin(f + 0.6) * 0.09 * v
   g.lineCap = 'round'; g.lineJoin = 'round'
   // sombra
@@ -62,18 +63,21 @@ export function reno(g, id, n, f, v = 1, lio = null, t = 0) {
   // bufanda al viento, del color del dorsal
   g.strokeStyle = o; g.lineWidth = 7; g.beginPath(); g.moveTo(14, -15); g.quadraticCurveTo(22, -8, 25, -4); g.stroke(); g.strokeStyle = c; g.lineWidth = 5; g.stroke()
   for (const [w, s] of [[5.5, o], [3.6, c]]) { g.lineWidth = w; g.strokeStyle = s; g.beginPath(); g.moveTo(14, -14); g.quadraticCurveTo(2, -20 - Math.sin(f * 1.3) * 3 * v, -8 * (0.4 + v * 0.6), -16 + Math.sin(f * 1.3 + 1) * 4); g.stroke() }
-  // manta con el dorsal
-  g.fillStyle = c; g.strokeStyle = o; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-15, -13); g.lineTo(5, -14); g.lineTo(6, 4); g.lineTo(-15, 4); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ffe27a'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(-13 + i * 4.4, 4.4, 1.3, 0, 7); g.fill() }
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(-4.6, -4.4, 6.4, 0, 7); g.fill(); g.fillStyle = '#2a1a12'; g.font = "400 11px 'Lilita', system-ui"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, -4.6, -3.8)
-  // duende jinete
-  g.save(); g.translate(-4, -15); g.rotate(0.35 * v + Math.sin(f + 2) * 0.12 * v); g.strokeStyle = '#2e1b10'; g.lineWidth = 1.4
-  g.fillStyle = o; g.beginPath(); g.ellipse(3, 2, 4.4, 6.5, -0.5, 0, 7); g.fill(); g.stroke()
-  g.fillStyle = c; g.beginPath(); g.roundRect(-5.5, -13, 11, 14, 4.5); g.fill(); g.stroke(); g.fillStyle = '#2a1a12'; g.fillRect(-5.5, -3.6, 11, 2.4)
-  g.strokeStyle = '#2e1b10'; g.lineWidth = 5; g.beginPath(); g.moveTo(1, -9); g.lineTo(11, -5 + Math.sin(f) * 2 * v); g.stroke(); g.strokeStyle = c; g.lineWidth = 3.2; g.stroke()
-  g.strokeStyle = '#2e1b10'; g.lineWidth = 1.4; g.fillStyle = '#f6cfac'; g.beginPath(); g.moveTo(-3, -19); g.lineTo(-10, -22); g.lineTo(-4, -15); g.fill(); g.stroke(); g.beginPath(); g.arc(1.5, -18.5, 6.2, 0, 7); g.fill(); g.stroke()
-  g.fillStyle = '#1c100a'; g.beginPath(); g.arc(4.4, -19, 1.1, 0, 7); g.fill()
-  g.fillStyle = c; g.beginPath(); g.moveTo(-5.4, -21); g.quadraticCurveTo(-4, -31, -17, -32 + Math.sin(f) * 3 * v); g.quadraticCurveTo(4, -36, 8, -21.5); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(-6.4, -23, 15, 4, 2); g.fill(); g.beginPath(); g.arc(-17, -32 + Math.sin(f) * 3 * v, 2.6, 0, 7); g.fill()
-  g.restore(); g.restore()
+  if (!suelto) {
+    // manta con el dorsal
+    g.fillStyle = c; g.strokeStyle = o; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-15, -13); g.lineTo(5, -14); g.lineTo(6, 4); g.lineTo(-15, 4); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ffe27a'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(-13 + i * 4.4, 4.4, 1.3, 0, 7); g.fill() }
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(-4.6, -4.4, 6.4, 0, 7); g.fill(); g.fillStyle = '#2a1a12'; g.font = "400 11px 'Lilita', system-ui"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, -4.6, -3.8)
+    // duende jinete
+    g.save(); g.translate(-4, -15); g.rotate(0.35 * v + Math.sin(f + 2) * 0.12 * v); g.strokeStyle = '#2e1b10'; g.lineWidth = 1.4
+    g.fillStyle = o; g.beginPath(); g.ellipse(3, 2, 4.4, 6.5, -0.5, 0, 7); g.fill(); g.stroke()
+    g.fillStyle = c; g.beginPath(); g.roundRect(-5.5, -13, 11, 14, 4.5); g.fill(); g.stroke(); g.fillStyle = '#2a1a12'; g.fillRect(-5.5, -3.6, 11, 2.4)
+    g.strokeStyle = '#2e1b10'; g.lineWidth = 5; g.beginPath(); g.moveTo(1, -9); g.lineTo(11, -5 + Math.sin(f) * 2 * v); g.stroke(); g.strokeStyle = c; g.lineWidth = 3.2; g.stroke()
+    g.strokeStyle = '#2e1b10'; g.lineWidth = 1.4; g.fillStyle = '#f6cfac'; g.beginPath(); g.moveTo(-3, -19); g.lineTo(-10, -22); g.lineTo(-4, -15); g.fill(); g.stroke(); g.beginPath(); g.arc(1.5, -18.5, 6.2, 0, 7); g.fill(); g.stroke()
+    g.fillStyle = '#1c100a'; g.beginPath(); g.arc(4.4, -19, 1.1, 0, 7); g.fill()
+    g.fillStyle = c; g.beginPath(); g.moveTo(-5.4, -21); g.quadraticCurveTo(-4, -31, -17, -32 + Math.sin(f) * 3 * v); g.quadraticCurveTo(4, -36, 8, -21.5); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(-6.4, -23, 15, 4, 2); g.fill(); g.beginPath(); g.arc(-17, -32 + Math.sin(f) * 3 * v, 2.6, 0, 7); g.fill()
+    g.restore()
+  }
+  g.restore()
   pata(-16, -26, 3.1, pelo, true); pata(17, -26, 0, pelo)
   g.restore()
 }

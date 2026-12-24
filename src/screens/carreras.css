@@ -1,13 +1,14 @@
 .cs-felt.cr { background: radial-gradient(circle at 50% 0, #2c4f8f, #12214d 78%); }
-.cr .cs-close b { min-width: 0; text-wrap: balance; }
+.cr .cs-close b { min-width: 0; text-wrap: balance; } .cr .cs-close b small { display: block; font: 700 13px/1.3 system-ui; color: #c8d6f5; }
+.cr-regalo { margin: -2px 0 10px; padding: 7px 12px; border-radius: 12px; background: rgba(47,213,102,.2); color: #c9ffd9; font-size: 14px; font-weight: 700; text-align: center; text-wrap: balance; }
 .cr-tele { position: relative; aspect-ratio: 360 / 400; transition: aspect-ratio .7s cubic-bezier(.3,1,.4,1); overflow: hidden; margin: 0 -4px 10px; border-radius: 16px; background: #12214d; box-shadow: 0 0 0 3px #ffd45a, 0 0 0 6px #17110a, 0 8px 22px rgba(0,0,0,.45); scroll-margin-top: 62px; }
 .cr-tele.corta { aspect-ratio: 360 / 236; }
-.cr-tele canvas { position: absolute; left: 0; bottom: 0; width: 100%; aspect-ratio: 360 / 400; } .cr.coches .corta canvas { bottom: auto; top: 50%; transform: translateY(-50%); } .cr.coches .corta.v0 canvas { top: auto; bottom: 0; transform: none; } .cr.coches .corta.v1 canvas { top: 0; transform: none; }
+.cr-tele canvas { position: absolute; left: 0; bottom: 0; width: 100%; aspect-ratio: 360 / 400; } .cr .corta.arriba canvas { bottom: auto; top: 0; }
 .cr-mudo { position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(10,16,44,.62); font-size: 18px; }
 .cr-marca { position: absolute; left: 8px; top: 8px; padding: 5px 11px; border-radius: 9px; background: rgba(10,16,44,.78); color: #ffd45a; font: 400 16px/1.2 'Lilita', system-ui; font-variant-numeric: tabular-nums; }
 .cr-voz { display: grid; place-items: center; min-height: 52px; margin-bottom: 8px; }
 .cr-voz b { padding: 6px 14px; border-radius: 12px; background: rgba(0,0,0,.34); color: #fff; font: 400 18px/1.15 'Lilita', system-ui; text-align: center; text-wrap: balance; animation: crVoz .3s cubic-bezier(.3,1.6,.5,1); }
-.cr-voz.gordo b { background: #ffd45a; color: #4a2607; font-size: 21px; } .cr-voz.lio b { background: #c4162c; } .cr-voz.gana b { background: linear-gradient(#ffe27a, #f1a91c); color: #4a2607; font-size: 23px; box-shadow: 0 4px 0 #9c6200; }
+.cr-voz.gordo b { background: #ffd45a; color: #4a2607; font-size: 21px; } .cr-voz.lio b { background: #c4162c; } .cr-voz.bien b { background: #17803f; } .cr-voz.gana b { background: linear-gradient(#ffe27a, #f1a91c); color: #4a2607; font-size: 23px; box-shadow: 0 4px 0 #9c6200; }
 @keyframes crVoz { from { transform: translateY(24px) scale(.8); opacity: 0; } }
 .cr-cierra { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; display: grid; justify-items: center; padding: 6px 20px 8px; border-radius: 16px; background: rgba(10,16,44,.86); color: #ffd45a; font: 400 44px/1 'Lilita', system-ui; } .cr-cierra small { font: 800 13px/1.4 system-ui; color: #fff; white-space: nowrap; }
 .cr-luces { position: absolute; left: 50%; top: 16px; translate: -50% 0; display: flex; gap: 8px; padding: 9px 13px; border-radius: 16px; background: #14151b; box-shadow: 0 0 0 3px #3a3e4a, 0 8px 18px rgba(0,0,0,.5); }
@@ -30,6 +31,7 @@
 
 .cr-clasi { position: relative; height: 84px; margin: 0 -4px; } .cr-clasi > div { position: absolute; left: 0; top: 0; width: calc(100% / var(--n)); display: grid; justify-items: center; gap: 4px; transition: transform .45s cubic-bezier(.3,1.3,.5,1); }
 .cr-clasi em { font: 400 14px/1 'Lilita', system-ui; color: #c8d6f5; min-height: 14px; } .cr-clasi .uno em { color: #ffd45a; } .cr-clasi small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 800; color: #dfe9fb; }
+.cr-clasi u { position: absolute; right: -2px; top: 10px; font-size: 19px; line-height: 1; text-decoration: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); } .cr-clasi .turbo .cr-cara { box-shadow: 0 0 0 3px #ffd45a, 0 0 14px 4px #ff8a2e; }
 .cr-clasi .mia small { color: #4a2607; background: #ffd45a; border-radius: 6px; padding: 0 4px; } .cr-clasi .mal .cr-cara { filter: grayscale(.8); animation: crMal .14s linear infinite alternate; } @keyframes crMal { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
 
 .cr-podio { position: absolute; inset: 0; display: grid; align-content: end; justify-items: center; padding: 10px 10px 0; background: linear-gradient(rgba(10,16,44,.55), rgba(10,16,44,.9)); animation: crFunde .4s; } @keyframes crFunde { from { opacity: 0; } }
