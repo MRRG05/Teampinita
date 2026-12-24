@@ -51,6 +51,10 @@ export const RETOS = [
 export const MANO = { p: ['✊', 'Piedra'], a: ['✋', 'Papel'], t: ['✌️', 'Tijera'] }
 export const DEDOS = ['✊', '☝️', '✌️', '🤟', '🖖', '🖐️']
 
+// Bote de la Ruleta calentita: el servidor lo llena, decide cuándo salta y manda el mínimo; aquí solo cómo de caliente se pinta
+export const NIVELES = ['Bote frío', 'Bote calentito', 'Echando humo', 'Ardiendo', 'A punto de reventar']
+export const nivelBote = (n) => (n < 500 ? 0 : n < 750 ? 1 : n < 1000 ? 2 : n < 1500 ? 3 : 4)
+
 export const RUEDA = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26]
 const ROJOS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36])
 export const colorDe = (n) => (n === 0 ? 'verde' : ROJOS.has(n) ? 'rojo' : 'negro')
