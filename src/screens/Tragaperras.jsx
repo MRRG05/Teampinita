@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from '../caras'
-import { RODILLO, TIRADAS, TRAGA, corto, marcar, premioTraga, quien } from '../casino'
+import { GRATIS, RODILLO, RODILLO_B, TIRADAS, TRAGA, corto, marcar, premioTraga, quien } from '../casino'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
 import { Titulo } from '../games/portada'
 import { sfx, synth } from '../games/sfx'
 import { BRASA, MALO, PINITA, ceniceroSrc, copaSrc, simboloSrc } from '../tiendaArt'
 import { notify, useAtras, useOcupado } from '../ui'
+import { Barra, Cofre, Ronda } from './Bonus'
 import { Pin } from './CasinoHoy'
 
-const azar = () => RODILLO[Math.floor(Math.random() * RODILLO.length)]
-const NOMBRE = { pina: 'piña', cara: 'tu cara', estrella: 'estrella', regalo: 'regalo', campana: 'campana', carbon: 'carbón' }
-const DOS = { pina: '¡Dos piñas!', cara: '¡Dos veces tu cara!', estrella: '¡Dos estrellas!', regalo: '¡Dos regalos!', campana: '¡Dos campanas!' }
+const azar = (l = RODILLO) => l[Math.floor(Math.random() * l.length)]
+const NOMBRE = { pina: 'piña', cara: 'tu cara', estrella: 'estrella', regalo: 'regalo', campana: 'campana', carbon: 'carbón', bonus: 'bonus' }
+const DOS = { bonus: '¡Dos BONUS!', pina: '¡Dos piñas!', cara: '¡Dos veces tu cara!', estrella: '¡Dos estrellas!', regalo: '¡Dos regalos!', campana: '¡Dos campanas!' }
 const TRES = { pina: '¡¡Tres piñas!!', cara: '¡Tres como tú!', estrella: '¡Tres estrellas!', regalo: '¡Tres regalos!', campana: '¡Tres campanas!' }
 // Lo que suelta «???» cuando asoma a reírse
 const RIE = ['Eso, para mi saco', 'Gracias por la propina', 'Tú sigue, tú sigue', 'Ay, qué penita me das', 'Con esto pago al becario', 'La máquina y yo te queremos']
@@ -24,7 +25,7 @@ const ARRIBA = 14, LADO = 14
 const LUCES = [...Array.from({ length: ARRIBA }, (_, i) => [(100 * i) / ARRIBA, 0]), ...Array.from({ length: LADO }, (_, i) => [100, (100 * i) / LADO]), ...Array.from({ length: ARRIBA }, (_, i) => [100 - (100 * i) / ARRIBA, 100]), ...Array.from({ length: LADO }, (_, i) => [0, 100 - (100 * i) / LADO])]
 const FOCOS = [[8, 9, 46, '#ff4fa0'], [84, 5, 60, '#ffc93a'], [94, 38, 38, '#39d5ff'], [2, 46, 54, '#a05cff'], [88, 66, 50, '#ff5a3c'], [10, 74, 40, '#39d5ff'], [48, 2, 34, '#a05cff']]
 // Las casillas de un rodillo, de arriba abajo: las tres que se quedan a la vista y, detrás, las que pasan hasta llegar a las de antes
-const tira = (k, antes, n) => [azar(), k, azar(), ...Array.from({ length: n }, azar), ...antes]
+const tira = (k, antes, n, l) => [azar(l), k, azar(l), ...Array.from({ length: n }, () => azar(l)), ...antes]
 
 export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
   const [stake, setStake] = useState(5)
@@ -35,17 +36,20 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
   const [paro, setParo] = useState(3) // cuántos rodillos se han parado ya
   const [casi, setCasi] = useState(null) // van dos iguales y falta el tercero: cuál es
   const [bote, setBote] = useState(false) // la fiesta de los tres iguales, a pantalla completa
-  const alive = useRef(true), timers = useRef([]), antes = useRef([])
+  const [extra, setExtra] = useState(null) // la ronda bonus o el cofre, después de parar los rodillos
+  const alive = useRef(true), timers = useRef([]), antes = useRef([]), barra = useRef(null)
   useEffect(() => { alive.current = true; marcar(me.id, 'traga', 1); return () => { alive.current = false; timers.current.forEach(clearTimeout); setHold(null) } }, [])
-  useOcupado(gira || bote)
+  useOcupado(gira || bote || !!extra)
   useAtras(bote, () => setBote(false))
   const { quedan } = d.traga, saldo = d.yo.saldo
   const premios = gira ? antes.current : d.traga.premios // el premio en curso no se enseña hasta que paran los rodillos
   if (!gira) antes.current = d.traga.premios
+  const bonus = gira || extra ? barra.current && { ...barra.current, lleva: extra?.[1].cofre ? barra.current.tope : barra.current.lleva } : d.traga.bonus // la barra tampoco se adelanta
+  if (!gira && !extra) barra.current = d.traga.bonus
   const luego = (f, ms) => timers.current.push(setTimeout(f, ms))
 
   async function tirar() {
-    if (gira) return
+    if (gira || extra) return
     timers.current = []; setGira(true); setRes(null); setCuenta(0); setParo(0); setCasi(null); setHold(saldo - stake); sfx.boom()
     let r
     try { r = await A.traga(stake) } catch (e) { notify(e.message); setGira(false); setParo(3); setHold(null); return reload() }
@@ -53,7 +57,7 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
     reload()
     const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches, dos = r.r[0] === r.r[1] && r.r[0] !== 'carbon' // con dos iguales, el tercero se hace de rogar
     const S = quiet ? [0.2, 0.3, 0.4] : [1.1, 1.7, dos ? 4.6 : 2.3]
-    setRod((v) => v.map((x, i) => ({ id: x.id + 1, c: tira(r.r[i], x.c.slice(0, 3), Math.round(S[i] * 13)), s: S[i], lento: i === 2 && dos && !quiet })))
+    setRod((v) => v.map((x, i) => ({ id: x.id + 1, c: tira(r.r[i], x.c.slice(0, 3), Math.round(S[i] * 13), d.traga.bonus ? RODILLO_B : RODILLO), s: S[i], lento: i === 2 && dos && !quiet })))
     S.forEach((s, i) => luego(() => { setParo(i + 1); golpe(i, r.r[i] !== 'carbon' && r.r.slice(0, i).includes(r.r[i])) }, s * 920)) // al 92 % toca su sitio y rebota
     if (!quiet) { for (let t = 60; t < 1650; t += 85) luego(sfx.tap, t); if (dos) {
       luego(() => { setCasi(r.r[0]); fanfarria.redoble(2.4) }, S[1] * 920 + 120)
@@ -61,8 +65,12 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
     } }
     luego(() => {
       const p = premioTraga(r.r)
+      if (r.ronda) { // tres BONUS: el premio se cuenta en la ronda
+        setGira(false); setCasi(null); setRes({ ...r, ...p, malo: null }); setCuenta(r.pays); return setExtra(['ronda', r])
+      }
+      if (r.cofre) { setExtra(['llena', r]); luego(() => setExtra(['cofre', r]), 1300) } // que dé tiempo a ver la barra llena
       if (quiet) setCuenta(r.pays); else for (let i = 0; i <= 14; i++) luego(() => { setCuenta(Math.round((r.pays * i) / 14)); if (r.pays > r.stake) synth.tone(880 + i * 70, 0.06, 'square', 0.03) }, i * (p.n === 3 ? 110 : 45))
-      setGira(false); setCasi(null); setHold(null)
+      setGira(false); setCasi(null); setHold(r.cofre ? saldo - r.stake + r.pays : null)
       const malo = !r.pays && (p.n === 3 || Math.random() < 0.3) ? RIE[Math.floor(Math.random() * RIE.length)] : null
       setRes({ ...r, ...p, malo })
       if (p.n === 3 && r.pays) setBote(true)
@@ -71,8 +79,9 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
     }, S[2] * 1000 + 120)
   }
 
+  const cierra = () => { sfx.tap(); const [q, r] = extra; if (q === 'ronda' && r.cofre) return setExtra(['cofre', r]); setExtra(null); setHold(null) }
   const gana = res && res.pays > res.stake
-  const dice = casi ? `${DOS[casi]} A ver…` : gira ? '¡Suerte!' : !res ? 'Tira de la palanca'
+  const dice = extra?.[0] === 'ronda' ? '¡¡RONDA BONUS!!' : casi ? `${DOS[casi]} A ver…` : gira ? '¡Suerte!' : !res ? 'Tira de la palanca'
     : res.malo && res.n !== 3 ? `«???»: ${res.malo}` : res.n === 3 && res.k === 'carbon' ? 'Tres de carbón. Algo habrás hecho'
       : res.n === 3 && res.k === 'pina' ? '¡¡TRES PIÑAS!!'
         : gana ? '¡Premio!' : res.pays ? 'Recuperas lo tuyo' : 'Nada. La siguiente es la buena'
@@ -98,11 +107,12 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
               </div>
             </div>
             <div className="tg-led"><b aria-live="polite">{dice}</b>{gana && <strong>{cuenta}</strong>}</div>
+            {bonus && <Barra {...bonus} />}
             <div className="tg-mandos">
               <div className="cs-fichas tg-fichas">{[5, 10, 20].map((n) => <button key={n} className={`fi f${n === 20 ? 25 : n} ${stake === n ? 'on' : ''}`} disabled={gira} aria-pressed={stake === n} aria-label={`Apostar ${n}`} onClick={() => { sfx.tap(); setStake(n) }}>{n}</button>)}</div>
-              <button className="cs-go" disabled={gira || !!no} onClick={tirar}>{no || <>Tirar por {stake}<small>{quedan === 1 ? 'Te queda 1 tirada' : `Te quedan ${quedan} tiradas`}</small></>}</button>
+              <button className="cs-go" disabled={gira || !!extra || !!no} onClick={tirar}>{no || <>Tirar por {stake}<small>{quedan === 1 ? 'Te queda 1 tirada' : `Te quedan ${quedan} tiradas`}</small></>}</button>
             </div>
-            <Palanca gira={gira} no={!!no} onTira={tirar} />
+            <Palanca gira={gira} no={!!no || !!extra} onTira={tirar} />
           </div>
         </div>
         {d.extra && quedan < 1 && !gira && <button className="rc-boton on tg-mas" onClick={onMas}>Consigue más tiradas</button>}
@@ -115,12 +125,16 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
         </div>
       </div>
       {bote && res && <Bote res={res} cuenta={cuenta} me={me} onClose={() => { sfx.tap(); setBote(false) }} />}
+      {extra?.[0] === 'ronda' && <Ronda ronda={extra[1].ronda} stake={extra[1].stake} Simbolo={Simbolo} me={me} onClose={cierra} />}
+      {extra?.[0] === 'cofre' && !bote && <Cofre n={extra[1].cofre} onClose={cierra} />}
       <div className="panel">
         <h3>Lo que paga por {stake}</h3>
         <table className="tg-tabla"><thead><tr><th /><th>Tres iguales</th><th>Dos iguales</th></tr></thead><tbody>
+          {bonus && <tr><td><Simbolo k="bonus" p={me} /><span>Bonus</span></td><td><b className="tb-gratis">{GRATIS} tiradas gratis</b></td><td><Pin n={stake} /></td></tr>}
           {TRAGA.map(([k, tres, dos]) => <tr key={k}><td><Simbolo k={k} p={me} /><span>{NOMBRE[k][0].toUpperCase() + NOMBRE[k].slice(1)}</span></td><td>{tres ? <Pin n={tres * stake} /> : 'Nada'}</td><td>{dos ? <Pin n={dos * stake} /> : 'Nada'}</td></tr>)}
         </tbody></table>
         <p className="hint">Cuenta la fila del centro y da igual el orden. Puedes tirar {TIRADAS} veces al día, y las tiradas extra que ganes no caducan.</p>
+        {bonus && <p className="hint">En la ronda bonus todo paga el doble. El cofre se llena con {bonus.tope} tiradas, no se vacía de un día para otro y da entre 2 y 10 veces lo que apuestes de media.</p>}
       </div>
       {premios.length > 0 && <div className="panel"><h3>Los últimos premios gordos</h3>{premios.map((x) => { const p = quien(d, x.who); return <div key={x.id} className="tg-premio"><Avatar name={p.name} emoji={p.emoji} size={36} mood="happy" /><b>{corto(p.name)}</b><span aria-label={x.r.map((k) => NOMBRE[k]).join(', ')}>{x.r.map((k, i) => <Simbolo key={i} k={k} p={p} />)}</span><Pin n={x.pays} /></div> })}</div>}
     </>
