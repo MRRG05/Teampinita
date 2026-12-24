@@ -51,9 +51,10 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   }
   useEffect(() => { retryPendingFinish(A).finally(load) }, [])
   // a la hora de la gala se carga el día nuevo, pero nunca en mitad de una partida (cambiaría el juego que se está jugando)
-  const lastLoad = useRef(0)
+  const lastLoad = useRef(0), retraso = useRef(Math.random() * 1500)
   useEffect(() => {
-    if (playing || !data?.today || new Date(data.today.reveal_at).getTime() > now || Date.now() - lastLoad.current < 1000) return
+    // cada móvil con un retraso distinto (hasta segundo y medio), para que no pregunten todos en el mismo instante
+    if (playing || !data?.today || new Date(data.today.reveal_at).getTime() + retraso.current > now || Date.now() - lastLoad.current < 2000) return
     lastLoad.current = Date.now(); load()
   }, [now])
   useEffect(() => { if (data) onDay?.(dayKey) }, [data?.today?.day, data?.season_over])

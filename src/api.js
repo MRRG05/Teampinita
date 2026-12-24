@@ -8,8 +8,48 @@ const sb = createClient(URL, KEY, { auth: { persistSession: false } })
 
 async function call(fn, args = {}) {
   const { data, error } = await sb.rpc(fn, args)
-  if (error) throw new Error(error.message || 'Error de conexión')
+  if (error) throw Object.assign(new Error(error.message || 'Error de conexión'), { code: error.code })
   return data
+}
+
+// Lecturas agrupadas: lo que se pide casi a la vez (al abrir la app, unas diez cosas) viaja en una sola petición, get_varios.
+// Si dos partes de la app piden lo mismo mientras está en camino, comparten la respuesta.
+const JUNTAR = 25 // ms que se espera por si alguien más pide algo
+const espera = (ms) => new Promise((ok) => setTimeout(ok, ms))
+function lector(a) {
+  let cola = null
+  const vivas = new Map() // función → respuesta en camino
+  // Si la base de datos va ahogada o se corta la conexión, otro intento al rato. Los errores que lanza la propia app (P0001) no se repiten.
+  const pedir = async (fn, args) => {
+    try { return await call(fn, args) } catch (e) {
+      if (e.code === 'P0001') throw e
+      await espera(800 + Math.random() * 1200)
+      return call(fn, args)
+    }
+  }
+  const mandar = () => {
+    const c = cola; cola = null
+    const fns = [...c.keys()]
+    if (fns.length === 1) { const { ok, ko } = c.get(fns[0]); return pedir(fns[0], a).then(ok, ko) }
+    pedir('get_varios', { ...a, p_que: fns }).then((r) => {
+      for (const [fn, { ok, ko }] of c) { const x = r?.[fn]; if (x && 'ok' in x) ok(x.ok); else ko(new Error(x?.error || 'Error de conexión')) }
+    }, (e) => { for (const { ko } of c.values()) ko(e) })
+  }
+  const leer = (fn) => {
+    const ya = cola?.get(fn)?.p || vivas.get(fn)
+    if (ya) return ya.then((x) => JSON.parse(JSON.stringify(x))) // cada uno con su copia
+    if (!cola) { cola = new Map(); setTimeout(mandar, JUNTAR) }
+    const q = {}
+    const p = (q.p = new Promise((ok, ko) => { q.ok = ok; q.ko = ko }))
+    cola.set(fn, q)
+    vivas.set(fn, p)
+    const fin = () => { if (vivas.get(fn) === p) vivas.delete(fn) }
+    p.then(fin, fin)
+    return p
+  }
+  // Al guardar algo, lo que estuviera en camino ya puede ser viejo: quien lea después pide datos nuevos
+  const guardar = async (fn, args) => { vivas.clear(); try { return await call(fn, args) } finally { vivas.clear() } }
+  return { leer, guardar }
 }
 
 const SESSION_KEY = 'tp_session'
@@ -30,61 +70,62 @@ export const api = {
 // llamadas autenticadas: añaden id + pin
 export function authed(s) {
   const a = { p_id: s.id, p_pin: s.pin }
+  const { leer, guardar } = lector(a)
   return {
-    today: () => call('get_today', a),
-    teaser: () => call('get_teaser', a),
-    start: (kind, slot = 1) => call('start_attempt', { ...a, p_kind: kind, p_slot: slot }),
-    finish: (attempt, score) => call('finish_attempt', { ...a, p_attempt: attempt, p_score: Math.round(score) }),
-    answer: (option, qn = 0) => call('answer_question', { ...a, p_option: option, p_qn: qn }),
-    board: () => call('get_board', a),
-    live: () => call('get_live', a),
-    messages: () => call('get_messages', a),
-    reactions: () => call('get_reactions', a),
-    react: (message, emoji) => call('react_message', { ...a, p_message: message, p_emoji: emoji }),
-    medalStats: () => call('get_medal_stats', a),
-    trophyStats: () => call('get_trophy_stats', a),
-    wearTrophy: (id) => call('wear_trophy', { ...a, p_trophy: id }),
-    mission: () => call('get_mission', a),
-    missionVote: (suspect) => call('vote_mission', { ...a, p_suspect: suspect }),
-    missionDone: (message) => call('finish_mission', { ...a, p_message: message }),
-    missionSwap: () => call('swap_mission', a),
-    frase: () => call('get_frase', a),
-    saveFrase: (text) => call('save_frase', { ...a, p_text: text }),
-    voteFrase: (answers) => call('vote_frase', { ...a, p_answers: answers }),
-    casino: () => call('get_casino', a),
-    bet: (day, kind, target, rival, stake, odds) => call('place_bet', { ...a, p_day: day, p_kind: kind, p_target: target, p_rival: rival, p_stake: stake, p_odds: odds }),
-    unbet: (bet) => call('cancel_bet', { ...a, p_bet: bet }),
-    buy: (item, target = null) => call('buy_item', { ...a, p_item: item, p_target: target }),
-    wear: (kind, item) => call('wear_item', { ...a, p_kind: kind, p_item: item }),
-    saveLook: (look) => call('save_look', { ...a, p_look: look }),
-    spin: (bets) => call('spin_ruleta', { ...a, p_bets: bets }),
-    reto: (game, to, stake, move) => call('send_reto', { ...a, p_game: game, p_to: to, p_stake: stake, p_move: move }),
-    playReto: (reto, move) => call('play_reto', { ...a, p_reto: reto, p_move: move }),
-    traga: (stake) => call('play_tragaperras', { ...a, p_stake: stake }),
-    rasca: () => call('play_rasca', a),
-    dorado: () => call('play_dorado', a),
-    quien: () => call('get_quien', a),
-    playQuien: (day, vote, bet = null, stake = 0) => call('play_quien', { ...a, p_day: day, p_vote: vote, p_bet: bet, p_stake: stake }),
-    salon: () => call('get_salon', a),
-    salonStart: (day, slot) => call('start_salon', { ...a, p_day: day, p_slot: slot }),
-    salonFinish: (play, score) => call('finish_salon', { ...a, p_play: play, p_score: Math.round(score) }),
-    marcas: () => call('get_marcas', a),
+    today: () => leer('get_today'),
+    teaser: () => leer('get_teaser'),
+    start: (kind, slot = 1) => guardar('start_attempt', { ...a, p_kind: kind, p_slot: slot }),
+    finish: (attempt, score) => guardar('finish_attempt', { ...a, p_attempt: attempt, p_score: Math.round(score) }),
+    answer: (option, qn = 0) => guardar('answer_question', { ...a, p_option: option, p_qn: qn }),
+    board: () => leer('get_board'),
+    live: () => leer('get_live'),
+    messages: () => leer('get_messages'),
+    reactions: () => leer('get_reactions'),
+    react: (message, emoji) => guardar('react_message', { ...a, p_message: message, p_emoji: emoji }),
+    medalStats: () => leer('get_medal_stats'),
+    trophyStats: () => leer('get_trophy_stats'),
+    wearTrophy: (id) => guardar('wear_trophy', { ...a, p_trophy: id }),
+    mission: () => leer('get_mission'),
+    missionVote: (suspect) => guardar('vote_mission', { ...a, p_suspect: suspect }),
+    missionDone: (message) => guardar('finish_mission', { ...a, p_message: message }),
+    missionSwap: () => guardar('swap_mission', a),
+    frase: () => leer('get_frase'),
+    saveFrase: (text) => guardar('save_frase', { ...a, p_text: text }),
+    voteFrase: (answers) => guardar('vote_frase', { ...a, p_answers: answers }),
+    casino: () => leer('get_casino'),
+    bet: (day, kind, target, rival, stake, odds) => guardar('place_bet', { ...a, p_day: day, p_kind: kind, p_target: target, p_rival: rival, p_stake: stake, p_odds: odds }),
+    unbet: (bet) => guardar('cancel_bet', { ...a, p_bet: bet }),
+    buy: (item, target = null) => guardar('buy_item', { ...a, p_item: item, p_target: target }),
+    wear: (kind, item) => guardar('wear_item', { ...a, p_kind: kind, p_item: item }),
+    saveLook: (look) => guardar('save_look', { ...a, p_look: look }),
+    spin: (bets) => guardar('spin_ruleta', { ...a, p_bets: bets }),
+    reto: (game, to, stake, move) => guardar('send_reto', { ...a, p_game: game, p_to: to, p_stake: stake, p_move: move }),
+    playReto: (reto, move) => guardar('play_reto', { ...a, p_reto: reto, p_move: move }),
+    traga: (stake) => guardar('play_tragaperras', { ...a, p_stake: stake }),
+    rasca: () => guardar('play_rasca', a),
+    dorado: () => guardar('play_dorado', a),
+    quien: () => leer('get_quien'),
+    playQuien: (day, vote, bet = null, stake = 0) => guardar('play_quien', { ...a, p_day: day, p_vote: vote, p_bet: bet, p_stake: stake }),
+    salon: () => leer('get_salon'),
+    salonStart: (day, slot) => guardar('start_salon', { ...a, p_day: day, p_slot: slot }),
+    salonFinish: (play, score) => guardar('finish_salon', { ...a, p_play: play, p_score: Math.round(score) }),
+    marcas: () => leer('get_marcas'),
     poker: (table) => call('get_poker', { ...a, p_table: table }),
-    pokerSit: (table, amount) => call('poker_sit', { ...a, p_table: table, p_amount: amount }),
-    pokerAct: (hand, act, to = null) => call('poker_act', { ...a, p_hand: hand, p_act: act, p_to: to }),
-    pokerLeave: () => call('poker_leave', a),
-    pokerSay: (say) => call('poker_say', { ...a, p_say: say }),
-    pokerCall: () => call('poker_call', a),
-    dropReto: (reto) => call('drop_reto', { ...a, p_reto: reto }),
-    post: (body) => call('post_message', { ...a, p_body: body }),
-    setProfile: (emoji, newPin = null) => call('set_profile', { ...a, p_emoji: emoji, p_new_pin: newPin }),
-    savePush: (sub) => call('save_push_sub', { ...a, p_sub: sub }),
+    pokerSit: (table, amount) => guardar('poker_sit', { ...a, p_table: table, p_amount: amount }),
+    pokerAct: (hand, act, to = null) => guardar('poker_act', { ...a, p_hand: hand, p_act: act, p_to: to }),
+    pokerLeave: () => guardar('poker_leave', a),
+    pokerSay: (say) => guardar('poker_say', { ...a, p_say: say }),
+    pokerCall: () => guardar('poker_call', a),
+    dropReto: (reto) => guardar('drop_reto', { ...a, p_reto: reto }),
+    post: (body) => guardar('post_message', { ...a, p_body: body }),
+    setProfile: (emoji, newPin = null) => guardar('set_profile', { ...a, p_emoji: emoji, p_new_pin: newPin }),
+    savePush: (sub) => guardar('save_push_sub', { ...a, p_sub: sub }),
     adminOverview: () => call('admin_overview', a),
-    adminSaveDay: (day) => call('admin_save_day', { ...a, p_day: day }),
-    adminAddPlayer: (name, pin) => call('admin_add_player', { ...a, p_name: name, p_new_pin: pin }),
-    adminSetPin: (player, pin) => call('admin_set_pin', { ...a, p_player: player, p_new_pin: pin }),
-    adminBonus: (player, points, reason) => call('admin_add_bonus', { ...a, p_player: player, p_points: points, p_reason: reason }),
-    adminVoid: (attempt) => call('admin_void_attempt', { ...a, p_attempt: attempt }),
-    adminReveal: (day) => call('admin_reveal_now', { ...a, p_day: day }),
+    adminSaveDay: (day) => guardar('admin_save_day', { ...a, p_day: day }),
+    adminAddPlayer: (name, pin) => guardar('admin_add_player', { ...a, p_name: name, p_new_pin: pin }),
+    adminSetPin: (player, pin) => guardar('admin_set_pin', { ...a, p_player: player, p_new_pin: pin }),
+    adminBonus: (player, points, reason) => guardar('admin_add_bonus', { ...a, p_player: player, p_points: points, p_reason: reason }),
+    adminVoid: (attempt) => guardar('admin_void_attempt', { ...a, p_attempt: attempt }),
+    adminReveal: (day) => guardar('admin_reveal_now', { ...a, p_day: day }),
   }
 }

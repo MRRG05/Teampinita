@@ -13,6 +13,9 @@ Cada día: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 … hasta 1. 
 
 El **día de juego** no es el del calendario: el 25 empieza el 24 a las 22:00. En la base de datos, `tp_dia(momento)`, `tp_abre(día)` y `tp_today()` (`supabase/030_horario_22.sql`); en la app, `diaJuego()` (`src/util.js`). Usarlas siempre que algo vaya «por días».
 
+## Lecturas agrupadas
+Lo que la app pide casi a la vez viaja en una sola petición, `get_varios(id, pin, lista)` (`supabase/041_carga_ligera.sql`). En `src/api.js`, las lecturas van con `leer('get_…')` y lo que guarda algo, con `guardar(…)`. Una lectura nueva sin más datos que id y pin hay que añadirla también a la lista de `get_varios`; si no, la app recibe «Error de conexión» cuando se pide junto a otras.
+
 ## Hora de hype y ranking provisional
 Con `supabase/020_hora_hype.sql` y dos claves en `app_config`: `cierre` (primer día que se cierra una hora antes de la gala) y `cortes` (horas a las que se actualiza el ranking, `12:00,16:00,18:00`). Del cierre a la gala el ranking se tapa y «Hoy» enseña la pista del día siguiente y el vídeo del malo: `public/serie/<día>.mp4` (720x1280, unos 4 MB) con su carátula `<día>.jpg`. Si no hay archivo de ese día, no sale nada.
 

@@ -19,7 +19,7 @@ export default function Wall({ A, me, trofeos }) {
   const end = useRef(null)
   const loadReacts = () => A.reactions().then((r) => setReacts(Array.isArray(r) ? r : [])).catch(() => {})
   const load = () => A.messages().then(m => { setMsgs(m); setErr(''); localStorage.setItem('tp_wall_seen', String(m.reduce((a, x) => Math.max(a, x.id), 0))) }).catch(e => setErr(e.message))
-  useEffect(() => { const all = () => { load(); loadReacts() }; all(); const i = setInterval(all, 8000); return () => clearInterval(i) }, [])
+  useEffect(() => { const all = () => { load(); loadReacts() }; all(); const i = setInterval(() => document.visibilityState === 'visible' && all(), 8000); return () => clearInterval(i) }, [])
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs.length])
   async function send(body) {
     const b = (body ?? text).trim(); if (!b) return

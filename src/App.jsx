@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { api, authed, loadSession, saveSession } from './api'
 import { DialogHost, usePlayingNow } from './ui'
 import { Hackeo, useHackeo } from './hackeo'
@@ -171,7 +171,11 @@ function Main() {
   }, [A, day, galaFor, gala, entrega, playing, tab])
 
   // Trofeos: los nuevos se avisan arriba y se abren cuando uno quiere (nunca saltan solos encima de la gala o de una partida)
-  const [trofeos, setTrofeos] = useTrofeos(A, `${tab}${playing}${day}`)
+  // vuelta: cuántas veces ha cambiado el día con la app abierta. El primero no cuenta: al abrir ya se acaba de cargar todo
+  const dias = useRef({ day: null, vuelta: 0 })
+  if (day && day !== dias.current.day) dias.current = { day, vuelta: dias.current.vuelta + (dias.current.day ? 1 : 0) }
+  const clave = `${tab}${playing}${dias.current.vuelta}`
+  const [trofeos, setTrofeos] = useTrofeos(A, clave)
   const nuevo = me && !entrega ? nuevos(me, trofeos) : []
   const wear = (id) => setTrofeos(all => ({ ...all, [me.name]: { ...all[me.name], wear: all[me.name].list.find(t => t.id === id) || null } }))
 
@@ -179,7 +183,7 @@ function Main() {
   const [hoy, setHoy] = useState(null)
   const [hack, setHack] = useHackeo(hoy, !!me && !playing && !gala && (!welcome || !!me.tester) && tab !== 'admin')
   // Casino: solo aparece si está encendido en el servidor. Guarda también lo que lleva puesto cada uno
-  const [casino, loadCasino] = useCasino(A, `${tab}${playing}${day}`)
+  const [casino, loadCasino] = useCasino(A, clave)
   const [ir, setIr] = useState(null) // sala en la que se entra: { sala, victima }
   const [irSalon, setIrSalon] = useState(null) // juego que se abre al entrar en el Salón: { day, slot }
   const goCasino = (x) => { setIr(x); setTab('casino') }

@@ -30,7 +30,7 @@ export default function Ranking({ A, me, onGala, trofeos }) {
   useEffect(() => {
     if (!turn || !isFinite(turn)) return
     const go = () => { if (document.visibilityState === 'visible' && Date.now() + live.offset > turn) load() }
-    const t = setTimeout(go, Math.max(1000, turn - Date.now() - live.offset + 1000))
+    const t = setTimeout(go, Math.max(1000, turn - Date.now() - live.offset + 1000 + Math.random() * 1500)) // no todos los móviles a la vez
     document.addEventListener('visibilitychange', go)
     return () => { clearTimeout(t); document.removeEventListener('visibilitychange', go) }
   }, [live])
