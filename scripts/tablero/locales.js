@@ -1,5 +1,5 @@
 // Más estampas: locales y rincones con algo propio que se reconozca de lejos. Mismas medidas que zonas.js (unos 80 de ancho por 85 de fondo, con el frente despejado).
-import { arbol, aro, az, azotea, bandera, banco, bloque, bola, caja, cartel, chimenea, cil, coche, cono, en, farola, gente, guirnalda, humo, losa, mesa, pino, piramide, puerta, regalo, roca, seto, sombrilla, tejado, toldo, torno, tubo, valla, ventana } from './piezas.js'
+import { arbol, aro, az, azotea, bandera, banco, bloque, bola, caja, cartel, chimenea, cil, coche, cono, en, farola, gente, guirnalda, humo, lamina, losa, mesa, pino, piramide, puerta, regalo, roca, seto, sombrilla, tejado, toldo, torno, tubo, valla, ventana } from './piezas.js'
 const G = Math.PI / 4, ACOSTADO = { r: [1.57, 0, 0] }
 const casita = (x, z, r, w, h, d, c, t, plantas = 2) => en(x, 0, z, r, () => { bloque(w, h, d, c, { plantas, vw: 2, vh: 2.8, paso: 5.6 }); if (t) tejado(0, h + 0.8, 0, w + 1, 6, d + 2, t, { muro: c }); else azotea(w, h, d, { trastos: 1 }) })
 const elipse = (a, b, k = 32) => Array.from({ length: k }, (_, i) => [Math.cos((i / k) * 6.2832) * a, Math.sin((i / k) * 6.2832) * b])
@@ -15,6 +15,9 @@ const moto = (x, z, r, c, s = 1) => en(x, 0, z, r, () => { for (const k of [-3, 
 const pinon = (x, z, s = 1) => en(x, 0, z, az(6), () => { cil(0, 0, 0, 0.9, 0.6, 11, '#8a5a3a', {}, 8); for (let i = 0; i < 8; i++) { const a = i * 0.9, r = i ? 3.4 : 0; roca(Math.cos(a) * r, 11.5 + (i ? 0 : 1.2), Math.sin(a) * r, [3, 1.7, 3], '#3f7f4a', { n: 0.36, v: 0.12 }) } }, s)
 const naranjo = (x, z, s = 0.9) => { arbol(x, z, s, '#4f8a45'); for (let i = 0; i < 7; i++) { const a = i * 0.9; bola(x + Math.cos(a) * 3.6 * s, (5.6 + (i % 3)) * s, z + Math.sin(a) * 3.6 * s, 0.7 * s, '#f28a1e', {}, 6) } }
 const entrada = (c) => { for (const k of [-1, 1]) { valla(k * 35, 20, k * 8, 26); seto(k * 20, 21, 16); pino(k * 32, 5, 1, { luces: true }) } losa([[-5, 2], [5, 2], [6, 34], [-6, 34]], 0, 0.5, c, { n: 0.25 }); farola(-9, 27); farola(9, 27) }
+
+const asador = (x, y, z, s) => en(x, y, z, 0, () => { cil(0, 0, 0, 8, 8, 1.4, '#c9d0d6', {}, 24); cil(0, 1.4, 0, 6.6, 6.6, 0.6, '#8f6a3c', {}, 24); cil(0, 0, 0, 0.6, 0.6, 27, '#dfe6ea', {}, 8); const capas = 13; for (let i = 0; i < capas; i++) { const t = i / (capas - 1), r = 3 + 4.2 * Math.sin(0.35 + t * 1.5); cil(az(-0.3, 0.3), 2.2 + i * 1.5, az(-0.3, 0.3), r - 0.5, r, 1.5, ['#a8542a', '#c26a33', '#8f431f', '#d07f3d'][i % 4], { v: 0.1 }, 18) } cil(0, 21.7, 0, 6.2, 4.5, 1, '#e8b45a', {}, 18); bola(0, 24, 0, [2.2, 1.8, 2.2], '#d8382f'); bola(0, 27.5, 0, 0.9, '#f0c247', {}, 8)
+        for (const a of [2.5, 3.14, 3.78]) en(Math.sin(a) * 9.5, 0, Math.cos(a) * 9.5, a, () => { caja(0, 1, 0, 5.4, 19, 1.2, '#4a4f55'); for (let i = 0; i < 5; i++) caja(0, 2.5 + i * 3.5, 0.6 * -1, 4.2, 2, 0.8, '#ff6a2a', { e: 1.2 }) }); caja(9, 0.4, 5, 1, 0.5, 8, '#dfe6ea', { r: [0, 0.6, 0] }) }, s)
 
 export const SUELO2 = { padel: 'cesped', fitness: 'cesped', campus: 'cesped', torre: 'plaza', iglesia: 'plaza', pasteleria: 'nevado', taberna: 'nevado' }
 export const E2 = {
@@ -47,26 +50,41 @@ export const E2 = {
     })
     mesa(-27, 18, '#2f8f4b'); mesa(-12, 24, '#cf2e35'); mesa(15, 21, '#2f8f4b'); sombrilla(-27, 18, '#2f8f4b'); sombrilla(15, 21, '#cf2e35'); farola(31, 12); cil(-34, 0, -6, 0.4, 0.3, 20, '#7a5a3a', {}, 6); for (const [i, c] of [[0, '#2f8f4b'], [1, '#fffaf0'], [2, '#cf2e35']]) caja(-32.5 + i * 2.3, 14.5, -6, 2.3, 4.8, 0.4, c)
   },
-  // Kebab: la carne girando en el asador, con toldo rojo y azulejo turquesa
+  // Kebab en los bajos de una esquina: toldos negros, rótulo iluminado, cristaleras y las mesas blancas apiladas
   kebab() {
-    casita(-27, -31, 0.1, 15, 20, 13, '#d9b48c', null, 3); casita(27, -32, 0, 15, 17, 12, '#e4c69c', '#b85a38')
-    en(0, 0, -9, -G * 0.45, () => {
-      bloque(32, 13, 19, '#f7ead0', { plantas: 1, deja: 1, vh: 5 }); caja(0, 9.4, 0, 32.7, 3.2, 19.7, '#1f9aa0'); for (let i = 0; i < 11; i++) caja(-14.5 + i * 2.9, 10, 9.9, 1.5, 1.5, 0.4, i % 2 ? '#fff6df' : '#e2503c', { r: [0, 0, 0.785] }); azotea(32, 13, 19, { trastos: 0, c: '#1f9aa0' }); toldo(0, 8.6, 9.8, 30, 5, '#cf2e35'); caja(-4, 1.6, 9.8, 17, 5, 0.6, '#ffd98a', { e: 0.9 }); caja(-4, 0, 10.8, 18, 2.6, 2.6, '#8a4f2a'); puerta(10, 9.8, '#1f6f78', 4, 7)
-      en(-3, 14.4, 0, 0, () => { cil(0, 0, 0, 8, 8, 1.4, '#c9d0d6', {}, 24); cil(0, 1.4, 0, 6.6, 6.6, 0.6, '#8f6a3c', {}, 24); cil(0, 0, 0, 0.6, 0.6, 27, '#dfe6ea', {}, 8); const capas = 13; for (let i = 0; i < capas; i++) { const t = i / (capas - 1), r = 3 + 4.2 * Math.sin(0.35 + t * 1.5); cil(az(-0.3, 0.3), 2.2 + i * 1.5, az(-0.3, 0.3), r - 0.5, r, 1.5, ['#a8542a', '#c26a33', '#8f431f', '#d07f3d'][i % 4], { v: 0.1 }, 18) } cil(0, 21.7, 0, 6.2, 4.5, 1, '#e8b45a', {}, 18); bola(0, 24, 0, [2.2, 1.8, 2.2], '#d8382f'); bola(0, 27.5, 0, 0.9, '#f0c247', {}, 8)
-        for (const a of [2.5, 3.14, 3.78]) en(Math.sin(a) * 9.5, 0, Math.cos(a) * 9.5, a, () => { caja(0, 1, 0, 5.4, 19, 1.2, '#4a4f55'); for (let i = 0; i < 5; i++) caja(0, 2.5 + i * 3.5, 0.6 * -1, 4.2, 2, 0.8, '#ff6a2a', { e: 1.2 }) }); caja(9, 0.4, 5, 1, 0.5, 8, '#dfe6ea', { r: [0, 0.6, 0] }) })
-      en(11.5, 15, 4, 0.2, () => { cil(0, 0, 0, 0.5, 0.5, 5, '#777', {}, 6); en(0, 8, 0, 0, () => { for (const [r, c, z] of [[4.2, '#1c4fa3', 0], [2.9, '#fff', 0.4], [2, '#5cc0ea', 0.8], [1, '#1a1a2a', 1.2]]) cil(0, 0, z, r, r, 0.8, c, ACOSTADO, 22) }) })
+    const P = '#efe8dc', Z = '#c9c3bb', N = '#24262d', LUZ = '#ffdc94', MAD = '#c4935a'
+    losa([[-32, -12], [31, -17], [32, 15], [-33, 20]], 0, 0.35, '#c08d82', { n: 0.12 }); for (let i = 0; i < 5; i++) caja(-0.5, 0.35, -8 + i * 6.2, 63, 0.12, 0.7, '#e2cdbf', { r: [0, 0.082, 0] })
+    en(-2, 0, -11, -0.6, () => {
+      const W = 34, D = 25, H = 13, f = D / 2, l = W / 2
+      caja(0, 0, 0, W, H, D, P, { v: 0.01 }); caja(0, 0, 0, W + 0.8, 3.2, D + 0.8, Z); caja(-1, H, -4.5, W + 1.5, 1.4, D - 8, '#dcd2c2', { n: 0.3 })
+      en(-1, H + 1.4, -5.5, 0, () => { caja(0, 0, 0, W, 9, D - 12, '#e2d8c8'); for (const x of [-11, 0, 11]) ventana(x, 2.4, (D - 12) / 2, 5, 4.4, { marco: '#fff' }); for (const z of [-2]) ventana(l, 2.4, z, 5, 4.4, { marco: '#fff', r: Math.PI / 2 }); azotea(W, 9, D - 12, { trastos: 2, c: '#fff' }) })
+      // Fachada del rótulo: ventanal, hueco de madera y puertas de cristal
+      const hoja = (x, z, w, y = 0.6, h = 8.4) => { caja(x, y, z, w, h, 0.5, N); const n = Math.max(1, Math.round(w / 3.4)), p = (w - 0.7) / n; for (let i = 0; i < n; i++) caja(x - w / 2 + 0.35 + p * (i + 0.5), y + 0.5, z + 0.15, p - 0.55, h - 1, 0.5, LUZ, { e: 0.8 }) }
+      hoja(-13.4, f + 0.3, 5, 3.4, 5.6); caja(-5.6, 0.5, f + 0.1, 8, 8.6, 0.9, MAD); for (let i = 0; i < 6; i++) caja(-9 + i * 1.35, 0.5, f + 0.5, 0.3, 8.6, 0.5, '#a87843'); hoja(3.2, f + 0.3, 9.5); caja(-1, 0, f + 1.6, 18.5, 0.7, 3.4, '#8f8a86')
+      const toldo2 = (x, w, r) => en(0, 0, 0, r, () => { const z = r ? l : f; caja(x, 11.2, z + 0.5, w + 0.6, 0.9, 1.4, '#fff'); caja(x, 9.9, z + 2.6, w, 0.5, 5.4, N, { r: [0.42, 0, 0] }); caja(x, 6.2, z + 4.9, w, 3, 0.4, N); lamina('kebab-toldo', x, 6.4, z + 5.2, Math.min(w, 21)) })
+      toldo2(-1, 20, 0); en(0, 0, 0, Math.PI / 2, () => { hoja(-6, l + 0.3, 8.5, 3.4, 5.6); hoja(5.5, l + 0.3, 9.5, 3.4, 5.6) }); toldo2(-6, 10.5, Math.PI / 2); toldo2(5.8, 10.5, Math.PI / 2)
+      en(-2.5, H - 1.4, f + 1, [-0.42, 0, 0], () => { caja(0, 0, 0, 27, 8.2, 1.4, '#fff', { e: 0.35 }); lamina('kebab-cartel', 0, 0.2, 0.8, 26.4, { e: 0.55 }) })
+      asador(13.4, H + 1.2, 6.4, 0.68)
     })
-    mesa(-24, 19, '#cf2e35'); mesa(-8, 25, '#1f9aa0'); mesa(20, 21, '#cf2e35'); farola(33, 10); gente(8, 20, '#3f6b9c'); gente(11, 22, '#e4b53c')
+    // Mesas y sillas blancas: unas apiladas, otras puestas
+    en(25, 0, 6, 0.5, () => { for (let i = 0; i < 6; i++) { caja(i * 0.25, 1.6 + i * 1.05, 0, 3, 0.45, 3, '#fbfbf9', { v: 0.02 }); caja(i * 0.25 - 1.4, 2 + i * 1.05, 0, 0.45, 3, 3, '#fbfbf9', { v: 0.02 }) } for (const a of [-1.2, 1.2]) for (const b of [-1.2, 1.2]) caja(a, 0, b, 0.35, 1.8, 0.35, '#d7dadd'); for (let i = 0; i < 4; i++) caja(5, 2.6 + i * 0.8, 1, 4, 0.4, 4, '#fbfbf9', { v: 0.02 }); for (const a of [-1.7, 1.7]) for (const b of [-1.7, 1.7]) caja(5 + a, 0, 1 + b, 0.35, 2.8, 0.35, '#d7dadd') })
+    for (const [x, z] of [[-25, 21], [-9, 25], [10, 23], [26, 20]]) { mesa(x, z, '#fbfbf9') } for (const [x, z] of [[-30, 9], [-17, 15.5], [1, 14.5], [19, 12]]) { cil(x, 0, z, 0.8, 0.8, 5, N, {}, 10); cil(x, 3.4, z, 0.85, 0.85, 0.8, '#f5b81f', {}, 10) } gente(-19, 20, '#3f6b9c'); gente(3, 20, '#e4503c')
   },
-  // Pizzería de medio metro: la pizza rectangular en su tabla y un cartucho de patatas gratinadas
+  // Pizzería familiar vista por dentro: suelo de baldosas, mesas en dos hileras, la carta roja al fondo, y delante la de medio metro
   pizzalarga() {
-    casita(-27, -32, 0, 14, 22, 12, '#d8a27c', null, 3)
-    en(3, 0, -11, -G * 0.4, () => {
-      bloque(36, 13, 19, '#efd3a2', { plantas: 1, deja: 1, vh: 5 }); azotea(36, 13, 19, { trastos: 0, c: '#b5523a' }); toldo(0, 9.2, 9.6, 34, 5, '#d8473a', '#ffe7b0'); puerta(-11, 9.8, '#7a3f22', 4, 7); for (const x of [-3, 5, 13]) ventana(x, 2, 9.7, 5.4, 4.8)
-      en(0, 15.2, 1, 0.08, () => { for (const x of [-12, 12]) caja(x, -1, -3, 1.5, 5, 1.5, '#7a5232'); en(0, 2.5, 0, 0, () => { caja(0, 0, 0, 37, 1.2, 15.5, '#a5672f', { r: [0.22, 0, 0] }); caja(20.5, 0, 0, 6, 1.2, 4, '#a5672f', { r: [0.22, 0, 0] }); caja(0, 1.2, 0, 34, 1.6, 13.5, '#d58c3f', { r: [0.22, 0, 0] }); caja(0, 1.9, 0, 32, 1.3, 11.5, '#ffcb4a', { r: [0.22, 0, 0], e: 0.2 }); for (let i = 0; i < 22; i++) { const x = -14.5 + (i % 8) * 4.1 + az(-0.6, 0.6), z = [-3.8, 0, 3.8][Math.floor(i / 8)] + az(-0.5, 0.5), y = 3.2 - z * 0.22; if (i % 4 === 3) bola(x, y + 0.2, z, [1.5, 0.4, 0.8], '#3f9a4a', { r: [0, i, 0] }, 8); else cil(x, y - 0.4, z, 1.5, 1.5, 0.7, '#c8382b', { r: [0.22, 0, 0] }, 12) } for (const x of [-10.7, 0, 10.7]) caja(x, 2, 0, 0.3, 1.45, 13, '#b5702f', { r: [0.22, 0, 0] }) }) })
+    en(0, 0, -11, -0.1, () => {
+      const W = 58, D = 27, l = W / 2, f = D / 2, C = '#f6edc6', A = '#cbb088', B = ['#a8845a', '#c4a26c', '#8a8769', '#d0b37f', '#7d7663', '#b28d67', '#989a80']
+      losa([[-l - 1, -f - 1], [l + 1, -f - 1], [l + 1, f + 1], [-l - 1, f + 1]], 0, 0.6, '#d9ccb0'); for (let i = 0; i < 20; i++) for (let k = 0; k < 9; k++) caja(-l + 1.45 + i * 2.9, 0.6, -f + 1.5 + k * 3, 2.7, 0.25, 2.8, B[Math.floor(az(7))], { v: 0.05 })
+      caja(0, 0, -f, W + 1.4, 13, 1.4, C); caja(0, 0, -f + 0.8, W, 4.6, 0.6, A); for (const k of [-1, 1]) { caja(k * l, 0, 0, 1.4, 9, D, C); caja(k * (l - 0.8), 0, 0, 0.5, 4.6, D, A) } caja(0, 13, -f, W + 2, 0.8, 2, '#fff', { n: 0.7 }); for (const k of [-1, 1]) { caja(k * l, 9, 0, 2, 0.8, D + 1, '#fff', { n: 0.7 }); caja(k * (l - 8.5), 0, f, 17, 2.8, 1.2, C); caja(k * (l - 8.5), 2.8, f, 17.3, 0.6, 1.6, '#d8232a', { n: 0.2 }) }
+      lamina('pizza-carta', 6, 1.6, -f + 1.3, 30, { e: 0.35 }); for (const [k, x] of [['pizza-cuadro1', -24], ['pizza-cuadro2', -16]]) if (lamina(k, x, 5.6, -f + 0.95, 6.8, { e: 0.1 })) caja(x, 5.3, -f + 0.6, 7.4, 5.6, 0.5, '#fff')
+      for (const x of [-21, -9, 9, 21]) for (let k = 0; k < 3; k++) { const z = -6.5 + k * 7.6; caja(x, 3, z, 6.4, 0.5, 3.4, '#fbfaf6', { v: 0.01 }); caja(x, 0.8, z, 0.7, 2.3, 0.7, '#3c3a3b'); for (const a of [-1.7, 1.7]) for (const b of [-1, 1]) { caja(x + a, 2, z + b * 2.5, 1.9, 0.4, 1.6, '#575150'); caja(x + a, 2.3, z + b * 3.3, 1.9, 2.1, 0.35, '#575150') } }
+      ventana(25.5, 5.6, -f + 0.8, 5, 5, { marco: '#fff', luz: '#f4f1e6' })
     })
-    en(-26, 0, 3, 0.3, () => { cil(0, 0, 0, 3.6, 5, 8, '#d8473a', {}, 18); cil(0, 5, 0, 4.5, 4.7, 1.3, '#fff', {}, 18); for (let i = 0; i < 20; i++) { const a = i * 2.4, r = Math.sqrt(i) * 0.9; caja(Math.cos(a) * r, 6.5, Math.sin(a) * r, 1.1, az(5, 7), 1.1, '#ffd35a', { r: [Math.sin(a) * 0.18, 0, -Math.cos(a) * 0.18], v: 0.08 }) } for (let i = 0; i < 6; i++) bola(Math.cos(i) * 2.2, 12, Math.sin(i) * 2.2, [1.7, 0.8, 1.7], '#ffb52e', { e: 0.2 }) })
-    mesa(-20, 23, '#d8473a'); mesa(-3, 24, '#d8473a'); mesa(17, 22, '#d8473a'); sombrilla(17, 22, '#d8473a', '#ffe7b0'); farola(33, 14)
+    // La de medio metro, en su pala
+    en(13, 1.5, 15.5, [0.12, -0.08, 0], () => { caja(0, 0, 0, 33, 1.2, 13.4, '#a5672f'); caja(19, 0, 0, 7, 1.2, 3.6, '#a5672f'); caja(0, 1.2, 0, 30.5, 1.4, 11.4, '#d58c3f'); caja(0, 1.8, 0, 28.8, 1.2, 9.8, '#ffcb4a', { e: 0.2 }); for (let i = 0; i < 21; i++) { const x = -12.6 + (i % 7) * 4.2 + az(-0.5, 0.5), z = [-3.1, 0, 3.1][Math.floor(i / 7)] + az(-0.4, 0.4); if (i % 4 === 3) bola(x, 3.2, z, [1.4, 0.4, 0.75], '#3f9a4a', { r: [0, i, 0] }, 8); else cil(x, 2.7, z, 1.4, 1.4, 0.7, '#c8382b', {}, 12) } for (const x of [-9.6, 0, 9.6]) caja(x, 1.9, 0, 0.3, 1.3, 11, '#b5702f') })
+    en(-8.5, 0, 21, 0.3, () => { cil(0, 0, 0, 3.6, 5, 8, '#1f3fae', {}, 18); cil(0, 5, 0, 4.5, 4.7, 1.3, '#fff', {}, 18); for (let i = 0; i < 20; i++) { const a = i * 2.4, r = Math.sqrt(i) * 0.9; caja(Math.cos(a) * r, 6.5, Math.sin(a) * r, 1.1, az(5, 7), 1.1, '#ffd35a', { r: [Math.sin(a) * 0.18, 0, -Math.cos(a) * 0.18], v: 0.08 }) } for (let i = 0; i < 6; i++) bola(Math.cos(i) * 2.2, 12, Math.sin(i) * 2.2, [1.7, 0.8, 1.7], '#ffb52e', { e: 0.2 }) }, 0.6)
+    en(-21.5, 0, 12.5, [-0.35, 0.06, 0], () => { for (const x of [-6, 6]) caja(x, 0, -0.6, 0.9, 6, 0.9, '#3c3a3b'); lamina('pizza-cartel', 0, 3, 0, 26, { e: 0.5 }) })
+    farola(35, 6); gente(-20, 20, '#d8232a', false); gente(-17, 21, '#1f3fae', false)
   },
   // Casco antiguo: iglesia blanca con remates de albero, casas bajas y dos figuras de la mano
   iglesia() {

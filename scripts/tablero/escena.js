@@ -63,8 +63,8 @@ vec3 base(vec3 c,vec3 p,vec3 n,vec2 a){
 const mat = (fragmentShader, uniforms, o = {}) => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: o.vs || VS, fragmentShader, uniforms, blending: NoBlending, ...o })
 const VQ = `precision highp float; in vec3 position; out vec2 u; void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`
 
-window.pinta = async ({ prueba, zonas, solo, k = 1, pasadas = 24, sombra = 2048, zona, semilla = 1 }) => {
-  P.pos.length = P.nor.length = P.col.length = P.aux.length = 0; monta(zonas, solo)
+window.pinta = async ({ prueba, zonas, solo, rotulos = {}, k = 1, pasadas = 24, sombra = 2048, zona, semilla = 1 }) => {
+  P.pos.length = P.nor.length = P.col.length = P.aux.length = 0; await P.carga(rotulos); monta(zonas, solo)
   let V = VISTA; if (zona != null) { const z = zonas[zona]; V = { x: z.x - 62, y: z.y - 62, w: 124, h: 124 } }
   const w = Math.round(V.w * k), h = Math.round(V.h * k), R = new WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); R.setSize(w, h, false); R.autoClear = true
   const geo = new BufferGeometry(); for (const [n, a, s] of [['position', P.pos, 3], ['normal', P.nor, 3], ['color', P.col, 3], ['aux', P.aux, 2]]) geo.setAttribute(n, new Float32BufferAttribute(a, s))
@@ -76,7 +76,7 @@ window.pinta = async ({ prueba, zonas, solo, k = 1, pasadas = 24, sombra = 2048,
   const lc = new OrthographicCamera(-1, 1, 1, -1, 1, 4000), LPV = PV.clone()
   const mS = mat('precision highp float; out vec4 o; void main(){o=vec4(1.);}', { PV: { value: LPV } }), mB = mat(`precision highp float; in vec3 vN,vC,vP; in vec2 vA; uniform vec3 L,Lc; uniform mat4 S; uniform highp sampler2D sm; uniform float bias; out vec4 o; ${RUIDO}
     void main(){vec3 n=normalize(vN); vec3 a=base(vC,vP,n,vA); float d=max(0.,dot(n,L)); vec4 q=S*vec4(vP+n*.25,1.); vec3 u=q.xyz*.5+.5; float z=texture(sm,u.xy).r; float vis=step(u.z-bias,z); vec3 e=vA.x>0.?vC*vA.x*1.25:vec3(0.); o=vec4(a*(Lc*d*vis+vec3(.2,.17,.15)*(.75-.35*n.y))+e,1.);}`, { PV: { value: PV }, L: { value: new Vector3() }, Lc: { value: new Vector3() }, S: { value: LPV }, sm: { value: som.depthTexture }, bias: { value: 0.0006 } })
-  const mG = mat(`precision highp float; in vec3 vN,vC,vP; in vec2 vA; out vec4 o; void main(){vec3 n=normalize(vN); o=vec4(n.x*.5+.5+floor(vC.r*40.),n.y*.5+.5+floor(vC.g*40.),floor(vC.b*40.)+(vA.x<-.5&&vA.x>-3.5?.5:0.),dot(vP,vec3(0.,${SE.toFixed(5)},${CE.toFixed(5)})));}`, { PV: { value: PV } })
+  const mG = mat(`precision highp float; in vec3 vN,vC,vP; in vec2 vA; out vec4 o; void main(){vec3 n=normalize(vN),c=vA.y<-.5?vec3(.9):vC; o=vec4(n.x*.5+.5+floor(c.r*40.),n.y*.5+.5+floor(c.g*40.),floor(c.b*40.)+(vA.x<-.5&&vA.x>-3.5?.5:0.),dot(vP,vec3(0.,${SE.toFixed(5)},${CE.toFixed(5)})));}`, { PV: { value: PV } })
   const q = new Mesh(new PlaneGeometry(2, 2)); q.frustumCulled = false; const eq = new Scene(); eq.add(q)
   const add = { vs: VQ, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, depthTest: false, depthWrite: false, transparent: true }
   const mA = mat(`precision highp float; in vec2 u; uniform sampler2D t; uniform float f; out vec4 o; void main(){o=texture(t,u)*f;}`, { t: { value: pasa.texture }, f: { value: 1 / pasadas } }, add)

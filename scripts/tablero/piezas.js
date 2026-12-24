@@ -1,12 +1,12 @@
 // Caja de construcción de la maqueta. Todo va a parar a una sola malla con su color por vértice, más dos datos: luz propia y nieve que admite.
-import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, Euler, ExtrudeGeometry, IcosahedronGeometry, LatheGeometry, Matrix4, Quaternion, Shape, SphereGeometry, TorusGeometry, TubeGeometry, CatmullRomCurve3, Vector2, Vector3 } from 'three'
+import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, Euler, ExtrudeGeometry, IcosahedronGeometry, LatheGeometry, Matrix4, PlaneGeometry, Quaternion, Shape, SphereGeometry, TorusGeometry, TubeGeometry, CatmullRomCurve3, Vector2, Vector3 } from 'three'
 
 export const pos = [], nor = [], col = [], aux = []
 let M = new Matrix4(); const pila = []
 let sem = 5
 export const az = (a = 1, b) => { sem = (sem + 0x6d2b79f5) | 0; let t = Math.imul(sem ^ (sem >>> 15), 1 | sem); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; const r = ((t ^ (t >>> 14)) >>> 0) / 4294967296; return b == null ? r * a : a + r * (b - a) }
 export const siembra = (n) => { sem = n }
-export function en(x, y, z, ry, f, s = 1) { pila.push(M); M = M.clone().multiply(new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new Euler(0, ry || 0, 0)), new Vector3(s, s, s))); f(); M = pila.pop() }
+export function en(x, y, z, ry, f, s = 1) { pila.push(M); M = M.clone().multiply(new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new Euler(...(Array.isArray(ry) ? ry : [0, ry || 0, 0]))), new Vector3(s, s, s))); f(); M = pila.pop() }
 const cache = {}
 const geo = (k, f) => cache[k] || (cache[k] = f().toNonIndexed())
 const C = new Color(), v = new Vector3(), N3 = new Matrix4(), L = new Matrix4()
@@ -18,6 +18,23 @@ export function pon(g, x, y, z, c, { e = 0, n = 0, r = [0, 0, 0], s = [1, 1, 1],
     v.fromBufferAttribute(p, i).applyMatrix4(T); pos.push(v.x, v.y, v.z)
     v.fromBufferAttribute(q, i).transformDirection(N3); nor.push(v.x, v.y, v.z); col.push(C.r * k, C.g * k, C.b * k); aux.push(e, n)
   }
+}
+// Rótulos y cuadros: un SVG pasado a cuadritos de color. Llevan nieve -1, que es la señal para que la tinta de los contornos no los emborrone
+const LAM = {}
+export async function carga(rotulos, dim = 200) {
+  for (const [k, svg] of Object.entries(rotulos)) {
+    const im = new Image(); im.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`; await im.decode()
+    const a = im.naturalWidth / im.naturalHeight, w = Math.round(a > 1 ? dim : dim * a), h = Math.round(w / a), cv = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h)
+    const d = g.getImageData(0, 0, w, h).data, tiras = []; let u = null
+    for (let y = 0; y < h; y++) { u = null; for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (d[i + 3] < 128) { u = null; continue } const c = (d[i] >> 4 << 8) | (d[i + 1] >> 4 << 4) | (d[i + 2] >> 4); if (u && u.c === c) u.n++; else tiras.push(u = { x, y, n: 1, c }) } }
+    LAM[k] = { w, h, tiras }
+  }
+}
+// Cuelga el rótulo k de ancho w, con su centro abajo en x, y, z. Si no lo hay, no pone nada
+export function lamina(k, x, y, z, w, { r = 0, e = 0 } = {}) {
+  const l = LAM[k]; if (!l) return 0
+  const q = w / l.w; en(x, y, z, r, () => { for (const t of l.tiras) pon(geo('plano', () => new PlaneGeometry(1, 1)), (t.x + t.n / 2 - l.w / 2) * q, (l.h - t.y - 0.5) * q, 0, `#${t.c.toString(16).padStart(3, '0')}`, { e, n: -1, v: 0, s: [t.n * q, q * 1.02, 1] }) })
+  return l.h * q
 }
 const cubo = () => geo('cubo', () => new BoxGeometry(1, 1, 1).translate(0, 0.5, 0))
 export const caja = (x, y, z, w, h, d, c, o = {}) => pon(cubo(), x, y, z, c, { ...o, s: [w, h, d] })
