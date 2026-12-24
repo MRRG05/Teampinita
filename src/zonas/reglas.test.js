@@ -1,13 +1,16 @@
 // Pruebas del motor de QuintoWar: npm run test:zonas
 import assert from 'node:assert/strict'
-import { afterEach, test } from 'node:test'
+import { afterEach, beforeEach, test } from 'node:test'
 import { CIFRAS as C } from './config.js'
 import demo from './contenidoDemo.js'
 import { creaMapa } from './mapa.js'
 import { RECURSOS, destinos, lider, nueva, opciones, pega, planVacio, resuelve } from './reglas.js'
 
 const M = creaMapa(demo.zonas), Z = Object.fromEntries(M.zonas.map((z, i) => [z.n, i])), original = { ...C }
+// Casi todas las pruebas miran una regla suelta, sin el dado del barrio de por medio. Las del final usan las cifras vigentes
+beforeEach(() => Object.assign(C, { dadosBarrio: 0, bonoDefensa: 1 }))
 afterEach(() => Object.assign(C, original))
+const vigentes = () => Object.assign(C, original)
 const { Pizzería: PI, Cervecera: CE, Gimnasio: GI, Karaoke: KA, 'Bar de tapas': BT, Metro: ME, Estadio: ES, Lago: LA, 'Centro comercial': CC, Mercadillo: MC, Skatepark: SK, Parque: PA } = Z, B0 = Z['Casa de ellas'], B1 = Z['Casa de ellos']
 // Personas por nombre corto
 const S1 = nueva(M, demo.gente), J = Object.fromEntries(S1.J.map((j) => [j.name.split(' ')[0], j.id])), { Paula, Andrea, Camille, Carmen, Esther, Claudia, Mabel, Cristi, Mario, Antonio, Michel, Alvarito, Pablo, Miguel, Reno } = J, Muneco = J['Muñeco']
@@ -177,7 +180,8 @@ test('planes tramposos', () => {
 })
 test('resolver no cambia la partida de antes, y al azar nunca se rompe nada', () => {
   const az = (n) => Math.floor(Math.random() * n)
-  for (let p = 0; p < 40; p++) {
+  for (let p = 0; p < 80; p++) {
+    if (p === 40) vigentes()
     let S = nueva(M, demo.gente)
     for (let t = 0; t < 25; t++) {
       const planes = [0, 1].map((e) => {
@@ -202,4 +206,41 @@ test('resolver no cambia la partida de antes, y al azar nunca se rompe nada', ()
 test('las opciones que se enseñan salen de las mismas reglas', () => {
   const S = pon({ [Camille]: PI, [Miguel]: BT }, { [PI]: 0, [BT]: 1 }), p = plan({ ord: { [Camille]: a(BT) } }), x = opciones(S, M, p, 0, BT, 20000)
   assert.ok(Math.abs(x - 0.32) < 0.03, String(x)); assert.equal(opciones(pon(), M, plan({ ord: { [Camille]: a(PI) } }), 0, PI), 1)
+})
+
+// ---------- con el barrio (cifras vigentes) ----------
+test('vigente: el barrio tira 1 dado y no hay suma fija al defender', () => { vigentes(); assert.equal(C.dadosBarrio, 1); assert.equal(C.bonoDefensa, 0) })
+test('con barrio: una zona vacía del rival se defiende sola, y el empate es del dueño', () => {
+  vigentes()
+  const S = () => pon({ [Camille]: PI }, { [PI]: 0, [BT]: 1 }), va = { ord: { [Camille]: a(BT) } }
+  const r = juega(S(), va, {}, 4, 4)
+  assert.equal(r.S.o[BT], 1); assert.equal(r.S.pos[Camille], B0); assert.deepEqual(r.batallas[0].D.map((t) => !!t.barrio), [true]); assert.equal(r.libres.length, 0)
+  const g = juega(S(), va, {}, 5, 4)
+  assert.equal(g.S.o[BT], 0); assert.equal(g.S.pos[Camille], BT); assert.equal(g.cobro[0].robadas, 1)
+})
+test('con barrio: su dado se suma al de quien está dentro', () => {
+  vigentes()
+  const r = juega(pon({ [Camille]: PI, [Michel]: BT }, { [PI]: 0, [BT]: 1 }), { ord: { [Camille]: a(BT) } }, {}, 6, 3, 3)
+  assert.equal(r.batallas[0].td, 6); assert.equal(r.batallas[0].bono, 0); assert.equal(r.S.o[BT], 1)
+})
+test('con barrio: un apoyo sí ayuda a una zona vacía', () => {
+  vigentes()
+  const r = juega(pon({ [Camille]: PI, [Miguel]: CC }, { [PI]: 0, [BT]: 1, [CC]: 1 }), { ord: { [Camille]: a(BT) } }, { ord: { [Miguel]: apoya(BT) } }, 6, 3, 3)
+  assert.equal(r.batallas[0].td, 6); assert.equal(r.S.o[BT], 1); assert.equal(r.S.pos[Miguel], CC)
+})
+test('con barrio: la zona de nadie sigue siendo gratis y en el choque el barrio no tira', () => {
+  vigentes()
+  assert.equal(juega(pon(), { ord: { [Paula]: a(PI) } }, {}).S.o[PI], 0)
+  const r = juega(pon({ [Camille]: PI, [Michel]: CC }, { [PI]: 0, [CC]: 1 }), { ord: { [Camille]: a(BT) } }, { ord: { [Michel]: a(BT) } }, 4, 4)
+  assert.ok(r.batallas[0].choque && r.batallas[0].empate); assert.equal(r.S.o[BT], null)
+})
+test('con barrio: quien entra en su propia zona vacía a la vez que el rival la defiende con el barrio', () => {
+  vigentes()
+  const r = juega(pon({ [Camille]: PI, [Michel]: CC }, { [PI]: 0, [CC]: 1, [BT]: 1 }), { ord: { [Camille]: a(BT) } }, { ord: { [Michel]: a(BT) } }, 5, 3, 2)
+  assert.equal(r.batallas[0].choque, false); assert.equal(r.S.o[BT], 1); assert.equal(r.S.pos[Michel], BT); assert.equal(r.S.pos[Camille], B0)
+})
+test('con barrio: la opción que se enseña cuenta su dado', () => {
+  vigentes()
+  const x = opciones(pon({ [Paula]: PI }, { [PI]: 0, [BT]: 1 }), M, plan({ ord: { [Paula]: a(BT) } }), 0, BT, 20000) // 1d6+1 contra 1d6: 21/36
+  assert.ok(Math.abs(x - 21 / 36) < 0.03, String(x))
 })

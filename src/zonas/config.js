@@ -3,8 +3,8 @@ export const CIFRAS = {
   // Mapa y tropas
   aforo: 3, // tropas de un equipo en una zona; en la base caben todas
   // Combate
-  bonoDefensa: 1, // lo que suma quien defiende una zona que ya era suya
-  dadosBarrio: 0, // dados que tira el barrio por el dueño, haya gente o no. Con 0, una zona vacía se toma sin combate
+  bonoDefensa: 0, // lo que suma quien defiende una zona que ya era suya. El dado del barrio lo sustituye (Miguel, 24-dic)
+  dadosBarrio: 1, // dados que tira el barrio por el dueño, haya gente o no. Con 0, una zona vacía se toma sin combate
   topeApoyo: Infinity, // apoyos que puede recibir un equipo en una zona
   apoyoBase: true, // se puede apoyar desde la base
   penaExprimir: 1, // lo que pierde el dado de quien exprime si le atacan
