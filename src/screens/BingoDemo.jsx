@@ -18,10 +18,11 @@ export default function BingoDemo() {
     <div className="app">
       <header className="top"><img src="/logo.svg" alt="" /><span>Ensayo del bingo</span><span className="who-mini"><Avatar name="Miguel" emoji="💻" size={28} mood="happy" /> Miguel</span></header>
       <main className="cs">
-        <div className="panel tr-demo"><p className="hint" style={{ margin: 0 }}>Todo inventado: no se guarda nada y los demás se apuntan solos. Saca el bombo, coge tus cartones y dale a empezar.</p></div>
+        <div className="panel tr-demo"><p className="hint" style={{ margin: 0 }}>Todo inventado: no se guarda nada y los demás se apuntan solos. Saca el bombo, coge tus cartones y dale a empezar. Con el botón ⏩ se adelantan 10 bolas, para llegar antes al final.</p></div>
         <div className="cs-top"><Titulo text="Casino Piñita" /><Pin n={S.saldo()} /></div>
         <Bingo A={S.A} me={ME} d={{ gente: GENTE, yo: { saldo: S.saldo() } }} reload={reload} inicial={null} />
       </main>
+      <button className="bg-adelanta" onClick={S.adelanta} aria-label="Adelantar 10 bolas">⏩ 10</button>
       <DialogHost />
     </div>
   )

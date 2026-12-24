@@ -1,11 +1,50 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { COLOR, decena } from '../bingo'
 import { quieto } from './Fuego'
 
-// El bombo: una jaula dorada que gira con las 90 bolas dentro, cada una con su número, chocando de verdad (en 3D).
-// fuera: cuántas de `bolas` ya no están. sale: la que está saliendo; baja por la boca y rueda hasta el hueco de la bola grande.
-// ritmo: 0 parado, 1 normal, 2 a tope. TARDA: lo que tarda la bola en salir, en ms.
-export const TARDA = 1100
+// El bombo. En 3D de verdad (bombo3d.js, que se carga aparte porque pesa) y, si el móvil no puede con ello, dibujado en 2D.
+// fuera: las bolas que ya no están. sale: la que está saliendo, y hace: hace cuántos ms que empezó. ritmo: 0 parado, 1 normal, 2 a tope.
+// TARDA: lo que tarda la bola en verse en grande, en ms. Deja en --hx y --hy del padre el sitio del mote, debajo de la bola.
+export const TARDA = 1500
+const sitio = (el, p) => { if (p) { el.parentElement?.style.setProperty('--hx', `${Math.round(p.x)}px`); el.parentElement?.style.setProperty('--hy', `${Math.round(p.y)}px`) } }
+
+export default function Bombo(P) {
+  const [plano, setPlano] = useState(false)
+  return plano ? <Plano {...P} /> : <Tres {...P} falla={() => setPlano(true)} />
+}
+
+function Tres({ fuera = [], sale = null, hace = 1e6, ritmo = 1, solo = false, falla }) {
+  const ref = useRef(null), S = useRef(null), D = useRef({})
+  D.current = { fuera, sale, hace, ritmo }
+  const pon = () => { const b = S.current, x = D.current; if (!b) return; b.fuera(new Set([...x.fuera, ...(x.sale ? [x.sale] : [])])); b.saca(x.sale, quieto() ? 1e6 : x.hace) }
+  useEffect(() => {
+    const caja = ref.current; let vivo = true, id = 0, b = null, ro = null
+    Promise.all([import('../bombo3d'), document.fonts?.load('40px Lilita').catch(() => {})]).then(([m]) => {
+      if (!vivo) return
+      const cv = document.createElement('canvas'); caja.append(cv); b = m.creaBombo(cv, { solo }); S.current = b
+      let dpr = Math.min(2, devicePixelRatio || 1), antes = 0, media = 16, cuenta = 0, mitad = false, turno = false
+      const mide = () => { const r = caja.getBoundingClientRect(); sitio(caja, b.mide(r.width, r.height, dpr)) }
+      mide(); ro = new ResizeObserver(mide); ro.observe(caja)
+      for (let i = 0; i < 40; i++) b.paso(0.03, TARDA) // que no se vean caer al abrir
+      pon()
+      const vuelta = (now) => {
+        id = requestAnimationFrame(vuelta)
+        const dt = now - antes; if (mitad && (turno = !turno)) return
+        antes = now; media += (Math.min(100, dt) - media) * 0.05
+        // si el móvil no llega, primero menos nitidez y luego la mitad de fotogramas
+        if (++cuenta > 50 && media > 27 && !mitad) { cuenta = 0; media = 16; if (dpr > 1.1) { dpr = Math.max(1, dpr * 0.7); mide() } else mitad = true }
+        b.ritmo(D.current.ritmo)
+        let f = Math.min(400, dt) / 1000; const total = f; while (f > 0) { const p = Math.min(0.03, f); b.paso(p, TARDA); f -= p } if (total && b.pintada()) b.pinta()
+      }
+      if (quieto()) { b.ritmo(0); const t = setInterval(() => b.pinta(), 300); b.pinta(); id = t } else id = requestAnimationFrame(vuelta)
+    }).catch(() => vivo && falla())
+    return () => { vivo = false; cancelAnimationFrame(id); clearInterval(id); ro?.disconnect(); S.current = null; b?.destruye(); caja.replaceChildren() }
+  }, [solo])
+  useEffect(pon, [fuera.length, sale])
+  return <div ref={ref} className="bg-bombo" aria-hidden="true" />
+}
+
+// El de reserva, en 2D
 const dibujos = new Map()
 function dibujo(n, d) { // una bola con su número, ya pintada
   const k = `${n}-${d}`
@@ -20,7 +59,7 @@ function dibujo(n, d) { // una bola con su número, ya pintada
   dibujos.set(k, c); return c
 }
 
-export default function Bombo({ fuera = [], sale = null, ritmo = 1, solo = false }) {
+function Plano({ fuera = [], sale = null, hace = 1e6, ritmo = 1, solo = false }) {
   const ref = useRef(null), P = useRef(ritmo), S = useRef(null)
   P.current = ritmo
   useEffect(() => {
@@ -28,12 +67,12 @@ export default function Bombo({ fuera = [], sale = null, ritmo = 1, solo = false
     let W = 0, H = 0, R = 0, cx = 0, cy = 0, rb = 0, dpr = 1, id = 0, antes = 0, giro = 0, vel = 0, lento = 0, saltar = false
     const B = Array.from({ length: 90 }, (_, i) => { const a = Math.random() * 6.28, h = Math.random() * 0.75; return { n: i + 1, x: Math.cos(a) * h, y: 0.75 - Math.random() * 0.9, z: Math.sin(a) * h * 0.6, vx: 0, vy: 0, vz: 0, r: Math.random() * 6.28 } })
     const T = 0.118 // radio de cada bola con el bombo de radio 1; la y crece hacia abajo
-    let salida = null // { n, t, x, y } la que está bajando
-    S.current = (n, baja) => { const b = B[n - 1]; if (b.no) return; b.no = true; if (baja) salida = { n, t: performance.now(), x: b.x, y: b.y } }
+    let salida = null // { n, t, x, y } la que está bajando y luego se queda en grande
+    S.current = (set, n, hace) => { B.forEach((b) => { b.no = set.has(b.n) }); if (salida?.n !== n) salida = n ? { n, t: performance.now() - hace, x: B[n - 1].x, y: B[n - 1].y } : null }
     const mide = () => {
       const r = cv.getBoundingClientRect(); if (!r.width) return
       dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr)
-      R = Math.min(H * 0.4, W * (solo ? 0.4 : 0.255)); cx = solo ? W / 2 : Math.max(R * 1.2 + 6, W * 0.3); cy = H * 0.455; rb = Math.max(8, Math.round(R * T * 2 * dpr))
+      R = Math.min(H * 0.4, W * (solo ? 0.4 : 0.255)); cx = solo ? W / 2 : Math.max(R * 1.2 + 6, W * 0.3); cy = H * 0.455; rb = Math.max(8, Math.round(R * T * 2 * dpr)); sitio(cv, { x: W * 0.77, y: H * 0.42 + Math.min(W * 0.17, H * 0.25) + 6 })
     }
     mide(); const ro = new ResizeObserver(mide); ro.observe(cv)
     document.fonts?.ready.then(() => dibujos.clear())
@@ -115,8 +154,7 @@ export default function Bombo({ fuera = [], sale = null, ritmo = 1, solo = false
       x.fillStyle = oro(bx - R * 0.2, by, bx + R * 0.2, by); x.beginPath(); x.moveTo(bx - R * 0.24, by - R * 0.12); x.lineTo(bx + R * 0.24, by - R * 0.12); x.lineTo(bx + R * 0.15, by + R * 0.06); x.lineTo(bx - R * 0.15, by + R * 0.06); x.fill()
       if (salida) {
         const t = (performance.now() - salida.t) / TARDA
-        if (t >= 1) salida = null
-        else {
+        if (t >= 1) { const d = Math.min(W * 0.34, H * 0.5) * (1 - Math.exp(-(t - 1) * 9)); x.save(); x.shadowColor = '#ffe27a'; x.shadowBlur = 26; x.drawImage(dibujo(salida.n, 380), W * 0.77 - d / 2, H * 0.42 - d / 2, d, d); x.restore() } else {
           let px, py, d = 2 * T * R, giraB = 0
           if (t < 0.42) { const e = (t / 0.42) ** 2; px = cx + salida.x * R * (1 - e); py = cy + (salida.y + (1.02 - salida.y) * e) * R }
           else { const e = (t - 0.42) / 0.58, q = e * e * (3 - 2 * e); px = bx + (hx - bx) * q; py = by + (hy - by) * q + Math.sin(q * Math.PI) * R * 0.1; d *= 1 + q * 0.55; giraB = q * 9 }
@@ -128,7 +166,7 @@ export default function Bombo({ fuera = [], sale = null, ritmo = 1, solo = false
       id = requestAnimationFrame(vuelta)
       if (!W) return mide()
       const dt = Math.min(0.033, (now - antes) / 1000 || 0.016); lento = lento * 0.95 + (now - antes > 34 ? 0.05 : 0); antes = now
-      if (lento > 0.7 && !salida) { saltar = !saltar; if (saltar) return } // móvil justo: la mitad de fotogramas
+      if (lento > 0.7 && !(salida && performance.now() - salida.t < TARDA)) { saltar = !saltar; if (saltar) return } // móvil justo: la mitad de fotogramas
       vel += ([0.05, 0.75, 1.7][P.current] - vel) * dt * 2.2; giro += vel * 2.6 * dt
       mueve(dt); pinta()
     }
@@ -136,11 +174,6 @@ export default function Bombo({ fuera = [], sale = null, ritmo = 1, solo = false
     id = requestAnimationFrame(vuelta)
     return () => { cancelAnimationFrame(id); ro.disconnect() }
   }, [solo])
-  // Las que ya no están se quitan sin más; la que sale ahora, bajando por la boca
-  const hechas = useRef(new Set())
-  useEffect(() => {
-    const quita = (n, baja) => { if (hechas.current.has(n)) return; hechas.current.add(n); S.current?.(n, baja) }
-    fuera.forEach((n) => quita(n, false)); if (sale) quita(sale, true)
-  }, [fuera.length, sale])
+  useEffect(() => { S.current?.(new Set([...fuera, ...(sale ? [sale] : [])]), sale, hace) }, [fuera.length, sale])
   return <canvas ref={ref} className="bg-bombo" aria-hidden="true" />
 }

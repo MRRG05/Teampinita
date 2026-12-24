@@ -6,7 +6,7 @@ import mLinea from './musica/bingo-linea.mp3'
 import mFinal from './musica/bingo-final.mp3'
 
 // Voz y música del bingo. Los clips de voz (src/voz) son uno por bola y se cargan un poco antes de que hagan falta.
-// La música son tres capas a la vez que entran según aprieta la partida: 0 tranquila, 1 a alguien le falta poco, 2 a punto de cantar.
+// La música son tres capas a la vez que entran según aprieta la partida: suben con las bolas que van, nunca por lo cerca que esté alguien.
 const VOZ = import.meta.glob('./voz/*.mp3', { eager: true, query: '?url', import: 'default' })
 const DURA = (32 * 3 * 60) / 176, CAPAS = [[1, 0, 0], [1, 0.8, 0], [0.9, 1, 0.8]], VOL = 0.34
 const buf = new Map()
@@ -17,7 +17,7 @@ const carga = (u) => {
 }
 const url = (k) => VOZ[`./voz/${k}.mp3`]
 const ir = (p, v, t, k) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, k) }
-let cur = null, hablando = 0
+let cur = null, hablando = 0, dice = null
 
 // max: si el clip ha tardado más que eso en cargar, ya no se dice (cantaría una bola vieja)
 async function suena(u, vol, max = 1500, voz = false) {
@@ -26,7 +26,7 @@ async function suena(u, vol, max = 1500, voz = false) {
   if (!b || !A || A.state !== 'running' || performance.now() - t0 > max || document.hidden) return
   const s = A.createBufferSource(), g = A.createGain(); g.gain.value = vol
   s.buffer = b; s.connect(g).connect(A.destination); s.start()
-  if (voz) { hablando++; tick(); s.onended = () => { hablando--; tick() } }
+  if (voz) { if (dice) { ir(dice.g, 0, A.currentTime, 0.04); dice.s.stop(A.currentTime + 0.25) } dice = { s, g: g.gain }; hablando++; tick(); s.onended = () => { if (dice?.s === s) dice = null; hablando--; tick() } }
 }
 function tick() {
   const A = rawCtx(), k = cur; if (!A || !k?.gs) return
