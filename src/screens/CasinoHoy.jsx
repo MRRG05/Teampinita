@@ -50,7 +50,7 @@ export function CasinoHoy({ d, me, onOpen }) {
           : vivas ? ['🤞', `Tienes ${vivas} ${vivas === 1 ? 'apuesta en juego' : 'apuestas en juego'}`, 'Se pagan esta noche'] : ['🎰', 'Casino Piñita', 'Ruleta, retos y tienda']
   return (
     <button className="panel cs-hoy" onClick={onOpen}>
-      <i>{say[0]}</i><span><b>{say[1]}</b><small>{say[2]}</small></span><Pin n={d.yo.saldo} />
+      <i>{say[0]}</i><span><b>{say[1]}</b><small>{say[2]}</small>{d.bote && <em className="bo-hoy">🔥 Bote de la ruleta: {d.bote.hay.toLocaleString('es-ES')}{d.bote.hay < d.bote.minimo ? ` de ${d.bote.minimo}` : ' y puede saltar'}</em>}</span><Pin n={d.yo.saldo} />
     </button>
   )
 }

@@ -8,6 +8,7 @@ import { APUESTAS, TIENDA, cobra, contestados, corto, cuotaDuelo, decir, fmtCuot
 import { ask, notify, useOcupado } from '../ui'
 import { fmtLeft, fmtMsgTime, fmtShort, fmtTime } from '../util'
 import { Pin, sinCobrar } from './CasinoHoy'
+import Bote from './Bote'
 import Ganar, { Ganado } from './Ganar'
 import Poker from './Poker'
 import Quien from './Quien'
@@ -35,9 +36,10 @@ export default function Casino({ A, me, d, reload, ir }) {
         <Pin n={hold ?? d.yo.saldo} />
         {d.rasca != null && <Rasca A={A} me={me} d={d} reload={reload} setHold={setHold} irMonedas={() => { setSeccion(seccion + 1); setSala('tienda') }} onMas={P.onMas} />}
       </div>
+      {d.bote && sala !== 'ruleta' && <Bote b={d.bote} me={me} d={d} onIr={() => { sfx.tap(); setSala('ruleta') }} />}
       {d.extra && <Ganado d={d} me={me} onMas={P.onMas} />}
       {mas && d.extra && <Ganar d={d} onClose={() => setMas(false)} />}
-      <div className={`tr-tabs cs-tabs ${salas.length > 6 ? 'dos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={sala === k ? 'on' : ''} aria-pressed={sala === k} onClick={() => { setSeccion(0); setSala(k) }}><i>{i}</i>{l}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}</button>)}</div>
+      <div className={`tr-tabs cs-tabs ${salas.length > 6 ? 'dos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={sala === k ? 'on' : ''} aria-pressed={sala === k} onClick={() => { setSeccion(0); setSala(k) }}><i>{i}</i>{l}{k === 'ruleta' && d.bote?.hay >= d.bote?.minimo && <em className="bo-hot">🔥</em>}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}</button>)}</div>
       {sala === 'apuestas' && <Apuestas {...P} />}
       {sala === 'traga' && d.traga && <Tragaperras {...P} />}
       {sala === 'ruleta' && <Ruleta {...P} />}
