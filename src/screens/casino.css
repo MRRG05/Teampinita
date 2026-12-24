@@ -218,7 +218,7 @@
 @media (prefers-reduced-motion: reduce) { .rc-sombra, .rc-sello, .rc-mano:not(.ya) .mo, .rc-casillas .si { animation: none; } }
 
 /* tragaperras */
-.cs-tabs.dos { flex-wrap: wrap; } .cs-tabs.dos button { flex: 1 0 23%; } .cs-tabs .nueva { top: -5px; right: 0; padding: 0 6px; }
+.cs-tabs.dos { flex-wrap: wrap; } .cs-tabs.dos button { flex: 1 0 23%; } .cs-tabs.tres button { flex-basis: 31%; } .cs-tabs .nueva { top: -5px; right: 0; padding: 0 6px; }
 .tg { --h: clamp(58px, 17.5vw, 76px); position: relative; margin-bottom: 12px; padding: 12px 34px 0 12px; border-radius: 22px; overflow: hidden; color: #fff; background: linear-gradient(#1a0833, #45124f 52%, #2a0a22); box-shadow: inset 0 0 0 3px #e5b13a, var(--shadow); }
 .tg-focos i { position: absolute; border-radius: 50%; opacity: .5; filter: blur(9px); animation: tgFoco 6s ease-in-out infinite; } @keyframes tgFoco { 50% { opacity: .16; transform: translate(9px, -12px) scale(1.25); } }
 .tg-rayos { position: absolute; left: 50%; top: 34%; width: 190%; aspect-ratio: 1; margin: -95% 0 0 -95%; opacity: 0; transition: opacity .4s; background: repeating-conic-gradient(rgba(255,214,90,.55) 0 10deg, rgba(255,79,160,0) 10deg 20deg); -webkit-mask: radial-gradient(#000 20%, #0000 68%); mask: radial-gradient(#000 20%, #0000 68%); } .tg.gana .tg-rayos { opacity: .75; animation: tgGiro 9s linear infinite; } .tg.bote .tg-rayos { opacity: 1; animation-duration: 4s; } @keyframes tgGiro { to { transform: rotate(360deg); } }
