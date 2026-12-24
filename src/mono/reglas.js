@@ -1,235 +1,333 @@
-// Monopiñita: las reglas, sin pantalla ni base de datos. Todo lo que pasa sale de jugar(), que recibe la partida, quién juega y qué hace,
-// y devuelve la partida nueva y la lista de cosas que han pasado, en orden, para contarlas o animarlas.
-// Aquí no hay nombres ni textos del grupo: vienen aparte (contenido).
+// Monopiñita: las reglas de toda la vida, sin pantalla ni base de datos. Todo lo que pasa sale de jugar(), que recibe la partida, quién juega y qué
+// hace, y devuelve la partida nueva y la lista de cosas que han pasado, en orden, para animarlas. Los nombres y textos del grupo vienen aparte (contenido).
 
-export const N = 36, SALIDA = 0, FUERA = 6, BOTE = 18, ECHADO = 24
-export const R = { inicial: 1200, salida: 250, porDia: 5, tope: 10, compras: 1, fianza: 60, intentos: 2, robo: 60, rescate: 300, opa: 1.5, opaCasa: 2, casa: 1.5, maxCasitas: 3, ofertas: 3 }
+export const N = 40, SALIDA = 0, CARCEL = 10, DESCANSO = 20, ALACARCEL = 30
+export const R = { inicial: 1500, salida: 200, fianza: 50, casas: 32, hoteles: 12, min: 2, max: 8 }
 
-// Barrios: color, precio de cada casita y casillas
+// Barrios: color, precio de cada casa y casillas. T = transportes, U = servicios
 export const BARRIOS = {
-  A: { color: '#8a5a3a', casita: 50, c: [1, 3, 5] }, B: { color: '#46b4e8', casita: 70, c: [7, 9, 10] }, C: { color: '#e85aa8', casita: 90, c: [12, 14, 15] },
-  D: { color: '#f08a24', casita: 110, c: [16, 17, 19] }, E: { color: '#dc2a3f', casita: 130, c: [22, 23, 25] }, F: { color: '#f2c21c', casita: 150, c: [27, 28, 29] },
-  G: { color: '#2b57c9', casita: 180, c: [31, 33, 35] }, T: { color: '#3b3f52', casita: 0, c: [11, 21, 30] },
+  A: { color: '#8a5a3a', casa: 50, c: [1, 3] }, B: { color: '#46b4e8', casa: 50, c: [6, 8, 9] }, C: { color: '#e85aa8', casa: 100, c: [11, 13, 14] },
+  D: { color: '#f08a24', casa: 100, c: [16, 18, 19] }, E: { color: '#dc2a3f', casa: 150, c: [21, 23, 24] }, F: { color: '#f2c21c', casa: 150, c: [26, 27, 29] },
+  G: { color: '#24a05a', casa: 200, c: [31, 32, 34] }, H: { color: '#2b57c9', casa: 200, c: [37, 39] }, T: { color: '#3b3f52', c: [5, 15, 25, 35] }, U: { color: '#8b96a5', c: [12, 28] },
 }
-const PRECIO = { 1: 100, 3: 100, 5: 120, 7: 140, 9: 140, 10: 160, 12: 180, 14: 180, 15: 200, 16: 220, 17: 220, 19: 240, 22: 260, 23: 260, 25: 280, 27: 300, 28: 300, 29: 320, 31: 350, 33: 350, 35: 400, 11: 200, 21: 200, 30: 200 }
-const BASE = { 1: 20, 3: 20, 5: 25, 7: 30, 9: 30, 10: 35, 12: 40, 14: 40, 15: 45, 16: 50, 17: 50, 19: 55, 22: 60, 23: 60, 25: 65, 27: 70, 28: 70, 29: 75, 31: 85, 33: 85, 35: 100 }
-const TREN = [0, 40, 80, 150], POR_CASITAS = [1, 2.25, 3, 4]
-const OTRAS = { 0: 'salida', 6: 'fuera', 18: 'bote', 24: 'echado', 2: 'sorpresa', 13: 'sorpresa', 26: 'sorpresa', 8: 'mensaje', 20: 'mensaje', 32: 'mensaje', 4: 'pago', 34: 'pago' }
-export const PAGO = { 4: 100, 34: 150 }
+// Por calle: precio y alquiler sin casas, con 1, 2, 3, 4 y hotel
+const CALLES = {
+  1: [60, 2, 10, 30, 90, 160, 250], 3: [60, 4, 20, 60, 180, 320, 450], 6: [100, 6, 30, 90, 270, 400, 550], 8: [100, 6, 30, 90, 270, 400, 550], 9: [120, 8, 40, 100, 300, 450, 600],
+  11: [140, 10, 50, 150, 450, 625, 750], 13: [140, 10, 50, 150, 450, 625, 750], 14: [160, 12, 60, 180, 500, 700, 900], 16: [180, 14, 70, 200, 550, 750, 950], 18: [180, 14, 70, 200, 550, 750, 950], 19: [200, 16, 80, 220, 600, 800, 1000],
+  21: [220, 18, 90, 250, 700, 875, 1050], 23: [220, 18, 90, 250, 700, 875, 1050], 24: [240, 20, 100, 300, 750, 925, 1100], 26: [260, 22, 110, 330, 800, 975, 1150], 27: [260, 22, 110, 330, 800, 975, 1150], 29: [280, 24, 120, 360, 850, 1025, 1200],
+  31: [300, 26, 130, 390, 900, 1100, 1275], 32: [300, 26, 130, 390, 900, 1100, 1275], 34: [320, 28, 150, 450, 1000, 1200, 1400], 37: [350, 35, 175, 500, 1100, 1300, 1500], 39: [400, 50, 200, 600, 1400, 1700, 2000],
+}
+export const TRENES = [0, 25, 50, 100, 200]
+export const PAGO = { 4: 200, 38: 100 }
+const OTRAS = { 0: 'salida', 10: 'carcel', 20: 'descanso', 30: 'alacarcel', 2: 'mensaje', 17: 'mensaje', 33: 'mensaje', 7: 'sorpresa', 22: 'sorpresa', 36: 'sorpresa', 4: 'pago', 38: 'pago' }
 export const CASILLAS = Array.from({ length: N }, (_, i) => {
   const b = Object.keys(BARRIOS).find((k) => BARRIOS[k].c.includes(i))
-  return b ? { i, k: b === 'T' ? 'tren' : 'calle', b, precio: PRECIO[i], base: BASE[i] || 0 } : { i, k: OTRAS[i] }
+  if (!b) return { i, k: OTRAS[i] }
+  return b === 'T' ? { i, k: 'tren', b, precio: 200 } : b === 'U' ? { i, k: 'servicio', b, precio: 150 } : { i, k: 'calle', b, precio: CALLES[i][0], rentas: CALLES[i].slice(1) }
 })
-const redondo = (n) => Math.round(n / 5) * 5
+const PROPIAS = CASILLAS.filter((x) => x.b).map((x) => x.i)
 
 export const deQuien = (S, i) => S.C[i]?.d ?? null
-export const suyas = (S, j) => Object.keys(S.C).map(Number).filter((i) => S.C[i].d === j)
+export const suyas = (S, j) => PROPIAS.filter((i) => deQuien(S, i) === j)
 export const enBarrio = (S, j, b) => BARRIOS[b].c.filter((i) => deQuien(S, i) === j).length
-// Está en su casa: la calle lleva su nombre y además es suya. Cobra la mitad más.
-export const enCasa = (S, i) => { const o = deQuien(S, i); return o != null && S.casas[i] === S.J[o].name }
-export function alquiler(S, i, casitas = S.C[i]?.c || 0) {
+export const entero = (S, j, b) => enBarrio(S, j, b) === BARRIOS[b].c.length
+const conCasas = (S, b) => BARRIOS[b].c.some((i) => S.C[i]?.c)
+export const vivos = (S) => S.J.map((_, j) => j).filter((j) => !S.J[j].fuera)
+// dados: lo que se ha sacado (para los servicios); extra: la tarjeta que manda pagar el doble en un transporte o diez veces los dados en un servicio
+export function alquiler(S, i, dados = 7, extra = false) {
   const x = CASILLAS[i], o = deQuien(S, i)
-  if (o == null) return 0
-  if (x.k === 'tren') return TREN[enBarrio(S, o, 'T')]
-  const n = enBarrio(S, o, x.b), junta = casitas ? 1 : n === 3 ? 2 : n === 2 ? 1.5 : 1
-  return redondo(x.base * POR_CASITAS[casitas] * junta * (enCasa(S, i) ? R.casa : 1))
+  if (o == null || S.C[i].h) return 0
+  if (x.k === 'tren') return TRENES[enBarrio(S, o, 'T')] * (extra ? 2 : 1)
+  if (x.k === 'servicio') return dados * (extra || enBarrio(S, o, 'U') === 2 ? 10 : 4)
+  const c = S.C[i].c
+  return c ? x.rentas[c] : x.rentas[0] * (entero(S, o, x.b) ? 2 : 1)
 }
-// Los seis alquileres posibles de una calle: sola, con dos del barrio, con el barrio entero y con 1, 2 y 3 casitas
-export const tabla = (S, i) => { const x = CASILLAS[i], k = enCasa(S, i) ? R.casa : 1; return [1, 1.5, 2, ...POR_CASITAS.slice(1)].map((m) => redondo(x.base * m * k)) }
-export const cualToca = (S, i) => S.C[i]?.c ? 2 + S.C[i].c : Math.max(0, enBarrio(S, deQuien(S, i), CASILLAS[i].b) - 1)
-export const TRENES = TREN
-export const precioOpa = (S, i) => redondo(S.C[i].p * (enCasa(S, i) ? R.opaCasa : R.opa))
-export const fortuna = (S, j) => S.J[j].din + suyas(S, j).reduce((a, i) => a + CASILLAS[i].precio + (S.C[i].c || 0) * BARRIOS[CASILLAS[i].b].casita, 0)
-export const puedeCasita = (S, j, i) => CASILLAS[i].k === 'calle' && deQuien(S, i) === j && S.C[i].c < R.maxCasitas && enBarrio(S, j, CASILLAS[i].b) >= 2
-export const orden = (S) => S.J.map((_, j) => j).sort((a, b) => fortuna(S, b) - fortuna(S, a) || a - b)
+export const hipoteca = (i) => CASILLAS[i].precio / 2
+export const levantar = (i) => Math.round(hipoteca(i) * 1.1)
+export const fortuna = (S, j) => S.J[j].din + suyas(S, j).reduce((a, i) => a + CASILLAS[i].precio - (S.C[i].h ? hipoteca(i) : 0) + (S.C[i].c || 0) * (BARRIOS[CASILLAS[i].b].casa || 0), 0)
+// Lo que podría juntar vendiendo casas e hipotecando
+export const juntable = (S, j) => S.J[j].din + suyas(S, j).reduce((a, i) => a + (S.C[i].h ? 0 : hipoteca(i)) + ((S.C[i].c || 0) * (BARRIOS[CASILLAS[i].b].casa || 0)) / 2, 0)
+export const orden = (S) => S.J.map((_, j) => j).sort((a, b) => (S.J[a].fuera || 0) - (S.J[b].fuera || 0) || fortuna(S, b) - fortuna(S, a) || a - b)
 
-// gente: [{ id, name }]; casas: { casilla: nombre de quien le da nombre }; mazos: { sorpresa: [{ e, n, c }], mensaje: […] } (solo lo que hace cada tarjeta)
-export function nueva({ gente, casas = {}, mazos }) {
-  // Cada uno sale con la calle que lleva su nombre, y con menos dinero cuanto más cara es
-  const C = {}, casa = gente.map((p) => { const i = Object.keys(casas).find((c) => casas[c] === p.name); if (i) C[i] = { d: gente.indexOf(p), c: 0, p: CASILLAS[i].precio }; return i })
+// A quién se espera y para qué: subasta, deuda, comprar, tirar o fin (puede acabar su turno)
+export function espera(S) {
+  if (S.gana != null) return { j: null, k: 'acabada' }
+  if (S.sub) return { j: S.sub.turno, k: 'subasta' }
+  if (S.deudas.length) return { j: S.deudas[0].j, k: 'deuda' }
+  if (S.pend != null) return { j: S.turno, k: 'comprar' }
+  return { j: S.turno, k: S.tira ? 'tirar' : 'fin' }
+}
+// Por qué no se puede hacer algo con una calle, o null si se puede
+export function pegas(S, j, i, que) {
+  const x = CASILLAS[i], c = S.C[i], B = BARRIOS[x.b], g = B.c, e = espera(S)
+  if (!c || c.d !== j) return 'No es tuya'
+  if (que === 'casa') {
+    if (x.k !== 'calle') return 'Aquí no se construye'
+    if (e.j !== j || (e.k !== 'tirar' && e.k !== 'fin')) return 'Se construye en tu turno'
+    if (!entero(S, j, x.b)) return 'Necesitas todo el barrio'
+    if (g.some((k) => S.C[k].h)) return 'Hay calles hipotecadas en el barrio'
+    if (c.c === 5) return 'Ya tiene hotel'
+    if (g.some((k) => S.C[k].c < c.c)) return 'Antes, iguala las otras calles del barrio'
+    if (c.c < 4 && !S.casas) return 'A la banca no le quedan casas'
+    if (c.c === 4 && !S.hoteles) return 'A la banca no le quedan hoteles'
+    if (S.J[j].din < B.casa) return 'No te llega'
+  } else if (que === 'vender') {
+    if (!c.c) return 'No tiene casas'
+    if (g.some((k) => S.C[k].c > c.c)) return 'Antes, vende en las otras calles del barrio'
+  } else if (que === 'hipoteca') {
+    if (c.h) return 'Ya está hipotecada'
+    if (conCasas(S, x.b)) return 'Antes, vende las casas del barrio'
+  } else if (que === 'levanta') {
+    if (!c.h) return 'No está hipotecada'
+    if (S.J[j].din < levantar(i)) return 'No te llega'
+  } else if (que === 'cambio' && x.k === 'calle' && conCasas(S, x.b)) return 'Antes, vende las casas del barrio'
+  return null
+}
+
+const baraja = (l, rnd) => { const t = l.slice(), r = []; while (t.length) r.push(t.splice(Math.floor(rnd() * t.length), 1)[0]); return r }
+// gente: [{ id, name }]. mazos: { sorpresa: [{ e, n, … }], mensaje: […] } (lo que hace cada tarjeta). op.bote: multas e impuestos se acumulan en el descanso
+export function nueva({ gente, mazos, op = {} }, rnd = Math.random) {
+  const g = baraja(gente, rnd)
   return {
-    v: 1, dia: 0, malo: BOTE, bote: 100, C, casas, mazos, of: [], ofn: 1, log: [], logn: 0, pilas: { sorpresa: [], mensaje: [] },
-    J: gente.map((p, j) => ({ id: p.id, name: p.name, pos: 0, din: R.inicial - (casa[j] ? CASILLAS[casa[j]].precio : 0), tir: 0, hoy: 0, fuera: 0, dob: 0, pases: 0, vac: 0, ruinas: 0, vueltas: 0, cobrado: 0, pend: [] })),
+    v: 1, ronda: 1, turno: 0, tira: true, dob: 0, pend: null, sub: null, colaSub: [], deudas: [], of: [], ofn: 1, C: {}, casas: R.casas, hoteles: R.hoteles, op, bote: 0, dados: [3, 4], gana: null, log: [], logn: 0,
+    mazos, pilas: { sorpresa: baraja(mazos.sorpresa.map((_, n) => n), rnd), mensaje: baraja(mazos.mensaje.map((_, n) => n), rnd) },
+    J: g.map((p) => ({ id: p.id, name: p.name, pos: 0, din: R.inicial, carcel: 0, pases: [], fuera: 0 })),
   }
 }
-export function amanece(S) {
-  const s = structuredClone(S); s.dia++; s.v++
-  s.J.forEach((p) => { p.tir = Math.min(R.tope, p.tir + R.porDia); p.hoy = 0 })
-  return s
-}
 
-const CUENTA = ['compra', 'opa', 'renta', 'echado', 'ruina', 'bote', 'malo', 'casita', 'trato', 'embargo', 'oferta', 'rechaza']
-class Error2 extends Error {}
-export const esRegla = (e) => e instanceof Error2
-const no = (t) => { throw new Error2(t) }
+class Regla extends Error {}
+const no = (t) => { throw new Regla(t) }
+const CUENTA = ['compra', 'renta', 'encarcela', 'quiebra', 'bote', 'casa', 'trato', 'hipoteca', 'adjudica', 'desierta', 'gana', 'rechaza', 'oferta', 'pago', 'levanta', 'vende']
 
 export function jugar(S0, j, a, rnd = Math.random) {
-  const S = structuredClone(S0), p = S.J[j], ev = []
-  const di = (k, x = {}) => ev.push({ k, j, ...x })
-  const da = (q, n, por) => { S.J[q].din += n; if (n) ev.push({ k: 'din', j: q, n, por }) }
-
-  // Cobrar a alguien. Si no le llega, vende casitas a mitad de precio y luego calles a la banca (vuelven a estar libres). La que lleva su nombre no se la quitan. Si ni así, a la ruina y rescate.
+  const S = structuredClone(S0), p = S.J[j], ev = [], di = (k, x = {}) => ev.push({ k, j, ...x }), e = espera(S)
+  if (S.gana != null) no('La partida ya ha acabado')
+  if (!p || p.fuera) no('Ya no juegas esta partida')
+  const entra = (q, n, por) => { if (n) { S.J[q].din += n; ev.push({ k: 'din', j: q, n, por }) } }
+  // Pagar a alguien (número), al bote o a la banca. Si no llega, queda a deber: tiene que juntar el dinero o rendirse.
   function paga(q, n, a, por) {
-    const Q = S.J[q]
-    while (Q.din < n) {
-      const mias = suyas(S, q), con = mias.filter((i) => S.C[i].c > 0).sort((x, y) => x - y)[0], i = con ?? mias.filter((x) => !enCasa(S, x)).sort((x, y) => CASILLAS[x].precio - CASILLAS[y].precio)[0]
-      if (i == null) break
-      if (con != null) { S.C[i].c--; Q.din += BARRIOS[CASILLAS[i].b].casita / 2; ev.push({ k: 'embargo', j: q, c: i, casita: 1 }) }
-      else { delete S.C[i]; Q.din += CASILLAS[i].precio; S.of = S.of.filter((o) => o.pide !== i && o.da !== i); ev.push({ k: 'embargo', j: q, c: i }) }
-    }
-    const t = Math.min(n, Q.din)
-    da(q, -t, por)
-    if (a === 'bote') S.bote += t
-    else if (a != null) { da(a, t, por); S.J[a].cobrado += t }
-    if (t < n) { Q.ruinas++; ev.push({ k: 'ruina', j: q, a: typeof a === 'number' ? a : null }); da(q, R.rescate, 'rescate') }
-    return t
+    if (!n) return
+    if (S.J[q].din < n || S.deudas.some((d) => d.j === q)) { S.deudas.push({ j: q, n, a, por }); return void ev.push({ k: 'debe', j: q, n, a }) }
+    entra(q, -n, por)
+    if (typeof a === 'number') entra(a, n, por); else if (S.op.bote) S.bote += n
   }
   function mueve(n) {
-    const de = p.pos, a = (de + n + N) % N
-    p.pos = a; di('mueve', { de, n })
-    if (n > 0 && de + n >= N) { p.vueltas++; da(j, R.salida, 'salida') }
+    const de = p.pos
+    p.pos = (de + n + N) % N; di('mueve', { de, n })
+    if (n > 0 && de + n >= N) entra(j, R.salida, 'salida')
   }
-  function fuera(por) { di('echado', { por }); p.pos = FUERA; p.fuera = R.intentos; p.dob = 0 }
-  function cae(hondo = 0) {
+  function encarcela(por) { di('encarcela', { por }); p.pos = CARCEL; p.carcel = 1; S.tira = false; S.dob = 0 }
+  function cae(s, extra = false) {
     const i = p.pos, x = CASILLAS[i], o = deQuien(S, i)
     di('cae', { c: i })
     if (x.precio) {
-      if (o == null) return p.hoy >= R.compras ? di('tope', { c: i }) : p.pend.push({ k: 'comprar', c: i })
-      if (o === j) return di('micasa', { c: i })
-      if (S.malo === i) di('sinpagar', { c: i, o, por: 'malo' })
-      else if (S.J[o].fuera) di('sinpagar', { c: i, o, por: 'fuera' })
-      else if (p.vac) { p.vac--; di('sinpagar', { c: i, o, por: 'vacuna' }) }
-      else { const n = alquiler(S, i); di('renta', { c: i, o, n }); paga(j, n, o, 'renta') }
-      if (deQuien(S, i) === o && !S.C[i].c) p.pend.push({ k: 'opa', c: i })
-      return
-    }
-    if (x.k === 'pago') { di('pago', { c: i, n: PAGO[i] }); return void paga(j, PAGO[i], 'bote', 'pago') }
-    if (x.k === 'bote') { const n = S.bote; S.bote = 0; di('bote', { n }); return da(j, n, 'bote') }
-    if (x.k === 'echado') return fuera('casilla')
-    if (x.k === 'sorpresa' || x.k === 'mensaje') return tarjeta(x.k, hondo)
+      if (o == null) S.pend = i
+      else if (o === j) di('micasa', { c: i })
+      else if (S.C[i].h) di('hipotecada', { c: i, o })
+      else { const n = alquiler(S, i, s, extra); di('renta', { c: i, o, n, extra }); paga(j, n, o, 'renta') }
+    } else if (x.k === 'pago') { di('pago', { c: i, n: PAGO[i] }); paga(j, PAGO[i], 'banca', 'pago') }
+    else if (x.k === 'alacarcel') encarcela('casilla')
+    else if (x.k === 'descanso' && S.op.bote && S.bote) { const n = S.bote; S.bote = 0; di('bote', { n }); entra(j, n, 'bote') }
+    else if (x.k === 'sorpresa' || x.k === 'mensaje') tarjeta(x.k, s)
   }
-  function tarjeta(m, hondo) {
-    const pila = S.pilas[m]
-    if (!pila.length) { const t = S.mazos[m].map((_, n) => n); while (t.length) pila.push(t.splice(Math.floor(rnd() * t.length), 1)[0]) }
-    const t = pila.pop(), x = S.mazos[m][t], otros = S.J.map((_, q) => q).filter((q) => q !== j)
+  function tarjeta(m, s) {
+    const t = S.pilas[m].shift(), x = S.mazos[m][t], otros = vivos(S).filter((q) => q !== j)
     di('tarjeta', { m, t })
-    if (x.e === 'din') x.n > 0 ? da(j, x.n, 'tarjeta') : paga(j, -x.n, 'bote', 'tarjeta')
-    else if (x.e === 'todos' && x.n > 0) { let t = 0; otros.forEach((q) => { const n = Math.min(x.n, S.J[q].din); S.J[q].din -= n; t += n }); da(j, t, 'tarjeta') }
-    else if (x.e === 'todos') { const t = paga(j, -x.n * otros.length, null, 'tarjeta'), n = Math.floor(t / otros.length); otros.forEach((q) => { S.J[q].din += n }) }
-    else if (x.e === 'calles') da(j, x.n * suyas(S, j).length, 'tarjeta')
-    else if (x.e === 'casitas') { const n = suyas(S, j).reduce((s, i) => s + S.C[i].c, 0) * x.n; if (n) paga(j, n, 'bote', 'tarjeta') }
-    else if (x.e === 'rico') { const q = orden(S).find((k) => k !== j), n = Math.min(x.n, S.J[q].din); di('rico', { q, n }); da(q, -n, 'tarjeta'); da(j, n, 'tarjeta') }
-    else if (x.e === 'pase') p.pases++
-    else if (x.e === 'vacuna') p.vac++
-    else if (x.e === 'tirada') p.tir++
-    else if (x.e === 'fuera') fuera('tarjeta')
-    else if (x.e === 'malo') { const i = suyas(S, j).sort((a, b) => alquiler(S, b) - alquiler(S, a))[0]; if (i != null) { S.malo = i; di('malo', { c: i, o: j, n: 0 }) } }
-    else if (x.e === 'casita') { const i = suyas(S, j).filter((c) => puedeCasita(S, j, c)).sort((a, b) => b - a)[0]; if (i != null) { S.C[i].c++; di('casita', { c: i, gratis: 1 }) } else da(j, x.n, 'tarjeta') }
-    else if (x.e === 'ir' && hondo < 2) { mueve(x.c === p.pos ? N : (x.c - p.pos + N) % N); cae(hondo + 1) }
-    else if (x.e === 'atras' && hondo < 2) { mueve(-x.n); cae(hondo + 1) }
+    if (x.e === 'pase') return void p.pases.push([m, t]) // no vuelve al mazo hasta que se gasta
+    S.pilas[m].push(t)
+    if (x.e === 'din') x.n > 0 ? entra(j, x.n, 'tarjeta') : paga(j, -x.n, 'banca', 'tarjeta')
+    else if (x.e === 'todos') otros.forEach((q) => (x.n > 0 ? paga(q, x.n, j, 'tarjeta') : paga(j, -x.n, q, 'tarjeta')))
+    else if (x.e === 'obras') paga(j, suyas(S, j).reduce((t2, i) => t2 + (S.C[i].c === 5 ? x.h : (S.C[i].c || 0) * x.n), 0), 'banca', 'tarjeta')
+    else if (x.e === 'carcel') encarcela('tarjeta')
+    else if (x.e === 'ir') { mueve((x.c - p.pos + N) % N || N); cae(s) }
+    else if (x.e === 'atras') { mueve(-x.n); cae(s) }
+    else if (x.e === 'cerca') { const l = BARRIOS[x.b].c, c = l.find((i) => i > p.pos) ?? l[0]; mueve((c - p.pos + N) % N); cae(s, true) }
+  }
+  function subasta() { // saca la siguiente calle pendiente, si se puede
+    if (S.sub || S.deudas.length || !S.colaSub.length || S.gana != null) return
+    const c = S.colaSub.shift(), v = vivos(S), k = v.filter((q) => q >= S.turno).concat(v.filter((q) => q < S.turno)) // empieza quien tiene el turno
+    S.sub = { c, alto: 0, de: null, l: k, turno: k[0] }; di('subasta', { c })
+  }
+  function cierraSub() {
+    const { c, alto, de, l } = S.sub
+    if (l.length > 1 || (l.length === 1 && de == null)) return
+    S.sub = null
+    if (de == null) return di('desierta', { c })
+    entra(de, -alto, 'subasta'); S.C[c] = { d: de, c: 0 }; ev.push({ k: 'adjudica', j: de, c, n: alto })
+  }
+  const limpia = () => { S.of = S.of.filter((f) => !S.J[f.j].fuera && !S.J[f.a].fuera && f.doy.every((i) => deQuien(S, i) === f.j && !pegas(S, f.j, i, 'cambio')) && f.pido.every((i) => deQuien(S, i) === f.a && !pegas(S, f.a, i, 'cambio'))) }
+  function siguiente() {
+    const v = vivos(S), q = v.find((k) => k > S.turno) ?? v[0]
+    if (q <= S.turno) S.ronda++
+    S.turno = q; S.tira = true; S.dob = 0; S.pend = null; ev.push({ k: 'turno', j: q })
   }
 
-  // Lo que se cuenta en las noticias y en «mientras no estabas»
-  function cierra() {
-    S.v++
-    ev.forEach((e) => { if (CUENTA.includes(e.k)) S.log.push({ ...e, i: ++S.logn, dia: S.dia }) })
-    S.log = S.log.slice(-250)
-    return { S, ev }
-  }
-  const espera = p.pend[0]
   if (a.k === 'tirar') {
-    if (espera) no('Primero termina lo que tienes a medias')
-    if (p.tir < 1) no('No te quedan tiradas')
-    p.tir--
+    if (e.j !== j || e.k !== 'tirar') no('Ahora no te toca tirar')
     const d = a.d || [1 + Math.floor(rnd() * 6), 1 + Math.floor(rnd() * 6)], s = d[0] + d[1], doble = d[0] === d[1]
-    di('dados', { d })
-    let sale = false
-    if (p.fuera) {
-      if (doble) { p.fuera = 0; sale = true; di('vuelve', { por: 'dobles' }) }
-      else if (--p.fuera > 0) { di('sigue', { q: p.fuera }); return cierra() }
-      else { di('vuelve', { por: 'fianza' }); paga(j, R.fianza, 'bote', 'fianza') }
-    }
-    p.dob = doble && !sale ? p.dob + 1 : 0
-    if (p.dob === 3) { fuera('dobles'); return cierra() }
-    if (s === 7) p.pend.push({ k: 'malo' })
-    mueve(s); cae()
-    if (doble && !sale && !p.fuera) { p.tir++; di('otra') }
-  } else if (a.k === 'pasar') {
-    if (!espera) no('No hay nada que pasar')
-    p.pend.shift(); di('pasa', { c: espera.c, de: espera.k })
-  } else if (a.k === 'comprar') {
-    if (espera?.k !== 'comprar') no('Ahora no puedes comprar')
-    const x = CASILLAS[espera.c]
-    if (deQuien(S, espera.c) != null) { p.pend.shift(); di('tarde', { c: espera.c, o: deQuien(S, espera.c) }) }
+    S.dados = d; di('dados', { d }); S.tira = false
+    if (p.carcel) {
+      if (doble) { p.carcel = 0; di('sale', { por: 'dobles' }) }
+      else if (p.carcel < 3) { p.carcel++; di('sigue', { q: 4 - p.carcel }) }
+      else { p.carcel = 0; di('sale', { por: 'fianza' }); paga(j, R.fianza, 'banca', 'fianza') }
+      if (!p.carcel) { mueve(s); cae(s) } // los dobles que sacan de la cárcel no dan otra tirada
+    } else if (doble && S.dob === 2) encarcela('dobles')
     else {
-      if (p.din < x.precio) no('No te llega')
-      p.pend.shift(); p.hoy++; da(j, -x.precio, 'compra'); S.C[espera.c] = { d: j, c: 0, p: x.precio }; di('compra', { c: espera.c, n: x.precio })
+      S.dob += doble ? 1 : 0; S.tira = doble; mueve(s); cae(s)
+      if (S.tira) di('otra')
     }
-  } else if (a.k === 'opa') {
-    if (espera?.k !== 'opa') no('Ahora no puedes quitarla')
-    const i = espera.c, o = deQuien(S, i)
-    if (o == null || o === j || S.C[i].c) { p.pend.shift(); di('tarde', { c: i, o }) }
-    else {
-      const n = precioOpa(S, i)
-      if (p.din < n) no('No te llega')
-      p.pend.shift(); da(j, -n, 'opa'); da(o, n, 'opa'); S.C[i] = { d: j, c: 0, p: n }; S.of = S.of.filter((f) => f.pide !== i && f.da !== i); di('opa', { c: i, o, n })
-    }
-  } else if (a.k === 'malo') {
-    if (espera?.k !== 'malo') no('Ahora no puedes mover al malo')
-    const o = deQuien(S, a.c)
-    if (o == null || o === j) no('Elige una calle de otra persona')
-    if (a.c === S.malo) no('Ya está ahí')
-    p.pend.shift(); S.malo = a.c
-    const n = Math.min(R.robo, S.J[o].din); di('malo', { c: a.c, o, n }); da(o, -n, 'robo'); da(j, n, 'robo')
-  } else if (a.k === 'casita') {
-    if (!puedeCasita(S, j, a.c)) no('Ahí no puedes construir')
-    const n = BARRIOS[CASILLAS[a.c].b].casita
-    if (p.din < n) no('No te llega')
-    da(j, -n, 'casita'); S.C[a.c].c++; S.of = S.of.filter((f) => f.pide !== a.c && f.da !== a.c); di('casita', { c: a.c })
-  } else if (a.k === 'derriba') {
-    if (deQuien(S, a.c) !== j || !S.C[a.c].c) no('Ahí no hay casitas')
-    S.C[a.c].c--; da(j, BARRIOS[CASILLAS[a.c].b].casita / 2, 'derriba'); di('derriba', { c: a.c })
-  } else if (a.k === 'volver') {
-    if (!p.fuera) no('Ya estás dentro')
-    if (a.pase) { if (!p.pases) no('No tienes pase'); p.pases-- } else { if (p.din < R.fianza) no('No te llega'); paga(j, R.fianza, 'bote', 'fianza') }
-    p.fuera = 0; di('vuelve', { por: a.pase ? 'pase' : 'fianza' })
+  } else if (a.k === 'fianza' || a.k === 'pase') {
+    if (e.j !== j || e.k !== 'tirar' || !p.carcel) no('Ahora no puedes salir')
+    if (a.k === 'pase') { const t = p.pases.shift() || no('No tienes ningún pase'); S.pilas[t[0]].push(t[1]) }
+    else { if (p.din < R.fianza) no('No te llega'); paga(j, R.fianza, 'banca', 'fianza') }
+    p.carcel = 0; di('sale', { por: a.k })
+  } else if (a.k === 'comprar' || a.k === 'subastar') {
+    if (e.j !== j || e.k !== 'comprar') no('Ahora no hay nada que comprar')
+    const c = S.pend, n = CASILLAS[c].precio
+    if (a.k === 'comprar') { if (p.din < n) no('No te llega'); S.pend = null; entra(j, -n, 'compra'); S.C[c] = { d: j, c: 0 }; di('compra', { c, n }) }
+    else { S.pend = null; S.colaSub.unshift(c); subasta() }
+  } else if (a.k === 'puja' || a.k === 'fuera') {
+    if (e.j !== j || e.k !== 'subasta') no('No te toca pujar')
+    const u = S.sub, l = u.l, k = l.indexOf(j)
+    if (a.k === 'puja') {
+      if (!Number.isInteger(a.n) || a.n <= u.alto || a.n < 1) no('Hay que subir la puja')
+      if (a.n > p.din) no('No te llega')
+      u.alto = a.n; u.de = j; u.turno = l[(k + 1) % l.length]; di('puja', { c: u.c, n: a.n })
+    } else { u.l = l.filter((q) => q !== j); u.turno = u.l.length ? u.l[k % u.l.length] : null; di('sePlanta', { c: u.c }) }
+    cierraSub()
+  } else if (a.k === 'casa') {
+    const m = pegas(S, j, a.c, 'casa'); if (m) no(m)
+    const c = S.C[a.c]; entra(j, -BARRIOS[CASILLAS[a.c].b].casa, 'casa')
+    if (c.c === 4) { S.hoteles--; S.casas += 4 } else S.casas--
+    c.c++; di('casa', { c: a.c, n: c.c })
+  } else if (a.k === 'vender') {
+    const m = pegas(S, j, a.c, 'vender'); if (m) no(m)
+    const c = S.C[a.c], de = c.c, a2 = de === 5 ? Math.min(4, S.casas) : de - 1 // si no hay casas para cambiar el hotel, se venden de golpe
+    if (de === 5) { S.hoteles++; S.casas -= a2 } else S.casas++
+    c.c = a2; entra(j, ((de - a2) * BARRIOS[CASILLAS[a.c].b].casa) / 2, 'vender'); di('vende', { c: a.c, n: a2 })
+  } else if (a.k === 'hipoteca') {
+    const m = pegas(S, j, a.c, 'hipoteca'); if (m) no(m)
+    S.C[a.c].h = 1; entra(j, hipoteca(a.c), 'hipoteca'); di('hipoteca', { c: a.c })
+  } else if (a.k === 'levanta') {
+    const m = pegas(S, j, a.c, 'levanta'); if (m) no(m)
+    delete S.C[a.c].h; entra(j, -levantar(a.c), 'hipoteca'); di('levanta', { c: a.c })
+  } else if (a.k === 'pagar') {
+    if (e.k !== 'deuda' || e.j !== j) no('No debes nada')
+    const d = S.deudas[0]; if (p.din < d.n) no('Todavía no te llega')
+    S.deudas.shift(); const resto = S.deudas; S.deudas = []; paga(j, d.n, d.a, d.por); S.deudas = resto; di('pagada', { n: d.n, a: d.a })
+  } else if (a.k === 'rendirse') {
+    if (e.k !== 'deuda' || e.j !== j) no('Solo puedes rendirte si no te llega para pagar')
+    const o = typeof S.deudas[0].a === 'number' && !S.J[S.deudas[0].a].fuera ? S.deudas[0].a : null, mias = suyas(S, j)
+    di('quiebra', { a: o })
+    mias.forEach((i) => { const c = S.C[i]; if (c.c) { if (c.c === 5) S.hoteles++; else S.casas += c.c; p.din += (c.c * BARRIOS[CASILLAS[i].b].casa) / 2; c.c = 0 } })
+    const n = p.din; p.din = 0; p.fuera = vivos(S).length; p.carcel = 0; S.deudas = S.deudas.filter((d) => d.j !== j && d.a !== j)
+    if (o != null) { entra(o, n, 'quiebra'); let i10 = 0; mias.forEach((i) => { S.C[i].d = o; if (S.C[i].h) i10 += hipoteca(i) / 10 }); S.J[o].pases.push(...p.pases); if (i10) paga(o, Math.round(i10), 'banca', 'hipoteca') }
+    else { mias.forEach((i) => { delete S.C[i]; S.colaSub.push(i) }); p.pases.forEach(([m, t]) => S.pilas[m].push(t)) }
+    p.pases = []
+    if (vivos(S).length === 1) { S.gana = vivos(S)[0]; S.deudas = []; S.colaSub = []; ev.push({ k: 'gana', j: S.gana }) }
+    else if (S.turno === j) siguiente()
   } else if (a.k === 'oferta') {
-    const { pide, da: doy = null, mas = 0 } = a, o = deQuien(S, pide)
-    if (o == null || o === j) no('Esa calle no se puede pedir')
-    if (S.C[pide].c || (doy != null && (deQuien(S, doy) !== j || S.C[doy].c))) no('Con casitas no se puede cambiar')
-    if (!Number.isInteger(mas) || Math.abs(mas) > 5000 || (doy == null && mas <= 0)) no('Ofrece algo a cambio')
+    const { a: o, doy = [], pido = [], mas = 0 } = a
+    if (!S.J[o] || S.J[o].fuera || o === j) no('Con esa persona no se puede')
+    if (doy.some((i) => pegas(S, j, i, 'cambio')) || pido.some((i) => pegas(S, o, i, 'cambio'))) no('Alguna de esas calles no se puede cambiar')
+    if (!Number.isInteger(mas) || (!doy.length && mas <= 0) || (!pido.length && mas >= 0)) no('Los dos tenéis que dar algo')
     if (mas > p.din) no('No te llega')
-    if (S.of.filter((f) => f.j === j).length >= R.ofertas) no(`Solo puedes tener ${R.ofertas} propuestas a la vez`)
-    const f = { id: S.ofn++, j, a: o, pide, da: doy, mas }
-    S.of.push(f); di('oferta', { ...f, a: o })
+    if (-mas > S.J[o].din) no('A la otra persona no le llega')
+    S.of = S.of.filter((f) => !(f.j === j && f.a === o)); const f = { id: S.ofn++, j, a: o, doy, pido, mas }
+    S.of.push(f); di('oferta', { a: o, f })
   } else if (a.k === 'retira') {
     const f = S.of.find((x) => x.id === a.id && (x.j === j || x.a === j)) || no('Esa propuesta ya no está')
     S.of = S.of.filter((x) => x !== f); di(f.j === j ? 'retira' : 'rechaza', { f })
   } else if (a.k === 'acepta') {
     const f = S.of.find((x) => x.id === a.id && x.a === j) || no('Esa propuesta ya no está')
+    if (S.sub) no('Espera a que acabe la subasta')
     if (f.mas > 0 && S.J[f.j].din < f.mas) no('A la otra persona ya no le llega')
     if (f.mas < 0 && p.din < -f.mas) no('No te llega')
-    S.C[f.pide].d = f.j; if (f.da != null) S.C[f.da].d = j
-    da(f.j, -f.mas, 'cambio'); da(j, f.mas, 'cambio')
-    S.of = S.of.filter((x) => ![x.pide, x.da].some((i) => i != null && (i === f.pide || i === f.da))); di('trato', { f })
+    S.of = S.of.filter((x) => x !== f); di('trato', { f })
+    if (f.mas) { entra(f.j, -f.mas, 'cambio'); entra(j, f.mas, 'cambio') }
+    // quien recibe una calle hipotecada paga en el acto el 10 % a la banca
+    const pasa = (l, q) => { let i10 = 0; l.forEach((i) => { S.C[i].d = q; if (S.C[i].h) i10 += hipoteca(i) / 10 }); return Math.round(i10) }
+    const x = pasa(f.pido, f.j), y = pasa(f.doy, j)
+    if (x) paga(f.j, x, 'banca', 'hipoteca'); if (y) paga(j, y, 'banca', 'hipoteca')
+  } else if (a.k === 'terminar') {
+    if (e.j !== j || e.k !== 'fin') no('Todavía te queda algo por hacer')
+    siguiente()
   } else no('Eso no se puede hacer')
-  return cierra()
+
+  limpia(); subasta()
+  S.v++
+  ev.forEach((x) => { if (CUENTA.includes(x.k)) S.log.push({ ...x, i: ++S.logn }) })
+  S.log = S.log.slice(-120)
+  return { S, ev }
 }
 
-// Lo que haría alguien razonable (para el ensayo y para probar los precios). Devuelve una acción, o null si ha terminado.
+// ---------- un jugador razonable (para el ensayo y para las pruebas) ----------
+// Lo que vale una calle para alguien: más si le completa el barrio, o si se lo quita a otro que está a punto
+export function vale(S, i, j) {
+  const x = CASILLAS[i], g = BARRIOS[x.b].c, m = g.filter((k) => k !== i && deQuien(S, k) === j).length, falta = g.length - 1 - m
+  let k = 1
+  if (x.k === 'calle') k = falta === 0 ? 2.6 : m ? 1.35 : 1.05
+  else if (x.k === 'tren') k = [1, 1.3, 1.6, 2][m]
+  else k = m ? 1.2 : 0.8
+  const rival = vivos(S).find((q) => q !== j && g.every((c) => c === i || deQuien(S, c) === q))
+  if (rival != null && x.k === 'calle') k = Math.max(k, 1.6)
+  return x.precio * k - (S.C[i]?.h ? hipoteca(i) * 1.1 : 0)
+}
+const saldoCambio = (S, j, da, recibe, mas) => {
+  // cómo queda el tablero después: se valora cada lado con las calles ya cambiadas
+  const T = { ...S, C: structuredClone(S.C) }, o = deQuien(S, recibe[0]) ?? deQuien(S, da[0])
+  const suma = (X, q) => suyas(X, q).reduce((t, i) => t + vale(X, i, q), 0)
+  const antes = suma(S, j), q = recibe.length ? deQuien(S, recibe[0]) : null
+  recibe.forEach((i) => { T.C[i].d = j }); da.forEach((i) => { T.C[i].d = q ?? -1 })
+  return suma(T, j) - antes + mas + (o == null ? 0 : 0)
+}
 export function piensa(S, j, rnd = Math.random) {
-  const p = S.J[j], e = p.pend[0], colchon = 150
-  const quiere = (i) => { const b = CASILLAS[i].b, n = enBarrio(S, j, b); return (S.casas[i] === p.name ? 2 : 0) + n + (b === 'T' ? 0.3 : 0) }
-  if (e?.k === 'comprar') return { k: deQuien(S, e.c) == null && p.din >= CASILLAS[e.c].precio + 60 ? 'comprar' : 'pasar' }
-  if (e?.k === 'opa') return { k: deQuien(S, e.c) != null && deQuien(S, e.c) !== j && !S.C[e.c].c && quiere(e.c) >= 1 && p.din >= precioOpa(S, e.c) + colchon ? 'opa' : 'pasar' }
-  if (e?.k === 'malo') { const c = Object.keys(S.C).map(Number).filter((i) => S.C[i].d !== j && i !== S.malo).sort((a, b) => alquiler(S, b) - alquiler(S, a)); return c.length ? { k: 'malo', c: c[Math.floor(rnd() * Math.min(4, c.length))] } : { k: 'pasar' } }
-  const f = S.of.find((x) => x.a === j)
+  const e = espera(S), p = S.J[j]
+  const f = !S.sub && S.of.find((x) => x.a === j)
   if (f) {
-    const vale = (i, q) => (i == null ? 0 : CASILLAS[i].precio * (1 + 0.45 * (enBarrio(S, q, CASILLAS[i].b) - (deQuien(S, i) === q ? 1 : 0)) + (S.casas[i] === S.J[q].name ? 0.6 : 0)))
-    return { k: vale(f.da, j) + f.mas >= vale(f.pide, j) * 1.15 && (f.mas >= 0 || p.din >= -f.mas) ? 'acepta' : 'retira', id: f.id }
+    const otro = f.j, yoGano = saldoCambio(S, j, f.pido, f.doy, f.mas), leDoyBarrio = f.pido.some((i) => CASILLAS[i].k === 'calle' && BARRIOS[CASILLAS[i].b].c.every((c) => c === i || deQuien(S, c) === otro))
+    const yoBarrio = f.doy.some((i) => CASILLAS[i].k === 'calle' && BARRIOS[CASILLAS[i].b].c.every((c) => c === i || deQuien(S, c) === j))
+    const pide = leDoyBarrio && !yoBarrio ? 180 : 10
+    return { k: yoGano >= pide && p.din + f.mas >= 40 ? 'acepta' : 'retira', id: f.id }
   }
-  const c = suyas(S, j).filter((i) => puedeCasita(S, j, i) && p.din >= BARRIOS[CASILLAS[i].b].casita + colchon).sort((a, b) => S.C[a].c - S.C[b].c || b - a)[0]
-  if (c != null) return { k: 'casita', c }
-  if (p.fuera && p.tir && p.pases) return { k: 'volver', pase: 1 }
-  return p.tir ? { k: 'tirar' } : null
+  if (e.j !== j) return null
+  const reserva = Math.min(300, 60 + 25 * vivos(S).filter((q) => q !== j).reduce((t, q) => t + Object.keys(BARRIOS).filter((b) => b < 'I' && entero(S, q, b)).length, 0))
+  if (e.k === 'subasta') {
+    const max = Math.min(p.din - 20, vale(S, S.sub.c, j) * (0.75 + 0.35 * (((S.sub.c * 7 + j * 13) % 10) / 10))), n = Math.max(10, S.sub.alto + (S.sub.alto < 100 ? 10 : 20))
+    return n <= max ? { k: 'puja', n } : { k: 'fuera' }
+  }
+  if (e.k === 'deuda') {
+    if (p.din >= S.deudas[0].n) return { k: 'pagar' }
+    if (juntable(S, j) < S.deudas[0].n) return { k: 'rendirse' }
+    const m = suyas(S, j), h = m.filter((i) => !pegas(S, j, i, 'hipoteca')).sort((a, b) => vale(S, a, j) / CASILLAS[a].precio - vale(S, b, j) / CASILLAS[b].precio || CASILLAS[a].precio - CASILLAS[b].precio)[0]
+    if (h != null && !entero(S, j, CASILLAS[h].b)) return { k: 'hipoteca', c: h }
+    const v = m.filter((i) => !pegas(S, j, i, 'vender')).sort((a, b) => a - b)[0]
+    return v != null ? { k: 'vender', c: v } : h != null ? { k: 'hipoteca', c: h } : { k: 'rendirse' }
+  }
+  if (e.k === 'comprar') { const n = CASILLAS[S.pend].precio; return { k: p.din - n >= (vale(S, S.pend, j) > n * 1.5 ? 0 : 40) ? 'comprar' : 'subastar' } }
+  // en su turno: construir, levantar hipotecas y proponer cambios
+  const obra = suyas(S, j).filter((i) => !pegas(S, j, i, 'casa') && p.din - BARRIOS[CASILLAS[i].b].casa >= reserva).sort((a, b) => (S.C[a].c >= 3) - (S.C[b].c >= 3) || b - a)[0]
+  if (obra != null) return { k: 'casa', c: obra }
+  const lev = suyas(S, j).filter((i) => S.C[i].h && p.din - levantar(i) >= reserva + 150).sort((a, b) => vale(S, b, j) - vale(S, a, j))[0]
+  if (lev != null) return { k: 'levanta', c: lev }
+  if (e.k === 'fin' && rnd() < 0.3) { const o = propone(S, j, rnd); if (o) return o }
+  if (e.k === 'tirar') {
+    if (p.carcel) { const libres = 28 - Object.keys(S.C).length; if (p.pases.length) return { k: 'pase' }; if (libres > 6 && p.din > 250) return { k: 'fianza' } }
+    return { k: 'tirar' }
+  }
+  return { k: 'terminar' }
+}
+// Un cambio que le complete un barrio y que a la otra persona le pueda interesar
+export function propone(S, j, rnd = Math.random) {
+  const l = []
+  for (const b of 'ABCDEFGH') {
+    const g = BARRIOS[b].c, falta = g.filter((i) => deQuien(S, i) !== j)
+    if (falta.length !== 1 || deQuien(S, falta[0]) == null || pegas(S, deQuien(S, falta[0]), falta[0], 'cambio')) continue
+    const c = falta[0], o = deQuien(S, c), saldo = S.J[j].din - 80
+    for (const d of [null, ...suyas(S, j).filter((i) => CASILLAS[i].b !== b && !pegas(S, j, i, 'cambio') && !entero(S, j, CASILLAS[i].b))]) {
+      const doy = d == null ? [] : [d], quiere = -saldoCambio(S, o, [c], doy, 0) + 190, mas = Math.ceil(quiere / 10) * 10, m = d != null && mas < 0 ? 0 : Math.max(d == null ? 10 : 0, mas)
+      if (m <= saldo && saldoCambio(S, j, doy, [c], -m) > 20) l.push({ k: 'oferta', a: o, doy, pido: [c], mas: m })
+    }
+  }
+  return l.length ? l[Math.floor(rnd() * l.length)] : null
 }

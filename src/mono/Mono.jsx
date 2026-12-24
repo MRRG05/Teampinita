@@ -1,51 +1,55 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Avatar, Muneco, faceKey } from '../caras'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Avatar, Muneco } from '../caras'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
 import { MuteBtn } from '../games/portada'
 import { sfx, synth } from '../games/sfx'
-import { notify, useOcupado } from '../ui'
-import { CASITA, MALO, TURRON, dibujo } from './arte'
-import { BARRIOS, CASILLAS, FUERA, N, R, TRENES, alquiler, cualToca, deQuien, enBarrio, enCasa, fortuna, orden, precioOpa, puedeCasita, suyas, tabla } from './reglas'
+import { ask, notify, useOcupado } from '../ui'
+import { CASITA, HOTEL, TURRON, dibujo } from './arte'
+import { BARRIOS, CARCEL, CASILLAS, N, R, TRENES, alquiler, deQuien, enBarrio, entero, espera, fortuna, hipoteca, juntable, levantar, orden, pegas, suyas, vivos } from './reglas'
 import '../screens/gala.css'
 import '../screens/casino.css'
 import './mono.css'
 
 const corto = (n) => n.split(' ')[0]
-const espera = (ms) => new Promise((ok) => setTimeout(ok, ms))
+const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms))
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const mil = (n) => n.toLocaleString('es-ES')
 // Nombre de una calle en mitad de una frase: «El metro» → «el metro», y luego «de el» → «del»
 const enFrase = (t) => t.replace(/^(El|La|Los|Las) /, (x) => x.toLowerCase())
 const junta = (t) => t.replace(/\b(de|a) el /g, (_, x) => (x === 'a' ? 'al ' : 'del '))
-const mil = (n) => n.toLocaleString('es-ES')
 export const Tur = ({ n, sign }) => <span className="mo-tur"><img src={TURRON} alt="" draggable={false} />{sign && n > 0 ? '+' : ''}{mil(n)}</span>
 
-// ---------- el tablero: 7 casillas de ancho por 13 de alto, para que llene un móvil en vertical ----------
-const COLS = 7, ROWS = 13
-const sitio = (i) => (i <= 6 ? [6 - i, 12] : i <= 18 ? [0, 18 - i] : i <= 24 ? [i - 18, 0] : [6, i - 24])
-const lado = (i) => (i % 24 === 0 || i === 6 || i === 18 ? 'e' : i < 6 ? 'b' : i < 18 ? 'l' : i < 24 ? 't' : 'r')
+// ---------- el tablero: cuadrado, 40 casillas ----------
+// Medidas de cada casilla en un tablero de lado A: esquinas de k y nueve casillas de w por lado
+const medidas = (lado) => { const k = Math.round(lado * 0.137), w = Math.floor((lado - 2 * k) / 9); return { k, w, A: 2 * k + 9 * w } }
+function caja(i, { k, w, A }) {
+  const l = Math.floor(i / 10), n = i % 10, d = n ? A - k - n * w : A - k // distancia desde el inicio del lado
+  if (l === 0) return { x: d, y: A - k, w: n ? w : k, h: k, s: n ? 'b' : 'e' }
+  if (l === 1) return { x: 0, y: d, w: k, h: n ? w : k, s: n ? 'l' : 'e' }
+  if (l === 2) return { x: n ? k + (n - 1) * w : 0, y: 0, w: n ? w : k, h: k, s: n ? 't' : 'e' }
+  return { x: A - k, y: n ? k + (n - 1) * w : 0, w: k, h: n ? w : k, s: n ? 'r' : 'e' }
+}
 
-function Casilla({ S, T, i, yo, onTap, pick, foco }) {
-  const x = CASILLAS[i], o = deQuien(S, i), t = T.c[i], [c, r] = sitio(i)
-  const vale = pick && o != null && o !== yo && i !== S.malo
+function Casilla({ S, T, i, yo, onTap, foco, m }) {
+  const x = CASILLAS[i], c = S.C[i], o = c?.d, t = T.c[i], g = caja(i, m)
   return (
-    <button className={`mo-c ${lado(i)} ${o === yo ? 'mia' : ''} ${pick ? (vale ? 'vale' : 'nova') : ''} ${foco ? 'foco' : ''}`} style={{ gridColumn: c + 1, gridRow: r + 1, '--b': x.b ? BARRIOS[x.b].color : 'transparent' }} onClick={() => onTap(i)} aria-label={`${t.t}${o != null ? `, de ${S.J[o].name}` : ''}`}>
-      {x.b && <i className="mo-banda">{Array.from({ length: S.C[i]?.c || 0 }, (_, k) => <img key={k} src={CASITA} alt="" draggable={false} />)}</i>}
-      <img className="mo-dib" src={dibujo(t.d)} alt="" draggable={false} />
-      <b className={t.n.length > 10 ? 'l' : ''}>{t.n}</b>
-      {o != null && <span className="mo-due"><Avatar name={S.J[o].name} size={17} /></span>}
+    <button className={`mo-c ${g.s} ${o === yo && o != null ? 'mia' : ''} ${foco ? 'foco' : ''} ${c?.h ? 'hip' : ''}`} style={{ left: g.x, top: g.y, width: g.w, height: g.h, '--b': x.b ? BARRIOS[x.b].color : 'transparent' }} onClick={() => onTap(i)} aria-label={`${t.t}${o != null ? `, de ${S.J[o].name}` : ''}`}>
+      {x.k === 'calle' && <i className="mo-banda">{c?.c === 5 ? <img className="ho" src={HOTEL} alt="" draggable={false} /> : Array.from({ length: c?.c || 0 }, (_, k) => <img key={k} src={CASITA} alt="" draggable={false} />)}</i>}
+      <span className="mo-in"><img className="mo-dib" src={dibujo(t.d)} alt="" draggable={false} /><b>{t.n}</b></span>
+      {o != null && <span className="mo-due"><Avatar name={S.J[o].name} size={15} /></span>}
     </button>
   )
 }
 
-// Las 14 fichas. En la misma casilla se reparten para que se vean todas; la mía, delante y más grande.
-function Fichas({ S, yo, cw, ch, salta }) {
+function Fichas({ S, yo, m, anda }) {
   const por = {}
-  S.J.forEach((p, j) => (por[p.pos] ||= []).push(j))
+  S.J.forEach((p, j) => { if (!p.fuera) (por[p.pos] ||= []).push(j) })
   return S.J.map((p, j) => {
-    const l = por[p.pos], n = l.length, k = l.indexOf(j), [c, r] = sitio(p.pos), mia = j === yo, s = mia ? 34 : n > 6 ? 19 : n > 3 ? 21 : 24
-    const fila = Math.min(n, 5), dx = mia || n === 1 ? 0 : ((k % 5) - (fila - 1) / 2) * Math.min(13, (cw * 1.1) / fila), dy = mia || n === 1 ? 0 : Math.floor(k / 5) * 11 - (n > 5 ? 8 : 0)
-    return <span key={j} className={`mo-f ${mia ? 'yo' : ''} ${mia && salta ? 'salta' : ''} ${p.fuera ? 'preso' : ''}`} style={{ width: s, height: s, transform: `translate(${(c + 0.5) * cw + dx - s / 2}px, ${(r + 0.55) * ch + dy - s / 2}px)`, zIndex: mia ? 30 : 10 + r }}><Muneco name={p.name} mood={mia ? 'happy' : 'idle'} /></span>
+    if (p.fuera) return null
+    const l = por[p.pos], n = l.length, k = l.indexOf(j), g = caja(p.pos, m), mia = j === yo, s = mia ? 31 : n > 3 ? 20 : 24
+    const col = Math.min(n, 4), dx = n === 1 ? 0 : ((k % 4) - (col - 1) / 2) * (n > 3 ? 10 : 12), dy = n > 4 ? (Math.floor(k / 4) - 0.5) * 13 : 0
+    return <span key={j} className={`mo-f ${mia ? 'yo' : ''} ${S.turno === j ? 'toca' : ''} ${anda === j ? 'salta' : ''}`} style={{ width: s, height: s, transform: `translate(${g.x + g.w / 2 + dx - s / 2}px, ${g.y + g.h / 2 + dy - s * 0.55}px)`, zIndex: mia ? 30 : 10 + k }}><Muneco name={p.name} mood={mia || anda === j ? 'happy' : 'idle'} />{p.carcel > 0 && <em className="mo-reja" />}</span>
   })
 }
 
@@ -57,24 +61,25 @@ function Dado({ n, gira, k }) {
 }
 
 // ---------- la escritura de una calle ----------
-const FILAS = ['Sola', 'Con dos del barrio', 'Barrio entero', 'Con 1 casita', 'Con 2 casitas', 'Con 3 casitas']
+const FILAS = ['Sin casas', 'Con 1 casa', 'Con 2 casas', 'Con 3 casas', 'Con 4 casas', 'Con hotel']
 function Escritura({ S, T, i, mini }) {
-  const x = CASILLAS[i], t = T.c[i], o = deQuien(S, i), tren = x.k === 'tren'
-  const filas = tren ? TRENES.slice(1).map((n, k) => [`Con ${k + 1} de los 3`, n]) : tabla(S, i).map((n, k) => [FILAS[k], n])
-  const va = o == null ? -1 : tren ? enBarrio(S, o, 'T') - 1 : cualToca(S, i)
+  const x = CASILLAS[i], t = T.c[i], c = S.C[i], o = c?.d
+  const filas = x.k === 'tren' ? TRENES.slice(1).map((n, k) => [`Con ${k + 1} ${k ? 'transportes' : 'transporte'}`, n]) : x.k === 'servicio' ? [['Con 1 servicio', '4 × los dados'], ['Con los 2', '10 × los dados']] : x.k === 'calle' ? [[FILAS[0], x.rentas[0]], ['Barrio entero, sin casas', x.rentas[0] * 2], ...x.rentas.slice(1).map((n, k) => [FILAS[k + 1], n])] : []
+  const va = o == null || c.h ? -1 : x.k === 'calle' ? (c.c ? c.c + 1 : entero(S, o, x.b) ? 1 : 0) : enBarrio(S, o, x.b) - 1
   return (
     <div className={`mo-esc ${mini ? 'mini' : ''}`} style={{ '--b': x.b ? BARRIOS[x.b].color : '#6b7a90' }}>
       <header><img src={dibujo(t.d)} alt="" /><div><small>{x.b ? T.barrios[x.b] : 'Casilla especial'}</small><b>{t.t}</b></div></header>
-      {t.f && <p>{t.f}</p>}
+      {!mini && t.f && <p>{t.f}</p>}
       {x.b && (mini
-        ? <p className="mo-pide">Alquiler <b>{filas[0][1]}</b>{!tren && <> · con 3 casitas <b>{filas[5][1]}</b></>}</p>
-        : <table><tbody>{filas.map(([l, n], k) => <tr key={l} className={k === va ? 'va' : ''}><td>{l}</td><td><Tur n={n} /></td></tr>)}</tbody></table>)}
+        ? <p className="mo-pide">{x.k === 'calle' ? <>Alquiler <b>{x.rentas[0]}</b>, con hotel <b>{mil(x.rentas[5])}</b></> : x.k === 'tren' ? <>Alquiler de <b>25</b> a <b>200</b></> : <>Se cobra según los dados</>}</p>
+        : <><table><tbody>{filas.map(([l, n], k) => <tr key={l} className={k === va ? 'va' : ''}><td>{l}</td><td>{typeof n === 'number' ? <Tur n={n} /> : n}</td></tr>)}</tbody></table>
+          <p className="mo-pie">Precio {x.precio}. Hipoteca {hipoteca(i)}.{x.k === 'calle' && ` Cada casa, ${BARRIOS[x.b].casa}; el hotel, 4 casas y ${BARRIOS[x.b].casa} más.`}</p></>)}
     </div>
   )
 }
 
 // Cartel que sale en medio y espera a que lo toques
-function Cartel({ f, S, T, yo }) {
+function Cartel({ f, S }) {
   return (
     <div className="mo-velo" onClick={f.ok}>
       <div className={`mo-cartel ${f.tono || ''}`} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
@@ -83,7 +88,6 @@ function Cartel({ f, S, T, yo }) {
         {f.titulo && <h3>{f.titulo}</h3>}
         <p>{f.texto}</p>
         {f.n != null && <div className={`mo-total ${f.n > 0 ? 'up' : 'dn'}`}><Tur n={f.n} sign /></div>}
-        {f.lista && <ul>{f.lista.map(([img, l], k) => <li key={k}><img src={img} alt="" />{l}</li>)}</ul>}
         <button className="mo-btn" onClick={f.ok}>{f.boton || 'Seguir'}</button>
       </div>
       {f.fiesta && <Confeti power={130} y={0.4} />}
@@ -92,326 +96,370 @@ function Cartel({ f, S, T, yo }) {
 }
 
 // ---------- lo que ha pasado, en una línea ----------
+const lista = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`)
 export function noticia(e, S, T, yo) {
-  const q = (j) => corto(S.J[j].name), a = (j) => (j === yo ? 'ti' : q(j)), c = (i) => enFrase(T.c[i].t), mio = e.j === yo
+  const q = (j) => corto(S.J[j].name), c = (i) => enFrase(T.c[i].t), mio = e.j === yo, a = (j) => (j === yo ? 'ti' : q(j))
   const v = (tu, el) => (mio ? tu : `${q(e.j)} ${el}`)
   const t = () => {
     switch (e.k) {
-      case 'compra': return `${v('Compras', 'compra')} ${c(e.c)}`
-      case 'opa': return e.o === yo ? `${q(e.j)} te quita ${c(e.c)} por ${mil(e.n)}` : `${v('Le quitas', 'le quita')} ${c(e.c)} a ${a(e.o)} por ${mil(e.n)}`
-      case 'renta': return e.o === yo ? `${q(e.j)} te paga ${mil(e.n)} de alquiler` : `${v('Pagas', 'paga')} ${mil(e.n)} a ${a(e.o)}`
-      case 'echado': return mio ? 'Te echan del grupo' : `Echan del grupo a ${q(e.j)}`
-      case 'ruina': return v('Te quedas sin blanca', 'se queda sin blanca')
+      case 'compra': return `${v('Compras', 'compra')} ${c(e.c)} por ${mil(e.n)}`
+      case 'adjudica': return `${v('Te llevas', 'se lleva')} ${c(e.c)} en la subasta por ${mil(e.n)}`
+      case 'desierta': return `Nadie puja por ${c(e.c)}`
+      case 'renta': return e.o === yo ? `${q(e.j)} te paga ${mil(e.n)} por ${c(e.c)}` : `${v('Pagas', 'paga')} ${mil(e.n)} a ${a(e.o)} por ${c(e.c)}`
+      case 'pago': return `${v('Pagas', 'paga')} ${mil(e.n)}: ${c(e.c)}`
+      case 'encarcela': return mio ? 'Te echan del grupo' : `Echan del grupo a ${q(e.j)}`
       case 'bote': return `${v('Te llevas', 'se lleva')} el bote: ${mil(e.n)}`
-      case 'malo': return `El malo se planta en ${c(e.c)}${e.o === yo ? ', que es tuya' : ''}`
-      case 'casita': return `${v('Pones', 'pone')} una casita en ${c(e.c)}`
-      case 'trato': return e.f.j === yo ? `${q(e.j)} acepta tu cambio y te quedas ${c(e.f.pide)}` : mio ? `Cambias con ${q(e.f.j)}: le das ${c(e.f.pide)}` : `${q(e.f.j)} y ${q(e.j)} hacen un cambio`
-      case 'embargo': return e.casita ? `${v('Pierdes', 'pierde')} una casita en ${c(e.c)}` : `${v('Pierdes', 'pierde')} ${c(e.c)}, que queda libre`
+      case 'casa': return `${v('Pones', 'pone')} ${e.n === 5 ? 'un hotel' : `la casa número ${e.n}`} en ${c(e.c)}`
+      case 'vende': return `${v('Vendes', 'vende')} una casa de ${c(e.c)}`
+      case 'hipoteca': return `${v('Hipotecas', 'hipoteca')} ${c(e.c)}`
+      case 'levanta': return `${v('Recuperas', 'recupera')} ${c(e.c)} de la hipoteca`
+      case 'trato': return e.f.j === yo ? `${q(e.j)} acepta tu cambio` : `${mio ? 'Aceptas el cambio de' : `${q(e.j)} acepta un cambio de`} ${q(e.f.j)}`
       case 'oferta': return e.a === yo ? `${q(e.j)} te propone un cambio` : null
       case 'rechaza': return e.f.j === yo ? `${q(e.j)} no quiere tu cambio` : null
+      case 'quiebra': return e.a == null ? v('Te arruinas', 'se arruina') : `${v('Te arruinas', 'se arruina')} y ${e.a === yo ? 'te quedas con todo' : `${q(e.a)} se queda con todo`}`
+      case 'gana': return v('¡Ganas la partida!', 'gana la partida')
       default: return null
     }
   }
   const x = t(); return x && junta(x)
 }
-const meToca = (e, yo) => e.j === yo || e.o === yo || e.a === yo || e.f?.j === yo || e.f?.a === yo
-
-// Lo que ha pasado sin mí: alquileres, calles que me han quitado, el malo…
-export function resumen(S, T, yo, desde) {
-  const l = S.log.filter((e) => e.i > desde && e.j !== yo && meToca(e, yo)), L = []
-  const renta = l.filter((e) => e.k === 'renta' && e.o === yo), t = renta.reduce((a, e) => a + e.n, 0)
-  if (t) L.push([TURRON, `Has cobrado ${mil(t)} en ${renta.length} ${renta.length === 1 ? 'alquiler' : 'alquileres'}`])
-  l.filter((e) => e.k !== 'renta').slice(-6).forEach((e) => { const n = noticia(e, S, T, yo); if (n) L.push([e.k === 'malo' ? MALO : e.c != null ? dibujo(T.c[e.c].d) : e.f ? dibujo(T.c[e.f.pide].d) : dibujo('mensaje'), n]) })
-  return L
-}
+const meToca = (e, yo) => e.j === yo || e.o === yo || e.a === yo || e.f?.j === yo
 
 // ---------- la partida ----------
-// S: la partida según quien manda (el servidor o el ensayo). act(accion) la cambia y devuelve { S, ev }. La pantalla cuenta lo que ha pasado paso a paso
-// sobre su propia copia (V) y, al acabar, se pone al día con S. vacio: lo que se enseña cuando no quedan tiradas.
-export default function Mono({ S, yo, T, act, onClose, onQuieto, vacio, aviso, titulo = 'Monopiñita', dias, children }) {
-  const [V, setV] = useState(S), [ocup, setOcup] = useState(false)
-  const [dados, setDados] = useState({ d: [3, 4], gira: false }), [cam, setCam] = useState(false), [salta, setSalta] = useState(0)
-  const [cartel, setCartel] = useState(null), [hoja, setHoja] = useState(null), [toast, setToast] = useState(null), [vuela, setVuela] = useState([]), [foco, setFoco] = useState(null), [fiesta, setFiesta] = useState(0)
-  const caja = useRef(null), [m, setM] = useState({ cw: 50, ch: 44 }), vivo = useRef(true), ocupado = useRef(false)
+// S: la partida según quien manda (el servidor o el ensayo). act(accion) la cambia y devuelve { S, ev }. Lo que hacen los demás llega por bus.current({ S, ev }).
+// La pantalla lo cuenta paso a paso sobre su propia copia (V). onLibre avisa cuando se ha acabado de contar y no hay nada abierto.
+export default function Mono({ S, yo, T, act, bus, onLibre, onClose, titulo = 'Monopiñita', pausa = false, children }) {
+  const [V, setV] = useState(S), vr = useRef(S), [ocup, setOcup] = useState(false), cola = useRef([]), corriendo = useRef(false), vivo = useRef(true)
+  const [dados, setDados] = useState({ d: S.dados, gira: false }), [cam, setCam] = useState(false), [anda, setAnda] = useState(null)
+  const [cartel, setCartel] = useState(null), [hoja, setHoja] = useState(null), [toast, setToast] = useState(null), [boca, setBoca] = useState(null), [vuela, setVuela] = useState([]), [foco, setFoco] = useState(null), [fiesta, setFiesta] = useState(0)
+  const [prisa, setPrisa] = useState(false), pr = useRef(false)
+  const sitio = useRef(null), [m, setM] = useState(() => medidas(360))
   useOcupado(true)
   useEffect(() => { vivo.current = true; return () => { vivo.current = false } }, [])
   useLayoutEffect(() => {
-    const mide = () => { const b = caja.current.getBoundingClientRect(), cw = Math.floor(Math.min(b.width, 520) / COLS), ch = Math.floor(Math.min(b.height / ROWS, cw * 1.12)); setM({ cw, ch }) }
-    mide(); const ro = new ResizeObserver(mide); ro.observe(caja.current); return () => ro.disconnect()
+    const mide = () => { const b = sitio.current.getBoundingClientRect(); setM(medidas(Math.min(b.width - 12, 520, Math.max(300, b.height - 128)))) }
+    mide(); const ro = new ResizeObserver(mide); ro.observe(sitio.current); return () => ro.disconnect()
   }, [])
-  useEffect(() => { if (!ocup) setV(S) }, [S, ocup])
-  const p = V.J[yo], pend = !ocup && p.pend[0], W = m.cw * COLS, H = m.ch * ROWS
-  useEffect(() => { onQuieto?.(!ocup && !pend && !cartel && !hoja) }, [ocup, !!pend, !!cartel, !!hoja])
-
+  const pon = (f) => { const s = structuredClone(vr.current); f(s); vr.current = s; setV(s) }
   const avisa = (t) => { const k = Math.random(); setToast({ t: junta(t), k }); setTimeout(() => setToast((x) => (x?.k === k ? null : x)), 2200) }
   const muestra = (f) => new Promise((ok) => setCartel({ ...f, texto: junta(f.texto), ok: () => { sfx.tap(); setCartel(null); ok() } }))
-  useEffect(() => { if (aviso) muestra(aviso).then(aviso.visto) }, [aviso])
 
-  const toca = useCallback(async (a) => {
-    if (ocupado.current) return
-    ocupado.current = true; setOcup(true)
-    let W0 = structuredClone(V)
-    const pon = (f) => { W0 = structuredClone(W0); f(W0); setV(W0) }
-    const calma = quieto() ? 0.25 : 1, zz = (ms) => espera(ms * calma)
-    try {
-      if (a.k === 'tirar') { setDados((x) => ({ ...x, gira: true })) }
-      const { S: F, ev } = await act(a)
-      const N_ = (i) => enFrase(T.c[i].t), Nm = (i) => T.c[i].t
-      for (const e of ev) {
-        if (!vivo.current) return
-        const mio = e.j === yo
-        if (e.k === 'dados') {
-          for (let i = 0; i < 6; i++) { synth.noise(0.045, 0.16, 2600, 500); await zz(115) }
-          pon((s) => { s.J[yo].tir-- }); setDados({ d: e.d, gira: false }); synth.tone(180, 0.09, 'sine', 0.25, 90); await zz(620)
-          if (e.d[0] + e.d[1] === 7) { avisa('¡Un 7! Al acabar, mueves al malo') }
-        } else if (e.k === 'mueve') {
-          setCam(true); await zz(380)
-          const n = Math.abs(e.n), s = Math.sign(e.n), paso = n > 12 ? 70 : 175
-          for (let i = 1; i <= n; i++) {
-            const pos = (e.de + s * i + N) % N
-            pon((x) => { x.J[yo].pos = pos }); setSalta((k) => k + 1); synth.tone(420 + i * 22, 0.06, 'triangle', 0.1, 620 + i * 22); await zz(paso)
-          }
-        } else if (e.k === 'cae') { setFoco(e.c); sfx.go(); await zz(620); setCam(false); await zz(260) }
-        else if (e.k === 'din') {
-          pon((s) => { s.J[e.j].din += e.n })
-          if (mio) { const k = Math.random(); setVuela((l) => [...l, { n: e.n, k }]); setTimeout(() => setVuela((l) => l.filter((x) => x.k !== k)), 1500); e.n > 0 ? sfx.good() : sfx.flip(); if (e.por === 'salida') { avisa(`Pasas por la Salida: +${R.salida}`); await zz(260) } else await zz(320) }
-        } else if (e.k === 'renta') {
-          const casa = enCasa(W0, e.c), n = W0.C[e.c].c
-          sfx.bad(); await muestra({ cara: e.o, titulo: `Le pagas a ${corto(W0.J[e.o].name)}`, texto: `Has caído en ${N_(e.c)}${n ? `, con ${n} ${n === 1 ? 'casita' : 'casitas'}` : ''}.${casa ? ' Además está en su casa y cobra la mitad más.' : ''}`, n: -e.n, tono: 'mal', boton: 'Pagar' })
-        } else if (e.k === 'sinpagar') {
-          sfx.star(); await muestra({ img: e.por === 'malo' ? MALO : dibujo(e.por === 'fuera' ? 'fuera' : 'botica'), titulo: 'Hoy no se paga', texto: e.por === 'malo' ? `El malo está plantado en ${N_(e.c)} y aquí no cobra nadie.` : e.por === 'fuera' ? `${Nm(e.c)} es de ${corto(W0.J[e.o].name)}, pero está fuera del grupo y no cobra.` : `Era un alquiler de ${corto(W0.J[e.o].name)}, pero gastas tu vacuna.`, tono: 'bien' })
-        } else if (e.k === 'micasa') { avisa('Estás en una calle tuya'); await zz(500) }
-        else if (e.k === 'tope') await muestra({ img: dibujo(T.c[e.c].d), titulo: 'Hoy ya has comprado', texto: `${Nm(e.c)} está libre, pero a la banca solo se le compra una calle al día.` })
-        else if (e.k === 'pago') { sfx.bad(); await muestra({ img: dibujo(T.c[e.c].d), titulo: Nm(e.c), texto: T.c[e.c].f, n: -e.n, tono: 'mal', boton: 'Pagar' }) }
-        else if (e.k === 'bote') { fanfarria.tachan(true); pon((s) => { s.bote = 0 }); await muestra({ img: dibujo('bote'), titulo: '¡El bote es tuyo!', texto: 'Todo lo que ha pagado la gente en cenas, cuestas y multas.', n: e.n, tono: 'bien', fiesta: true, boton: 'Al bolsillo' }) }
-        else if (e.k === 'tarjeta') { sfx.level(); const x = T.mazos[e.m][e.t]; await muestra({ img: dibujo(e.m), sobre: e.m === 'sorpresa' ? 'Sorpresa' : 'Mensaje del grupo', texto: x.t, tono: e.m }) }
-        else if (e.k === 'echado') {
-          sfx.boom(); if (e.por !== 'tarjeta') await muestra({ img: dibujo('echado'), titulo: '¡A la calle!', texto: e.por === 'dobles' ? `Tres dobles seguidos. ${T.echado}` : T.echado, tono: 'mal' })
-          pon((s) => { s.J[yo].pos = FUERA; s.J[yo].fuera = R.intentos }); await zz(500)
-        } else if (e.k === 'vuelve') { pon((s) => { s.J[yo].fuera = 0 }); sfx.star(); avisa(e.por === 'dobles' ? '¡Dobles! Vuelves al grupo' : e.por === 'pase' ? 'Gastas el pase y vuelves al grupo' : `Pagas ${R.fianza} y vuelves al grupo`); await zz(700) }
-        else if (e.k === 'sigue') { sfx.bad(); avisa(`Sin dobles sigues fuera. Te queda ${e.q} intento`); await zz(700) }
-        else if (e.k === 'embargo') { if (mio) await muestra({ img: e.casita ? CASITA : dibujo(T.c[e.c].d), titulo: 'No te llegaba', texto: e.casita ? `Se vende una casita de ${N_(e.c)} a mitad de precio.` : `El banco se queda con ${N_(e.c)} y vuelve a estar libre.`, tono: 'mal' }) }
-        else if (e.k === 'ruina') { if (mio) { sfx.boom(); await muestra({ cara: yo, triste: true, titulo: 'Sin blanca', texto: `No te queda nada que vender. Al grupo le das pena y te prestan ${R.rescate} para seguir.`, tono: 'mal' }) } }
-        else if (e.k === 'otra') { avisa('¡Dobles! Otra tirada'); await zz(300) }
-        else if (e.k === 'compra') {
-          fanfarria.tachan(false); const b = CASILLAS[e.c].b, lleno = enBarrio(F, yo, b) === 3
-          pon((s) => { s.C[e.c] = F.C[e.c]; s.J[yo].pend = [] }); setFiesta((k) => k + 1)
-          if (lleno) { fanfarria.tachan(true); await muestra({ img: dibujo(T.c[e.c].d), titulo: '¡Barrio completo!', texto: `Las tres de «${T.barrios[b]}» son tuyas.`, tono: 'bien', fiesta: true }) } else avisa(`${Nm(e.c)} es tuya`)
-        } else if (e.k === 'opa') {
-          fanfarria.tachan(true); pon((s) => { s.C[e.c] = F.C[e.c]; s.J[yo].pend = [] })
-          await muestra({ cara: e.o, triste: true, titulo: `¡Se la quitas a ${corto(W0.J[e.o].name)}!`, texto: `${Nm(e.c)} ahora es tuya. ${corto(W0.J[e.o].name)} se queda con ${mil(e.n)} y con las ganas de recuperarla.`, tono: 'bien', fiesta: true })
-        } else if (e.k === 'malo') {
-          sfx.boom(); pon((s) => { s.malo = e.c }); await zz(650)
-          if (e.o !== yo && e.n) avisa(`Le robas ${e.n} a ${corto(W0.J[e.o].name)}`)
-        } else if (e.k === 'casita') { sfx.level(); pon((s) => { s.C[e.c].c++ }); avisa(`Casita nueva en ${N_(e.c)}`); await zz(250) }
-        else if (e.k === 'derriba') { sfx.splash(); pon((s) => { s.C[e.c].c-- }) }
-        else if (e.k === 'tarde') await muestra({ img: dibujo(T.c[e.c].d), titulo: 'Has llegado tarde', texto: e.o != null && e.o !== yo ? `${corto(F.J[e.o].name)} se ha quedado con ${N_(e.c)} mientras te lo pensabas.` : 'Ya no se puede.' })
-        else if (e.k === 'trato') { fanfarria.tachan(true); setFiesta((k) => k + 1); avisa('Trato hecho') }
-        else if (e.k === 'oferta') { sfx.star(); avisa(`Propuesta enviada a ${corto(W0.J[e.a].name)}`) }
-        else if (e.k === 'rechaza') { sfx.flip(); avisa('Le has dicho que no') }
-        else if (e.k === 'retira') { sfx.flip(); avisa('Propuesta retirada') }
-        else if (e.k === 'pasa') sfx.flip()
-      }
-    } catch (e) { if (vivo.current) notify(e.message) } finally {
-      ocupado.current = false
-      if (vivo.current) { setCam(false); setFoco(null); setDados((x) => ({ ...x, gira: false })); setOcup(false) }
+  // Cuenta una jugada: la mía con calma, cámara y carteles; las de los demás, más deprisa y sin pedir que toques nada
+  async function cuenta({ S: F, ev }) {
+    const calma = quieto() ? 0.12 : 1, zz = (ms) => dormir(ms * calma * (pr.current && !ev.some((e) => e.j === yo || e.o === yo) ? 0.3 : 1)), Q = (j) => corto(vr.current.J[j].name), n_ = (i) => enFrase(T.c[i].t), Nm = (i) => T.c[i].t
+    const dice = async (j, img, t, ms = 1500) => { setBoca({ j, img, t: junta(t) }); await zz(ms); setBoca(null) }
+    for (const e of ev) {
+      if (!vivo.current) return
+      const mio = e.j === yo, rit = mio ? 1 : 0.6
+      if (e.k === 'turno') { pon((s) => { s.turno = e.j }); if (mio) { sfx.star(); avisa('¡Te toca!') } else await zz(150) }
+      else if (e.k === 'dados') {
+        setDados((x) => ({ ...x, gira: true }))
+        for (let i = 0; i < (mio ? 6 : 4); i++) { synth.noise(0.045, mio ? 0.16 : 0.06, 2600, 500); await zz(115) }
+        setDados({ d: e.d, gira: false }); synth.tone(180, 0.09, 'sine', mio ? 0.25 : 0.1, 90); await zz(620 * rit)
+      } else if (e.k === 'mueve') {
+        setAnda(e.j); if (mio) { setCam(true); await zz(380) }
+        const n = Math.abs(e.n), s = Math.sign(e.n), paso = (n > 12 ? 60 : 165) * rit
+        for (let i = 1; i <= n; i++) { const pos = (e.de + s * i + N) % N; pon((x) => { x.J[e.j].pos = pos }); if (mio) synth.tone(420 + i * 22, 0.06, 'triangle', 0.1, 620 + i * 22); await zz(paso) }
+        setAnda(null)
+      } else if (e.k === 'cae') { setFoco(e.c); if (mio) { sfx.go(); await zz(600); setCam(false) } await zz(260 * rit); if (!mio) setFoco(null) }
+      else if (e.k === 'din') {
+        pon((s) => { s.J[e.j].din += e.n })
+        if (mio) { const k = Math.random(); setVuela((l) => [...l, { n: e.n, k }]); setTimeout(() => setVuela((l) => l.filter((x) => x.k !== k)), 1500); e.n > 0 ? sfx.good() : sfx.flip(); if (e.por === 'salida') avisa(`Pasas por la Salida: +${R.salida}`); await zz(300) }
+      } else if (e.k === 'renta') {
+        const c = vr.current.C[e.c].c, con = c === 5 ? ', con hotel' : c ? `, con ${c} ${c === 1 ? 'casa' : 'casas'}` : ''
+        if (mio) { sfx.bad(); setCam(false); await muestra({ cara: e.o, titulo: `Le pagas a ${Q(e.o)}`, texto: `Has caído en ${n_(e.c)}${con}.`, n: -e.n, tono: 'mal', boton: 'Pagar' }) }
+        else if (e.o === yo) { sfx.star(); await dice(e.j, TURRON, `${Q(e.j)} cae en ${n_(e.c)} y te paga ${mil(e.n)}`, 1900) } else await dice(e.j, dibujo(T.c[e.c].d), `Pago ${mil(e.n)} a ${Q(e.o)}`, 1000)
+      } else if (e.k === 'micasa') { if (mio) { avisa('Estás en una calle tuya'); await zz(400) } }
+      else if (e.k === 'hipotecada') { if (mio) { avisa('Está hipotecada: no pagas nada'); await zz(500) } }
+      else if (e.k === 'pago') { if (mio) { sfx.bad(); await muestra({ img: dibujo(T.c[e.c].d), titulo: Nm(e.c), texto: T.c[e.c].f, n: -e.n, tono: 'mal', boton: 'Pagar' }) } else await dice(e.j, dibujo(T.c[e.c].d), `${Nm(e.c)}: pago ${e.n}`, 1000) }
+      else if (e.k === 'bote') { pon((s) => { s.bote = 0 }); if (mio) { fanfarria.tachan(true); await muestra({ img: TURRON, titulo: '¡El bote es tuyo!', texto: 'Todo lo que se ha ido pagando en multas y cuentas.', n: e.n, tono: 'bien', fiesta: true, boton: 'Al bolsillo' }) } else await dice(e.j, TURRON, `¡El bote es mío! ${mil(e.n)}`) }
+      else if (e.k === 'tarjeta') { const x = T.mazos[e.m][e.t]; if (mio) { sfx.level(); await muestra({ img: dibujo(e.m), sobre: e.m === 'sorpresa' ? 'Sorpresa' : 'Mensaje del grupo', texto: x.t, tono: e.m }) } else await dice(e.j, dibujo(e.m), x.t, 2600) }
+      else if (e.k === 'encarcela') {
+        if (mio) sfx.boom()
+        if (e.por !== 'tarjeta') { const t = e.por === 'dobles' ? 'Tres dobles seguidos. ' : ''; if (mio) await muestra({ img: dibujo('echado'), titulo: '¡A la calle!', texto: t + T.carcel, tono: 'mal' }); else await dice(e.j, dibujo('echado'), 'Me han echado del grupo', 1300) }
+        pon((s) => { s.J[e.j].pos = CARCEL; s.J[e.j].carcel = 1 }); await zz(500)
+      } else if (e.k === 'sale') { pon((s) => { s.J[e.j].carcel = 0 }); if (mio) { sfx.star(); avisa(e.por === 'dobles' ? '¡Dobles! Vuelves al grupo' : e.por === 'pase' ? 'Gastas el pase y vuelves al grupo' : `Pagas ${R.fianza} y vuelves al grupo`) } await zz(600 * rit) }
+      else if (e.k === 'sigue') { if (mio) { sfx.bad(); avisa(`Sin dobles. Te ${e.q === 1 ? 'queda 1 intento' : `quedan ${e.q} intentos`}`) } await zz(600 * rit) }
+      else if (e.k === 'debe') { if (mio) { sfx.boom(); await muestra({ cara: yo, triste: true, titulo: 'No te llega', texto: `Debes ${mil(e.n)}${typeof e.a === 'number' ? ` a ${Q(e.a)}` : ''}. Vende casas, hipoteca o cambia algo para juntarlo.`, tono: 'mal', boton: 'A ver qué vendo' }) } }
+      else if (e.k === 'otra') { if (mio) avisa('¡Dobles! Tiras otra vez'); await zz(300 * rit) }
+      else if (e.k === 'compra' || e.k === 'adjudica') {
+        const b = CASILLAS[e.c].b, lleno = entero(F, e.j, b)
+        pon((s) => { s.C[e.c] = { d: e.j, c: 0 }; s.pend = null; s.sub = null })
+        if (mio) { fanfarria.tachan(lleno); setFiesta((k) => k + 1); if (lleno) await muestra({ img: dibujo(T.c[e.c].d), titulo: '¡Barrio completo!', texto: `Todo «${T.barrios[b]}» es tuyo.${BARRIOS[b].casa ? ' Ya puedes construir.' : ''}`, tono: 'bien', fiesta: true }); else avisa(`${Nm(e.c)} es tuya`) }
+        else await dice(e.j, dibujo(T.c[e.c].d), e.k === 'compra' ? `Compro ${n_(e.c)}` : `¡Mía por ${mil(e.n)}!`, 1100)
+      } else if (e.k === 'subasta') { pon((s) => { s.pend = null; s.sub = F.sub }); fanfarria.redoble(0.5); avisa('¡Subasta!'); await zz(600) }
+      else if (e.k === 'puja') { pon((s) => { if (s.sub) { s.sub.alto = e.n; s.sub.de = e.j } }); sfx.flip(); await zz(260) }
+      else if (e.k === 'sePlanta') { pon((s) => { if (s.sub) s.sub.l = s.sub.l.filter((q) => q !== e.j) }); await zz(220) }
+      else if (e.k === 'desierta') { pon((s) => { s.sub = null }); avisa(`Nadie quiere ${n_(e.c)}`); await zz(500) }
+      else if (e.k === 'casa') { pon((s) => { s.C[e.c].c = e.n }); setFoco(e.c); if (mio) { e.n === 5 ? fanfarria.tachan(true) : sfx.level(); avisa(e.n === 5 ? `¡Hotel en ${n_(e.c)}!` : `Casa nueva en ${n_(e.c)}`); await zz(250) } else await dice(e.j, e.n === 5 ? HOTEL : CASITA, `${e.n === 5 ? '¡Hotel' : 'Casa'} en ${n_(e.c)}${e.n === 5 ? '!' : ''}`, 700); setFoco(null) }
+      else if (e.k === 'vende') { pon((s) => { s.C[e.c].c = e.n }); if (mio) sfx.splash(); await zz(200) }
+      else if (e.k === 'hipoteca') { pon((s) => { s.C[e.c].h = 1 }); await zz(200) }
+      else if (e.k === 'levanta') { pon((s) => { delete s.C[e.c].h }); await zz(200) }
+      else if (e.k === 'pagada') { if (mio) { sfx.star(); avisa('Deuda pagada') } }
+      else if (e.k === 'trato') {
+        pon((s) => { s.C = structuredClone(F.C) })
+        if (mio || e.f.j === yo) { fanfarria.tachan(true); setFiesta((k) => k + 1); avisa('Trato hecho') } else await dice(e.j, dibujo('mensaje'), `Trato hecho con ${Q(e.f.j)}: ${[...e.f.pido, ...e.f.doy].map(n_).join(' por ')}`, 1900)
+      } else if (e.k === 'oferta') { if (mio) { sfx.star(); avisa(`Propuesta enviada a ${Q(e.a)}`) } else if (e.a === yo) sfx.go() }
+      else if (e.k === 'rechaza') { if (e.f.j === yo) { sfx.bad(); await dice(e.j, dibujo('mensaje'), 'Ese cambio no me interesa', 1500) } else if (mio) avisa('Le has dicho que no') }
+      else if (e.k === 'quiebra') {
+        if (mio) { sfx.boom(); await muestra({ cara: yo, triste: true, titulo: 'Te has arruinado', texto: `${e.a == null ? 'Tus calles salen a subasta.' : `${Q(e.a)} se queda con todo lo tuyo.`} Puedes seguir mirando cómo acaba.`, tono: 'mal' }) } else { sfx.level(); await muestra({ cara: e.j, triste: true, titulo: `${Q(e.j)} se arruina`, texto: e.a == null ? 'Sus calles salen a subasta.' : `${e.a === yo ? 'Te quedas' : `${Q(e.a)} se queda`} con todo lo que tenía.` }) }
+        pon((s) => { s.J = structuredClone(F.J); s.C = structuredClone(F.C) })
+      } else if (e.k === 'gana') { fanfarria.tachan(true) }
     }
-  }, [V, act, T, yo])
-
-  // Quitarle una calle a alguien solo se pregunta si llega el dinero; si no, se pasa sola
-  useEffect(() => { if (pend?.k === 'opa' && V === S && (deQuien(S, pend.c) == null || S.C[pend.c].c || p.din < precioOpa(S, pend.c))) toca({ k: 'pasar' }) }, [pend, V])
-  const pick = pend?.k === 'malo'
-  const hayPick = pick && Object.keys(V.C).some((i) => V.C[i].d !== yo && +i !== V.malo)
-  useEffect(() => { if (pick && !hayPick) toca({ k: 'pasar' }) }, [pick, hayPick])
-  const tapCasilla = (i) => {
-    if (ocup) return
-    if (pick) { const o = deQuien(V, i); if (o != null && o !== yo && i !== V.malo) toca({ k: 'malo', c: i }); return }
-    sfx.tap(); setHoja({ k: 'casilla', i })
   }
-  const zoom = 1.8, [pc, pr] = sitio(p.pos), entre = (x, a, b) => Math.max(a, Math.min(b, x))
-  const camara = cam && !quieto() ? `translate(${entre(W / 2 - (pc + 0.5) * m.cw * zoom, W - W * zoom, 0)}px, ${entre(H / 2 - (pr + 0.5) * m.ch * zoom, H - H * zoom, 0)}px) scale(${zoom})` : 'none'
-  const [mc, mr] = sitio(V.malo), recibidas = V.of.filter((f) => f.a === yo).length
-  const puesto = useMemo(() => orden(V).indexOf(yo) + 1, [V])
-  const news = V.log.slice(-40).map((e) => [e, noticia(e, V, T, yo)]).filter((x) => x[1]).slice(-5).reverse()
-  const P = { S: V, T, yo, toca: (a) => { setHoja(null); toca(a) }, abre: (h) => { sfx.tap(); setHoja(h) }, ocup, onClose: () => setHoja(null) }
+  const vacia = useCallback(async () => {
+    if (corriendo.current) return
+    corriendo.current = true; setOcup(true)
+    while (cola.current.length && vivo.current) { const x = cola.current.shift(); await cuenta(x); if (!vivo.current) break; vr.current = x.S; setV(x.S) }
+    corriendo.current = false
+    if (vivo.current) { setCam(false); setFoco(null); setAnda(null); setBoca(null); setOcup(false) }
+  }, [T, yo])
+  useEffect(() => { if (bus) bus.current = (x) => { cola.current.push(x); vacia() } }, [bus, vacia])
+  const toca = useCallback(async (a) => {
+    if (corriendo.current) return
+    try { cola.current.push(await act(a)); vacia() } catch (e) { notify(e.message) }
+  }, [act, vacia])
+
+  const p = V.J[yo], E = espera(V), mia = !ocup && E.j === yo, recibidas = V.of.filter((f) => f.a === yo), libre = !ocup && !cartel && !hoja && !recibidas.length && !pausa
+  useEffect(() => { if (libre) return onLibre?.(V) }, [libre, V])
+  useEffect(() => { if (!ocup && recibidas.length && !cartel && !hoja && !V.sub) setHoja({ k: 'cambios' }) }, [ocup, recibidas.length, !!cartel, !!V.sub])
+
+  const { A, k: esq } = m, zoom = 2.3, g = caja(p.pos, m), entre = (x, a, b) => Math.max(a, Math.min(b, x))
+  const camara = cam && !quieto() ? `translate(${entre(A / 2 - (g.x + g.w / 2) * zoom, A - A * zoom, 0)}px, ${entre(A / 2 - (g.y + g.h / 2) * zoom, A - A * zoom, 0)}px) scale(${zoom})` : 'none'
+  const news = V.log.slice(-30).map((e) => [e, noticia(e, V, T, yo)]).filter((x) => x[1]).slice(-9).reverse()
+  const abre = (h) => { sfx.tap(); setHoja(h) }
+  const P = { S: V, T, yo, abre, mia, cierra: () => setHoja(null), toca: (a, deja) => { if (!deja) setHoja(null); toca(a) } }
+  const deuda = E.k === 'deuda' && E.j === yo && !ocup ? V.deudas[0] : null
+
+  let centro
+  if (V.sub) centro = <Subasta V={V} T={T} yo={yo} mia={mia} toca={toca} />
+  else if (mia && E.k === 'comprar') {
+    const n = CASILLAS[V.pend].precio, b = CASILLAS[V.pend].b, h = enBarrio(V, yo, b)
+    centro = (
+      <div className="mo-dec"><button className="mo-ver" onClick={() => abre({ k: 'casilla', i: V.pend })}><Escritura S={V} T={T} i={V.pend} mini /></button>
+        {h > 0 && <p><b>{h + 1 === BARRIOS[b].c.length ? '¡Con esta completas el barrio!' : `Ya tienes ${h} de ${BARRIOS[b].c.length} de este barrio`}</b></p>}
+        <div className="mo-dos"><button className="mo-btn no" onClick={() => toca({ k: 'subastar' })}>A subasta</button><button className="mo-btn" disabled={p.din < n} onClick={() => toca({ k: 'comprar' })}>{p.din < n ? 'No te llega' : 'Comprar'}<small><Tur n={n} /></small></button></div>
+        {p.din < n && juntable(V, yo) >= n && <button className="mo-link" onClick={() => abre({ k: 'mias' })}>Hipotecar o vender para comprarla</button>}
+      </div>
+    )
+  } else if (deuda) {
+    centro = (
+      <div className="mo-dec"><h3>Debes <Tur n={deuda.n} /></h3><p>{typeof deuda.a === 'number' ? `Se lo debes a ${corto(V.J[deuda.a].name)}. ` : ''}Tienes {mil(p.din)}. {p.din >= deuda.n ? 'Ya te llega.' : juntable(V, yo) >= deuda.n ? `Te faltan ${mil(deuda.n - p.din)}.` : 'Ni vendiéndolo todo te llega.'}</p>
+        {p.din >= deuda.n ? <button className="mo-btn" onClick={() => toca({ k: 'pagar' })}>Pagar</button> : <><button className="mo-btn" onClick={() => abre({ k: 'mias' })}>Vender o hipotecar</button><button className="mo-link" onClick={async () => { if (await ask('Si te rindes, pierdes todo lo tuyo y sales de la partida.', { ok: 'Rendirme' })) toca({ k: 'rendirse' }) }}>Rendirme</button></>}
+      </div>
+    )
+  } else {
+    centro = (
+      <><h2 className="mo-tit">{[...titulo].map((l, i) => <i key={i} style={{ '--n': i }}>{l}</i>)}</h2>
+        <div className="mo-dados"><Dado n={dados.d[0]} gira={dados.gira} k={0} /><Dado n={dados.d[1]} gira={dados.gira} k={1} /></div>
+        {V.op.bote && <button className="mo-bote" onClick={() => abre({ k: 'casilla', i: 20 })}>Bote <Tur n={V.bote} /></button>}
+      </>
+    )
+  }
+
+  let pie
+  const puedoCasa = mia && suyas(V, yo).some((i) => !pegas(V, yo, i, 'casa'))
+  if (V.gana != null) pie = null
+  else if (p.fuera) pie = <p className="mo-esp">Estás fuera. Miras cómo acaba la partida.</p>
+  else if (mia && E.k === 'tirar' && p.carcel) pie = <div className="mo-dos">{p.pases.length > 0 ? <button className="mo-btn no" onClick={() => toca({ k: 'pase' })}>Usar el pase<small>y luego tiras</small></button> : <button className="mo-btn no" disabled={p.din < R.fianza} onClick={() => toca({ k: 'fianza' })}>Pagar {R.fianza}<small>y luego tiras</small></button>}<button className="mo-btn mo-tirar" onClick={() => toca({ k: 'tirar' })}>Buscar dobles<small>{p.carcel === 3 ? 'Último intento' : `Intento ${p.carcel} de 3`}</small></button></div>
+  else if (mia && E.k === 'tirar') pie = <button className="mo-btn mo-tirar" onClick={() => toca({ k: 'tirar' })}>{V.dob ? 'Tirar otra vez' : 'Tirar los dados'}</button>
+  else if (mia && E.k === 'fin') pie = <div className="mo-dos">{puedoCasa && <button className="mo-btn no" onClick={() => abre({ k: 'mias' })}>Construir</button>}<button className="mo-btn" onClick={() => toca({ k: 'terminar' })}>Terminar turno</button></div>
+  else pie = <p className="mo-esp">{mia ? 'Decide en el tablero' : ocup && V.turno === yo && !V.sub ? 'Es tu turno' : <><Avatar name={V.J[E.j ?? V.turno].name} size={26} />{E.k === 'subasta' ? `Puja ${corto(V.J[E.j].name)}` : `Le toca a ${corto(V.J[E.j ?? V.turno].name)}`}{V.turno !== yo && <button className="mo-prisa" aria-pressed={prisa} onClick={() => { sfx.tap(); pr.current = !prisa; setPrisa(!prisa) }}>{prisa ? 'Más despacio' : 'Más rápido'}</button>}</>}</p>
 
   return (
-    <div className="mnp playing" style={{ '--cw': `${m.cw}px`, '--ch': `${m.ch}px` }}>
+    <div className="mnp playing" style={{ '--w': `${m.w}px`, '--k': `${esq}px`, '--A': `${A}px` }}>
       <div className="mo-top">
         <button className="mo-x" aria-label="Salir" onClick={onClose}>✕</button>
         <div className="mo-yo"><Avatar name={p.name} size={34} mood="happy" /><Tur n={p.din} />{vuela.map((v) => <i key={v.k} className={v.n > 0 ? 'up' : 'dn'}>{v.n > 0 ? '+' : ''}{mil(v.n)}</i>)}</div>
-        {(p.pases > 0 || p.vac > 0) && <div className="mo-guarda">{p.pases > 0 && <span title="Pase para volver al grupo"><img src={dibujo('fuera')} alt="Pase para volver al grupo" />{p.pases}</span>}{p.vac > 0 && <span title="Vacuna"><img src={dibujo('jeringa')} alt="Vacuna" />{p.vac}</span>}</div>}
-        <span className="mo-dia">Día {V.dia}{dias ? ` de ${dias}` : ''}</span>
+        {p.pases.length > 0 && <div className="mo-guarda"><span><img src={dibujo('fuera')} alt="Pase para volver al grupo" />{p.pases.length}</span></div>}
+        <span className="mo-dia">Ronda {V.ronda}</span>
         <MuteBtn className="mo-x" />
       </div>
-      <div className="mo-caja" ref={caja}>
-        <div className="mo-marco" style={{ width: W, height: H }}>
+      <div className="mo-sitio" ref={sitio}>
+        <div className="mo-marco" style={{ width: A, height: A }}>
           <div className={`mo-tab ${cam ? 'cerca' : ''}`} style={{ transform: camara }}>
             <Paisaje />
-            {CASILLAS.map((x) => <Casilla key={x.i} S={V} T={T} i={x.i} yo={yo} onTap={tapCasilla} pick={pick} foco={foco === x.i} />)}
-            <img className="mo-malo" src={MALO} alt="El malo" style={{ transform: `translate(${(mc + 0.5) * m.cw - 15}px, ${(mr + 0.5) * m.ch - 24}px)` }} />
-            <Fichas S={V} yo={yo} cw={m.cw} ch={m.ch} salta={salta} />
-            <div className="mo-centro">
-              {pick ? (
-                <div className="mo-dec"><img className="mo-gr" src={MALO} alt="" /><h3>¡Te ha salido un 7!</h3><p>Toca una calle de otra persona. El malo se planta allí, deja de cobrar alquiler y tú le robas {R.robo}.</p></div>
-              ) : pend?.k === 'comprar' ? (
-                <div className="mo-dec"><Escritura S={V} T={T} i={pend.c} mini />
-                  <div className="mo-dos"><button className="mo-btn no" onClick={() => toca({ k: 'pasar' })}>Paso</button><button className="mo-btn" disabled={p.din < CASILLAS[pend.c].precio} onClick={() => toca({ k: 'comprar' })}>{p.din < CASILLAS[pend.c].precio ? 'No te llega' : 'Comprar'}<small><Tur n={CASILLAS[pend.c].precio} /></small></button></div></div>
-              ) : pend?.k === 'opa' && deQuien(V, pend.c) != null ? (
-                <div className="mo-dec"><Escritura S={V} T={T} i={pend.c} mini />
-                  <p>{enCasa(V, pend.c) ? `Es la casa de ${corto(V.J[deQuien(V, pend.c)].name)}, por eso cuesta el doble. ¿Se la quitas?` : `No tiene casitas. ¿Se la quitas a ${corto(V.J[deQuien(V, pend.c)].name)}?`}</p>
-                  <div className="mo-dos"><button className="mo-btn no" onClick={() => toca({ k: 'pasar' })}>No, déjalo</button><button className="mo-btn rojo" onClick={() => toca({ k: 'opa' })}>Quitársela<small><Tur n={precioOpa(V, pend.c)} /></small></button></div></div>
-              ) : (
-                <>
-                  <h2 className="mo-tit">{[...titulo].map((l, i) => <i key={i} style={{ '--n': i }}>{l}</i>)}</h2>
-                  <div className="mo-news">{news.length ? news.map(([e, t]) => <p key={e.i} className={meToca(e, yo) ? 'mio' : ''}><Avatar name={V.J[e.j].name} size={22} /><span>{t}</span></p>) : <p className="v"><span>Aquí saldrá lo que vaya haciendo cada uno.</span></p>}</div>
-                  <div className="mo-dados"><Dado n={dados.d[0]} gira={dados.gira} k={0} /><Dado n={dados.d[1]} gira={dados.gira} k={1} /></div>
-                  {p.fuera && !ocup && p.tir > 0 ? (
-                    <div className="mo-fuera"><p>Estás fuera del grupo. Saca dobles o paga.</p><div className="mo-dos"><button className="mo-btn no" disabled={!p.pases && p.din < R.fianza} onClick={() => toca({ k: 'volver', pase: p.pases ? 1 : 0 })}>{p.pases ? 'Usar pase' : 'Pagar'}{!p.pases && <small><Tur n={R.fianza} /></small>}</button><button className="mo-btn" onClick={() => toca({ k: 'tirar' })}>Tirar</button></div></div>
-                  ) : p.tir > 0 || ocup ? (
-                    <button className="mo-btn mo-tirar" disabled={ocup} onClick={() => toca({ k: 'tirar' })}>Tirar<small>{p.tir === 1 ? 'Te queda 1 tirada' : `Te quedan ${p.tir} tiradas`}</small></button>
-                  ) : vacio}
-                </>
-              )}
-            </div>
+            {CASILLAS.map((x) => <Casilla key={x.i} S={V} T={T} i={x.i} yo={yo} m={m} onTap={(i) => !ocup && abre({ k: 'casilla', i })} foco={foco === x.i} />)}
+            <Fichas S={V} yo={yo} m={m} anda={anda} />
+            <div className="mo-centro">{centro}{boca && <div className="mo-boca" key={boca.t}><Avatar name={V.J[boca.j].name} size={46} mood="happy" /><p><b>{corto(V.J[boca.j].name)}</b>{boca.t}</p><img src={boca.img} alt="" /></div>}</div>
           </div>
+          {toast && <div className="mo-toast" key={toast.k}>{toast.t}</div>}
         </div>
-        {toast && <div className="mo-toast" key={toast.k}>{toast.t}</div>}
+        <div className="mo-gente">{V.J.map((q, j) => <button key={j} className={`${(E.j ?? V.turno) === j ? 'on' : ''} ${q.fuera ? 'ko' : ''}`} onClick={() => abre({ k: 'jugador', j })}><Avatar name={q.name} size={V.J.length > 6 ? 30 : 34} mood={(E.j ?? V.turno) === j ? 'happy' : 'idle'} /><b>{q.fuera ? 'Fuera' : mil(q.din)}</b></button>)}</div>
+        <div className="mo-news">{news.map(([e, t]) => <p key={e.i} className={meToca(e, yo) ? 'mio' : ''}>{t}</p>)}</div>
       </div>
+      <div className="mo-pie-b">{pie}</div>
       <nav className="mo-nav">
-        <button onClick={() => P.abre({ k: 'mias' })}><img src={CASITA} alt="" />Mis calles</button>
-        <button onClick={() => P.abre({ k: 'cambios' })}><img src={dibujo('mensaje')} alt="" />Cambios{recibidas > 0 && <em>{recibidas}</em>}</button>
-        <button onClick={() => P.abre({ k: 'ricos' })}><img src={TURRON} alt="" />Ricos<u>{puesto}.º</u></button>
-        <button onClick={() => P.abre({ k: 'reglas' })}><img src={dibujo('libros')} alt="" />Cómo va</button>
+        <button onClick={() => abre({ k: 'mias' })}><img src={CASITA} alt="" />Mis calles</button>
+        <button onClick={() => abre({ k: 'cambios' })}><img src={dibujo('mensaje')} alt="" />Cambios{recibidas.length > 0 && <em>{recibidas.length}</em>}</button>
+        <button onClick={() => abre({ k: 'ricos' })}><img src={TURRON} alt="" />Ricos</button>
+        <button onClick={() => abre({ k: 'reglas' })}><img src={dibujo('libros')} alt="" />Reglas</button>
       </nav>
       {hoja && <Hoja {...P} h={hoja} />}
-      {cartel && <Cartel f={cartel} S={V} T={T} yo={yo} />}
-      {children}
-      {fiesta > 0 && <Confeti key={fiesta} power={70} y={0.45} />}
+      {cartel && <Cartel f={cartel} S={V} />}
+      {!ocup && children}
+      {fiesta > 0 && <Confeti key={fiesta} power={70} y={0.35} />}
+    </div>
+  )
+}
+
+function Subasta({ V, T, yo, mia, toca }) {
+  const u = V.sub, din = V.J[yo].din, dentro = u.l.includes(yo), base = u.alto || 0
+  return (
+    <div className="mo-dec sub"><Escritura S={V} T={T} i={u.c} mini />
+      <div className="mo-alto">{u.de == null ? <span>Nadie ha pujado. Vale {CASILLAS[u.c].precio}</span> : <><Avatar name={V.J[u.de].name} size={32} /><span>{u.de === yo ? 'Vas ganando' : `Gana ${corto(V.J[u.de].name)}`}</span><Tur n={u.alto} /></>}</div>
+      <div className="mo-siguen">{u.l.map((j) => <span key={j} className={j === u.turno ? 'on' : ''}><Avatar name={V.J[j].name} size={24} /></span>)}</div>
+      {mia ? <div className="mo-pujas">{[10, 50, 100].map((n) => <button key={n} disabled={base + n > din} onClick={() => toca({ k: 'puja', n: base + n })}><small>+{n}</small>{mil(base + n)}</button>)}<button className="fuera" onClick={() => toca({ k: 'fuera' })}>Me planto</button></div> : <p className="mo-mini">{dentro ? 'Espera a que pujen los demás' : 'Te has plantado'}</p>}
     </div>
   )
 }
 
 const Paisaje = () => (
-  <svg className="mo-paisaje" viewBox="0 0 250 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <defs><linearGradient id="moc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#152a63" /><stop offset=".6" stopColor="#2f5fae" /><stop offset="1" stopColor="#7fb4e6" /></linearGradient></defs>
-    <rect width="250" height="520" fill="url(#moc)" />
-    {Array.from({ length: 34 }, (_, i) => <circle key={i} cx={(i * 73) % 250} cy={(i * 47) % 400} r={i % 4 ? 0.9 : 1.6} fill="#fff" opacity={i % 3 ? 0.5 : 0.9} />)}
-    <path d="M0 440 Q60 400 125 428 T250 414 V520 H0Z" fill="#c4ddf5" /><path d="M0 476 Q70 446 140 468 T250 458 V520 H0Z" fill="#fff" />
-    {[[24, 436, 1], [214, 424, 0.9], [190, 432, 0.7]].map(([x, y, s]) => <g key={x} transform={`translate(${x} ${y}) scale(${s})`}><path d="M0 -44 L14 -16 H7 L18 2 H-18 L-7 -16 H-14Z" fill="#1f6b45" /><path d="M0 -44 L6 -32 L0 -35 L-6 -32Z" fill="#fff" /><rect x="-3" y="2" width="6" height="7" fill="#6b3d22" /></g>)}
-    <image href={CASITA} x="56" y="416" width="38" height="38" /><image href={CASITA} x="136" y="430" width="30" height="30" />
+  <svg className="mo-paisaje" viewBox="0 0 280 280" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="moc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#152a63" /><stop offset=".55" stopColor="#2f5fae" /><stop offset="1" stopColor="#7fb4e6" /></linearGradient></defs>
+    <rect width="280" height="280" fill="url(#moc)" />
+    {Array.from({ length: 30 }, (_, i) => <circle key={i} cx={(i * 73) % 280} cy={(i * 47) % 190} r={i % 4 ? 0.9 : 1.6} fill="#fff" opacity={i % 3 ? 0.5 : 0.9} />)}
+    <path d="M0 226 Q66 194 140 216 T280 204 V280 H0Z" fill="#c4ddf5" /><path d="M0 250 Q78 228 156 244 T280 236 V280 H0Z" fill="#fff" />
+    {[[26, 222, 0.9], [252, 212, 0.95], [226, 218, 0.65]].map(([x, y, s]) => <g key={x} transform={`translate(${x} ${y}) scale(${s})`}><path d="M0 -44 L14 -16 H7 L18 2 H-18 L-7 -16 H-14Z" fill="#1f6b45" /><path d="M0 -44 L6 -32 L0 -35 L-6 -32Z" fill="#fff" /><rect x="-3" y="2" width="6" height="7" fill="#6b3d22" /></g>)}
+    <image href={CASITA} x="56" y="208" width="34" height="34" /><image href={CASITA} x="184" y="214" width="26" height="26" />
   </svg>
 )
 
 // ---------- hojas que suben desde abajo ----------
 function Hoja({ h, ...P }) {
-  const titulo = { casilla: '', mias: 'Mis calles', cambios: 'Cambios', ricos: 'Quién va ganando', reglas: 'Cómo va', oferta: 'Proponer un cambio' }[h.k]
+  const t = { casilla: '', mias: 'Mis calles', cambios: 'Cambios', ricos: 'Quién va ganando', reglas: 'Reglas', oferta: 'Proponer un cambio', jugador: '' }[h.k]
   return (
-    <div className="mo-velo abajo" onClick={P.onClose}>
-      <div className="mo-hoja" role="dialog" aria-modal="true" aria-label={titulo || 'Calle'} onClick={(e) => e.stopPropagation()}>
-        <div className="mo-hc"><h3>{titulo}</h3><button className="mo-x" aria-label="Cerrar" onClick={P.onClose}>✕</button></div>
-        {h.k === 'casilla' ? <HCasilla {...P} i={h.i} /> : h.k === 'mias' ? <HMias {...P} /> : h.k === 'cambios' ? <HCambios {...P} /> : h.k === 'oferta' ? <HOferta {...P} pide={h.pide} /> : h.k === 'ricos' ? <HRicos {...P} /> : <HReglas {...P} />}
+    <div className="mo-velo abajo" onClick={P.cierra}>
+      <div className="mo-hoja" role="dialog" aria-modal="true" aria-label={t || 'Detalle'} onClick={(e) => e.stopPropagation()}>
+        <div className="mo-hc"><h3>{h.k === 'jugador' ? P.S.J[h.j].name : t}</h3><button className="mo-x" aria-label="Cerrar" onClick={P.cierra}>✕</button></div>
+        {h.k === 'casilla' ? <HCasilla {...P} i={h.i} /> : h.k === 'mias' ? <HMias {...P} /> : h.k === 'cambios' ? <HCambios {...P} /> : h.k === 'oferta' ? <HOferta {...P} o={h.o} pide={h.pide} /> : h.k === 'ricos' ? <HRicos {...P} /> : h.k === 'jugador' ? <HJugador {...P} j={h.j} /> : <HReglas S={P.S} />}
       </div>
     </div>
   )
 }
 
+// Construir, vender, hipotecar y levantar, con el motivo cuando no se puede
+function Botones({ S, yo, i, toca }) {
+  const x = CASILLAS[i], c = S.C[i], casa = BARRIOS[x.b].casa, w = (q) => pegas(S, yo, i, q), mc = x.k === 'calle' && !c.h && c.c < 5 ? w('casa') : null
+  return (
+    <>
+      <div className="mo-dos env">
+        {x.k === 'calle' && !c.h && c.c < 5 && <button className="mo-btn" disabled={!!mc} onClick={() => toca({ k: 'casa', c: i }, true)}>{c.c === 4 ? 'Poner hotel' : 'Poner casa'}<small><Tur n={-casa} /></small></button>}
+        {c.c > 0 && <button className="mo-btn no" disabled={!!w('vender')} onClick={() => toca({ k: 'vender', c: i }, true)}>{c.c === 5 ? 'Vender hotel' : 'Vender casa'}<small><Tur n={casa / 2} sign /></small></button>}
+        {!c.h && !c.c && <button className="mo-btn no" disabled={!!w('hipoteca')} onClick={() => toca({ k: 'hipoteca', c: i }, true)}>Hipotecar<small><Tur n={hipoteca(i)} sign /></small></button>}
+        {c.h && <button className="mo-btn" disabled={!!w('levanta')} onClick={() => toca({ k: 'levanta', c: i }, true)}>Levantar hipoteca<small><Tur n={-levantar(i)} /></small></button>}
+      </div>
+      {mc && <p className="mo-nota">{mc}.</p>}
+    </>
+  )
+}
 function HCasilla({ S, T, yo, i, toca, abre }) {
-  const x = CASILLAS[i], o = deQuien(S, i), aqui = S.J.filter((p) => p.pos === i), casita = x.k === 'calle' && BARRIOS[x.b].casita, c = S.C[i]?.c || 0
+  const x = CASILLAS[i], c = S.C[i], o = c?.d, aqui = S.J.filter((p) => p.pos === i && !p.fuera)
   return (
     <>
       <Escritura S={S} T={T} i={i} />
-      {x.b && <div className="mo-de">{o == null ? <p>Está libre. Quien caiga aquí puede comprarla por <Tur n={x.precio} /></p> : <><Avatar name={S.J[o].name} size={40} /><p>{o === yo ? 'Es tuya' : `Es de ${S.J[o].name}`}{enCasa(S, i) && (o === yo ? ', y es tu casa: cobras la mitad más' : ', y es su casa: cobra la mitad más')}{S.malo === i ? '. Con el malo encima no se cobra.' : <>. Hoy se cobra <b>{alquiler(S, i)}</b>.</>}</p></>}</div>}
-      {i === 18 && <div className="mo-de"><p>Ahora mismo hay <Tur n={S.bote} /></p></div>}
-      {o === yo && x.k === 'calle' && (
-        <div className="mo-dos">
-          {c > 0 && <button className="mo-btn no" onClick={() => toca({ k: 'derriba', c: i })}>Vender casita<small><Tur n={casita / 2} sign /></small></button>}
-          <button className="mo-btn" disabled={!puedeCasita(S, yo, i) || S.J[yo].din < casita} onClick={() => toca({ k: 'casita', c: i })}>Poner casita<small><Tur n={casita} /></small></button>
-        </div>
-      )}
-      {o === yo && x.k === 'calle' && c < R.maxCasitas && enBarrio(S, yo, x.b) < 2 && <p className="mo-nota">Para poner casitas necesitas otra calle de «{T.barrios[x.b]}».</p>}
-      {o != null && o !== yo && (c ? <p className="mo-nota">Con casitas no se puede quitar ni cambiar.</p> : <button className="mo-btn" onClick={() => abre({ k: 'oferta', pide: i })}>Proponer un cambio</button>)}
+      {x.b && <div className="mo-de">{o == null ? <p>Está libre. Quien caiga aquí puede comprarla por <Tur n={x.precio} /></p> : <><Avatar name={S.J[o].name} size={40} /><p>{o === yo ? 'Es tuya' : `Es de ${S.J[o].name}`}{c.h ? '. Está hipotecada: no cobra.' : x.k === 'servicio' ? '.' : <>. Ahora cobra <b>{mil(alquiler(S, i))}</b>.</>}</p></>}</div>}
+      {i === 20 && <p className="mo-nota">{S.op.bote ? <>Ahora mismo hay <Tur n={S.bote} /> en el bote. Quien cae aquí se lo lleva.</> : 'Es una casilla de descanso: ni se paga ni se cobra.'}</p>}
+      {o === yo && o != null && !S.J[yo].fuera && <Botones S={S} yo={yo} i={i} toca={toca} />}
+      {o != null && o !== yo && !S.J[yo].fuera && (pegas(S, o, i, 'cambio') ? <p className="mo-nota">Hay casas en el barrio: así no se puede cambiar.</p> : <button className="mo-btn" onClick={() => abre({ k: 'oferta', o, pide: i })}>Proponer un cambio</button>)}
       {aqui.length > 0 && <div className="mo-aqui"><span>Aquí {aqui.length === 1 ? 'está' : 'están'}</span>{aqui.map((p) => <Avatar key={p.name} name={p.name} size={30} />)}</div>}
     </>
   )
 }
-
+const Casas = ({ c }) => (c === 5 ? <img className="ho" src={HOTEL} alt="Hotel" /> : Array.from({ length: c || 0 }, (_, k) => <img key={k} src={CASITA} alt="" />))
+function Barrios({ S, T, j, abre, resto }) {
+  return Object.keys(BARRIOS).filter((b) => enBarrio(S, j, b)).map((b) => (
+    <section key={b} className="mo-barrio" style={{ '--b': BARRIOS[b].color }}>
+      <h4>{T.barrios[b]}<small>{enBarrio(S, j, b)} de {BARRIOS[b].c.length}</small></h4>
+      {BARRIOS[b].c.map((i) => {
+        const c = S.C[i], o = c?.d
+        return <div key={i} className={o === j ? '' : 'aj'}><button className="mo-li" onClick={() => abre({ k: 'casilla', i })}><img src={dibujo(T.c[i].d)} alt="" /><span><b>{T.c[i].t}</b><small>{o === j ? (c.h ? 'Hipotecada' : CASILLAS[i].k === 'servicio' ? 'Cobra según los dados' : `Cobra ${mil(alquiler(S, i))}`) : o == null ? 'Libre' : `De ${corto(S.J[o].name)}`}</small></span></button>{o === j && <span className="mo-cc"><Casas c={c.c} /></span>}{resto?.(i, o)}</div>
+      })}
+    </section>
+  ))
+}
 function HMias({ S, T, yo, toca, abre }) {
-  const bs = Object.keys(BARRIOS).filter((b) => enBarrio(S, yo, b))
+  const d = S.deudas[0]?.j === yo ? S.deudas[0] : null, p = S.J[yo], n = suyas(S, yo).length
   return (
     <>
-      {!bs.length && <p className="mo-nota">Ahora mismo no tienes ninguna. Cae en una libre y cómprala.</p>}
-      {bs.map((b) => (
-        <section key={b} className="mo-barrio" style={{ '--b': BARRIOS[b].color }}>
-          <h4>{T.barrios[b]}<small>{enBarrio(S, yo, b)} de 3</small></h4>
-          {BARRIOS[b].c.map((i) => {
-            const o = deQuien(S, i), c = S.C[i]?.c || 0
-            return (
-              <div key={i} className={o === yo ? '' : 'aj'}>
-                <button className="mo-li" onClick={() => abre({ k: 'casilla', i })}><img src={dibujo(T.c[i].d)} alt="" /><span><b>{T.c[i].t}</b><small>{o === yo ? (S.malo === i ? 'Con el malo encima, no cobra' : `Cobra ${alquiler(S, i)}`) : o == null ? 'Libre' : `De ${corto(S.J[o].name)}`}</small></span></button>
-                {o === yo ? <span className="mo-cc">{Array.from({ length: c }, (_, k) => <img key={k} src={CASITA} alt="" />)}{puedeCasita(S, yo, i) && <button className="mo-mas" disabled={S.J[yo].din < BARRIOS[b].casita} onClick={() => toca({ k: 'casita', c: i })}>+ casita<small>{BARRIOS[b].casita}</small></button>}</span> : o != null && !c && <button className="mo-mas" onClick={() => abre({ k: 'oferta', pide: i })}>Pedirla</button>}
-              </div>
-            )
-          })}
-        </section>
-      ))}
+      {d && <div className="mo-debe"><p>Debes <Tur n={d.n} /> y tienes <Tur n={p.din} /></p>{p.din >= d.n && <button className="mo-btn" onClick={() => toca({ k: 'pagar' })}>Pagar</button>}</div>}
+      {n > 0 && <p className="mo-nota">En mano, {mil(p.din)}. Vendiendo e hipotecando todo, {mil(juntable(S, yo))}. Toca una calle para vender o hipotecar.</p>}
+      {!n && <p className="mo-nota">Ahora mismo no tienes ninguna.</p>}
+      <Barrios S={S} T={T} j={yo} abre={abre} resto={(i, o) => (o === yo ? CASILLAS[i].k === 'calle' && !pegas(S, yo, i, 'casa') && <button className="mo-mas" onClick={() => toca({ k: 'casa', c: i }, true)}>{S.C[i].c === 4 ? '+ hotel' : '+ casa'}<small>{BARRIOS[CASILLAS[i].b].casa}</small></button> : o != null && !pegas(S, o, i, 'cambio') && <button className="mo-mas" onClick={() => abre({ k: 'oferta', o, pide: i })}>Pedirla</button>)} />
+      <p className="mo-nota">A la banca le quedan {S.casas} casas y {S.hoteles} hoteles.</p>
+    </>
+  )
+}
+function HJugador({ S, T, yo, j, abre }) {
+  const p = S.J[j]
+  return (
+    <>
+      <div className="mo-de"><Avatar name={p.name} size={56} mood="happy" /><p>{p.fuera ? 'Se ha arruinado y ya no juega.' : <>Tiene <Tur n={p.din} /> en mano y todo junto vale {mil(fortuna(S, j))}.{p.carcel ? ' Está fuera del grupo.' : ''}{p.pases.length ? ` Guarda ${p.pases.length === 1 ? 'un pase' : `${p.pases.length} pases`} para volver.` : ''}</>}</p></div>
+      {j !== yo && !p.fuera && !S.J[yo].fuera && <button className="mo-btn" onClick={() => abre({ k: 'oferta', o: j })}>Proponer un cambio</button>}
+      <Barrios S={S} T={T} j={j} abre={abre} />
+      {!p.fuera && !suyas(S, j).length && <p className="mo-nota">Todavía no tiene calles.</p>}
     </>
   )
 }
 
-const Lado = ({ S, T, quien, i, mas }) => <div className="mo-lado"><Avatar name={S.J[quien].name} size={34} /><small>{corto(S.J[quien].name)} da</small>{i != null && <span className="mo-pc" style={{ '--b': BARRIOS[CASILLAS[i].b].color }}><img src={dibujo(T.c[i].d)} alt="" /><b>{T.c[i].t}</b></span>}{mas > 0 && <Tur n={mas} />}</div>
+const Lado = ({ S, T, quien, l, mas }) => <div className="mo-lado"><Avatar name={S.J[quien].name} size={34} /><small>{corto(S.J[quien].name)} da</small>{l.map((i) => <span key={i} className="mo-pc" style={{ '--b': BARRIOS[CASILLAS[i].b].color }}><img src={dibujo(T.c[i].d)} alt="" /><b>{T.c[i].t}</b>{S.C[i].h && <small>Hipotecada</small>}</span>)}{mas > 0 && <Tur n={mas} />}{!l.length && mas <= 0 && <small>Nada todavía</small>}</div>
+const completa = (S, j, l) => l.filter((i) => CASILLAS[i].k === 'calle' && BARRIOS[CASILLAS[i].b].c.every((c) => l.includes(c) || deQuien(S, c) === j)).map((i) => CASILLAS[i].b)
 function HCambios({ S, T, yo, toca, abre }) {
   const r = S.of.filter((f) => f.a === yo), e = S.of.filter((f) => f.j === yo)
-  const Trato = ({ f, children }) => <div className="mo-trato"><div><Lado S={S} T={T} quien={f.j} i={f.da} mas={f.mas} /><i>⇄</i><Lado S={S} T={T} quien={f.a} i={f.pide} mas={-f.mas} /></div><div className="mo-dos">{children}</div></div>
+  const Trato = ({ f, children }) => {
+    const mio = f.a === yo ? f.doy : f.pido, suyo = f.a === yo ? f.pido : f.doy, o = f.a === yo ? f.j : f.a, a = completa(S, yo, mio)[0], b = completa(S, o, suyo)[0]
+    return <div className="mo-trato"><div><Lado S={S} T={T} quien={f.j} l={f.doy} mas={f.mas} /><i>⇄</i><Lado S={S} T={T} quien={f.a} l={f.pido} mas={-f.mas} /></div>{(a || b) && <p className="mo-nota">{[a && `Tú completas «${T.barrios[a]}»`, b && `${corto(S.J[o].name)} completa «${T.barrios[b]}»`].filter(Boolean).join('. ')}.</p>}<div className="mo-dos">{children}</div></div>
+  }
   return (
     <>
       {r.map((f) => <Trato key={f.id} f={f}><button className="mo-btn no" onClick={() => toca({ k: 'retira', id: f.id })}>No, gracias</button><button className="mo-btn" onClick={() => toca({ k: 'acepta', id: f.id })}>Trato hecho</button></Trato>)}
       {e.length > 0 && <h4 className="mo-h4">Esperando respuesta</h4>}
       {e.map((f) => <Trato key={f.id} f={f}><button className="mo-btn no" onClick={() => toca({ k: 'retira', id: f.id })}>Retirar</button></Trato>)}
-      {!r.length && !e.length && <p className="mo-nota">No hay ninguna propuesta en marcha.</p>}
-      <h4 className="mo-h4">Pedir una calle</h4>
-      <div className="mo-pide-l">{CASILLAS.filter((x) => x.b && deQuien(S, x.i) != null && deQuien(S, x.i) !== yo && !S.C[x.i].c).map((x) => <button key={x.i} style={{ '--b': BARRIOS[x.b].color }} className={enBarrio(S, yo, x.b) ? 'jun' : ''} onClick={() => abre({ k: 'oferta', pide: x.i })}><img src={dibujo(T.c[x.i].d)} alt="" /><b>{T.c[x.i].n}</b><small>{corto(S.J[deQuien(S, x.i)].name)}</small></button>)}</div>
-      <p className="mo-nota">Con borde dorado, las que te completan un barrio.</p>
+      {!S.J[yo].fuera && <><h4 className="mo-h4">Proponer un cambio a</h4>
+        <div className="mo-quien">{vivos(S).filter((j) => j !== yo).map((j) => <button key={j} onClick={() => abre({ k: 'oferta', o: j })}><Avatar name={S.J[j].name} size={44} /><b>{corto(S.J[j].name)}</b><small>{suyas(S, j).length === 1 ? '1 calle' : `${suyas(S, j).length} calles`}</small></button>)}</div></>}
     </>
   )
 }
-
-function HOferta({ S, T, yo, pide, toca }) {
-  const o = deQuien(S, pide), mias = suyas(S, yo).filter((i) => !S.C[i].c), [da, setDa] = useState(null), [mas, setMas] = useState(() => Math.min(CASILLAS[pide].precio, S.J[yo].din))
-  const max = S.J[yo].din, min = da == null ? 10 : -S.J[o].din, v = Math.max(min, Math.min(max, mas)), pon = (n) => { sfx.tap(); setMas(Math.max(min, Math.min(max, v + n))) }
+function HOferta({ S, T, yo, o, pide, toca }) {
+  const [doy, setDoy] = useState([]), [pido, setPido] = useState(pide != null ? [pide] : []), [mas, setMas] = useState(0)
+  const max = S.J[yo].din, min = -S.J[o].din, v = Math.max(min, Math.min(max, mas)), sube = (n) => { sfx.tap(); setMas(Math.max(min, Math.min(max, v + n))) }
+  const Elige = ({ j, l, set }) => {
+    const op = suyas(S, j).filter((i) => !pegas(S, j, i, 'cambio'))
+    return op.length ? <div className="mo-pide-l">{op.map((i) => <button key={i} aria-pressed={l.includes(i)} className={l.includes(i) ? 'on' : ''} style={{ '--b': BARRIOS[CASILLAS[i].b].color }} onClick={() => { sfx.tap(); set(l.includes(i) ? l.filter((x) => x !== i) : [...l, i]) }}><img src={dibujo(T.c[i].d)} alt="" /><b>{T.c[i].n}</b></button>)}</div> : <p className="mo-nota">No hay calles que se puedan cambiar.</p>
+  }
+  const vale = (doy.length || v > 0) && (pido.length || v < 0)
   return (
     <>
-      <div className="mo-trato"><div><Lado S={S} T={T} quien={yo} i={da} mas={v} /><i>⇄</i><Lado S={S} T={T} quien={o} i={pide} mas={-v} /></div></div>
-      <h4 className="mo-h4">¿Le das una calle?</h4>
-      <div className="mo-pide-l"><button className={da == null ? 'on' : ''} onClick={() => { sfx.tap(); setDa(null) }}><b>Ninguna</b></button>{mias.map((i) => <button key={i} className={da === i ? 'on' : ''} style={{ '--b': BARRIOS[CASILLAS[i].b].color }} onClick={() => { sfx.tap(); setDa(i) }}><img src={dibujo(T.c[i].d)} alt="" /><b>{T.c[i].n}</b></button>)}</div>
-      <h4 className="mo-h4">{v >= 0 ? 'Le pones encima' : 'Le pides además'}</h4>
-      <div className="mo-paso"><button onClick={() => pon(-100)}>−100</button><button onClick={() => pon(-10)}>−10</button><Tur n={Math.abs(v)} /><button onClick={() => pon(10)}>+10</button><button onClick={() => pon(100)}>+100</button></div>
-      <button className="mo-btn" disabled={da == null && v <= 0} onClick={() => toca({ k: 'oferta', pide, da, mas: v })}>Enviar a {corto(S.J[o].name)}</button>
+      <div className="mo-trato"><div><Lado S={S} T={T} quien={yo} l={doy} mas={v} /><i>⇄</i><Lado S={S} T={T} quien={o} l={pido} mas={-v} /></div></div>
+      <h4 className="mo-h4">Le pides</h4>{Elige({ j: o, l: pido, set: setPido })}
+      <h4 className="mo-h4">Le das</h4>{Elige({ j: yo, l: doy, set: setDoy })}
+      <h4 className="mo-h4">{v > 0 ? 'Y le pagas' : v < 0 ? 'Y te paga' : 'Dinero'}</h4>
+      <div className="mo-paso"><button onClick={() => sube(-100)}>−100</button><button onClick={() => sube(-10)}>−10</button><Tur n={Math.abs(v)} /><button onClick={() => sube(10)}>+10</button><button onClick={() => sube(100)}>+100</button></div>
+      <button className="mo-btn" disabled={!vale} onClick={() => toca({ k: 'oferta', a: o, doy, pido, mas: v })}>Enviar a {corto(S.J[o].name)}</button>
     </>
   )
 }
-
-function HRicos({ S, yo, T }) {
+function HRicos({ S, yo, abre }) {
   const l = orden(S), max = fortuna(S, l[0]) || 1
   return (
     <>
-      <div className="mo-ricos">{l.map((j, k) => { const p = S.J[j], f = fortuna(S, j), n = suyas(S, j).length; return <div key={j} className={j === yo ? 'yo' : ''}><b>{k + 1}</b><Avatar name={p.name} size={38} mood={k < 3 ? 'happy' : 'idle'} /><span><b>{p.name}</b><small>{n === 1 ? '1 calle' : `${n} calles`}, {mil(p.din)} en mano{p.fuera ? ', fuera del grupo' : ''}{p.ruinas ? `, sin blanca ${p.ruinas} ${p.ruinas === 1 ? 'vez' : 'veces'}` : ''}</small><i style={{ width: `${(100 * f) / max}%` }} /></span><Tur n={f} /></div> })}</div>
-      <p className="mo-nota">Cuenta el dinero en mano, lo que valen las calles y lo que han costado las casitas.</p>
+      <div className="mo-ricos">{l.map((j, k) => { const p = S.J[j], f = fortuna(S, j), n = suyas(S, j).length; return <button key={j} className={j === yo ? 'yo' : ''} onClick={() => abre({ k: 'jugador', j })}><b>{k + 1}</b><Avatar name={p.name} size={38} mood={k < 1 ? 'happy' : 'idle'} /><span><b>{p.name}</b><small>{p.fuera ? 'Se ha arruinado' : `${n === 1 ? '1 calle' : `${n} calles`}, ${mil(p.din)} en mano`}</small><i style={{ width: `${(100 * f) / max}%` }} /></span><Tur n={f} /></button> })}</div>
+      <p className="mo-nota">Cuenta el dinero, las calles y lo que han costado las casas. Gana quien arruina a todos los demás.</p>
     </>
   )
 }
-
-function HReglas() {
+function HReglas({ S }) {
   return (
     <ul className="mo-reglas">
-      <li><img src={dibujo('salida')} alt="" /><p><b>{R.porDia} tiradas al día, cuando quieras.</b> No hay turnos. Las que no gastes se guardan, hasta {R.tope}. Los dobles dan otra. Al pasar por la Salida cobras {R.salida}.</p></li>
-      <li><img src={dibujo('sello')} alt="" /><p><b>Cada uno empieza con su calle.</b> En tu casa cobras la mitad más y el banco nunca te la quita. Las libres se compran al caer, una al día como mucho.</p></li>
-      <li><img src={dibujo('echado')} alt="" /><p><b>Las calles se pueden quitar.</b> Si caes en una sin casitas, pagas el alquiler y puedes quedártela por la mitad más de lo que costó. Si es la casa de su dueño, por el doble. No se puede negar.</p></li>
-      <li><img src={CASITA} alt="" /><p><b>Las casitas protegen.</b> Con dos calles del mismo color ya puedes ponerlas. Suben el alquiler y nadie te quita la calle.</p></li>
-      <li><img src={MALO} alt="" /><p><b>Si sacas un 7, mueves al malo.</b> Donde se planta no se cobra, y de paso le robas {R.robo} a su dueño.</p></li>
-      <li><img src={dibujo('fuera')} alt="" /><p><b>Fuera del grupo no cobras alquileres.</b> Se vuelve con dobles, con un pase o pagando {R.fianza}.</p></li>
-      <li><img src={dibujo('bote')} alt="" /><p><b>Cenas y multas van al bote.</b> Quien cae en él se lo lleva entero.</p></li>
-      <li><img src={TURRON} alt="" /><p><b>Nadie se queda fuera.</b> Si no te llega, el banco vende tus calles, y sin nada más que vender recibes {R.rescate}. Gana quien más tenga el último día.</p></li>
+      <li><img src={TURRON} alt="" /><p><b>Se empieza con {mil(R.inicial)}</b> y se cobran {R.salida} cada vez que se pasa por la Salida. Gana quien queda en pie cuando los demás se arruinan.</p></li>
+      <li><img src={dibujo('sorpresa')} alt="" /><p><b>Por turnos, con dos dados.</b> Los dobles dan otra tirada. Con tres dobles seguidos, a la cárcel.</p></li>
+      <li><img src={dibujo('castillo')} alt="" /><p><b>Si caes en una calle libre, la compras o sale a subasta.</b> En la subasta pujan todos, también tú.</p></li>
+      <li><img src={dibujo('ave')} alt="" /><p><b>Alquileres.</b> Con el barrio entero y sin casas se cobra el doble. Los transportes cobran 25, 50, 100 o 200 según cuántos tengas. Los servicios, 4 veces los dados, o 10 si tienes los dos.</p></li>
+      <li><img src={CASITA} alt="" /><p><b>Casas y hoteles.</b> Se ponen en tu turno, con el barrio entero y sin hipotecas, y siempre por igual en todas sus calles. Tras 4 casas viene el hotel. Hay {R.casas} casas y {R.hoteles} hoteles: si se acaban, toca esperar. Se venden a mitad de precio.</p></li>
+      <li><img src={dibujo('sello')} alt="" /><p><b>Hipotecas.</b> La banca te da la mitad del precio y la calle deja de cobrar. Recuperarla cuesta un 10 % más.</p></li>
+      <li><img src={dibujo('fuera')} alt="" /><p><b>La cárcel es estar fuera del grupo.</b> Se sale con dobles, con un pase o pagando {R.fianza}. Al tercer intento sin dobles se paga y se sale. Desde dentro sigues cobrando alquileres.</p></li>
+      <li><img src={dibujo('mensaje')} alt="" /><p><b>Cambios.</b> Se pueden cambiar calles y dinero con cualquiera, si no hay casas en el barrio.</p></li>
+      <li><img src={dibujo('brasero')} alt="" /><p><b>La sobremesa.</b> {S.op.bote ? 'En esta partida, las multas y cuentas se guardan aquí y se las lleva quien cae.' : 'Es solo descanso: ni se paga ni se cobra.'}</p></li>
     </ul>
   )
 }
