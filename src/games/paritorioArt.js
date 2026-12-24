@@ -287,10 +287,10 @@ export function drawBaby(ctx, x, y, s, b, now, o = {}) {
   const sc = s * (b.special === 'prem' ? 0.78 : 1)
   if (o.wiggle) ctx.rotate(Math.sin(now / 70) * 0.12)
   ctx.scale(sc, sc)
-  if (o.glow) { ctx.shadowColor = o.glow; ctx.shadowBlur = 18 }
+  if (o.glow) { ctx.fillStyle = hexA(o.glow, 0.28); ctx.beginPath(); ctx.arc(0, -2, 29, 0, 6.2832); ctx.fill(); ctx.fillStyle = hexA(o.glow, 0.22); ctx.beginPath(); ctx.arc(0, -2, 24, 0, 6.2832); ctx.fill() }
   if (b.special === 'jesus') { // aureola
-    ctx.save(); ctx.globalAlpha = 0.55 + 0.25 * Math.sin(now / 300); ctx.fillStyle = '#ffe28a'; ctx.shadowColor = '#ffd45a'; ctx.shadowBlur = 22
-    ctx.beginPath(); ctx.arc(0, -8, 17, 0, 6.2832); ctx.fill(); ctx.restore()
+    ctx.save(); ctx.globalAlpha = 0.6 + 0.15 * Math.sin(now / 300); ctx.fillStyle = 'rgba(255,212,90,.35)'
+    ctx.beginPath(); ctx.arc(0, -8, 24, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#ffe28a'; ctx.beginPath(); ctx.arc(0, -8, 17, 0, 6.2832); ctx.fill(); ctx.restore()
   }
   const bl = BLANKET[b.blanket] || BLANKET.pink
   // manta (capullo)
@@ -363,7 +363,7 @@ export function drawSlot(ctx, x, y, w, h, s, now, hi) {
   const bodyH = h - plateH - 4
   ctx.save()
   if (s.shake) ctx.translate(Math.sin(now / 25) * 3 * s.shake, 0)
-  if (hi) { ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 16 }
+  if (hi) { ctx.fillStyle = 'rgba(255,224,102,.38)'; rr(ctx, x - 3, y - 3, w + 6, bodyH + 6, 10); ctx.fill() }
   // ruedas y pata
   ctx.fillStyle = '#7d879c'; ctx.fillRect(cx - 3, y + bodyH * 0.72, 6, bodyH * 0.22)
   ctx.fillStyle = '#3f4658'; circ(ctx, x + w * 0.22, y + bodyH - 3, 4); circ(ctx, x + w * 0.78, y + bodyH - 3, 4)
@@ -477,7 +477,7 @@ export function drawMonitor(ctx, x, y, w, h, now, list, nowFrac, span, active, m
     ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = 3.5; ctx.shadowColor = '#7dffb0'; ctx.shadowBlur = 8; ctx.stroke()
     ctx.restore()
   }
-  if (mini) { ctx.restore(); ctx.fillStyle = '#ff5a6e'; ctx.font = 'bold 8px system-ui'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(`${(now % 430) < 90 ? '♥' : '♡'} ${140 + Math.round(8 * Math.sin(now / 1500))}`, x + w - 4, y + 3); return }
+  if (mini) { ctx.restore(); ctx.fillStyle = '#ff5a6e'; ctx.font = 'bold 8px system-ui'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(`♥ ${140 + Math.round(8 * Math.sin(now / 1500))}`, x + w - 4, y + 3); return }
   // marcas de pico
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   for (const c of list) {
@@ -500,7 +500,7 @@ export function drawMonitor(ctx, x, y, w, h, now, list, nowFrac, span, active, m
   // latido
   ctx.fillStyle = '#ff5a6e'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'
   const beat = (now % 430) < 90
-  ctx.fillText(`${beat ? '♥' : '♡'} ${140 + Math.round(8 * Math.sin(now / 1500))}`, x + w - 6, y + 4)
+  ctx.fillText(`♥ ${140 + Math.round(8 * Math.sin(now / 1500))}`, x + w - 6, y + 4)
 }
 
 // ---------- sala ----------
@@ -578,7 +578,7 @@ function drawManger(ctx, x, y, w, h, s, now, hi) {
   ctx.fillStyle = g; ctx.fillRect(x - w * 0.4, y - 10, w * 1.8, bodyH + 10)
   ctx.beginPath(); ctx.moveTo(cx - 3, y - 30); ctx.lineTo(cx + 3, y - 30); ctx.lineTo(cx + w * 0.42, top); ctx.lineTo(cx - w * 0.42, top); ctx.closePath()
   ctx.fillStyle = 'rgba(255,240,180,.18)'; ctx.fill()
-  if (hi) { ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 16 }
+  if (hi) { ctx.fillStyle = 'rgba(255,224,102,.38)'; rr(ctx, x - 3, y - 3, w + 6, bodyH + 6, 10); ctx.fill() }
   // patas en aspa
   ctx.strokeStyle = '#6b4424'; ctx.lineWidth = 5; ctx.lineCap = 'round'
   ctx.beginPath(); ctx.moveTo(x + w * 0.12, bot - 4); ctx.lineTo(x + w * 0.42, top + 10); ctx.moveTo(x + w * 0.42, bot - 4); ctx.lineTo(x + w * 0.12, top + 10)
