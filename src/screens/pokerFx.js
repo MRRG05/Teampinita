@@ -14,9 +14,9 @@ export const son = {
   todo: () => { synth.noise(0.7, 0.32, 7000, 300); synth.tone(82, 0.7, 'sine', 0.34, 40); [220, 277, 330].forEach((f, i) => synth.tone(f, 0.6, 'sawtooth', 0.03, f * 1.5, 0.05 * i)) },
 }
 // Segundos que tarda en llegarle la segunda carta a cada uno, empezando por la izquierda de quien reparte
-const orden = (t) => t.seats.filter(viva).sort((a, b) => ((a.seat - t.button + 7) % 8) - ((b.seat - t.button + 7) % 8))
-const PASO = 0.085, VUELO = 0.38
-export const llega = (t, seat, segunda = 1) => { const o = orden(t), i = o.findIndex((s) => s.seat === seat); return i < 0 ? 0 : (i + segunda * o.length) * PASO + VUELO }
+const orden = (t) => t.seats.filter(viva).sort((a, b) => ((a.seat - t.button + 99) % 100) - ((b.seat - t.button + 99) % 100))
+const paso = (n) => (n > 8 ? 0.05 : 0.085), VUELO = 0.38 // con la mesa grande llena se reparte más deprisa
+export const llega = (t, seat, segunda = 1) => { const o = orden(t), i = o.findIndex((s) => s.seat === seat); return i < 0 ? 0 : (i + segunda * o.length) * paso(o.length) + VUELO }
 
 export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra }) {
   const prev = useRef(null), visto = useRef(0)
@@ -65,7 +65,7 @@ export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra }) {
     const S = (s) => sitio(s.seat), BOTE = [50, 30], juega = !['wait', 'show'].includes(t.stage), otra = t.hand !== p.hand
     if (otra && juega) {
       const o = orden(t), mazo = t.seats.some((s) => s.seat === t.button) ? S({ seat: t.button }).cara : [50, 30]
-      for (let v = 0; v < 2; v++) o.forEach((s, i) => F.vuela(DORSO, 'fx-carta', mazo, S(s).cara, { ms: VUELO * 1000, delay: (i + v * o.length) * PASO * 1000, giro: 360, fin: son.carta }))
+      for (let v = 0; v < 2; v++) o.forEach((s, i) => F.vuela(DORSO, 'fx-carta', mazo, S(s).cara, { ms: VUELO * 1000, delay: (i + v * o.length) * paso(o.length) * 1000, giro: 360, fin: son.carta }))
       t.seats.forEach((s) => s.bet > 0 && F.fichas(s.bet, S(s).cara, S(s).apuesta, { delay: 300, max: 2 }))
       return
     }
