@@ -35,6 +35,7 @@ export default function Blackjack({ A, me, d, reload, ve }) {
         <p className="cs-ask">{cuantos(x.gente.length)}{x.gente.length ? ' en la mesa' : ', pero contra la banca se puede jugar también a solas'}.</p>
         <button className="cs-go" onClick={() => { sfx.tap(); setEn(true) }}>Ir a la mesa<small>De {MIN} a {MAX} piñitas por ronda</small></button>
       </div>
+      {x.hoy?.length > 0 && <div className="panel bj-marca"><Marcador hoy={x.hoy} d={d} me={me} /></div>}
       <div className="panel rules bj-reglas"><h3>¿Cómo se juega?</h3><Reglas /></div>
       {en && <Mesa A={A} me={me} d={d} onClose={() => { setEn(false); reload() }} />}
     </>
@@ -42,6 +43,20 @@ export default function Blackjack({ A, me, d, reload, ve }) {
 }
 
 const Reglas = () => <>{REGLAS.map(([i, t, s]) => <div key={t} className="bj-regla"><i>{i}</i><span><b>{t}</b><small>{s}</small></span></div>)}<h4>Para no palmar tan rápido</h4><ul>{TRUCOS.map((t) => <li key={t}>{t}</li>)}</ul></>
+
+// Quién le saca más a la banca hoy. Se pide solo al mirarlo; el día va de seis a seis de la mañana
+const firma = (n) => (n > 0 ? `+${n.toLocaleString('es-ES')}` : n < 0 ? `−${(-n).toLocaleString('es-ES')}` : '0')
+function Marcador({ hoy, d, me }) {
+  const N = (id) => (id === me.id ? 'Tú' : corto(quien(d, id).name)), mejor = (k) => hoy.reduce((a, x) => (x[k] > a[k] ? x : a)), rey = hoy[0], cola = hoy.at(-1), racha = mejor('mejor'), golpe = mejor('golpe')
+  const hitos = [rey.n > 0 && ['👑', 'Va ganando', N(rey.id), firma(rey.n)], cola.n < 0 && ['🧊', 'Va perdiendo', N(cola.id), firma(cola.n)], racha.mejor > 1 && ['🔥', 'Mejor racha', N(racha.id), `${racha.mejor} seguidas`], golpe.golpe > 0 && ['💥', 'Mejor ronda', N(golpe.id), firma(golpe.golpe)]].filter(Boolean)
+  return (
+    <>
+      <h3>El marcador de hoy</h3>
+      <div className="bj-hitos">{hitos.map(([i, t, q, n]) => <div key={t}><i>{i}</i><small>{t}</small><b>{q}</b><em>{n}</em></div>)}</div>
+      <ol className="bj-lista">{hoy.map((x) => { const p = quien(d, x.id), pos = 1 + hoy.filter((y) => y.n > x.n).length; return <li key={x.id} className={x.id === me.id ? 'yo' : ''}><span>{pos}</span><Avatar name={p.name} emoji={p.emoji} size={30} /><b>{N(x.id)}</b><small>{x.rondas} {x.rondas === 1 ? 'ronda' : 'rondas'}</small><em className={x.n > 0 ? 'mas' : x.n < 0 ? 'menos' : ''}>{firma(x.n)}</em></li> })}</ol>
+    </>
+  )
+}
 
 // Pide la mesa cada poco y se queda con lo último. Si nada ha cambiado, el servidor contesta con cuatro letras
 function useMesa(A) {
@@ -81,7 +96,7 @@ function Mesa({ A, me, d, onClose }) {
   const [monto, setMonto] = useState(10)
   const [cambio, setCambio] = useState(false) // cambiando una apuesta ya puesta
   const [ve, setVe] = useState({ ronda: 0, n: 1, fin: false }) // hasta dónde se ha destapado la banca
-  const [abre, setAbre] = useState(null) // gestos | ayuda
+  const [abre, setAbre] = useState(null) // gestos | ayuda | la lista del marcador
   const [busy, setBusy] = useState(false)
   const capa = useRef(null), tapete = useRef(null), sitios = useRef({}), antes = useRef(null), cobrada = useRef(0), entro = useRef(null)
   const fx = useMemo(() => crearFx(capa, tapete), [])
@@ -120,7 +135,12 @@ function Mesa({ A, me, d, onClose }) {
     if (!t || !a) return
     if (t.estado === 'apuestas' && a.estado === 'apuestas') t.manos.forEach((x) => { const y = a.manos.find((z) => z.p === x.p); if (!y || y.bet < x.bet) fx.fichas(x.bet, x.p === me.id ? [50, 100] : [donde(x.p)[0], donde(x.p)[1] + 6], x.p === me.id ? [50, 92] : donde(x.p), { max: 3 }) })
     if (t.ronda !== a.ronda) { setCambio(false); setAbre(null); for (let i = 0; i < Math.min(10, 2 * t.manos.length + 2); i++) setTimeout(son.carta, i * 130) }
-    if (t.ronda === a.ronda && t.estado !== 'apuestas') t.manos.forEach((x) => { const y = a.manos.find((z) => z.p === x.p && z.n === x.n); if (y && x.cards.length > y.cards.length) son.carta(); if (y && x.p !== me.id && x.est === 'pasa' && y.est !== 'pasa') fx.flota('¡Se pasa!', 'no', donde(x.p)); if (y && x.p !== me.id && x.doble && !y.doble) fx.flota('¡Dobla!', 'sube', donde(x.p)) })
+    if (t.ronda === a.ronda && t.estado !== 'apuestas') t.manos.forEach((x) => { const y = a.manos.find((z) => z.p === x.p && z.n === x.n); if (y && x.cards.length > y.cards.length) son.carta(); if (y && x.p !== me.id && x.est === 'pasa' && y.est !== 'pasa') fx.flota('¡Se pasa!', 'no', donde(x.p)); if (y && x.p !== me.id && x.doble && !y.doble) fx.flota('¡Dobla!', 'sube', donde(x.p)); if (y && y.est === 'juega' && x.cards.length > 2 && suma(x.cards) === 21) fx.flota('¡21!', 'sube', x.p === me.id ? [50, 92] : donde(x.p)) })
+    // Un blackjack de salida se canta en cuanto caen las cartas
+    if (t.ronda !== a.ronda && a.estado === 'apuestas') {
+      const reyes = [...new Set(t.manos.filter((x) => x.est === 'bj').map((x) => x.p))], tarda = (2 * t.manos.length + 2) * (t.manos.length > 7 ? 50 : 90) + 350
+      if (reyes.length) setTimeout(() => { if (!reyes.includes(me.id)) reyes.forEach((id) => fx.flota('¡Blackjack!', 'sube', donde(id))); else { fx.cartel('¡Blackjack!', 'mano', 1900); fanfarria.tachan(true) } }, tarda)
+    }
   }, [t])
   const turno = `${ronda}-${activa?.n || 0}`
   useEffect(() => { if (activa && entro.current !== turno) { entro.current = turno; son.turno(); navigator.vibrate?.(60) } }, [turno])
@@ -135,12 +155,16 @@ function Mesa({ A, me, d, onClose }) {
     const gana = new Set(t.manos.filter((x) => x.pago > x.bet).map((x) => x.p)); let i = 0
     gana.forEach((id) => { const n = t.manos.filter((x) => x.p === id).reduce((s, x) => s + x.pago - x.bet, 0); fx.fichas(n, [50, 14], donde(id), { max: gana.size > 6 ? 3 : 6, ms: 620, arco: 30, delay: 150 + i++ * 70 }) })
     const jugaron = new Set(t.manos.map((x) => x.p)).size, sb = suma(t.banca)
-    if (bjMio) fx.cartel('¡Blackjack!', 'mano', 2200)
+    if (bjMio) fx.cartel('¡Cobras 3 a 2!', 'mano', 2000)
     else if (jugaron > 2 && gana.size === jugaron) fx.cartel('¡Banca desplumada!', 'mano', 2200)
     else if (sb > 21 && gana.size) fx.cartel('¡La banca se pasa!', 'mano', 1800)
     else if (sb === 21 && nb === 2 && jugaron) fx.cartel('Blackjack de la banca', '', 1800)
     if (sb > 21) fx.tiembla()
+    // Después se canta la racha más larga de la mesa: a las tres, y desde la quinta, todas
+    const canta = (g) => t.manos.some((x) => x.p === g.id && x.pago !== x.bet) && (Math.abs(g.racha) === 3 || Math.abs(g.racha) >= 5), racha = t.gente.filter(canta).sort((x, y) => y.racha - x.racha), r = racha[0]?.racha > 0 ? racha[0] : racha.at(-1)
+    const luego = r && setTimeout(() => { const n = Math.abs(r.racha), mia = r.id === me.id; fx.cartel(r.racha > 0 ? `🔥 ${mia ? '¡Llevas' : `¡${N(r.id)} lleva`} ${n} seguidas!` : `🧊 ${mia ? 'Llevas' : `${N(r.id)} lleva`} ${n} perdidas`, r.racha > 0 ? 'bj-fuego' : 'bj-hielo', 1900) }, 2100)
     if (neto > 0) fanfarria.tachan(neto >= 50 || bjMio); else if (neto < 0) sfx.bad()
+    return () => clearTimeout(luego)
   }, [fin])
 
   if (!t) return <div className="pk-show"><p className="cs-ask">{mal > 2 ? 'No hay conexión con la mesa…' : 'Abriéndote sitio en la mesa…'}</p><button className="btn small" onClick={onClose}>Salir</button></div>
@@ -192,6 +216,7 @@ function Mesa({ A, me, d, onClose }) {
         <div className="bj-yo">
           <span className="bj-saldo"><small>Tienes</small><Pin n={saldo} />{yo?.racha >= 3 && <em>🔥 {yo.racha} seguidas</em>}{yo?.racha <= -3 && <em className="mal">🧊 {-yo.racha} perdidas</em>}</span>
           {t.avisable && otros.length < 3 && !activa && <button className="bj-llama" disabled={busy} onClick={async () => { try { await A.blackjackCall(); notify('Avisado. Le ha llegado al móvil a quien tenga los avisos puestos.') } catch (e) { notify(e.message) } pull() }}>📣 Avisar al grupo</button>}
+          <button className="pk-hablar" aria-label="Marcador de hoy" onClick={() => { sfx.tap(); A.blackjack().then((x) => setAbre(x?.hoy?.length ? x.hoy : [])).catch((e) => notify(e.message)) }}>🏆</button>
           <button className="pk-hablar" aria-label="Decir algo" onClick={() => setAbre(abre === 'gestos' ? null : 'gestos')}>💬</button>
         </div>
         {yo?.say && <div key={yo.at} className="bj-bocadillo mio">{yo.say}</div>}
@@ -216,7 +241,8 @@ function Mesa({ A, me, d, onClose }) {
         </div> : <p className={`pk-aviso ${fin && mias.length ? 'bj-neto' : ''} ${neto > 0 ? 'up' : neto ? '' : 'cero'}`}>{fin && mias.length ? <><b>{neto > 0 ? `¡Ganas ${neto}!` : neto === 0 ? 'Empate: recuperas lo tuyo' : `Pierdes ${-neto}`}</b><small>{espera}</small></> : mias.length ? espera : <>{espera}{espera && '. '}Entras en la siguiente ronda.</>}</p>}
       </div>
       {abre === 'ayuda' && <div className="modal-bg" onClick={() => setAbre(null)}><div className="modal pk-ayuda bj-reglas"><h3>¿Cómo se juega?</h3><Reglas /><button className="btn primary big">Vale</button></div></div>}
-      {fin && neto > 0 && <Confeti power={bjMio || neto >= 50 ? 150 : 60} y={0.6} />}
+      {Array.isArray(abre) && <div className="modal-bg" onClick={() => setAbre(null)}><div className="modal pk-ayuda bj-marca">{abre.length ? <Marcador hoy={abre} d={d} me={me} /> : <><h3>El marcador de hoy</h3><p>Todavía no ha jugado nadie. La primera ronda lo estrena.</p></>}<button className="btn primary big">Vale</button></div></div>}
+      {fin && neto > 0 && <Confeti power={bjMio || neto >= 50 || cobran > 2 && cobran === orden.length ? 170 : 60} y={0.6} />}
     </div>
   )
 }
@@ -227,7 +253,7 @@ const suCifra = (x, fin) => (x.est === 'pasa' ? 'Se pasa' : x.est === 'bj' ? '¡
 function Mano({ x, dos, ronda, fin, viva, espera, cae }) {
   const [k, txt] = fin ? RESULTADO(x) : []
   return (
-    <div className={`bj-mano ${k || ''} ${viva ? 'viva' : ''} ${espera ? 'quieta' : ''} ${x.est === 'pasa' ? 'rota' : ''}`} style={{ '--n': x.cards.length }}>
+    <div className={`bj-mano ${k || ''} ${viva ? 'viva' : ''} ${espera ? 'quieta' : ''} ${x.est === 'bj' ? 'rey' : ''} ${x.est === 'pasa' ? 'rota' : ''}`} style={{ '--n': x.cards.length, '--t': `${cae(x.p, 1) + 0.4}s` }}>
       <div className="bj-abanico">{x.cards.map((c, i) => <Carta key={`${ronda}-${x.n}-${i}-${c}`} c={c} cls="mia" style={{ animationDelay: `${cae(x.p, i)}s` }} />)}</div>
       <div className="bj-datos"><b key={x.cards.length} className="cifra" style={{ animationDelay: `${x.cards.length > 2 ? 0.25 : cae(x.p, 1) + 0.4}s` }}>{x.est === 'pasa' ? `${suma(x.cards)}, te pasas` : x.est === 'bj' ? '¡Blackjack!' : fin ? suma(x.cards) : decirSuma(x.cards)}</b><span><Pin n={x.bet} />{x.doble && <small>x2</small>}</span>{k && dos && <em>{txt}</em>}</div>
     </div>
@@ -237,7 +263,7 @@ function Mano({ x, dos, ronda, fin, viva, espera, cae }) {
 function Sitio({ R, p, g, manos, t, fin, cae }) {
   const net = manos.reduce((a, x) => a + (x.pago ?? 0) - x.bet, 0), k = fin && manos.length ? (net > 0 ? 'gana' : net < 0 ? 'pierde' : 'igual') : '', piensa = t.estado === 'juego' && manos.some((x) => x.est === 'juega'), bet = manos.reduce((a, x) => a + x.bet, 0)
   return (
-    <div ref={R} className={`bj-sitio ${k} ${piensa ? 'piensa' : ''} ${manos.length ? '' : 'mira'}`}>
+    <div ref={R} className={`bj-sitio ${k} ${piensa ? 'piensa' : ''} ${manos.length ? '' : 'mira'} ${g.racha >= 3 ? 'arde' : g.racha <= -3 ? 'hiela' : ''}`}>
       <div className="bj-suyas">{t.estado !== 'apuestas' && manos.map((x) => (
         <span key={x.n} className={x.est === 'pasa' ? 'rota' : ''} style={{ '--n': x.cards.length }}>{x.cards.map((c, i) => <Carta key={`${t.ronda}-${x.n}-${i}-${c}`} c={c} cls="baja" style={{ animationDelay: `${cae(x.p, i)}s` }} />)}<em key={x.cards.length} className={x.est} style={{ animationDelay: `${x.cards.length > 2 ? 0.2 : cae(x.p, 1) + 0.3}s` }}>{suCifra(x, fin)}</em></span>
       ))}</div>

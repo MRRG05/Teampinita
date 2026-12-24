@@ -32,6 +32,12 @@ create table if not exists bj_gente (
   mesa int not null references bj_mesas on delete cascade,
   seen_at timestamptz not null default now(),
   racha int not null default 0, -- rondas seguidas ganando (o perdiendo, en negativo)
+  -- el marcador del día, que se pone a cero solo con la primera ronda del día siguiente
+  dia date,
+  hoy int not null default 0, -- lo que le ha sacado hoy a la banca (o lo que se ha dejado, en negativo)
+  rondas int not null default 0,
+  mejor int not null default 0, -- la racha ganadora más larga
+  golpe int not null default 0, -- lo máximo que ha ganado en una ronda
   say text,
   say_at timestamptz
 );
@@ -57,6 +63,11 @@ create or replace function bj_suma(p_cards int[]) returns int language sql immut
   select (s - 10 * least(ases, greatest(0, ceil((s - 21) / 10.0))))::int from (select coalesce(sum(bj_vale(c)), 0) as s, count(*) filter (where c % 13 = 12) as ases from unnest(p_cards) c) x
 $$;
 
+-- El día del marcador va de seis a seis de la mañana, para que una noche larga no se parta en dos
+create or replace function bj_dia() returns date language sql stable as $$
+  select ((now() at time zone 'Europe/Madrid') - interval '6 hours')::date
+$$;
+
 -- Juega la banca (pide hasta 16 y se planta con 17), paga y apunta. La mesa ya viene bloqueada.
 create or replace function bj_banca(p_mesa int) returns void language plpgsql security definer set search_path = public as $$
 declare m bj_mesas; b int[]; sb int; natural21 boolean; g record; total int := 0;
@@ -77,7 +88,11 @@ begin
       else 0 end where mesa = p_mesa;
   for g in select player_id, min(mov) as mov, (sum(pago) - sum(bet))::int as net, jsonb_agg(jsonb_build_object('c', to_jsonb(cards), 'a', bet, 'p', pago) order by n) as manos from bj_manos where mesa = p_mesa group by player_id loop
     update casino_mov set amount = g.net, detail = jsonb_build_object('r', m.ronda, 'b', to_jsonb(b), 'm', g.manos) where id = g.mov;
-    update bj_gente set racha = case when g.net > 0 then greatest(racha, 0) + 1 when g.net < 0 then least(racha, 0) - 1 else racha end where player_id = g.player_id;
+    update bj_gente x set racha = y.racha, dia = bj_dia(), hoy = y.hoy + g.net, rondas = y.rondas + 1, mejor = greatest(y.mejor, y.racha), golpe = greatest(y.golpe, g.net)
+      from (select case when g.net > 0 then greatest(racha, 0) + 1 when g.net < 0 then least(racha, 0) - 1 else racha end as racha,
+          case when dia = bj_dia() then hoy else 0 end as hoy, case when dia = bj_dia() then rondas else 0 end as rondas,
+          case when dia = bj_dia() then mejor else 0 end as mejor, case when dia = bj_dia() then golpe else 0 end as golpe
+        from bj_gente where player_id = g.player_id) y where x.player_id = g.player_id;
     total := total - g.net;
   end loop;
   -- da tiempo a destapar la carta, sacar las demás de una en una y mirar cómo ha quedado cada uno
@@ -122,7 +137,7 @@ create or replace function bj_ver(p_mesa int, p_id int, p_saldo boolean) returns
   from bj_mesas m where m.id = p_mesa
 $$;
 
--- p_v vacío: un vistazo desde la sala (si está abierta y quién hay). 0: acabo de llegar a la mesa. Otro número: la versión que ya tengo. -1: me voy.
+-- p_v vacío: un vistazo desde la sala (si está abierta, quién hay y el marcador de hoy). 0: acabo de llegar a la mesa. Otro número: la versión que ya tengo. -1: me voy.
 create or replace function get_blackjack(p_id int, p_pin text, p_v int default null) returns json language plpgsql volatile security definer set search_path = public set jit = off as $$
 declare me players; m bj_mesas; k int; visto timestamptz;
 begin
@@ -143,7 +158,9 @@ begin
   end if;
   select * into m from bj_mesas where id = k;
   if p_v is null then
-    return json_build_object('on', true, 'estado', m.estado, 'neto', m.neto, 'gente', (select coalesce(json_agg(player_id order by player_id), '[]'::json) from bj_gente g where g.mesa = k and (g.seen_at > now() - interval '25 seconds' or exists (select 1 from bj_manos where mesa = k and player_id = g.player_id))));
+    return json_build_object('on', true, 'estado', m.estado, 'neto', m.neto,
+      'hoy', (select coalesce(json_agg(json_build_object('id', player_id, 'n', hoy, 'rondas', rondas, 'mejor', mejor, 'golpe', golpe) order by hoy desc, player_id), '[]'::json) from bj_gente where mesa = k and dia = bj_dia()),
+      'gente', (select coalesce(json_agg(player_id order by player_id), '[]'::json) from bj_gente g where g.mesa = k and (g.seen_at > now() - interval '25 seconds' or exists (select 1 from bj_manos where mesa = k and player_id = g.player_id))));
   end if;
   if p_v = m.v then return json_build_object('v', m.v, 'left', greatest(0, extract(epoch from m.ends_at - now()))); end if;
   return bj_ver(k, p_id, p_v = 0);
@@ -240,6 +257,6 @@ begin
     from players p where not p.hidden and p.id <> p_id and not exists (select 1 from bj_gente where player_id = p.id and seen_at > now() - interval '25 seconds');
 end $$;
 
-revoke all on function bj_abierto(players), bj_carta(), bj_vale(int), bj_suma(int[]), bj_banca(int), bj_repartir(int), bj_toca(bj_mesas), bj_tick(int), bj_ver(int, int, boolean) from public, anon, authenticated;
+revoke all on function bj_abierto(players), bj_carta(), bj_vale(int), bj_suma(int[]), bj_dia(), bj_banca(int), bj_repartir(int), bj_toca(bj_mesas), bj_tick(int), bj_ver(int, int, boolean) from public, anon, authenticated;
 revoke all on function get_blackjack(int, text, int), blackjack_bet(int, text, int), blackjack_play(int, text, int, int, text), blackjack_say(int, text, text), blackjack_call(int, text) from public;
 grant execute on function get_blackjack(int, text, int), blackjack_bet(int, text, int), blackjack_play(int, text, int, int, text), blackjack_say(int, text, text), blackjack_call(int, text) to anon, authenticated;

@@ -6,8 +6,8 @@ const GENTE = [13, 9, 3, 6, 8, 1, 10, 14, 4, 11, 2, 7, 5]
 
 export function blackjackDemo({ ME, saldo, mover, fallo, cuantos = 7 }) {
   const m = { v: 1, ronda: 0, estado: 'apuestas', ends: 0, banca: [], neto: -340, manos: [] }
-  const bots = GENTE.slice(0, cuantos).map((id, i) => ({ id, racha: [0, 3, -1, 1, 0, -4, 2][i % 7], loco: [0.3, 0.02, 0.15, 0.05][i % 4], di: 0, say: null }))
-  const yo = { id: ME, racha: 0, say: null, di: 0 }
+  const bots = GENTE.slice(0, cuantos).map((id, i) => ({ id, racha: [0, 3, -1, 1, 0, -4, 2][i % 7], loco: [0.3, 0.02, 0.15, 0.05][i % 4], di: 0, say: null, hoy: [-65, 120, -40, 35, 10, -185, 70][i % 7], rondas: 9 + i, mejor: [1, 4, 1, 2, 1, 2, 3][i % 7], golpe: [25, 75, 10, 37, 25, 50, 50][i % 7] }))
+  const yo = { id: ME, racha: 0, say: null, di: 0, hoy: 0, rondas: 0, mejor: 0, golpe: 0 }
   let viendo = 0, avisado = false, dentro = false
   const cambia = () => { m.v++ }
   const mias = () => m.manos.filter((x) => x.p === ME)
@@ -24,6 +24,7 @@ export function blackjackDemo({ ME, saldo, mover, fallo, cuantos = 7 }) {
       const h = m.manos.filter((x) => x.p === g.id); if (!h.length) continue
       const net = h.reduce((a, x) => a + x.pago - x.bet, 0)
       g.racha = net > 0 ? Math.max(g.racha, 0) + 1 : net < 0 ? Math.min(g.racha, 0) - 1 : g.racha; m.neto -= net
+      g.hoy += net; g.rondas++; g.mejor = Math.max(g.mejor, g.racha); g.golpe = Math.max(g.golpe, net)
       if (g !== yo && Math.random() < 0.22) setTimeout(() => dice(g, de(net > 0 ? ['😎', '🤣', '🍍', 'Hoy ceno gratis'] : ['😭', '😱', 'Qué robo'])), 3200 + 900 * m.banca.length)
     }
     m.estado = 'banca'; m.ends = Date.now() + (7 + m.banca.length - 2) * 1000; cambia()
@@ -80,7 +81,7 @@ export function blackjackDemo({ ME, saldo, mover, fallo, cuantos = 7 }) {
   }
   return {
     blackjack: async (v = null) => {
-      if (v == null) return { on: true, estado: m.estado, neto: m.neto, gente: bots.map((b) => b.id) }
+      if (v == null) return { on: true, estado: m.estado, neto: m.neto, gente: bots.map((b) => b.id), hoy: [yo, ...bots].filter((g) => g.rondas).sort((a, b) => b.hoy - a.hoy).map((g) => ({ id: g.id, n: g.hoy, rondas: g.rondas, mejor: g.mejor, golpe: g.golpe })) }
       if (v === -1) { dentro = false; return null }
       if (!dentro) { dentro = true; cambia() }
       viendo = Date.now()
