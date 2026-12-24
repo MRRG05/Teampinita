@@ -48,7 +48,7 @@ export const GAMES = {
   equipaje: { name: 'Equipaje perdido', icon: '🧳', C: Equipaje, unit: 'pts' },
   arbol: { name: 'Decorar el árbol', icon: '🎄', C: Arbol, unit: 'pts' },
   leo: { name: 'Cuidar a Leo', icon: '🍼', C: Leo, unit: 'pts' },
-  paritorio: { name: 'El paritorio de Cristina', icon: '👶', C: Paritorio, unit: 'pts', how: 'El juego de Cristina: toca para empujar cuando el aro rosa se cierre sobre la barriga (los grises son contracciones falsas) y lleva cada bebé a su incubadora sin equivocarte (primero por color, luego por nombre, y al final los prematuros y los amarillitos a su sitio). Papás nerviosos, gemelos y sorpresa final. 2:55 min.' },
+  paritorio: { name: 'El paritorio de Cristina', icon: '👶', C: Paritorio, unit: 'pts', how: 'El juego de Cristina: toca para empujar cuando el aro rosa se cierre sobre la barriga (los grises son contracciones falsas) y lleva cada bebé a su incubadora sin equivocarte (primero por color, luego por nombre, y al final los prematuros y los amarillitos a su sitio). Papás nerviosos, gemelos, Leo con Paula y Mario y, al final, Nochebuena en Belén con el Niño Jesús. 3 min.' },
   plaza: { name: 'Persigue la plaza', icon: '📜', C: Plaza, unit: 'pts' },
   portero: { name: 'El portero del grupo', icon: '🚪', C: Portero, unit: 'pts', how: 'El juego de Pablo, gestor del grupo: nos ha echado a todos sin querer y tú decides quién vuelve a entrar revisando carnés, invitaciones y permisos. Al final, expedientes para echar a los de los audios largos. 3 turnos, unos 3,5 min.' },
   jefe: { name: 'El examen final de Miguel', icon: '👑', C: Jefe, unit: 'pts' },

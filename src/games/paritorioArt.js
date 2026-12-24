@@ -166,6 +166,21 @@ function drawAcc(ctx, r, a, hair, o) {
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-r * 0.26, -r * 0.15); ctx.lineTo(-r * 0.26, r * 0.15); ctx.closePath(); ctx.moveTo(0, 0); ctx.lineTo(r * 0.26, -r * 0.15); ctx.lineTo(r * 0.26, r * 0.15); ctx.closePath(); ctx.fill()
     ctx.fillStyle = '#fff'; circ(ctx, -r * 0.14, -r * 0.03, r * 0.03); circ(ctx, r * 0.14, r * 0.03, r * 0.03)
     ctx.restore()
+  } else if (a === 'veil') { // manto azul (María)
+    ctx.fillStyle = '#3f6fc4'; ctx.strokeStyle = '#2c4f94'; ctx.lineWidth = r * 0.05
+    ctx.beginPath(); ctx.moveTo(-r * 1.12, r * 1.3); ctx.quadraticCurveTo(-r * 1.35, -r * 1.2, 0, -r * 1.16); ctx.quadraticCurveTo(r * 1.35, -r * 1.2, r * 1.12, r * 1.3)
+    ctx.lineTo(r * 0.86, r * 1.3); ctx.quadraticCurveTo(r * 1.0, -r * 0.55, 0, -r * 0.72); ctx.quadraticCurveTo(-r * 1.0, -r * 0.55, -r * 0.86, r * 1.3); ctx.closePath(); ctx.fill(); ctx.stroke()
+    ctx.strokeStyle = '#f4d27a'; ctx.lineWidth = r * 0.06; ctx.beginPath(); ctx.moveTo(-r * 0.9, r * 1.2); ctx.quadraticCurveTo(-r * 1.0, -r * 0.6, 0, -r * 0.76); ctx.quadraticCurveTo(r * 1.0, -r * 0.6, r * 0.9, r * 1.2); ctx.stroke()
+  } else if (a === 'beard') { // barba de José
+    ctx.fillStyle = hair; ctx.beginPath(); ctx.moveTo(-r * 0.92, r * 0.05); ctx.quadraticCurveTo(-r * 0.9, r * 1.25, 0, r * 1.3); ctx.quadraticCurveTo(r * 0.9, r * 1.25, r * 0.92, r * 0.05)
+    ctx.quadraticCurveTo(r * 0.6, r * 0.55, r * 0.25, r * 0.6); ctx.quadraticCurveTo(0, r * 0.45, -r * 0.25, r * 0.6); ctx.quadraticCurveTo(-r * 0.6, r * 0.55, -r * 0.92, r * 0.05); ctx.fill()
+    ctx.fillStyle = '#6b1a22'; ctx.beginPath(); ctx.ellipse(0, r * 0.66, r * 0.12, r * 0.06, 0, 0, 6.2832); ctx.fill()
+  } else if (a === 'headcloth') { // tocado de José
+    ctx.fillStyle = '#c9a36a'; ctx.beginPath(); ctx.moveTo(-r * 1.1, r * 0.2); ctx.bezierCurveTo(-r * 1.2, -r * 1.2, r * 1.2, -r * 1.2, r * 1.1, r * 0.2); ctx.quadraticCurveTo(r * 0.9, -r * 0.35, 0, -r * 0.45); ctx.quadraticCurveTo(-r * 0.9, -r * 0.35, -r * 1.1, r * 0.2); ctx.fill()
+    ctx.strokeStyle = '#8a5a34'; ctx.lineWidth = r * 0.12; ctx.beginPath(); ctx.moveTo(-r * 0.98, -r * 0.3); ctx.quadraticCurveTo(0, -r * 0.62, r * 0.98, -r * 0.3); ctx.stroke()
+  } else if (a === 'halo') {
+    ctx.strokeStyle = 'rgba(255,214,90,.9)'; ctx.lineWidth = r * 0.12; ctx.shadowColor = '#ffd45a'; ctx.shadowBlur = 10
+    ctx.beginPath(); ctx.ellipse(0, -r * 1.25, r * 0.65, r * 0.18, 0, 0, 6.2832); ctx.stroke(); ctx.shadowBlur = 0
   } else if (a === 'stars') { // mareo
     ctx.fillStyle = '#ffe066'; ctx.font = `${Math.round(r * 0.45)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
     for (let k = 0; k < 3; k++) { const an = now / 300 + k * 2.09; ctx.fillText('★', Math.cos(an) * r * 0.9, -r * 1.15 + Math.sin(an) * r * 0.25) }
@@ -208,6 +223,7 @@ export function drawCristina(ctx, x, y, r, o) {
 
 // ---------- mamá en la cama (vista lateral, cabecero a la izquierda) ----------
 export function drawBed(ctx, x0, y0, w, h, mom, now, effort) {
+  if (mom && mom.straw) return drawStrawBed(ctx, x0, y0, w, h, mom, now, effort)
   // patas y estructura
   ctx.fillStyle = '#9aa7bd'; ctx.fillRect(x0 + w * 0.06, y0 + h * 0.72, w * 0.04, h * 0.28); ctx.fillRect(x0 + w * 0.9, y0 + h * 0.72, w * 0.04, h * 0.28)
   ctx.fillStyle = '#556079'; circ(ctx, x0 + w * 0.08, y0 + h, h * 0.06); circ(ctx, x0 + w * 0.92, y0 + h, h * 0.06)
@@ -226,8 +242,11 @@ export function drawBed(ctx, x0, y0, w, h, mom, now, effort) {
   const hx = x0 + w * 0.2, hy = y0 + h * 0.3
   // almohada
   ctx.fillStyle = '#fff'; rr(ctx, x0 + w * 0.05, y0 + h * 0.28, w * 0.28, h * 0.26, 12); ctx.fill()
+  bodyAndHead(ctx, x0, y0, w, h, mom, now, effort, r, hx, hy)
+}
+function bodyAndHead(ctx, x0, y0, w, h, mom, now, effort, r, hx, hy) {
   // torso (camisón) + sábana con barriga
-  ctx.fillStyle = '#9fd0ff'; rr(ctx, hx - r * 0.8, hy + r * 0.7, r * 1.9, r * 1.2, r * 0.5); ctx.fill()
+  ctx.fillStyle = mom.gown || '#9fd0ff'; rr(ctx, hx - r * 0.8, hy + r * 0.7, r * 1.9, r * 1.2, r * 0.5); ctx.fill()
   const belly = mom.belly ?? 1, pulse = effort * Math.sin(now / 60) * 1.2
   ctx.fillStyle = mom.sheet || '#fff3f8'; ctx.strokeStyle = '#e5c9d6'; ctx.lineWidth = 2
   ctx.beginPath(); ctx.moveTo(hx + r * 0.6, y0 + h * 0.56)
@@ -236,7 +255,7 @@ export function drawBed(ctx, x0, y0, w, h, mom, now, effort) {
   ctx.quadraticCurveTo(x0 + w * 0.8, hy + r * 0.85, x0 + w * 0.9, hy + r * 0.55)
   ctx.quadraticCurveTo(x0 + w * 0.96, hy + r * 1.0, x0 + w * 0.94, y0 + h * 0.56); ctx.closePath(); ctx.fill(); ctx.stroke()
   // corazones en la sábana
-  ctx.fillStyle = 'rgba(255,120,170,.35)'; ctx.font = `${Math.round(r * 0.45)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  ctx.fillStyle = mom.straw ? 'rgba(200,150,60,.35)' : 'rgba(255,120,170,.35)'; ctx.font = `${Math.round(r * 0.45)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   ctx.fillText('♥', hx + r * 2.2, hy + r * 0.9); ctx.fillText('♥', x0 + w * 0.82, hy + r * 1.1)
   // cabeza
   drawHead(ctx, hx, hy + (effort ? Math.sin(now / 45) * 1.2 : 0), r, {
@@ -247,14 +266,32 @@ export function drawBed(ctx, x0, y0, w, h, mom, now, effort) {
   })
 }
 
+function drawStrawBed(ctx, x0, y0, w, h, mom, now, effort) {
+  // jergón de paja sobre tablas
+  ctx.fillStyle = '#7a5232'; rr(ctx, x0, y0 + h * 0.62, w, h * 0.2, 5); ctx.fill()
+  ctx.fillStyle = '#5e3e24'; ctx.fillRect(x0 + w * 0.05, y0 + h * 0.8, w * 0.05, h * 0.2); ctx.fillRect(x0 + w * 0.9, y0 + h * 0.8, w * 0.05, h * 0.2)
+  ctx.fillStyle = '#e8c068'; ctx.beginPath(); ctx.moveTo(x0 - 4, y0 + h * 0.66); ctx.quadraticCurveTo(x0 + w * 0.5, y0 + h * 0.4, x0 + w + 4, y0 + h * 0.66); ctx.closePath(); ctx.fill()
+  ctx.strokeStyle = '#c99a3a'; ctx.lineWidth = 1.4
+  for (let k = 0; k < 16; k++) { const xx = x0 + (k + 0.5) * w / 16; ctx.beginPath(); ctx.moveTo(xx, y0 + h * 0.64); ctx.lineTo(xx + (k % 2 ? 6 : -6), y0 + h * 0.54 + (k % 3) * 2); ctx.stroke() }
+  const r = Math.min(h * 0.22, w * 0.12)
+  const hx = x0 + w * 0.2, hy = y0 + h * 0.3
+  ctx.fillStyle = '#f3e6c8'; rr(ctx, x0 + w * 0.05, y0 + h * 0.3, w * 0.28, h * 0.24, 12); ctx.fill()
+  if (mom.empty) return
+  bodyAndHead(ctx, x0, y0, w, h, mom, now, effort, r, hx, hy)
+}
+
 // ---------- bebé envuelto ----------
-export const BLANKET = { pink: '#ffc8dc', blue: '#c4e3ff', gold: '#ffe28a' }
+export const BLANKET = { pink: '#ffc8dc', blue: '#c4e3ff', gold: '#ffe28a', white: '#fffaf0' }
 export function drawBaby(ctx, x, y, s, b, now, o = {}) {
   ctx.save(); ctx.translate(x, y)
   const sc = s * (b.special === 'prem' ? 0.78 : 1)
   if (o.wiggle) ctx.rotate(Math.sin(now / 70) * 0.12)
   ctx.scale(sc, sc)
   if (o.glow) { ctx.shadowColor = o.glow; ctx.shadowBlur = 18 }
+  if (b.special === 'jesus') { // aureola
+    ctx.save(); ctx.globalAlpha = 0.55 + 0.25 * Math.sin(now / 300); ctx.fillStyle = '#ffe28a'; ctx.shadowColor = '#ffd45a'; ctx.shadowBlur = 22
+    ctx.beginPath(); ctx.arc(0, -8, 17, 0, 6.2832); ctx.fill(); ctx.restore()
+  }
   const bl = BLANKET[b.blanket] || BLANKET.pink
   // manta (capullo)
   ctx.fillStyle = bl; ctx.strokeStyle = 'rgba(90,58,42,.55)'; ctx.lineWidth = 1.6
@@ -300,7 +337,7 @@ export function drawStop(ctx, x, y, r) {
 export function drawTag(ctx, x, y, b, mode, maxW = 64) {
   const lines = []
   if (mode === 'color') lines.push(null)
-  else lines.push(b.special === 'leo' ? 'LEO' : b.name)
+  else lines.push(b.special === 'leo' ? 'LEO' : b.special === 'jesus' ? 'JESÚS' : b.name)
   if (mode === 'full' && b.special !== 'leo') lines.push(b.kg)
   ctx.font = 'bold 11px system-ui'
   const w = mode === 'color' ? 34 : Math.min(maxW, Math.max(36, ctx.measureText(lines[0]).width + 12))
@@ -320,6 +357,7 @@ export function drawTag(ctx, x, y, b, mode, maxW = 64) {
 
 // ---------- incubadora ----------
 export function drawSlot(ctx, x, y, w, h, s, now, hi) {
+  if (s.kind === 'manger') return drawManger(ctx, x, y, w, h, s, now, hi)
   const cx = x + w / 2
   const plateH = s.kind === 'color' ? 16 : 26
   const bodyH = h - plateH - 4
@@ -527,4 +565,142 @@ export function bubble(ctx, x, y, txt, W, alpha, tail = 'down', col = '#fff') {
   ctx.fillStyle = '#2a2140'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   ctx.fillText(txt, bx + w / 2, y - h / 2 + 0.5, w - 10)
   ctx.restore()
+}
+
+// ---------- Belén (final de Navidad) ----------
+function drawManger(ctx, x, y, w, h, s, now, hi) {
+  const cx = x + w / 2, plateH = 26, bodyH = h - plateH - 4
+  const top = y + bodyH * 0.42, bot = y + bodyH
+  ctx.save()
+  // luz de la estrella sobre el pesebre
+  const g = ctx.createRadialGradient(cx, top, 4, cx, top, w * 0.9)
+  g.addColorStop(0, `rgba(255,226,120,${0.45 + 0.15 * Math.sin(now / 350)})`); g.addColorStop(1, 'rgba(255,226,120,0)')
+  ctx.fillStyle = g; ctx.fillRect(x - w * 0.4, y - 10, w * 1.8, bodyH + 10)
+  ctx.beginPath(); ctx.moveTo(cx - 3, y - 30); ctx.lineTo(cx + 3, y - 30); ctx.lineTo(cx + w * 0.42, top); ctx.lineTo(cx - w * 0.42, top); ctx.closePath()
+  ctx.fillStyle = 'rgba(255,240,180,.18)'; ctx.fill()
+  if (hi) { ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 16 }
+  // patas en aspa
+  ctx.strokeStyle = '#6b4424'; ctx.lineWidth = 5; ctx.lineCap = 'round'
+  ctx.beginPath(); ctx.moveTo(x + w * 0.12, bot - 4); ctx.lineTo(x + w * 0.42, top + 10); ctx.moveTo(x + w * 0.42, bot - 4); ctx.lineTo(x + w * 0.12, top + 10)
+  ctx.moveTo(x + w * 0.88, bot - 4); ctx.lineTo(x + w * 0.58, top + 10); ctx.moveTo(x + w * 0.58, bot - 4); ctx.lineTo(x + w * 0.88, top + 10); ctx.stroke()
+  // cajón
+  ctx.fillStyle = '#8a5a30'; ctx.beginPath(); ctx.moveTo(x + 2, top); ctx.lineTo(x + w - 2, top); ctx.lineTo(x + w * 0.86, top + bodyH * 0.3); ctx.lineTo(x + w * 0.14, top + bodyH * 0.3); ctx.closePath(); ctx.fill()
+  ctx.shadowBlur = 0
+  ctx.strokeStyle = '#5e3a1c'; ctx.lineWidth = 1.5; for (let k = 1; k < 3; k++) { ctx.beginPath(); ctx.moveTo(x + w * (0.05 + k * 0.03), top + k * bodyH * 0.1); ctx.lineTo(x + w * (0.95 - k * 0.03), top + k * bodyH * 0.1); ctx.stroke() }
+  // paja
+  ctx.strokeStyle = '#e8c068'; ctx.lineWidth = 2
+  for (let k = 0; k < 14; k++) { const xx = x + 6 + k * (w - 12) / 13; ctx.beginPath(); ctx.moveTo(xx, top + 2); ctx.lineTo(xx + (k % 2 ? 5 : -5), top - 7 - (k % 3) * 2); ctx.stroke() }
+  const occ = s.occ || []
+  if (occ.length) drawBaby(ctx, cx, top - 12, 0.66, occ[0].b, now)
+  else { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('✦', cx, top - 14 + Math.sin(now / 300) * 3) }
+  // placa
+  const py = y + bodyH + 2
+  ctx.fillStyle = '#b8860b'; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.2; rr(ctx, x + 1, py, w - 2, plateH, 7); ctx.fill(); ctx.stroke()
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  ctx.font = `bold ${w < 62 ? 9 : 10}px system-ui`; ctx.fillText('⭐ PESEBRE', cx, py + 8.5)
+  ctx.font = `${w < 62 ? 9 : 10}px system-ui`; ctx.fillText('niño Jesús', cx, py + 19)
+  ctx.restore()
+}
+
+export function drawStar(ctx, x, y, R, now, glow = 1) {
+  ctx.save(); ctx.translate(x, y)
+  const g = ctx.createRadialGradient(0, 0, 2, 0, 0, R * 4 * glow)
+  g.addColorStop(0, 'rgba(255,245,200,.9)'); g.addColorStop(0.25, 'rgba(255,220,120,.35)'); g.addColorStop(1, 'rgba(255,220,120,0)')
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * 4 * glow, 0, 6.2832); ctx.fill()
+  ctx.rotate(Math.sin(now / 900) * 0.06)
+  ctx.fillStyle = '#fff6c8'
+  ctx.beginPath()
+  for (let k = 0; k < 16; k++) { const a = k / 16 * 6.2832 - Math.PI / 2, rr2 = k % 2 ? R * 0.28 : k % 4 === 0 ? R * (k === 8 ? 1.9 : 1) : R * 0.62; ctx.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2) }
+  ctx.closePath(); ctx.fill()
+  ctx.restore()
+}
+
+// el portal: noche, estrella, cuadra de madera, paja, buey y mula
+export function drawStable(ctx, W, top, floorY, now, deco) {
+  const H = floorY - top
+  const sky = ctx.createLinearGradient(0, top, 0, floorY)
+  sky.addColorStop(0, '#0a0f2e'); sky.addColorStop(1, '#2a2c64')
+  ctx.fillStyle = sky; ctx.fillRect(0, top, W, H + 14)
+  ctx.fillStyle = '#fff'
+  for (let k = 0; k < 40; k++) { const sx = (k * 97 + 13) % W, sy = top + ((k * 53) % Math.max(1, H * 0.5)); ctx.globalAlpha = 0.35 + 0.5 * Math.abs(Math.sin(now / 700 + k)); ctx.fillRect(sx, sy, k % 5 ? 1.5 : 2.2, k % 5 ? 1.5 : 2.2) }
+  ctx.globalAlpha = 1
+  // colinas
+  ctx.fillStyle = '#1c2148'; ctx.beginPath(); ctx.moveTo(0, top + H * 0.62); ctx.quadraticCurveTo(W * 0.3, top + H * 0.48, W * 0.6, top + H * 0.6); ctx.quadraticCurveTo(W * 0.85, top + H * 0.5, W, top + H * 0.58); ctx.lineTo(W, floorY); ctx.lineTo(0, floorY); ctx.fill()
+  // estrella de Belén con su rayo
+  const sx = W * 0.8, sy = deco + 40
+  ctx.fillStyle = 'rgba(255,236,170,.10)'; ctx.beginPath(); ctx.moveTo(sx - 4, sy); ctx.lineTo(sx + 4, sy); ctx.lineTo(W * 0.42, floorY); ctx.lineTo(W * 0.12, floorY); ctx.closePath(); ctx.fill()
+  drawStar(ctx, sx, sy, 11, now)
+  // cuadra: pared del fondo y tejado
+  const wallTop = top + H * 0.36
+  ctx.fillStyle = '#6e4a2c'; ctx.fillRect(0, wallTop, W * 0.66, floorY - wallTop)
+  ctx.strokeStyle = 'rgba(40,22,10,.45)'; ctx.lineWidth = 1.5
+  for (let xx = 0; xx < W * 0.66; xx += 16) { ctx.beginPath(); ctx.moveTo(xx, wallTop); ctx.lineTo(xx, floorY); ctx.stroke() }
+  // ventanuco con el buey y la mula
+  const wx = W * 0.06, wy = wallTop + 8, ww = W * 0.4, wh = Math.min(56, H * 0.24)
+  ctx.fillStyle = '#2a1a10'; rr(ctx, wx, wy, ww, wh, 6); ctx.fill()
+  drawOx(ctx, wx + ww * 0.3, wy + wh * 0.62, wh * 0.36, now)
+  drawMule(ctx, wx + ww * 0.72, wy + wh * 0.62, wh * 0.34, now)
+  ctx.strokeStyle = '#4a2e18'; ctx.lineWidth = 4; rr(ctx, wx, wy, ww, wh, 6); ctx.stroke()
+  // tejado de paja
+  ctx.fillStyle = '#b88a3e'; ctx.beginPath(); ctx.moveTo(-6, wallTop + 6); ctx.lineTo(W * 0.36, top + H * 0.1); ctx.lineTo(W * 0.7, wallTop + 4); ctx.lineTo(W * 0.66, wallTop + 12); ctx.lineTo(W * 0.36, top + H * 0.18); ctx.lineTo(-6, wallTop + 16); ctx.closePath(); ctx.fill()
+  ctx.strokeStyle = '#8a6224'; ctx.lineWidth = 1.2
+  for (let k = 0; k < 18; k++) { const t = k / 17, xx = -6 + t * (W * 0.7 + 6), yy = xx < W * 0.36 ? wallTop + 6 - (xx + 6) / (W * 0.36 + 6) * (wallTop + 6 - top - H * 0.1) : top + H * 0.1 + (xx - W * 0.36) / (W * 0.34) * (wallTop - 6 - top - H * 0.1); ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx + 3, yy + 9); ctx.stroke() }
+  // poste
+  ctx.fillStyle = '#5e3a1c'; ctx.fillRect(W * 0.64, wallTop, 8, floorY - wallTop)
+  // farol
+  const lx = W * 0.56, ly = wallTop + 28
+  const lg = ctx.createRadialGradient(lx, ly, 2, lx, ly, 46); lg.addColorStop(0, 'rgba(255,200,110,.55)'); lg.addColorStop(1, 'rgba(255,200,110,0)')
+  ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, 46, 0, 6.2832); ctx.fill()
+  ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(lx, wallTop); ctx.lineTo(lx, ly - 7); ctx.stroke()
+  ctx.fillStyle = '#ffcf6a'; rr(ctx, lx - 5, ly - 7, 10, 13, 3); ctx.fill()
+  // suelo de paja
+  ctx.fillStyle = '#d8ad55'; ctx.fillRect(0, floorY - 6, W, 20)
+  ctx.strokeStyle = '#b8862e'; ctx.lineWidth = 1.3
+  for (let k = 0; k < 40; k++) { const xx = (k * 37) % W; ctx.beginPath(); ctx.moveTo(xx, floorY - 2); ctx.lineTo(xx + (k % 2 ? 7 : -7), floorY - 8 - (k % 3) * 2); ctx.stroke() }
+}
+function drawOx(ctx, x, y, r, now) {
+  ctx.save(); ctx.translate(x, y + Math.sin(now / 900) * 1.5)
+  ctx.strokeStyle = '#efe6d2'; ctx.lineWidth = r * 0.18; ctx.lineCap = 'round'
+  ctx.beginPath(); ctx.moveTo(-r * 0.8, -r * 0.6); ctx.quadraticCurveTo(-r * 1.4, -r * 0.9, -r * 1.2, -r * 1.4); ctx.moveTo(r * 0.8, -r * 0.6); ctx.quadraticCurveTo(r * 1.4, -r * 0.9, r * 1.2, -r * 1.4); ctx.stroke()
+  ctx.fillStyle = '#8a5a34'; ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.95, 0, 0, 6.2832); ctx.fill()
+  ctx.fillStyle = '#c89a74'; ctx.beginPath(); ctx.ellipse(0, r * 0.5, r * 0.62, r * 0.42, 0, 0, 6.2832); ctx.fill()
+  ctx.fillStyle = '#3a2416'; circ(ctx, -r * 0.2, r * 0.5, r * 0.08); circ(ctx, r * 0.2, r * 0.5, r * 0.08)
+  ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = r * 0.1; for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * r * 0.38, -r * 0.12, r * 0.13, 0.2, 2.9); ctx.stroke() }
+  // vaho
+  const t = (now / 1600) % 1
+  ctx.fillStyle = `rgba(255,255,255,${0.3 * (1 - t)})`; circ(ctx, r * 0.3 + t * r * 0.8, r * 0.9 + t * r * 0.2, r * (0.15 + t * 0.3))
+  ctx.restore()
+}
+function drawMule(ctx, x, y, r, now) {
+  ctx.save(); ctx.translate(x, y + Math.sin(now / 800 + 1) * 1.5)
+  ctx.fillStyle = '#8f8a92'
+  for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * r * 0.45, -r * 0.8); ctx.rotate(s * 0.35); ctx.beginPath(); ctx.ellipse(0, -r * 0.35, r * 0.2, r * 0.55, 0, 0, 6.2832); ctx.fill(); ctx.restore() }
+  ctx.beginPath(); ctx.ellipse(0, 0, r * 0.85, r, 0, 0, 6.2832); ctx.fill()
+  ctx.fillStyle = '#d8d2d8'; ctx.beginPath(); ctx.ellipse(0, r * 0.55, r * 0.55, r * 0.42, 0, 0, 6.2832); ctx.fill()
+  ctx.fillStyle = '#3a2a30'; circ(ctx, -r * 0.18, r * 0.55, r * 0.07); circ(ctx, r * 0.18, r * 0.55, r * 0.07)
+  ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = r * 0.1; for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * r * 0.36, -r * 0.1, r * 0.12, 0.2, 2.9); ctx.stroke() }
+  ctx.restore()
+}
+
+// persona de pie (Mario, José): cuerpo sencillo + cabeza chibi
+export function drawPerson(ctx, x, y, r, o) {
+  const now = o.now || 0
+  ctx.save(); ctx.translate(x, y)
+  if (o.rot) ctx.rotate(o.rot)
+  const body = o.body || '#4f6b34'
+  if (o.staff) { ctx.strokeStyle = '#6b4424'; ctx.lineWidth = r * 0.14; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(r * 1.2, r * 2.55); ctx.lineTo(r * 1.2, -r * 0.2); ctx.quadraticCurveTo(r * 1.2, -r * 0.75, r * 0.85, -r * 0.6); ctx.stroke() }
+  ctx.fillStyle = body
+  const len = o.robe ? 2.6 : 2.2
+  ctx.beginPath(); ctx.moveTo(-r * 0.55, r * 0.78); ctx.quadraticCurveTo(-r * 0.95, r * 0.9, -r * 0.95, r * 1.6); ctx.lineTo(-r * (o.robe ? 1.1 : 0.9), r * len); ctx.lineTo(r * (o.robe ? 1.1 : 0.9), r * len); ctx.lineTo(r * 0.95, r * 1.6); ctx.quadraticCurveTo(r * 0.95, r * 0.9, r * 0.55, r * 0.78); ctx.closePath(); ctx.fill()
+  if (o.robe) { ctx.fillStyle = o.sash || '#c9a36a'; ctx.fillRect(-r * 0.95, r * 1.55, r * 1.9, r * 0.18) }
+  if (!o.robe) { // piernas y botas
+    ctx.fillStyle = '#3f5a2a'; ctx.fillRect(-r * 0.62, r * 2.15, r * 0.5, r * 0.32); ctx.fillRect(r * 0.12, r * 2.15, r * 0.5, r * 0.32)
+    ctx.fillStyle = '#1d1d1d'; rr(ctx, -r * 0.7, r * 2.42, r * 0.62, r * 0.18, r * 0.08); ctx.fill(); rr(ctx, r * 0.08, r * 2.42, r * 0.62, r * 0.18, r * 0.08); ctx.fill()
+  }
+  if (o.flag) { ctx.fillStyle = '#c60b1e'; ctx.fillRect(-r * 0.7, r * 1.1, r * 0.36, r * 0.24); ctx.fillStyle = '#ffc400'; ctx.fillRect(-r * 0.7, r * 1.16, r * 0.36, r * 0.12) }
+  const arm = (s, ang) => { ctx.fillStyle = body; ctx.save(); ctx.translate(s * r * 0.82, r * 1.0); ctx.rotate(s * ang); rr(ctx, -r * 0.16, 0, r * 0.32, r * 0.62, r * 0.16); ctx.fill(); ctx.fillStyle = o.skin || SKIN; circ(ctx, 0, r * 0.64, r * 0.15); ctx.restore() }
+  arm(-1, o.salute ? 0.3 : o.wave ? -2.4 + Math.sin(now / 150) * 0.3 : 0.25)
+  arm(1, o.salute ? -2.2 : o.staff ? -0.5 : 0.25)
+  ctx.restore()
+  drawHead(ctx, x, y, r, { ...o.head, now })
 }
