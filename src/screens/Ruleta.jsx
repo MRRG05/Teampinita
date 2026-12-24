@@ -48,7 +48,7 @@ export default function Ruleta({ A, me, d, reload, setHold }) {
   useEffect(() => { alive.current = true; return () => { alive.current = false; timers.current.forEach(clearTimeout); $.parar?.(); epica.stop(); setHold(null) } }, [])
   const total = Object.values(bets).reduce((a, x) => a + x, 0)
   useOcupado(total > 0)
-  useEffect(() => { const i = setInterval(() => document.visibilityState === 'visible' && reload(), 15000); return () => clearInterval(i) }, [reload]) // para ver crecer el bote con lo que pierden los demás
+  useEffect(() => { const i = setInterval(() => document.visibilityState === 'visible' && reload(), 30000); return () => clearInterval(i) }, [reload]) // para ver crecer el bote con lo que pierden los demás
   useWakeLock(show) // que ni la gala ni nada tape la rueda mientras gira
   function put(k) {
     if (rolling) return
