@@ -16,12 +16,12 @@ export default function Bombo(P) {
 function Tres({ fuera = [], sale = null, hace = 1e6, ritmo = 1, solo = false, falla }) {
   const ref = useRef(null), S = useRef(null), D = useRef({})
   D.current = { fuera, sale, hace, ritmo }
-  const pon = () => { const b = S.current, x = D.current; if (!b) return; b.fuera(new Set([...x.fuera, ...(x.sale ? [x.sale] : [])])); b.saca(x.sale, quieto() ? 1e6 : x.hace) }
+  const pon = () => { const b = S.current, x = D.current; if (!b) return; b.fuera(new Set([...x.fuera, ...(x.sale ? [x.sale] : [])])); b.saca(x.sale, quieto() ? 1e6 : x.hace, TARDA); if (quieto()) b.pinta() }
   useEffect(() => {
     const caja = ref.current; let vivo = true, id = 0, b = null, ro = null
     Promise.all([import('../bombo3d'), document.fonts?.load('40px Lilita').catch(() => {})]).then(([m]) => {
       if (!vivo) return
-      const cv = document.createElement('canvas'); caja.append(cv); b = m.creaBombo(cv, { solo }); S.current = b
+      const cv = document.createElement('canvas'); caja.append(cv); cv.addEventListener('webglcontextlost', () => vivo && falla()); b = m.creaBombo(cv, { solo }); S.current = b
       let dpr = Math.min(2, devicePixelRatio || 1), antes = 0, media = 16, cuenta = 0, mitad = false, turno = false
       const mide = () => { const r = caja.getBoundingClientRect(); sitio(caja, b.mide(r.width, r.height, dpr)) }
       mide(); ro = new ResizeObserver(mide); ro.observe(caja)
@@ -174,6 +174,6 @@ function Plano({ fuera = [], sale = null, hace = 1e6, ritmo = 1, solo = false })
     id = requestAnimationFrame(vuelta)
     return () => { cancelAnimationFrame(id); ro.disconnect() }
   }, [solo])
-  useEffect(() => { S.current?.(new Set([...fuera, ...(sale ? [sale] : [])]), sale, hace) }, [fuera.length, sale])
+  useEffect(() => { S.current?.(new Set([...fuera, ...(sale ? [sale] : [])]), sale, quieto() ? 1e6 : hace) }, [fuera.length, sale])
   return <canvas ref={ref} className="bg-bombo" aria-hidden="true" />
 }

@@ -165,8 +165,8 @@ export function creaBombo(cv, { solo = false } = {}) {
     mide, ritmo: (r) => { ritmo = r },
     // Las que faltan en el bombo. Si alguna vuelve (al cantar alguien justo entonces), se mete otra vez
     fuera(set) { for (const b of B) { const f = set.has(b.n); if (b.no && !f) { b.x = 0; b.y = 0.3; b.z = 0; b.vx = b.vy = b.vz = 0 } b.no = f } },
-    // La bola que toca. saliendo: ms que hace que ha empezado a salir (o más de TARDA si ya estaba fuera)
-    saca(n, hace) { if (!n) { sale = null; grande.visible = halo.visible = false; return } const b = B[n - 1]; if (sale && vista >= 1 && sale.n !== n) { vieja.material.map = dibujoGrande(sale.n); vieja.material.needsUpdate = true; vieja.position.copy(grande.position); vieja.quaternion.copy(grande.quaternion); seVa = 0 } sale = { n, t: hace, x: b.x, y: b.y, z: b.z }; grande.material.map = dibujoGrande(n); grande.material.needsUpdate = true; grande.visible = halo.visible = true },
+    // La bola que toca. hace: ms desde que empezó a salir (más de tarda si ya estaba fuera). Se coloca aquí mismo, porque con «menos movimiento» no se llama a paso()
+    saca(n, hace, tarda) { if (!n) { sale = null; grande.visible = halo.visible = false; return } const b = B[n - 1]; if (sale && vista >= 1 && sale.n !== n) { vieja.material.map = dibujoGrande(sale.n); vieja.material.needsUpdate = true; vieja.position.copy(grande.position); vieja.quaternion.copy(grande.quaternion); seVa = 0 } vista = hace / tarda; sale = { n, t: hace, x: b.x, y: b.y, z: b.z }; grande.material.map = dibujoGrande(n); grande.material.needsUpdate = true; grande.visible = halo.visible = true },
     paso(dt, tarda) {
       reloj += dt; vel += ([0.05, 0.75, 1.7][ritmo] - vel) * dt * 2.2; giro += vel * 2.6 * dt; mueve(dt)
       if (sale) { sale.t += dt * 1000; vista = sale.t / tarda }

@@ -228,7 +228,8 @@ function Partida({ j, A, me, d, hora, mal, canta, pide, onVoz, onClose }) {
   useEffect(() => { bingoSon.calla(parada || !!mio) }, [parada, !!mio, canta])
   useEffect(() => () => bingoSon.para(), [])
 
-  const ultimas = j.bolas.slice(Math.max(0, vis - 6), Math.max(0, vis - 1)).reverse(), acabada = j.estado === 'fin'
+  // En la fila de abajo la primera es la que acaba de salir: así el número está siempre a la vista, aunque el bombo no se viera
+  const ultimas = j.bolas.slice(Math.max(0, vis - 5), vis).reverse(), acabada = j.estado === 'fin'
   const filaDe = (nums) => new Set(filas(nums).flatMap((f, k) => (f.every((x) => !x || fuera.has(x)) ? [k] : [])))
   const faltan = (v) => { const f = filas(v.nums).map((x) => x.filter((n) => n && !fuera.has(n)).length); return v.que === 'bingo' ? f[0] + f[1] + f[2] : Math.min(...f) }
   const falsas = voces.filter((v) => v.ok === false)
@@ -246,7 +247,7 @@ function Partida({ j, A, me, d, hora, mal, canta, pide, onVoz, onClose }) {
         {cuenta > 0 && <div className="bg-cuenta"><small>Se cierran los cartones</small><b key={cuenta}>{cuenta}</b><span className="bg-caras">{j.gente.map((g) => <Avatar key={g.id} name={quien(d, g.id).name} emoji={quien(d, g.id).emoji} size={34} mood="happy" />)}</span></div>}
         {fase === 'arranca' && <div className="bg-cuenta"><Titulo text="¡Suerte!" /></div>}
       </div>
-      <div className="bg-ultimas"><span>{vis ? `Bola ${vis}` : ''}</span>{ultimas.map((n) => <Bola key={n} n={n} />)}<button onClick={() => { sfx.tap(); setTablero(!tablero) }} aria-pressed={tablero} hidden={!mios.length}>{tablero ? 'Mi cartón' : 'Tablero'}</button></div>
+      <div className="bg-ultimas"><span>{vis ? `Bola ${vis}` : ''}</span>{ultimas.map((n, k) => <Bola key={n} n={n} cls={k ? '' : 'ultima'} />)}<button onClick={() => { sfx.tap(); setTablero(!tablero) }} aria-pressed={tablero} hidden={!mios.length}>{tablero ? 'Mi cartón' : 'Tablero'}</button></div>
       {tablero ? <div className="bg-tablero" aria-label="Números que han salido">{Array.from({ length: 90 }, (_, k) => k + 1).map((n) => <i key={n} className={`${fuera.has(n) ? 'si' : ''} ${n === actual ? 'ya' : ''}`} style={{ '--b': COLOR[decena(n)][1] }}>{n}</i>)}</div>
         : <div className={`bg-mios ${mios.length === 1 ? 'uno' : ''}`}>{mios.map((c, k) => <Carton key={k} nums={c} n={k + 1} de={mios.length} marcas={marcas} onToca={toca} serie={serieDe(c)} />)}</div>}
       <p className={`bg-aviso ${aviso || lim != null ? 'ya' : ''}`} role="status">{aviso || (s.seco || mal ? 'Se ha ido la conexión. Volviendo…' : lim != null ? `¡No quedan bolas! ${lim} s para cantar` : pena > vis ? `Por la falsa alarma, sin cantar hasta la bola ${pena}` : mios.length ? 'Mantén pulsado para cantar' : 'Estás mirando la partida')}</p>
