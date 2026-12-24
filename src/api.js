@@ -116,6 +116,8 @@ export function authed(s) {
     pokerLeave: () => guardar('poker_leave', a),
     pokerSay: (say) => guardar('poker_say', { ...a, p_say: say }),
     pokerCall: () => guardar('poker_call', a),
+    carreras: () => call('get_carreras', a),
+    carrerasApostar: (slot, kind, x, y, stake) => guardar('carreras_apostar', { ...a, p_slot: slot, p_kind: kind, p_a: x, p_b: y, p_stake: stake }),
     dropReto: (reto) => guardar('drop_reto', { ...a, p_reto: reto }),
     post: (body) => guardar('post_message', { ...a, p_body: body }),
     setProfile: (emoji, newPin = null) => guardar('set_profile', { ...a, p_emoji: emoji, p_new_pin: newPin }),
