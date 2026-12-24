@@ -117,7 +117,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
   useEffect(() => {
     if (!started) return
     const cv = canvasRef.current
-    const ctx = cv.getContext('2d')
+    const ctx = cv.getContext('2d', { alpha: false })
     const dpr = Math.min(2, window.devicePixelRatio || 1)
     const W = cv.clientWidth, H = cv.clientHeight
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr)
