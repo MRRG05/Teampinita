@@ -1,7 +1,7 @@
 // El mapa sale solo de los datos: cada zona es un punto con nombre, tipo y valor, y aquí se reparte el terreno entre ellas.
 // Dos zonas son vecinas si se tocan. Las calles son el hueco que queda entre zona y zona.
 // x/y son las del dibujo: lo que se ve en el móvil y lo que usa scripts/tablero para pintar la maqueta.
-export const W = 400, H = 700, CALLE = 5.5
+export const W = 400, H = 560, CALLE = 5.5
 
 // Se queda con la parte del polígono que está más cerca de a que de b, dejando un margen m
 function corta(pol, a, b, m = 0) {

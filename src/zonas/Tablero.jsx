@@ -3,8 +3,9 @@ import { faceSrc } from '../caras'
 import { corto } from '../casino'
 import { REFUERZO, icono } from './arte'
 import maqueta from './arte/tablero.webp'
-import { VISTA } from './mapa'
-import { destino, destinos, en, enBus, otro, suyos } from './reglas'
+import { CIFRAS } from './config'
+import { H, VISTA } from './mapa'
+import { completo, destinos, en, orden, suyos } from './reglas'
 
 export const src = (j, mood = 'idle') => (j.extra ? REFUERZO[j.extra] : faceSrc(j.name, mood))
 export const nom = (j) => (j.extra === 'muneco' ? 'Muñeco' : corto(j.name))
@@ -30,12 +31,12 @@ function Ficha({ j, x, y, r, jefe, sel, onClick }) {
   )
 }
 
-const R = 9.4
-// planes: [plan de ellas, plan de ellos], null el que no se puede ver. letreros: { zona: { txt, tono } }. ideas: { zona: { n, k } }
-export default function Tablero({ S, M, T, planes, mio, sel, onZona, onCara, jefes = [], letreros = {}, ideas = {}, puede, marca, foco }) {
+const R = 10.2
+const DADO = 'M-6 -6h12v12h-12z' // el dado que presta quien apoya
+// planes: [plan de ellas, plan de ellos], null el que no se puede ver. validas: { zona: 'pie' | 'bus' | 'apoyo' }, las que se pueden tocar ahora. letreros: { zona: { txt, tono } }. ideas: { zona: { n } }
+export default function Tablero({ S, M, T, planes, sel, onZona, onCara, jefes = [], letreros = {}, ideas = {}, validas, marca, foco }) {
   const caja = useRef(null), hoja = useRef(null), v = useRef({ x: 0, y: 0, z: 1, w: 1, h: 1, min: 1 }), toque = useRef({ p: new Map(), fue: 0 })
-  const D = sel != null ? destinos(S, M, sel) : null, plan = planes[mio], bus = sel != null && plan && S.rec[mio].transporte - enBus(S, M, { ...plan.ord, [sel]: S.pos[sel] }) > 0
-  const vale = (i) => (D ? D[i] === 'pie' || (D[i] === 'bus' && bus) : puede ? puede(i) : true)
+  const vale = (i) => !validas || !!validas[i]
 
   const pinta = (suave) => {
     const a = v.current, k = a.w / VISTA.w, W = a.w * a.z, H = VISTA.h * k * a.z
@@ -45,16 +46,16 @@ export default function Tablero({ S, M, T, planes, mio, sel, onZona, onCara, jef
     s.setProperty('--fs', `${Math.min(15.5, 12.4 / Math.pow(a.z * k, 0.72)).toFixed(2)}px`)
   }
   const mira = (z, zoom, suave = true) => { const a = v.current, k = a.w / VISTA.w; a.z = zoom || a.z; a.x = a.w / 2 - (z.x - VISTA.x) * k * a.z; a.y = a.h / 2 - (z.y - VISTA.y) * k * a.z; pinta(suave) }
-  const casa = (suave) => { const a = v.current; mira({ x: 200, y: M.zonas[M.base[mio]].y + (mio ? -110 : 110) }, a.w > 700 ? Math.max(a.min, 0.62) : 1, suave) } // tu lado del tablero
-  const todo = () => mira({ x: 200, y: 323 }, v.current.min)
+  // El tablero entero, sin la mesa de alrededor
+  const todo = (suave = true) => { const a = v.current; mira({ x: 200, y: H / 2 + 2 }, Math.max(a.min, Math.min(1, a.h / ((H + 26) * (a.w / VISTA.w)))), suave) }
   useLayoutEffect(() => {
-    const mide = () => { const r = caja.current.getBoundingClientRect(), a = v.current, nuevo = a.w === 1; a.w = r.width; a.h = r.height; a.min = Math.min(1, (r.height / r.width) * (VISTA.w / VISTA.h)); hoja.current.style.width = `${a.w}px`; hoja.current.style.height = `${(a.w * VISTA.h) / VISTA.w}px`; if (nuevo) casa(false); else pinta() }
+    const mide = () => { const r = caja.current.getBoundingClientRect(), a = v.current, nuevo = a.w === 1; a.w = r.width; a.h = r.height; a.min = Math.min(1, (r.height / r.width) * (VISTA.w / VISTA.h)); hoja.current.style.width = `${a.w}px`; hoja.current.style.height = `${(a.w * VISTA.h) / VISTA.w}px`; if (nuevo || !a.tocado) todo(false); else pinta() }
     mide(); const ro = new ResizeObserver(mide); ro.observe(caja.current); return () => ro.disconnect()
   }, [])
-  useEffect(() => { if (foco?.todo) todo(); else if (foco?.casa) casa(true); else if (foco) mira(M.zonas[foco.z], Math.max(v.current.z, foco.zoom || 1)) }, [foco])
+  useEffect(() => { if (foco?.todo) { v.current.tocado = 0; todo() } else if (foco) v.current.tocado = 1, mira(M.zonas[foco.z], Math.max(v.current.z, foco.zoom || 1)) }, [foco])
   useEffect(() => {
     const el = caja.current, t = toque.current
-    const zoom = (f, cx, cy) => { const a = v.current, n = Math.min(3.4, Math.max(a.min, a.z * f)), q = n / a.z; a.x = cx - (cx - a.x) * q; a.y = cy - (cy - a.y) * q; a.z = n; pinta() }
+    const zoom = (f, cx, cy) => { const a = v.current, n = Math.min(3.4, Math.max(a.min, a.z * f)), q = n / a.z; a.x = cx - (cx - a.x) * q; a.y = cy - (cy - a.y) * q; a.z = n; a.tocado = 1; pinta() }
     const pto = (e) => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
     const baja = (e) => { if (e.target.closest('.zo-lupa')) return; if (!t.p.size) t.fue = 0; t.p.set(e.pointerId, pto(e)) }
     const mueve = (e) => {
@@ -62,7 +63,7 @@ export default function Tablero({ S, M, T, planes, mio, sel, onZona, onCara, jef
       const b = pto(e), o = [...t.p.entries()].find(([k]) => k !== e.pointerId)?.[1]
       t.fue += Math.hypot(b[0] - a[0], b[1] - a[1]); if (t.fue < 7) return
       if (!el.hasPointerCapture(e.pointerId)) try { el.setPointerCapture(e.pointerId) } catch { /* el dedo ya no está */ }
-      if (o) { const d0 = Math.hypot(a[0] - o[0], a[1] - o[1]), d1 = Math.hypot(b[0] - o[0], b[1] - o[1]), mx = (b[0] + o[0]) / 2, my = (b[1] + o[1]) / 2; v.current.x += (b[0] - a[0]) / 2; v.current.y += (b[1] - a[1]) / 2; zoom(d1 / (d0 || 1), mx, my) } else { v.current.x += b[0] - a[0]; v.current.y += b[1] - a[1]; pinta() }
+      if (o) { const d0 = Math.hypot(a[0] - o[0], a[1] - o[1]), d1 = Math.hypot(b[0] - o[0], b[1] - o[1]), mx = (b[0] + o[0]) / 2, my = (b[1] + o[1]) / 2; v.current.x += (b[0] - a[0]) / 2; v.current.y += (b[1] - a[1]) / 2; zoom(d1 / (d0 || 1), mx, my) } else { v.current.x += b[0] - a[0]; v.current.y += b[1] - a[1]; v.current.tocado = 1; pinta() }
       t.p.set(e.pointerId, b)
     }
     const sube = (e) => { t.p.delete(e.pointerId) }
@@ -74,8 +75,8 @@ export default function Tablero({ S, M, T, planes, mio, sel, onZona, onCara, jef
 
   const flechas = useMemo(() => {
     const F = {}
-    planes.forEach((p, e) => { if (p) for (const j of suyos(S, e)) { const a = S.pos[j.id], b = destino(S, p, j.id); if (a !== b) { const f = (F[`${e}-${a}-${b}`] ||= { e, a, b, n: 0, bus: 0 }); f.n++; if (destinos(S, M, j.id)[b] === 'bus') f.bus = 1 } } })
-    return Object.values(F)
+    planes.forEach((p, e) => { if (p) for (const j of suyos(S, e)) { const o = orden(p, j.id), a = S.pos[j.id]; if (o.k !== 'mover' && o.k !== 'apoyar') continue; const f = (F[`${e}-${o.k}-${a}-${o.z}`] ||= { e, k: o.k, a, b: o.z, n: 0, bus: 0 }); f.n++; if (o.k === 'mover' && destinos(S, M, j.id)[o.z] === 'bus') f.bus = 1 } })
+    return Object.values(F).sort((a, b) => (a.k === 'mover') - (b.k === 'mover'))
   }, [S, planes])
   const dos = planes[0] && planes[1]
 
@@ -88,23 +89,24 @@ export default function Tablero({ S, M, T, planes, mio, sel, onZona, onCara, jef
           <text x="200" y="-52" className="rotulo">{T.titulo[0]}</text><text x="200" y="-37" className="rotulo dos">{T.titulo[1]}</text>
           {M.d.map((d, i) => {
             const z = M.zonas[i], ok = vale(i), o = S.o[i]
-            return <g key={i} className={`zona e${o ?? 'x'} ${ok ? (D || puede ? 'puede' : '') : 'no'} ${marca === i ? 'marca' : ''}`}><path d={d} className="linde b" /><path d={d} className="linde" onClick={() => onZona(i)} role="button" aria-label={z.n} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onZona(i)} /></g>
+            return <g key={i} className={`zona e${o ?? 'x'} ${ok ? (validas ? `puede ${validas[i]}` : '') : 'no'} ${marca === i ? 'marca' : ''}`}><path d={d} className="linde b" /><path d={d} className="linde" onClick={() => onZona(i)} role="button" aria-label={z.n} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onZona(i)} /></g>
           })}
           {flechas.map((f) => {
-            const A = M.zonas[f.a], B = M.zonas[f.b], x1 = A.x, y1 = A.y + 14, dx = B.x - x1, dy = B.y - y1, c = f.e ? 0.15 : -0.15, cx = (x1 + B.x) / 2 - dy * c, cy = (y1 + B.y) / 2 + dx * c, l = Math.hypot(B.x - cx, B.y - cy), ex = B.x - ((B.x - cx) / l) * 24, ey = B.y - ((B.y - cy) / l) * 24, ang = (Math.atan2(B.y - cy, B.x - cx) * 180) / Math.PI, d = `M${x1} ${y1}Q${cx} ${cy} ${ex} ${ey}`
-            return <g key={`${f.e}-${f.a}-${f.b}`} className={`flecha ${dos ? `e${f.e}` : S.o[f.b] === f.e ? 'va' : 'oro'} ${f.bus ? 'bus' : ''}`}><path d={d} className="b" style={{ strokeWidth: 7 + f.n * 1.4 }} /><path d={d} className="f" style={{ strokeWidth: 4 + f.n * 1.4 }} /><path transform={`translate(${ex} ${ey}) rotate(${ang})`} d="M-5 -10L13 0L-5 10L-1 0z" className="p" /></g>
+            const apoya = f.k === 'apoyar', A = M.zonas[f.a], B = M.zonas[f.b], x1 = A.x, y1 = A.y + 14, dx = B.x - x1, dy = B.y - y1, c = (f.e ? 0.15 : -0.15) * (apoya ? -1 : 1), cx = (x1 + B.x) / 2 - dy * c, cy = (y1 + B.y) / 2 + dx * c, l = Math.hypot(B.x - cx, B.y - cy), corta = apoya ? 32 : 24, ex = B.x - ((B.x - cx) / l) * corta, ey = B.y - ((B.y - cy) / l) * corta, ang = (Math.atan2(B.y - cy, B.x - cx) * 180) / Math.PI, d = `M${x1} ${y1}Q${cx} ${cy} ${ex} ${ey}`
+            return <g key={`${f.e}-${f.k}-${f.a}-${f.b}`} className={`flecha ${dos ? `e${f.e}` : S.o[f.b] === f.e ? 'va' : 'oro'} ${f.bus ? 'bus' : ''} ${apoya ? 'apoya' : ''}`}><path d={d} className="b" style={{ strokeWidth: apoya ? 5.5 : 7 + f.n * 1.4 }} /><path d={d} className="f" style={{ strokeWidth: apoya ? 2.6 : 4 + f.n * 1.4 }} />{apoya ? <g transform={`translate(${ex} ${ey})`}><path d={DADO} className="p" /><text y="4">+{f.n}</text></g> : <path transform={`translate(${ex} ${ey}) rotate(${ang})`} d="M-5 -10L13 0L-5 10L-1 0z" className="p" />}</g>
           })}
           {M.zonas.map((z, i) => {
-            const g = en(S, i), n = g.length, paso = n > 1 ? Math.min(20.500, 104 / (n - 1)) : 0, let1 = letreros[i], id = ideas[i], acero = planes.some((p, e) => p?.acero.includes(i) && S.o[i] === e), casa = z.base != null, y = casa ? 43 : 28
+            const g = en(S, i), n = g.length, paso = n > 1 ? Math.min(z.base != null ? 20 : 17, 118 / (n - 1)) : 0, let1 = letreros[i], id = ideas[i], casa = z.base != null, y = casa ? (z.base ? 33 : 22) : 38, picos = g.filter((j) => planes[j.eq] && orden(planes[j.eq], j.id).k === 'exprimir').length
             return (
               <g key={i} transform={`translate(${z.x} ${z.y})`} className={`sitio ${vale(i) ? '' : 'apaga'}`}>
                 <g className="paso">
-                  <g className={`nombre e${S.o[i] ?? 'x'}`} transform={`translate(0 ${casa ? -39 : -36})`}><text>{z.n}</text></g>
-                  {z.v && <g transform="translate(-34 35)"><circle r="8" className={`coin ${z.v > 1 ? 'gorda' : ''}`} /><circle r="6" className="coin2" /><text y="3.900">{z.v}</text></g>}
-                  {z.t && <g transform="translate(34 35)"><circle r="8" className="coin" /><svg x="-6" y="-6" width="12" height="12" viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: icono(z.t) }} /></g>}
-                  {acero && <g transform="translate(-37 -16)"><path d="M0 -10l9 3v6q0 8 -9 12q-9 -4 -9 -12v-6z" className="escudo" /><svg x="-6" y="-7" width="12" height="12" viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: icono('acero') }} /></g>}
+                  <g className={`nombre ${casa ? `e${z.base}` : ''}`} transform={`translate(0 ${casa ? (z.base ? -36 : -31) : -40})`}><text style={casa ? null : { stroke: T.distritos[z.di].c }}>{z.n}</text></g>
+                  {z.v && <g transform="translate(-34 40)"><circle r="8" className={`coin ${z.v > 1 ? 'gorda' : ''}`} /><circle r="6" className="coin2" /><text y="3.900">{z.v}</text></g>}
+                  {z.t && <g transform="translate(34 40)"><circle r="8" className="coin" /><svg x="-6" y="-6" width="12" height="12" viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: icono(z.t) }} /></g>}
+                  {!casa && S.o[i] != null && <g transform="translate(-36 -14)" className={`bandera e${S.o[i]}`}><path d="M0 12v-24" className="palo" /><path d="M0 -12h15l-4 5l4 5h-15z" />{completo(S, M, z.di, S.o[i]) && <path d="M6.500 -10.800l1.200 2.500l2.700 .3l-2 1.900l.5 2.700l-2.400 -1.300l-2.400 1.300l.5 -2.700l-2 -1.900l2.700 -.3z" className="estrella" />}</g>}
                 </g>
                 {g.map((j, k) => <Ficha key={j.id} j={j} x={(k - (n - 1) / 2) * paso} y={y} r={R} jefe={jefes.includes(j.id)} sel={sel === j.id} onClick={() => onCara(j)} />)}
+                {picos > 0 && <g className="pico" transform="translate(0 18)"><rect x="-17" y="-7.500" width="34" height="15" rx="7.500" /><text y="4">×{CIFRAS.exprimir}</text></g>}
                 {let1 && <g className={`letrero ${let1.tono}`} transform="translate(0 -20)"><rect x="-21" y="-8" width="42" height="16" rx="3" /><text y="4.200">{let1.txt}</text></g>}
                 {id && <g className="idea" transform="translate(37 -18)"><path d="M-10 -10h20v16h-7l-4 6l-1 -6h-8z" /><text y="2.400">{id.n}</text></g>}
               </g>
@@ -112,7 +114,7 @@ export default function Tablero({ S, M, T, planes, mio, sel, onZona, onCara, jef
           })}
         </svg>
       </div>
-      <div className="zo-lupa"><button className="entero" onClick={() => (v.current.z < v.current.min + 0.02 ? casa(true) : todo())} aria-label="Ver el tablero entero o tu lado"><svg viewBox="0 0 24 24" width="20"><path d="M3 9v-6h6M21 9v-6h-6M3 15v6h6M21 15v6h-6" fill="none" stroke="currentColor" strokeWidth="2.800" strokeLinejoin="round" strokeLinecap="round" /></svg></button><button onClick={() => caja.current.zoom(1.5)} aria-label="Acercar">+</button><button onClick={() => caja.current.zoom(1 / 1.5)} aria-label="Alejar">−</button></div>
+      <div className="zo-lupa"><button className="entero" onClick={() => { v.current.tocado = 0; todo() }} aria-label="Ver el tablero entero"><svg viewBox="0 0 24 24" width="20"><path d="M3 9v-6h6M21 9v-6h-6M3 15v6h6M21 15v6h-6" fill="none" stroke="currentColor" strokeWidth="2.800" strokeLinejoin="round" strokeLinecap="round" /></svg></button><button onClick={() => caja.current.zoom(1.5)} aria-label="Acercar">+</button><button onClick={() => caja.current.zoom(1 / 1.5)} aria-label="Alejar">−</button></div>
     </div>
   )
 }

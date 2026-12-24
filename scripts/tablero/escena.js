@@ -7,15 +7,21 @@ import * as P from './piezas.js'
 const EL = (50 * Math.PI) / 180, SE = Math.sin(EL), CE = Math.cos(EL), g = (y) => y / SE
 const TIERRA = { nevado: ['#a9c48a', 0.47], cesped: ['#93b668', 0.36], plaza: ['#dcc39a', 0.2], calle: ['#aba298', 0.22] }
 
+const BARRIO = ['#d3b18c', '#c0b0ca', '#a8bcc4', '#b7c295'] // el suelo de cada distrito, para distinguirlos de un vistazo
+
 function monta(zonas, solo) {
   const M = creaMapa(zonas), { caja, cil, bola, losa, pon, en, az } = P
   M.zonas.forEach((z, i) => {
     if (solo && !solo.includes(z.d)) return
-    P.siembra(i * 97 + 11); const suelo = SUELO[z.d] || 'calle', [c0, n] = TIERRA[suelo], c = suelo === 'calle' ? ['#c2b196', '#b5ada2', '#c9ad92', '#b8b39c'][(i * 7) % 4] : c0, b = M.borde[i].map((p) => [p[0], g(p[1])])
-    losa(b, 0, 1.3, '#efe6d0', { n: 0.2, v: 0 }); const cx = z.x, cz = g(z.y); losa(b.map((p) => [cx + (p[0] - cx) * 0.968, cz + (p[1] - cz) * 0.968]), 1.1, 0.5, c, { n, v: 0, e: suelo === 'calle' || suelo === 'plaza' ? -4 : 0 })
+    P.siembra(i * 97 + 11); const vip = z.v > 1, s0 = SUELO[z.d] || 'calle', suelo = s0 === 'cesped' && z.di != null && z.di !== 3 ? 'plaza' : s0, [c0, n] = TIERRA[suelo], c = suelo === 'calle' || (suelo === 'plaza' && z.di != null) ? BARRIO[z.di ?? 0] : c0, b = M.borde[i].map((p) => [p[0], g(p[1])])
+    losa(b, 0, 1.3, vip ? '#e8ae2e' : '#efe6d0', { n: 0.2, v: 0 }); const cx = z.x, cz = g(z.y); losa(b.map((p) => [cx + (p[0] - cx) * (vip ? 0.93 : 0.968), cz + (p[1] - cz) * (vip ? 0.93 : 0.968)]), 1.1, 0.5, c, { n, v: 0, e: suelo === 'calle' || suelo === 'plaza' ? -4 : 0 })
     const corte = (y) => { const X = b.flatMap((p, k) => { const q = b[(k + 1) % b.length], t = (y - p[1]) / (q[1] - p[1]); return t >= 0 && t <= 1 ? [p[0] + (q[0] - p[0]) * t] : [] }); return Math.min(cx - Math.min(...X), Math.max(...X) - cx) }
     const mx = Math.min(corte(cz - 28), corte(cz + 20), corte(cz)), mz = Math.min(cz - Math.min(...b.map((p) => p[1])), Math.max(...b.map((p) => p[1])) - cz)
     const s = Math.min(1.45, mx / 35.5, mz / 39); en(cx, 1.6, cz + 5 * s, 0, E[z.d] || E.taller, s)
+    // Si sobra terreno por arriba o por abajo, arbolado
+    if (z.base == null) for (let y = 14; y < H; y += 21) for (let x = 14 + (y % 2) * 9; x < W; x += 23) { const px = x + az(-4, 4), py = y + az(-4, 4); if (Math.abs(py - z.y) < 56) continue; let dentro = true; b.forEach((p, k) => { const q = b[(k + 1) % b.length], t = Math.max(0, Math.min(1, ((px - p[0]) * (q[0] - p[0]) + (g(py) - p[1]) * (q[1] - p[1])) / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 || 1))); if (Math.hypot(px - p[0] - t * (q[0] - p[0]), g(py) - p[1] - t * (q[1] - p[1])) < 9) dentro = false }); if (!dentro || !b.reduce((c, p, k) => { const q = b[(k + 1) % b.length]; return (p[1] > g(py)) !== (q[1] > g(py)) && px < ((q[0] - p[0]) * (g(py) - p[1])) / (q[1] - p[1]) + p[0] ? !c : c }, false)) continue; const h = az(4); if (h < 2.6) en(px, 1.6, g(py), 0, () => P.pino(0, 0, az(0.9, 1.35), { luces: h < 1, y: 0 })); else if (h < 3.4) en(px, 1.6, g(py), 0, () => P.muneco(0, 0, 1.1)) }
+    // Jardín nevado a los lados de las casas
+    if (z.base != null) for (const k of [-1, 1]) for (const [x, y, q] of [[62, -16, 0], [84, 16, 1], [104, -20, 0], [92, -8, 3], [66, 26, 2]]) en(cx + k * x, 1.6, cz + y, 0, () => { if (q === 1) P.muneco(0, 0, 1.5); else if (q === 2) { P.farola(0, 0, 1.5); P.regalo(4, 2, 3.2, z.base ? '#2b6fc2' : '#d63a63', '#ffd23f', 2) } else if (q === 3) { P.regalo(0, 0, 4, '#d94a3d', '#ffd23f', 3); P.regalo(4.5, 2, 3, '#2f8f5b', '#fff3cf', 2) } else P.pino(0, 0, 1.75, { luces: true, y: 0 }) })
   })
   // Calles, con un detalle en cada cruce
   losa([[0, 0], [W, 0], [W, g(H)], [0, g(H)]], -1, 1, '#a89d8e', { n: 0.2, v: 0 })
@@ -37,11 +43,11 @@ function monta(zonas, solo) {
   // Cosas sueltas en la mesa
   const dado = (x, y, r, c = '#e9c793', p = '#3b2416') => en(x, -7, g(y), r, () => { pon(new P_Caja(9, 9, 9), 0, 4.500, 0, c, { v: 0.02 }); const q = (a, b) => cil(a, 9, b, 0.95, 0.95, 0.15, p, {}, 10); for (const [a, b] of [[-2.400, -2.400], [2.400, 2.400], [0, 0], [2.400, -2.400], [-2.400, 2.400]].slice(0, 1 + Math.floor(az(5)))) q(a, b); for (const b of [-1.800, 1.800]) cil(b, 4.500 + b, 4.500, 0.900, 0.900, 0.150, p, { r: [1.57, 0, 0] }, 10) })
   const ramo = (x, y, r, l = 30) => en(x, -7, g(y), r, () => { P.tubo([[0, 1, 0], [l / 2, 1.600, 2], [l, 1, 0]], 0.7, '#6b4327'); for (let i = 0; i < 90; i++) { const t = az(l), a = az(6.28), k = az(4, 7); caja(t, 1.300 + Math.sin(a) * 0.6, 0, 0.500, 0.500, k, ['#2c6b43', '#38875a', '#25593a'][i % 3], { r: [0, az(-0.9, 0.9) + (i % 2 ? Math.PI : 0), 0], n: 0.250 }); } for (const t of [0.3, 0.55, 0.75]) bola(l * t, 3, az(-2, 3), 2.200, '#d4283a') })
-  ramo(-14, 24, 1.4, 34); ramo(412, 700, -1.7, 34); ramo(120, 724, 0.1, 40); ramo(-18, -78, -0.35, 40); ramo(386, -84, 0.35, 40)
-  for (const [x, y, r] of [[30, 727, 0.4], [46, 722, 1.1], [330, 726, 0.7]]) dado(x, y, r)
+  ramo(-14, 24, 1.4, 34); ramo(412, H, -1.7, 34); ramo(120, H + 24, 0.1, 40); ramo(-18, -78, -0.35, 40); ramo(386, -84, 0.35, 40)
+  for (const [x, y, r] of [[30, H + 27, 0.4], [46, H + 22, 1.1], [330, H + 26, 0.7]]) dado(x, y, r)
   const M2 = (x, y, r, c) => en(x, -7, g(y), r, () => { losa([[-4.500, 0], [4.500, 0], [2.600, -5.500], [5.200, -7.600], [4.300, -9.600], [1.800, -9.200], [2.400, -12], [0, -13.800], [-2.400, -12], [-1.800, -9.200], [-4.300, -9.600], [-5.200, -7.600], [-2.600, -5.500]], 0, 3.500, c, { b: 0.4, v: 0 }) })
-  M2(-18, 300, 0.5, '#d63a63'); M2(-17, 330, -0.7, '#d63a63'); M2(419, 420, 0.4, '#2b6fc2'); M2(418, 452, -0.5, '#2b6fc2'); M2(270, 731, 1.4, '#2b6fc2'); M2(292, 726, 0.3, '#d63a63')
-  for (const [x, y, c] of [[-18, 470, '#e4b53c'], [-16, 482, '#d94a3d'], [418, 220, '#e4b53c'], [417, 234, '#2f8f5b'], [212, 727, '#e4b53c'], [224, 731, '#3f6b9c']]) en(x, -7, g(y), 0, () => { cil(0, 0, 0, 6, 6, 1.800, c, {}, 24); cil(0, 1.700, 0, 4.500, 4.500, 0.400, '#fff3cf', {}, 24) })
+  M2(-18, 300, 0.5, '#d63a63'); M2(-17, 330, -0.7, '#d63a63'); M2(419, 420, 0.4, '#2b6fc2'); M2(418, 452, -0.5, '#2b6fc2'); M2(270, H + 31, 1.4, '#2b6fc2'); M2(292, H + 26, 0.3, '#d63a63')
+  for (const [x, y, c] of [[-18, 470, '#e4b53c'], [-16, 482, '#d94a3d'], [418, 220, '#e4b53c'], [417, 234, '#2f8f5b'], [212, H + 27, '#e4b53c'], [224, H + 31, '#3f6b9c']]) en(x, -7, g(y), 0, () => { cil(0, 0, 0, 6, 6, 1.800, c, {}, 24); cil(0, 1.700, 0, 4.500, 4.500, 0.400, '#fff3cf', {}, 24) })
 }
 import { BoxGeometry } from 'three'
 class P_Caja extends BoxGeometry { constructor(...a) { super(...a); return this.toNonIndexed() } }
