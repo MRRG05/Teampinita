@@ -18,15 +18,23 @@ import Ruleta from './Ruleta'
 import Tienda from './Tienda'
 import Tragaperras from './Tragaperras'
 
+const Bingo = lazy(() => import('./Bingo')) // va aparte: pesa y solo se usa cuando hay partida
 const Carreras = lazy(() => import('./Carreras'))
-const SALAS = [['apuestas', '🔮', 'Apuestas'], ['carreras', '🏁', 'Carreras'], ['traga', '🎰', 'Tragaperras'], ['ruleta', '🎡', 'Ruleta'], ['poker', '🃏', 'Póker'], ['retos', '⚔️', 'Retos'], ['tienda', '🛍️', 'Tienda'], ['ricos', '🤑', 'Ricos']]
+const SALAS = [['bingo', '🎱', 'Bingo'], ['apuestas', '🔮', 'Apuestas'], ['carreras', '🏁', 'Carreras'], ['traga', '🎰', 'Tragaperras'], ['ruleta', '🎡', 'Ruleta'], ['poker', '🃏', 'Póker'], ['retos', '⚔️', 'Retos'], ['tienda', '🛍️', 'Tienda'], ['ricos', '🤑', 'Ricos']]
 
 export default function Casino({ A, me, d, reload, ir }) {
   const [sala, setSala] = useState(() => ir?.sala || (meRetan(d, me).length || contestados(d, me).length ? 'retos' : 'apuestas'))
   const [hold, setHold] = useState(null) // saldo que se enseña mientras rueda la bola o vuelan los dados, para no destripar el final
   const [seccion, setSeccion] = useState(0) // se ha pedido ir a las monedas de la tienda
   const [mas, setMas] = useState(!!ir?.mas) // cómo conseguir más rascas y tiradas
-  // Las carreras solo aparecen si están abiertas. Se pregunta una vez al entrar, y de paso se pagan las que hubieran quedado pendientes
+  // El bingo solo aparece si está abierto. Se pregunta una vez al entrar y, si hay partida, se va derecho a ella
+  const [bingo, setBingo] = useState(null)
+  useEffect(() => {
+    let vivo = true
+    A.bingo?.().then((b) => { if (!vivo || !b?.on) return; setBingo({ ...b, off: new Date(b.now) - Date.now() }); if (['sala', 'juego'].includes(b.juego?.estado) && !ir) { setSala('bingo'); setTimeout(() => document.querySelector('.cs-tabs')?.scrollIntoView({ behavior: 'smooth' }), 200) } }).catch(() => {})
+    return () => { vivo = false }
+  }, [A])
+  // Las carreras, igual; y de paso se pagan las que hubieran quedado pendientes
   const [carreras, setCarreras] = useState(null)
   useEffect(() => {
     let vivo = true
@@ -35,7 +43,7 @@ export default function Casino({ A, me, d, reload, ir }) {
   }, [A])
   const P = { A, me, d, reload, setHold, go: setSala, onMas: () => { sfx.tap(); setMas(true) } }
   const retos = meRetan(d, me).length + contestados(d, me).length
-  const salas = SALAS.filter(([k]) => (k !== 'poker' || d.poker) && (k !== 'traga' || d.traga) && (k !== 'carreras' || carreras))
+  const salas = SALAS.filter(([k]) => (k !== 'poker' || d.poker) && (k !== 'traga' || d.traga) && (k !== 'bingo' || bingo) && (k !== 'carreras' || carreras))
   return (
     <div className="cs">
       <div className="cs-top">
@@ -47,8 +55,9 @@ export default function Casino({ A, me, d, reload, ir }) {
       {d.bote && sala !== 'ruleta' && <Bote b={d.bote} me={me} d={d} onIr={() => { sfx.tap(); setSala('ruleta') }} />}
       {d.extra && <Ganado d={d} me={me} onMas={P.onMas} />}
       {mas && d.extra && <Ganar d={d} onClose={() => setMas(false)} />}
-      <div className={`tr-tabs cs-tabs ${salas.length > 6 ? 'dos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={`${sala === k ? 'on' : ''} ${k === 'ruleta' && d.bote?.hay >= d.bote?.minimo ? 'hot' : ''}`} aria-pressed={sala === k} onClick={() => { setSeccion(0); setSala(k); if (k === 'carreras') marcar(me.id, 'carreras', 1) }}><i>{i}</i>{l}{k === 'ruleta' && d.bote?.hay >= d.bote?.minimo && <em className="bo-hot">🔥</em>}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'carreras' && !vistos(me.id).carreras && <em className="nueva">Nueva</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}</button>)}</div>
+      <div className={`tr-tabs cs-tabs ${salas.length > 6 ? 'dos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={`${sala === k ? 'on' : ''} ${k === 'ruleta' && d.bote?.hay >= d.bote?.minimo ? 'hot' : ''}`} aria-pressed={sala === k} onClick={() => { setSeccion(0); setSala(k); if (k === 'carreras') marcar(me.id, 'carreras', 1) }}><i>{i}</i>{l}{k === 'ruleta' && d.bote?.hay >= d.bote?.minimo && <em className="bo-hot">🔥</em>}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'bingo' && ['sala', 'juego'].includes(bingo.juego?.estado) && <em className="nueva">Ya</em>}{k === 'carreras' && !vistos(me.id).carreras && <em className="nueva">Nueva</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}</button>)}</div>
       {sala === 'apuestas' && <Apuestas {...P} />}
+      {sala === 'bingo' && bingo && <Suspense fallback={<div className="loading">Cargando…</div>}><Bingo {...P} inicial={bingo} /></Suspense>}
       {sala === 'carreras' && carreras && <Suspense fallback={<div className="loading">Cargando…</div>}><Carreras {...P} inicial={carreras} /></Suspense>}
       {sala === 'traga' && d.traga && <Tragaperras {...P} />}
       {sala === 'ruleta' && <Ruleta {...P} />}
