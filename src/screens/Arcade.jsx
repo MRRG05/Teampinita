@@ -4,6 +4,7 @@ import { fmtShort } from '../util'
 import { SinAtras, useWakeLock } from '../ui'
 import { Pin } from './CasinoHoy'
 import { num, puesto } from '../marcas'
+import EntradaImpostor from './EntradaImpostor'
 
 // Salón de juegos: cada juego se desbloquea cuando se revelan los resultados de su día
 // (ya nadie puede cambiar esa puntuación). Se juega libre: no cuenta para la liga, pero sí para el ranking de cada juego (Histórico › Por juego),
@@ -115,6 +116,7 @@ export default function Arcade({ A, me, reloadCasino, ir, onIr }) {
 
   return (
     <div>
+      <EntradaImpostor A={A} me={me} />
       <div className="panel center">
         <h2>🕹️ Salón de juegos</h2>
         <p className="hint">Cuando se revelan los resultados de un día, sus juegos se desbloquean aquí para jugar las veces que quieras. No dan puntos para la liga, pero sí cuentan para el ranking de cada juego (📜 Histórico › Por juego){salon ? ' y para ganar piñitas' : ''}.</p>
