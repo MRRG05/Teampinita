@@ -2,7 +2,7 @@
 -- Nadie espera turno: se apuesta, se reparte y cada uno juega lo suyo a la vez que los demás. No hay procesos de fondo: la mesa avanza cuando alguien la mira.
 -- Cada carta sale de una baraja completa y recién mezclada, así que contar cartas o mirar las de los demás no sirve de nada. Jugando perfecto
 -- se recuperan de media 99,3 de cada 100 piñitas: no se pueden fabricar. Cada ronda es una sola fila de casino_mov (what = 'blackjack') por persona.
--- Se enciende con: insert into app_config values ('blackjack', '2026-12-28 12:00+01'); antes de esa hora solo lo ve «Modo pruebas», en su propia mesa.
+-- Se enciende con: insert into app_config values ('blackjack', '2026-12-25 12:00+01'); antes de esa hora solo lo ve «Modo pruebas», en su propia mesa.
 set local lock_timeout = '3s'; -- si algo está ocupado, que falle la migración y no la app
 
 create table if not exists bj_mesas (
