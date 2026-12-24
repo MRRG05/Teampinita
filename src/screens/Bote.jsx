@@ -8,8 +8,8 @@ import { synth } from '../games/sfx'
 import { LLAMAS, PINITA } from '../tiendaArt'
 import { useAtras, useOcupado } from '../ui'
 import { Pin } from './CasinoHoy'
+import { Fuego, quieto } from './Fuego'
 
-const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 // El número sube poco a poco cuando crece el bote
 function useSube(n) {
   const [v, setV] = useState(n), de = useRef(n)
@@ -33,12 +33,13 @@ export default function Bote({ b, me, d, onIr }) {
   return (
     <>
       {nuevo && <div className="panel gn-nuevo bo-aviso"><Avatar name={nuevo.name} emoji={nuevo.emoji} size={50} mood="happy" /><span><b>¡{corto(nuevo.name)} se ha llevado el bote!</b><small>{ult.n} piñitas de golpe en la ruleta. Empieza otro.</small></span><button className="btn small" onClick={() => { marcar(me.id, 'bote', ult.id); force((x) => x + 1) }}>Vale</button></div>}
-      <Caja className={`bo n${nivel}`} onClick={onIr}>
-        <Llamas nivel={nivel} />
-        <span className="bo-txt"><b>Ruleta calentita</b><small>{NIVELES[nivel]}</small></span>
+      <Caja className={`bo n${nivel} ${onIr ? '' : 'sala'}`} onClick={onIr}>
+        {quieto() ? <Llamas nivel={nivel} /> : <Fuego nivel={nivel} />}
+        <span className="bo-txt">{onIr ? <b>Ruleta calentita</b> : <Titulo text="Ruleta calentita" />}<small>{NIVELES[nivel]}</small></span>
         <span className="bo-n"><img src={PINITA} alt="" draggable={false} />{n.toLocaleString('es-ES')}</span>
         {frio ? <span className="bo-barra"><i style={{ width: `${Math.max(4, (100 * b.hay) / b.minimo)}%` }} /><em>{b.minimo - b.hay === 1 ? 'Falta 1' : `Faltan ${b.minimo - b.hay}`} para poder ganarlo</em></span>
           : <span className="bo-di">{onIr ? 'Puede saltar en cualquier tirada' : b.quedan ? `Puede saltar si apuestas ${b.apuesta} o más. Hoy optas con ${b.quedan === 1 ? '1 tirada' : `${b.quedan} tiradas`}` : 'Ya has gastado tus 20 opciones de hoy. Se renuevan a las 22:00'}</span>}
+        {b.regalo > 0 && <span className="bo-regalo">🎁 {b.regalo} de regalo de la casa por Navidad</span>}
       </Caja>
     </>
   )
@@ -60,7 +61,7 @@ export function Reventon({ n, onClose }) {
     <div className="tg-bote gordo bo-gana" role="dialog" aria-modal="true" aria-label="Te llevas el bote" onClick={() => listo && onClose()}>
       <div className="tg-bote-rayos" aria-hidden="true" />
       <div className="tg-lluvia" aria-hidden="true">{Array.from({ length: 34 }, (_, i) => <img key={i} src={PINITA} alt="" style={{ left: `${(i * 37) % 97}%`, width: 24 + ((i * 13) % 26), animationDelay: `${((i * 29) % 40) / 14}s`, animationDuration: `${2 + ((i * 17) % 10) / 7}s` }} />)}</div>
-      <Llamas nivel={3} />
+      {!quieto() && <Fuego nivel={4} />}
       <Titulo text="¡EL BOTE ES TUYO!" />
       <div className="tg-bote-n"><Pin n={v} /></div>
       <p>La Ruleta calentita ha reventado en tu tirada</p>
