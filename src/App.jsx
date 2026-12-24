@@ -24,10 +24,14 @@ import AnuncioCasino from './screens/AnuncioCasino'
 import AnuncioExtras from './screens/AnuncioExtras'
 import { AvisoBroma, casinoDot, useCasino } from './screens/CasinoHoy'
 import { editorNuevo } from './screens/Editor'
+import { useMascota } from './mascota'
+import { Huellas, Marca } from './screens/MascotaHoy'
 import { GAMES, STUDENT_GAMES } from './games'
 
 const Casino = lazy(() => import('./screens/Casino'))
 const CasinoDemo = lazy(() => import('./screens/CasinoDemo')) // ensayo con datos inventados: /?casino=1 (o /?muneco=1, directo al editor del muñeco)
+const Mascota = lazy(() => import('./screens/Mascota'))
+const MascotaDemo = lazy(() => import('./screens/MascotaDemo')) // ensayo con datos inventados: /?mascota=1
 const TrofeosDemo = lazy(() => import('./screens/TrofeosDemo')) // ensayo con datos inventados: /?trofeos=1
 
 const TABS = [
@@ -112,6 +116,7 @@ export default function App() {
   if (q.get('mision')) return <><MisionDemo /><DialogHost /></>
   if (q.get('frase')) return <><FraseDemo /><DialogHost /></>
   if (q.get('muneco')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo muneco /></Suspense>
+  if (q.get('mascota')) return <Suspense fallback={<div className="loading">Cargando…</div>}><MascotaDemo /></Suspense>
   if (q.get('casino')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo /></Suspense>
   if (q.get('ensayo')) return <Ensayo k={q.get('ensayo')} q={q} G={GAMES[q.get('ensayo')]} />
   if (q.get('portada')) return <CoverDemo k={q.get('portada')} q={q} />
@@ -184,6 +189,10 @@ function Main() {
   const [hack, setHack] = useHackeo(hoy, !!me && !playing && !gala && (!welcome || !!me.tester) && tab !== 'admin')
   // Casino: solo aparece si está encendido en el servidor. Guarda también lo que lleva puesto cada uno
   const [casino, loadCasino] = useCasino(A, clave)
+  // La mascota del grupo. Si la está liando, se nota en la cabecera y el menú (nunca en una partida ni en Admin)
+  const [mascota, putMascota, loadMascota] = useMascota(A, tab)
+  const [conElla, setConElla] = useState(false)
+  const lia = tab === 'admin' ? null : mascota
   const [ir, setIr] = useState(null) // sala en la que se entra: { sala, victima }
   const [irSalon, setIrSalon] = useState(null) // juego que se abre al entrar en el Salón: { day, slot }
   const goCasino = (x) => { setIr(x); setTab('casino') }
@@ -210,14 +219,15 @@ function Main() {
   const tabs = [...TABS.filter(([k]) => k !== 'casino' || casino), ...(me.is_admin ? [['admin', '👑', 'Admin']] : [])]
   const dot = (k) => dots[k] || (k === 'yo' && (nuevo.length > 0 || editorNuevo(casino, me))) || (k === 'casino' && casinoDot(casino, me))
   return (
-    <div className="app">
+    <div className={`app ${lia?.lio ? `lio-${lia.lio.que}` : ''}`}>
+      <Huellas d={lia} />
       <header className="top">
-        <img src="/logo.svg" alt="" /><span>Team Piñita</span>
+        <Marca d={lia} onOpen={() => setConElla(true)} />
         <span className="who-mini"><Avatar name={me.name} emoji={me.emoji} size={28} mood="happy" /> {me.name}</span>
       </header>
       <main key={tab}>
         {tab !== 'muro' && <AvisoTrofeos list={nuevo} onOpen={() => setEntrega(nuevo)} />}
-        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={setDay} trofeos={trofeos} goTrophies={() => setTab('yo')} onHack={setHack} casino={casino} goCasino={() => goCasino(null)} goRanking={() => setTab('ranking')} />}
+        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={setDay} trofeos={trofeos} goTrophies={() => setTab('yo')} onHack={setHack} casino={casino} goCasino={() => goCasino(null)} goRanking={() => setTab('ranking')} mascota={mascota} goMascota={() => setConElla(true)} />}
         {tab !== 'casino' && <AvisoBroma d={casino} me={me} onOpen={goCasino} />}
         {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} trofeos={trofeos} />}
         {tab === 'salon' && <Arcade A={A} me={me} reloadCasino={loadCasino} ir={irSalon} onIr={() => setIrSalon(null)} />}
@@ -237,6 +247,7 @@ function Main() {
       {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
       <AnuncioCasino d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
       <AnuncioExtras d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
+      {conElla && mascota && !playing && !gala && <Suspense fallback={null}><Mascota A={A} me={me} d={mascota} put={putMascota} load={loadMascota} onClose={() => setConElla(false)} /></Suspense>}
       <DialogHost />
       {hack && !playing && <Hackeo {...hack} me={me} onClose={() => setHack(null)} />}
     </div>

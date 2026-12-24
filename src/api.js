@@ -110,6 +110,8 @@ export function authed(s) {
     salonStart: (day, slot) => guardar('start_salon', { ...a, p_day: day, p_slot: slot }),
     salonFinish: (play, score) => guardar('finish_salon', { ...a, p_play: play, p_score: Math.round(score) }),
     marcas: () => leer('get_marcas'),
+    mascota: () => leer('get_mascota'),
+    cuidar: (que) => guardar('cuidar_mascota', { ...a, p_que: que }),
     poker: (table) => call('get_poker', { ...a, p_table: table }),
     pokerSit: (table, amount) => guardar('poker_sit', { ...a, p_table: table, p_amount: amount }),
     pokerAct: (hand, act, to = null) => guardar('poker_act', { ...a, p_hand: hand, p_act: act, p_to: to }),
