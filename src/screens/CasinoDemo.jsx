@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '../caras'
-import { LUJO, TIRADAS, RODILLO, TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga, premioTraga } from '../casino'
+import { LUJO, TIRADAS, GRATIS, RODILLO, RODILLO_B, TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga, premioTraga } from '../casino'
 import { mesaDemo } from '../pokerDemo'
 import { DialogHost, notify } from '../ui'
 import { fmtShort } from '../util'
@@ -48,6 +48,7 @@ function servidor(limpio) {
   const dar = (what, n, why) => { extra[what] += n; extra.ult.unshift({ id: ++id, what, n, why, at: new Date().toISOString() }) }
   const jugado = () => { dar('rasca', 2, 'juego'); dar('traga', 10, 'juego'); if (extra.racha % 5 === 3) dar('traga', 10, 'racha'); if (extra.racha % 5 === 0) dar('dorado', 1, 'racha') }
   jugado(); dar('rasca', 1, 'marca')
+  let lleva = 26 // la barra del cofre
   const bote = { hay: 895, minimo: 500, apuesta: 20, uno: 80, quedan: 20, ult: null, parte: 4, diario: 100, regalo: 500 }, alBote = (p) => { bote.hay += Math.floor(p / bote.parte); bote.uno = bote.hay < 500 ? null : 150 } // en el ensayo salta mucho más que de verdad
   const premios = [{ id: ++id, who: 8, r: ['pina', 'pina', 'pina'], pays: 250 }, { id: ++id, who: 13, r: ['cara', 'cara', 'cara'], pays: 200 }, { id: ++id, who: 3, r: ['campana', 'campana', 'campana'], pays: 160 }]
   // «¿Quién es más probable que…?»: preguntas solo para el ensayo; las de verdad son sorpresa
@@ -88,7 +89,7 @@ function servidor(limpio) {
     mesas: [{ day: dia(hoy), reveal_at: medianoche(), done: false, bets: vivas }, ...(pagadas ? [{ day: dia(hoy - 1), reveal_at: hace(300), done: true, bets: pagadas }] : [])].filter((m) => m.bets.length),
     ricos: gente.map((p) => (p.id === ME ? { id: ME, total: saldo() + yo.en_juego, apuestas: yo.apuestas + yo.retos + yo.mesas } : { id: p.id, total: otros[p.id].total, apuestas: otros[p.id].net })).sort((x, y) => y.total - x.total),
     retos: retos.map(({ ma, ...r }) => ({ ...r, lado: ['pares', 'moneda'].includes(r.game) ? ma[0] : null, move: r.a === ME ? ma : null })), jugados,
-    traga: { quedan: palancas + extra.traga, premios: premios.slice(0, 8) }, ruleta: { ultimas: tiradas.slice(0, 10) }, items: PRECIO, tengo, looks, bromas: bromas.slice(0, 8),
+    traga: { quedan: palancas + extra.traga, premios: premios.slice(0, 8), bonus: { lleva, tope: 30 } }, ruleta: { ultimas: tiradas.slice(0, 10) }, items: PRECIO, tengo, looks, bromas: bromas.slice(0, 8),
   })
   const A = {
     ...poker,
@@ -96,8 +97,10 @@ function servidor(limpio) {
     quien: async () => structuredClone({ hoy: { day: dia(hoy), q: PREG[(hoy - 1) % PREG.length], closes_at: medianoche(), votos: votos.length + !!miVoto, yo: miVoto }, res: salio }),
     traga: async (stake) => {
       cobrarme(stake); if (palancas + extra.traga < 1) fallo('No te quedan tiradas. Gana más jugando, o espera a mañana.')
-      const r = [de(RODILLO), de(RODILLO), de(RODILLO)], pays = stake * premioTraga(r).veces
-      palancas ? palancas-- : extra.traga--; yo.mesas += pays - stake; if (pays < stake) alBote(stake - pays); if (pays >= 8 * stake) premios.unshift({ id: ++id, who: ME, r, pays }); return { r, stake, pays }
+      const r = Math.random() < 0.12 ? ['bonus', 'bonus', 'bonus'] : [de(RODILLO_B), de(RODILLO_B), de(RODILLO_B)], ronda = r.every((k) => k === 'bonus') ? Array.from({ length: GRATIS }, () => { const g = [de(RODILLO), de(RODILLO), de(RODILLO)]; return { r: g, pays: 2 * stake * premioTraga(g).veces } }) : undefined // en el ensayo sale mucho más
+      const pays = stake * premioTraga(r).veces + (ronda || []).reduce((a, x) => a + x.pays, 0), cofre = ++lleva >= 30 ? stake * de([2, 2, 2, 4, 4, 6, 10]) : undefined
+      if (cofre) { lleva = 0; yo.mesas += cofre }
+      palancas ? palancas-- : extra.traga--; yo.mesas += pays - stake; if (pays < stake) alBote(stake - pays); if (pays >= 8 * stake) premios.unshift({ id: ++id, who: ME, r, pays }); return { r, stake, pays, ronda, cofre }
     },
     rasca: async () => {
       if (boletos + extra.rasca < 1) fallo('No te quedan boletos. Gana más jugando, o espera a mañana.')
