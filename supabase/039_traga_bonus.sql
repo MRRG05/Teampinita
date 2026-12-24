@@ -3,6 +3,7 @@
 --  - Cofre: cada 30 tiradas, entre 2 y 10 veces la apuesta media de esas 30. Lo que lleva la barra no caduca.
 --  - De media devuelve 114,6 de cada 100 (antes 114,5): por eso el rodillo lleva menos de lo demás. Sigue el tope de 25 al día.
 -- Se enciende con la clave 'traga_bonus' de app_config (momento de apertura); antes, solo «Modo pruebas». Sin la clave, todo como estaba.
+set local lock_timeout = '3s'; -- si algo está ocupado, que falle la migración y no la app
 create or replace function tp_traga_bonus(p_player int) returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from app_config c where c.key = 'traga_bonus' and (now() >= c.value::timestamptz or (select hidden from players where id = p_player)))
 $$;
