@@ -43,3 +43,5 @@ export function creaMapa(zonas) {
 }
 // Lo que abarca la imagen del tablero, con el marco, la mesa y el rótulo
 export const VISTA = { x: -27, y: -92, w: W + 54, h: H + 130 }
+// El nombre con su artículo, si lo lleva: «el Metro»
+export const la = (z) => (z.a ? `${z.a} ${z.n}` : z.n)

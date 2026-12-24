@@ -1,10 +1,11 @@
 // Una estampa por tipo de sitio. Cada una cabe en unos 80 de ancho por 85 de fondo; el frente (z+) se deja despejado para las fichas.
 import { arbol, aro, az, azotea, bandera, banco, bloque, bola, caja, cartel, chimenea, cil, coche, cono, en, farola, gente, guirnalda, humo, losa, mesa, muneco, pino, piramide, puerta, regalo, roca, seto, sombrilla, tejado, toldo, torno, tubo, vagon, valla, ventana, via } from './piezas.js'
+import { E2, SUELO2, pinares } from './locales.js'
 const G = Math.PI / 4
 const casita = (x, z, r, w, h, d, c, t, plantas = 2) => en(x, 0, z, r, () => { bloque(w, h, d, c, { plantas, vw: 2, vh: 2.8, paso: 5.6 }); if (t) tejado(0, h + 0.8, 0, w + 1, 6, d + 2, t, { muro: c }); else azotea(w, h, d, { trastos: 1 }) })
 const copa = (x, y, z, s, c) => en(x, y, z, 0.2, () => { cil(0, 0, 0, 2.2, 2.2, 0.5, '#fff'); cil(0, 0, 0, 0.35, 0.35, 4, '#fff', {}, 8); cono(0, 3.6, 0, 3.6, 5, c, { r: [Math.PI, 0, 0], e: 0.7 }); cil(0, 8.3, 0, 3.8, 3.8, 0.4, '#fff', { e: 0.5 }); bola(2.4, 9.2, 0, 1, '#69c24a', {}, 8) }, s)
 
-export const SUELO = { casa0: 'nevado', casa1: 'nevado', parque: 'cesped', lago: 'cesped', gym: 'cesped', estadio: 'cesped', skate: 'plaza', terraza: 'plaza', plaza: 'plaza', mercadillo: 'plaza', uni: 'cesped', ermita: 'cesped', cole: 'cesped', huerto: 'cesped' }
+export const SUELO = { casa0: 'nevado', casa1: 'nevado', parque: 'cesped', lago: 'cesped', gym: 'cesped', estadio: 'cesped', skate: 'plaza', terraza: 'plaza', plaza: 'plaza', mercadillo: 'plaza', uni: 'cesped', ermita: 'cesped', cole: 'cesped', huerto: 'cesped', ...SUELO2 }
 export const E = {
   casa(c, c2, t) {
     en(0, 0, -12, 0, () => {
@@ -173,3 +174,5 @@ export const E = {
   },
 }
 E.plaza = E.mercadillo; E.tienda = E.taller
+Object.assign(E, E2)
+const metro = E.metro; E.estacion = () => { metro(); pinares() }

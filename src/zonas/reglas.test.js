@@ -6,12 +6,13 @@ import demo from './contenidoDemo.js'
 import { creaMapa } from './mapa.js'
 import { RECURSOS, destinos, lider, nueva, opciones, pega, planVacio, resuelve } from './reglas.js'
 
-const M = creaMapa(demo.zonas), Z = Object.fromEntries(M.zonas.map((z, i) => [z.n, i])), original = { ...C }
+const M = creaMapa(demo.zonas), original = { ...C }
 // Casi todas las pruebas miran una regla suelta, sin el dado del barrio de por medio. Las del final usan las cifras vigentes
 beforeEach(() => Object.assign(C, { dadosBarrio: 0, bonoDefensa: 1 }))
 afterEach(() => Object.assign(C, original))
 const vigentes = () => Object.assign(C, original)
-const { Pizzería: PI, Cervecera: CE, Gimnasio: GI, Karaoke: KA, 'Bar de tapas': BT, Metro: ME, Estadio: ES, Lago: LA, 'Centro comercial': CC, Mercadillo: MC, Skatepark: SK, Parque: PA } = Z, B0 = Z['Casa de ellas'], B1 = Z['Casa de ellos']
+// Por su sitio en el mapa: base de ellas, tres filas de cuatro y base de ellos. Columnas: comida, transporte, energía y alcohol
+const [B0, PI, CE, GI, KA, BT, ME, ES, LA, CC, MC, SK, PA, B1] = M.zonas.keys()
 // Personas por nombre corto
 const S1 = nueva(M, demo.gente), J = Object.fromEntries(S1.J.map((j) => [j.name.split(' ')[0], j.id])), { Paula, Andrea, Camille, Carmen, Esther, Claudia, Mabel, Cristi, Mario, Antonio, Michel, Alvarito, Pablo, Miguel, Reno } = J, Muneco = J['Muñeco']
 // Coloca la partida: pos { persona: zona }, o { zona: equipo }
@@ -49,7 +50,7 @@ test('una zona vacía del rival se toma sin dados y da 1 punto más', () => {
   assert.equal(r.S.o[BT], 0); assert.equal(r.S.o[PI], 0, 'la bandera se queda'); assert.equal(r.S.pts[0], 1 + 1 + 1); assert.equal(r.S.pts[1], 0)
 })
 test('la zona VIP da 2 y el distrito completo 2 más', () => {
-  const r = juega(pon({}, { [PI]: 0, [CE]: 0, [BT]: 0, [ME]: 0 }), {}, {})
+  const r = juega(pon({}, { [PI]: 0, [BT]: 0, [CC]: 0, [ME]: 0 }), {}, {})
   assert.deepEqual(r.cobro[0].distritos, [0]); assert.equal(r.S.pts[0], 3 + 2 + 2)
 })
 test('quien defiende suma 1 y gana los empates', () => {
@@ -106,11 +107,11 @@ test('el tope de apoyos se puede cambiar', () => {
 test('exprimir da el doble, y si atacan la zona no da nada y defiende con un punto menos', () => {
   const S = pon({ [Camille]: PI }, { [PI]: 0 }); assert.equal(juega(S, { ord: { [Camille]: exprime } }, {}).S.rec[0].comida, 3)
   const T = pon({ [Camille]: BT, [Michel]: CC }, { [BT]: 0, [CC]: 1 }), r = juega(T, { ord: { [Camille]: exprime } }, { ord: { [Michel]: a(BT) } }, 4, 4) // 4 contra 4-1+1
-  assert.equal(r.batallas[0].td, 4); assert.equal(r.S.o[BT], 0); assert.equal(r.S.rec[0].alcohol, 1, 'no produce')
+  assert.equal(r.batallas[0].td, 4); assert.equal(r.S.o[BT], 0); assert.equal(r.S.rec[0].comida, 1, 'no produce')
 })
 test('no se exprime en la base ni en zonas ajenas', () => { assert.ok(pega(S1, M, plan({ ord: { [Camille]: exprime } }), 0)) })
 test('de cada recurso se guardan 4 como mucho', () => {
-  const S = pon({}, { [PI]: 0, [LA]: 0, [PA]: 0 }); S.rec[0].comida = 3; assert.equal(juega(S, {}, {}).S.rec[0].comida, 4)
+  const S = pon({}, { [PI]: 0, [BT]: 0, [CC]: 0 }); S.rec[0].comida = 3; assert.equal(juega(S, {}, {}).S.rec[0].comida, 4)
 })
 test('el farol: los recursos se gastan aunque no haya batalla', () => {
   const r = juega(pon(), { ord: { [Paula]: a(PI) }, ap: { [PI]: { alcohol: 1 }, [ME]: { energia: 1 } } }, {})

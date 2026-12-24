@@ -2,14 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { sfx } from '../games/sfx'
 import { Hoja } from './Libro'
 import { Cara } from './Tablero'
-import Zonas, { junta, la } from './Zonas'
+import Zonas, { junta } from './Zonas'
 import { gasta, masVotado, piensa, sugieren } from './bot'
 import demo from './contenidoDemo'
-import { creaMapa } from './mapa'
+import { creaMapa, la } from './mapa'
 import { PODER, destino, lider, nueva, orden, personas, planVacio, resuelve, suyos } from './reglas'
 
 // Ensayo: /?zonas=1. Al otro equipo y a los compañeros los mueve el móvil. No sale nada de aquí: la partida se guarda solo en este navegador.
-const T = globalThis.ZONAS_CONTENIDO || demo, M = creaMapa(T.zonas), CLAVE = 'tp_ensayo_zonas_3', RIVAL = { ruido: 0.6, vueltas: 2 }
+const T = globalThis.ZONAS_CONTENIDO || demo, M = creaMapa(T.zonas), CLAVE = 'tp_ensayo_zonas_4', RIVAL = { ruido: 0.6, vueltas: 2 }
 const YO = Math.max(0, T.gente.findIndex((g) => g[0] === 'Miguel'))
 const FRASES = ['Está regalado.', 'Fíate de mí.', 'Por ahí no se lo esperan.', 'Yo voy delante.', 'Si perdemos esto, me enfado.', 'Hoy lo veo clarísimo.', 'Que no se nos escape.']
 const lee = () => { try { const d = JSON.parse(localStorage.getItem(CLAVE)); return d?.S?.o.length === M.zonas.length && d.S.J.length >= T.gente.length && d.ideas ? d : null } catch { return null } }

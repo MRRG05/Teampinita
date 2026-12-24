@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Ico } from './Tablero'
 import { CIFRAS as C } from './config'
+import { la } from './mapa'
 import { ASES } from './reglas'
 
 export function Hoja({ titulo, onCierra, pie, children }) {
@@ -27,9 +28,11 @@ export function Libro({ T, onCierra }) {
       <h3>El mapa</h3>
       <ul className="lista">
         <li>Hay 12 zonas en 4 distritos: {T.distritos.map((d, i) => <span key={d.n}>{i > 0 && (i === 3 ? ' y ' : ', ')}<b style={{ color: d.c }}>{d.n}</b></span>)}.</li>
-        <li>Las 2 zonas VIP llevan el borde dorado.</li>
+        <li>Cada distrito es una columna y da su recurso.</li>
+        <li>Las bases: {la(T.zonas.find((z) => z.base === 0))} para ellas y {la(T.zonas.find((z) => z.base === 1))} para ellos.</li>
+        <li>Las 2 zonas VIP, {T.zonas.filter((z) => z.v > 1).map((z) => la(z)).join(' y ')}, llevan el borde dorado.</li>
         <li>Si os vais de una zona sigue siendo vuestra, pero vacía. {C.dadosBarrio ? 'Aun así, el barrio la defiende.' : 'El rival puede quedársela sin tirar.'}</li>
-        <li>Caben {C.aforo} de cada equipo por zona. En casa caben todos y nadie la puede atacar.</li>
+        <li>Caben {C.aforo} de cada equipo por zona. En la base caben todos y nadie la puede atacar.</li>
       </ul>
       <h3>Las tres órdenes</h3>
       <ul className="lista">
@@ -52,7 +55,7 @@ export function Libro({ T, onCierra }) {
         <li>Un dado por persona, más los apoyos. Se suman y gana el número más alto.</li>
         <li>Quien defiende {C.bonoDefensa ? `suma ${C.bonoDefensa} y ` : ''}gana los empates.{C.dadosBarrio ? ` El barrio tira ${C.dadosBarrio} ${C.dadosBarrio > 1 ? 'dados' : 'dado'} a su favor.` : ''}</li>
         <li>Si llegáis los dos a la vez a una zona sin nadie, nadie tiene ventaja. Con empate queda sin dueño y cada uno vuelve a su sitio.</li>
-        <li>Quien pierde vuelve a casa.</li>
+        <li>Quien pierde vuelve a su base.</li>
         <li>Si os cruzáis por el camino no chocáis.</li>
       </ul>
       <h3>Los puntos de cada turno</h3>

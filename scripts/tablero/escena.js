@@ -7,13 +7,13 @@ import * as P from './piezas.js'
 const EL = (50 * Math.PI) / 180, SE = Math.sin(EL), CE = Math.cos(EL), g = (y) => y / SE
 const TIERRA = { nevado: ['#a9c48a', 0.47], cesped: ['#93b668', 0.36], plaza: ['#dcc39a', 0.2], calle: ['#aba298', 0.22] }
 
-const BARRIO = ['#d3b18c', '#c0b0ca', '#a8bcc4', '#b7c295'] // el suelo de cada distrito, para distinguirlos de un vistazo
+const BARRIO = ['#d3b18c', '#a8bcc4', '#b7c295', '#c0b0ca'] // el suelo de cada distrito, para distinguirlos de un vistazo
 
 function monta(zonas, solo) {
   const M = creaMapa(zonas), { caja, cil, bola, losa, pon, en, az } = P
   M.zonas.forEach((z, i) => {
     if (solo && !solo.includes(z.d)) return
-    P.siembra(i * 97 + 11); const vip = z.v > 1, s0 = SUELO[z.d] || 'calle', suelo = s0 === 'cesped' && z.di != null && z.di !== 3 ? 'plaza' : s0, [c0, n] = TIERRA[suelo], c = suelo === 'calle' || (suelo === 'plaza' && z.di != null) ? BARRIO[z.di ?? 0] : c0, b = M.borde[i].map((p) => [p[0], g(p[1])])
+    P.siembra(i * 97 + 11); const vip = z.v > 1, s0 = SUELO[z.d] || 'calle', suelo = s0 === 'cesped' && z.di != null && z.di !== 2 ? 'plaza' : s0, [c0, n] = TIERRA[suelo], c = suelo === 'calle' || (suelo === 'plaza' && z.di != null) ? BARRIO[z.di ?? 0] : c0, b = M.borde[i].map((p) => [p[0], g(p[1])])
     losa(b, 0, 1.3, vip ? '#e8ae2e' : '#efe6d0', { n: 0.2, v: 0 }); const cx = z.x, cz = g(z.y); losa(b.map((p) => [cx + (p[0] - cx) * (vip ? 0.93 : 0.968), cz + (p[1] - cz) * (vip ? 0.93 : 0.968)]), 1.1, 0.5, c, { n, v: 0, e: suelo === 'calle' || suelo === 'plaza' ? -4 : 0 })
     const corte = (y) => { const X = b.flatMap((p, k) => { const q = b[(k + 1) % b.length], t = (y - p[1]) / (q[1] - p[1]); return t >= 0 && t <= 1 ? [p[0] + (q[0] - p[0]) * t] : [] }); return Math.min(cx - Math.min(...X), Math.max(...X) - cx) }
     const mx = Math.min(corte(cz - 28), corte(cz + 20), corte(cz)), mz = Math.min(cz - Math.min(...b.map((p) => p[1])), Math.max(...b.map((p) => p[1])) - cz)

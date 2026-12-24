@@ -12,10 +12,10 @@ export const PODER = {
   desempate: 'Si ataca, el empate es vuestro. Y si gana por 0 o 1, roba un recurso',
   salta: 'Puede moverse dos zonas',
   cosecha: 'Si no se mueve, su zona da un recurso más',
-  cura: 'Si pierde, se va a una zona vuestra de al lado y no a casa',
+  cura: 'Si pierde, se va a una zona vuestra de al lado y no a la base',
   minimo: 'Su dado nunca baja de 3',
 }
-export const ASES = { doble: ['Doble o nada', 'Su dado cuenta doble este turno'], humano: ['Escudo humano', 'Si su grupo pierde, nadie vuelve a casa'] }
+export const ASES = { doble: ['Doble o nada', 'Su dado cuenta doble este turno'], humano: ['Escudo humano', 'Si su grupo pierde, nadie vuelve a la base'] }
 const REFUERZOS = [['Muñeco de nieve', 'muneco'], ['Reno', 'reno'], ['Elfo', 'elfo'], ['Pingüino', 'pinguino']]
 export const otro = (e) => 1 - e
 

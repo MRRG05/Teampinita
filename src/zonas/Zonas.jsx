@@ -5,6 +5,7 @@ import { Hoja, Libro } from './Libro'
 import { masVotado } from './bot'
 import Tablero, { Cara, Ico, Vista, nom, pc } from './Tablero'
 import { CIFRAS as C } from './config'
+import { la } from './mapa'
 import { APOYOS, ASES, PODER, RECURSOS, acepta, agrupa, apoyables, ataques, destino, destinos, distrito, en, enBus, gasto, lider, manda1, opciones, orden, otro, pega, puedeExprimir, suyos, tieneAs } from './reglas'
 import './zonas.css'
 
@@ -13,7 +14,6 @@ const HACE = { comida: '+1 a cada dado', alcohol: 'un dado más, con riesgo', en
 const LOS = ['las niñas', 'los niños'], LOSM = ['Las niñas', 'Los niños'], EQ = ['Niñas', 'Niños']
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`
 const mayus = (t) => t.replace(/^./, (c) => c.toUpperCase())
-export const la = (z) => (z.a ? `${z.a} ${z.n}` : z.n) // «el Metro»
 const a = (z) => `a ${la(z)}`.replace(/^a el /, 'al ')
 export const junta = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0] || '')
 const zonasDe = (S, M, e) => S.o.filter((o, i) => o === e && M.zonas[i].base == null).length
@@ -54,7 +54,7 @@ function Batalla({ S, M, b, mio, n, total, onSigue }) {
     return () => { clearTimeout(x); clearTimeout(y) }
   }, [])
   const dice = b.empate ? `${z.n}: empate` : !b.choque && !b.gana ? `${LOSM[d]} aguantan en ${la(z)}` : b.dueno === gana ? `${LOSM[gana]} se quedan ${la(z)}` : `¡${LOSM[gana]} conquistan ${la(z)}!`
-  const pierden = (b.gana ? b.D : b.A).some((t) => t.j != null && !t.apoya), luego = b.empate ? 'Es de nadie y cada uno vuelve a donde estaba.' : [b.dueno != null && gana !== b.dueno ? `Un punto extra por quitársela a ${LOS[otro(gana)]}.` : '', b.robo ? `Y roban 1 de ${NOMBRE[b.robo].toLowerCase()}.` : '', !pierden ? '' : b.humano ? 'Escudo humano: nadie vuelve a casa.' : 'Quien pierde vuelve a casa.'].filter(Boolean).join(' ')
+  const pierden = (b.gana ? b.D : b.A).some((t) => t.j != null && !t.apoya), luego = b.empate ? 'Es de nadie y cada uno vuelve a donde estaba.' : [b.dueno != null && gana !== b.dueno ? `Un punto extra por quitársela a ${LOS[otro(gana)]}.` : '', b.robo ? `Y roban 1 de ${NOMBRE[b.robo].toLowerCase()}.` : '', !pierden ? '' : b.humano ? 'Escudo humano: nadie vuelve a la base.' : 'Quien pierde vuelve a su base.'].filter(Boolean).join(' ')
   const Lado = ({ e, l, titulo, ap, bono }) => (
     <section className={`e${e}`}><h4>{titulo}</h4><ul>{l.map((t, i) => <Tirada key={i} S={S} t={t} eq={t.barrio ? null : e} k={i} listo={listo} />)}</ul>
       <p>{APOYOS.filter((r) => ap?.[r]).map((r) => <span key={r} className="zo-chapa"><Ico k={r} s={16} />{NOMBRE[r]}</span>)}{bono > 0 && <span className="zo-chapa">+{bono} por defender</span>}</p></section>
@@ -138,7 +138,7 @@ export default function Zonas({ S, M, T, yo, plan, setPlan, manda, ideas, notas 
   const ordena = (j, o) => { const ord = { ...plan.ord }, fijo = { ...plan.fijo }; delete ord[j]; delete fijo[j]; if (o) ord[j] = o; else fijo[j] = 1; pon({ ...plan, ord, fijo }) }
   function va(z) {
     const p = S.pos[sel]
-    if (!validas[z]) return setFicha({ txt: z === M.base[otro(mio)] ? 'La casa del otro equipo no se toca.' : modo === 'apoyar' ? 'Solo se apoya a una zona de al lado.' : `${mayus(la(M.zonas[z]))} queda lejos. Haría falta transporte.` })
+    if (!validas[z]) return setFicha({ txt: z === M.base[otro(mio)] ? 'La base del rival no se toca.' : modo === 'apoyar' ? 'Solo se apoya a una zona de al lado.' : `${mayus(la(M.zonas[z]))} queda lejos. Haría falta transporte.` })
     if (modo === 'apoyar') ordena(sel, z === p ? null : { k: 'apoyar', z })
     else {
       if (z !== p && M.zonas[z].base == null && suyos(S, mio).filter((j) => j.id !== sel && destino(S, plan, j.id) === z).length >= C.aforo) return setFicha({ txt: `En ${la(M.zonas[z])} ya hay ${C.aforo}, que es lo que cabe.` })
@@ -167,7 +167,7 @@ export default function Zonas({ S, M, T, yo, plan, setPlan, manda, ideas, notas 
   const F = ficha?.z != null ? M.zonas[ficha.z] : null, b = revela && i >= 0 && revela.batallas[i], conRec = plan0 && fase === 1, mia = F && S.o[ficha.z] === mio
   const datos = F && (F.base != null ? 'No se puede conquistar. Aquí vuelve quien pierde.' : `${F.v > 1 ? 'Zona VIP: 2 puntos' : '1 punto'} por turno y ${NOMBRE[F.t].toLowerCase()}. ${S.o[ficha.z] == null ? 'No es de nadie.' : `Es de ${LOS[S.o[ficha.z]]}${en(S, ficha.z, S.o[ficha.z]).length ? `, con ${en(S, ficha.z, S.o[ficha.z]).length} dentro` : C.dadosBarrio ? ' y solo está el barrio' : ', sin nadie dentro'}.`} ${T.distritos[F.di].n}: tenéis ${distrito(M, F.di).filter((z) => S.o[z] === mio).length} de 3.`)
   const enJuego = conRec ? [...new Set([...Object.keys(A).filter((z) => S.o[z] === otro(mio) && !libreZ(z)).map(Number), ...Object.keys(plan.ap).map(Number), ...mas])] : []
-  const donde = (j) => { const o = orden(plan, j.id); return o.k === 'mover' ? `va ${a(M.zonas[o.z])}` : o.k === 'apoyar' ? `apoya ${a(M.zonas[o.z])}` : o.k === 'exprimir' ? `exprime ${la(M.zonas[S.pos[j.id]])}` : S.pos[j.id] === M.base[mio] ? 'en casa' : 'vigila' }
+  const donde = (j) => { const o = orden(plan, j.id); return o.k === 'mover' ? `va ${a(M.zonas[o.z])}` : o.k === 'apoyar' ? `apoya ${a(M.zonas[o.z])}` : o.k === 'exprimir' ? `exprime ${la(M.zonas[S.pos[j.id]])}` : S.pos[j.id] === M.base[mio] ? 'en la base' : 'vigila' }
   const BotonAs = () => <button className={`zo-btn papel as ${as ? 'on' : ''}`} onClick={() => setHoja('as')}>{as ? ASES[as][0] : 'Tu as'}</button>
   return (
     <div className="zo">
@@ -194,7 +194,7 @@ export default function Zonas({ S, M, T, yo, plan, setPlan, manda, ideas, notas 
 
         {activa && manda && fase === 0 && <ul className="zo-gente">{suyos(S, mio).map((j) => { const o = orden(plan, j.id), m = o.k === 'mover' ? (S.o[o.z] === mio ? 'v' : 'a') : o.k === 'vigilar' ? (S.pos[j.id] === M.base[mio] ? 'c' : 'q') : o.k === 'apoyar' ? 'p' : 'x'; return <li key={j.id}><button className={sel === j.id ? 'sel' : ''} onClick={() => elige(j)} aria-label={`${j.name}: ${donde(j)}`}><Cara j={j} s={37} jefe={j.id === jefe.id} /><i className={m}><Icono k={{ v: 'mover', a: 'mover', c: 'casa', q: 'apoyar', p: 'apoyar', x: 'exprimir' }[m]} s={12} /></i><small>{nom(j)}</small></button></li> })}</ul>}
 
-        {activa && !manda && <div className="zo-mias">{Array.from({ length: C.ideas }, (_, k) => mias[k] ? <button key={k} onClick={() => opina(mias[k].z, mias[k].k)} aria-label={`Quitar: ${frase(mias[k], S, M, mio)}`}><Vista z={M.zonas[mias[k].z]} w={38} /><span>{frase(mias[k], S, M, mio)}</span></button> : <span key={k} className="hueco">Idea {k + 1}</span>)}<input id="zo-nota" value={nota} maxLength={80} onChange={(e) => setNota(e.target.value)} placeholder="Un mensaje para el líder, si quieres" aria-label="Mensaje para el líder" /></div>}
+        {activa && !manda && <div className="zo-mias">{Array.from({ length: C.ideas }, (_, k) => mias[k] ? <button key={k} onClick={() => opina(mias[k].z, mias[k].k)} aria-label={`Quitar: ${frase(mias[k], S, M, mio)}`}><Vista z={M.zonas[mias[k].z]} w={30} /><span>{frase(mias[k], S, M, mio)}</span></button> : <span key={k} className="hueco">Idea {k + 1}</span>)}<input id="zo-nota" value={nota} maxLength={80} onChange={(e) => setNota(e.target.value)} placeholder="Un mensaje para el líder, si quieres" aria-label="Mensaje para el líder" /></div>}
 
         {conRec && <div className="zo-ataques">
           {enJuego.map((z) => { const van = suyos(S, mio).filter((j) => destino(S, plan, j.id) === z).length, ap = suyos(S, mio).filter((j) => plan.ord[j.id]?.k === 'apoyar' && plan.ord[j.id].z === z).length; return <section key={z}><h4><button onClick={() => setFoco({ z, zoom: 1.6 })}>{M.zonas[z].n}</button><small>{van ? `${S.o[z] === mio ? 'Defendéis' : S.o[z] == null ? 'Vais' : 'Atacáis'} con ${plural(van + ap, 'dado', 'dados')}${hay(z) ? ` contra ${en(S, z, otro(mio)).length}` : ''}` : 'No tenéis a nadie: iría de farol'}</small>{letreros[z] && !libreZ(z) && <b className={letreros[z].tono}>{letreros[z].txt}</b>}</h4><div>{APOYOS.map((r) => <button key={r} className={plan.ap[z]?.[r] ? 'on' : ''} disabled={!plan.ap[z]?.[r] && queda(r) <= 0} aria-pressed={!!plan.ap[z]?.[r]} onClick={() => apoya(z, r)}><Ico k={r} s={22} /><span>{NOMBRE[r]}<small>{HACE[r]}</small></span></button>)}</div></section> })}

@@ -100,7 +100,7 @@ export default function Tablero({ S, M, T, planes, sel, onZona, onCara, jefes = 
             return (
               <g key={i} transform={`translate(${z.x} ${z.y})`} className={`sitio ${vale(i) ? '' : 'apaga'}`}>
                 <g className="paso">
-                  <g className={`nombre ${casa ? `e${z.base}` : ''}`} transform={`translate(0 ${casa ? (z.base ? -36 : -31) : -40})`}><text style={casa ? null : { stroke: T.distritos[z.di].c }}>{z.n}</text></g>
+                  <g className={`nombre ${casa ? `e${z.base}` : ''}`} transform={`translate(0 ${casa ? (z.base ? 11 : 6) : -40})${z.n.length > 13 && !casa ? ' scale(.92)' : ''}`}><text style={casa ? null : { stroke: T.distritos[z.di].c }}>{z.n}</text></g>
                   {z.v && <g transform="translate(-34 40)"><circle r="8" className={`coin ${z.v > 1 ? 'gorda' : ''}`} /><circle r="6" className="coin2" /><text y="3.900">{z.v}</text></g>}
                   {z.t && <g transform="translate(34 40)"><circle r="8" className="coin" /><svg x="-6" y="-6" width="12" height="12" viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: icono(z.t) }} /></g>}
                   {!casa && S.o[i] != null && <g transform="translate(-36 -14)" className={`bandera e${S.o[i]}`}><path d="M0 12v-24" className="palo" /><path d="M0 -12h15l-4 5l4 5h-15z" />{completo(S, M, z.di, S.o[i]) && <path d="M6.500 -10.800l1.200 2.500l2.700 .3l-2 1.900l.5 2.700l-2.400 -1.300l-2.400 1.300l.5 -2.700l-2 -1.900l2.700 -.3z" className="estrella" />}</g>}

@@ -5,13 +5,13 @@
 const Z = (n, a, d, t, di, v, x, y) => ({ n, a, d, t, di, v, x, y })
 export default {
   titulo: ['La conquista', 'de la ciudad'], lugar: 'la ciudad',
-  distritos: [{ n: 'Hostelería', a: 'la', c: '#a8501c' }, { n: 'Ocio y deporte', a: 'el', c: '#6b3fa0' }, { n: 'Comercio y metro', a: 'el', c: '#0f6b78' }, { n: 'Parques', a: 'los', c: '#3d7424' }],
-  zonas: [
-    { n: 'Casa de ellas', a: 'la', base: 0, d: 'casa0', x: 200, y: 46 },
-    Z('Pizzería', 'la', 'pizza', 'comida', 0, 1, 52, 134), Z('Cervecera', 'la', 'nave', 'alcohol', 0, 1, 150, 156), Z('Gimnasio', 'el', 'gym', 'energia', 1, 1, 250, 149), Z('Karaoke', 'el', 'karaoke', 'transporte', 1, 1, 349, 138),
-    Z('Bar de tapas', 'el', 'tapas', 'alcohol', 0, 1, 50, 276), Z('Metro', 'el', 'metro', 'transporte', 2, 2, 151, 284), Z('Estadio', 'el', 'estadio', 'energia', 1, 2, 249, 276), Z('Lago', 'el', 'lago', 'comida', 3, 1, 350, 284),
-    Z('Centro comercial', 'el', 'super', 'transporte', 2, 1, 51, 422), Z('Mercadillo', 'el', 'mercadillo', 'energia', 2, 1, 150, 411), Z('Skatepark', 'el', 'skate', 'alcohol', 3, 1, 250, 404), Z('Parque', 'el', 'parque', 'comida', 3, 1, 348, 426),
-    { n: 'Casa de ellos', a: 'la', base: 1, d: 'casa1', x: 200, y: 514 },
+  distritos: [{ n: 'Restaurantes', a: 'los', c: '#a8501c' }, { n: 'Ciudad', a: 'la', c: '#0f6b78' }, { n: 'Deporte', a: 'el', c: '#3d7424' }, { n: 'Alcohol', a: 'el', c: '#6b3fa0' }],
+  zonas: [ // cada distrito es una columna y da un solo recurso
+    { n: 'Pastelería', a: 'la', base: 0, d: 'pasteleria', x: 200, y: 46 },
+    Z('Trattoria', 'la', 'trattoria', 'comida', 0, 1, 52, 134), Z('Casco antiguo', 'el', 'iglesia', 'transporte', 1, 1, 150, 156), Z('Pádel', 'el', 'padel', 'energia', 2, 1, 250, 149), Z('Café con libros', 'el', 'libros', 'alcohol', 3, 1, 349, 138),
+    Z('Kebab', 'el', 'kebab', 'comida', 0, 1, 50, 276), Z('Metro', 'el', 'estacion', 'transporte', 1, 2, 151, 284), Z('Campus', 'el', 'campus', 'energia', 2, 2, 249, 276), Z('Cervecería', 'la', 'cerveceria', 'alcohol', 3, 1, 350, 284),
+    Z('Pizzería', 'la', 'pizzalarga', 'comida', 0, 1, 51, 422), Z('Barrio nuevo', 'el', 'torre', 'transporte', 1, 1, 150, 411), Z('Gimnasio', 'el', 'fitness', 'energia', 2, 1, 250, 404), Z('Bar de carretera', 'el', 'motero', 'alcohol', 3, 1, 348, 426),
+    { n: 'Taberna', a: 'la', base: 1, d: 'taberna', x: 200, y: 514 },
   ],
   // eq 0 niñas, 1 niños. Las parejas de ventajas, en PODER (reglas.js)
   gente: [
