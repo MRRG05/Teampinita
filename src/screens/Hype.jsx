@@ -76,6 +76,7 @@ export function Serie({ day, parar }) {
         ? <video key={sel} src={`/serie/${sel}.mp4`} poster={`/serie/${sel}.jpg`} controls autoPlay playsInline onEnded={() => setOn(false)} />
         : <button className="hy-poster" style={{ backgroundImage: `url(/serie/${sel}.jpg)` }} aria-label={`Ver el vídeo del ${fmtDay(sel)}`} onClick={() => setOn(true)}><span>▶</span><b>{sel === day ? 'El de esta noche' : 'El de anoche'}</b><small>Un minuto, con sonido</small></button>}
       {list.length > 1 && <button className="btn small" onClick={() => { setOn(false); setSel(sel === day ? list[1] : day) }}>{sel === day ? '¿Te perdiste el de anoche?' : 'Volver al de esta noche'}</button>}
+      <p className="hint">Todos los vídeos están en 🕹️ Salón, en el cine.</p>
     </div>
   )
 }

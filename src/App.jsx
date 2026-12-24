@@ -13,6 +13,7 @@ import Ranking from './screens/Ranking'
 import History from './screens/History'
 import Wall from './screens/Wall'
 import Me from './screens/Me'
+import Cine from './screens/Cine'
 import Gala from './screens/Gala'
 import { MisionDemo } from './screens/Mision'
 import { FraseDemo } from './screens/Frase'
@@ -109,6 +110,7 @@ export default function App() {
   if (demo) return <Demo k={demo} />
   const q = new URLSearchParams(location.search)
   if (q.get('hackeo')) return <HackDemo q={q} />
+  if (q.get('cine')) return <div className="app"><Cine /></div>
   if (q.get('gala')) return <GalaDemo final={!!q.get('final')} />
   if (q.get('trofeos')) return <Suspense fallback={<div className="loading">Cargando…</div>}><TrofeosDemo /></Suspense>
   if (q.get('mision')) return <><MisionDemo /><DialogHost /></>
