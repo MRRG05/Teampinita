@@ -4,9 +4,8 @@ import { quieto } from './Fuego'
 
 // El bombo. En 3D de verdad (bombo3d.js, que se carga aparte porque pesa) y, si el móvil no puede con ello, dibujado en 2D.
 // fuera: las bolas que ya no están. sale: la que está saliendo, y hace: hace cuántos ms que empezó. ritmo: 0 parado, 1 normal, 2 a tope.
-// TARDA: lo que tarda la bola en verse en grande, en ms. Deja en --hx y --hy del padre el sitio del mote, debajo de la bola.
+// TARDA: lo que tarda la bola en verse en grande, en ms. La bola en grande la pone Bingo.jsx.
 export const TARDA = 1500
-const sitio = (el, p) => { if (p) { el.parentElement?.style.setProperty('--hx', `${Math.round(p.x)}px`); el.parentElement?.style.setProperty('--hy', `${Math.round(p.y)}px`) } }
 
 export default function Bombo(P) {
   const [plano, setPlano] = useState(false)
@@ -23,7 +22,7 @@ function Tres({ fuera = [], sale = null, hace = 1e6, ritmo = 1, solo = false, fa
       if (!vivo) return
       const cv = document.createElement('canvas'); caja.append(cv); cv.addEventListener('webglcontextlost', () => vivo && falla()); b = m.creaBombo(cv, { solo }); S.current = b
       let dpr = Math.min(2, devicePixelRatio || 1), antes = 0, media = 16, cuenta = 0, mitad = false, turno = false
-      const mide = () => { const r = caja.getBoundingClientRect(); sitio(caja, b.mide(r.width, r.height, dpr)) }
+      const mide = () => { const r = caja.getBoundingClientRect(); b.mide(r.width, r.height, dpr) }
       mide(); ro = new ResizeObserver(mide); ro.observe(caja)
       for (let i = 0; i < 40; i++) b.paso(0.03, TARDA) // que no se vean caer al abrir
       pon()
@@ -72,7 +71,7 @@ function Plano({ fuera = [], sale = null, hace = 1e6, ritmo = 1, solo = false })
     const mide = () => {
       const r = cv.getBoundingClientRect(); if (!r.width) return
       dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr)
-      R = Math.min(H * 0.4, W * (solo ? 0.4 : 0.255)); cx = solo ? W / 2 : Math.max(R * 1.2 + 6, W * 0.3); cy = H * 0.455; rb = Math.max(8, Math.round(R * T * 2 * dpr)); sitio(cv, { x: W * 0.77, y: H * 0.42 + Math.min(W * 0.17, H * 0.25) + 6 })
+      R = Math.min(H * 0.4, W * (solo ? 0.4 : 0.255)); cx = solo ? W / 2 : Math.max(R * 1.2 + 6, W * 0.3); cy = H * 0.455; rb = Math.max(8, Math.round(R * T * 2 * dpr))
     }
     mide(); const ro = new ResizeObserver(mide); ro.observe(cv)
     document.fonts?.ready.then(() => dibujos.clear())
@@ -154,7 +153,7 @@ function Plano({ fuera = [], sale = null, hace = 1e6, ritmo = 1, solo = false })
       x.fillStyle = oro(bx - R * 0.2, by, bx + R * 0.2, by); x.beginPath(); x.moveTo(bx - R * 0.24, by - R * 0.12); x.lineTo(bx + R * 0.24, by - R * 0.12); x.lineTo(bx + R * 0.15, by + R * 0.06); x.lineTo(bx - R * 0.15, by + R * 0.06); x.fill()
       if (salida) {
         const t = (performance.now() - salida.t) / TARDA
-        if (t >= 1) { const d = Math.min(W * 0.34, H * 0.5) * (1 - Math.exp(-(t - 1) * 9)); x.save(); x.shadowColor = '#ffe27a'; x.shadowBlur = 26; x.drawImage(dibujo(salida.n, 380), W * 0.77 - d / 2, H * 0.42 - d / 2, d, d); x.restore() } else {
+        if (t < 1) {
           let px, py, d = 2 * T * R, giraB = 0
           if (t < 0.42) { const e = (t / 0.42) ** 2; px = cx + salida.x * R * (1 - e); py = cy + (salida.y + (1.02 - salida.y) * e) * R }
           else { const e = (t - 0.42) / 0.58, q = e * e * (3 - 2 * e); px = bx + (hx - bx) * q; py = by + (hy - by) * q + Math.sin(q * Math.PI) * R * 0.1; d *= 1 + q * 0.55; giraB = q * 9 }

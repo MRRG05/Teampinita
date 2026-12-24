@@ -13,6 +13,7 @@ import Bombo, { TARDA } from './Bombo'
 import { Pin } from './CasinoHoy'
 import './bingo.css'
 
+const ENTRA = 1700 // la bola se ve antes en grande y luego entra en la fila de las últimas (ms)
 const RITMOS = [[7.5, 'Con calma'], [6, 'Normal'], [4.8, 'A toda mecha']]
 const cantaSola = (me) => { const v = localStorage.getItem('tp_bingo_voz'); return v == null ? !!me.is_admin : v === '1' }
 const claveVoz = (name) => corto(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -168,11 +169,12 @@ function Partida({ j, A, me, d, hora, mal, canta, pide, onVoz, onClose }) {
     else if (ult && !ult.sigue) { if (t >= Math.max(+new Date(ult.para), sale + 300)) fase = 'duda' }
     else if (ult && t < new Date(ult.sigue) - 300) fase = ult.voces.some((v) => v.que === 'linea' && v.gana) ? 'linea' : 'falso'
     const lim = i === 90 && !fin && !j.para_at ? Math.max(0, Math.ceil(((j.base === 90 ? +new Date(j.t0) : saleA(j, 90)) + 25000 - t) / 1000)) : null
-    return { i, vis, fase, cuenta: t < comienzo ? Math.ceil((comienzo - t) / 1000) : 0, lim, seco: !fin && !j.para_at && i >= j.bolas.length && i < 90 }
+    const fila = !fin && t < sale + ENTRA ? i - 1 : i
+    return { i, vis, fila, fase, cuenta: t < comienzo ? Math.ceil((comienzo - t) / 1000) : 0, lim, seco: !fin && !j.para_at && i >= j.bolas.length && i < 90 }
   }, [j])
   const [s, setS] = useState(calcula)
   useEffect(() => { const f = () => setS((o) => { const n = calcula(); return Object.keys(n).every((k) => n[k] === o[k]) ? o : n }); f(); const x = setInterval(f, 90); return () => clearInterval(x) }, [calcula])
-  const { i, vis, fase, cuenta, lim } = s, actual = vis ? j.bolas[vis - 1] : null
+  const { i, vis, fila, fase, cuenta, lim } = s, actual = vis ? j.bolas[vis - 1] : null
   const [marcas, setMarcas] = useState(() => new Set(guardadas(j.id))), [tablero, setTablero] = useState(!mios.length), [mio, setMio] = useState(null), [aviso, setAviso] = useState('')
   useWakeLock(true)
   useEffect(() => { const y = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = y } }, [])
@@ -229,7 +231,7 @@ function Partida({ j, A, me, d, hora, mal, canta, pide, onVoz, onClose }) {
   useEffect(() => () => bingoSon.para(), [])
 
   // En la fila de abajo la primera es la que acaba de salir: así el número está siempre a la vista, aunque el bombo no se viera
-  const ultimas = j.bolas.slice(Math.max(0, vis - 5), vis).reverse(), acabada = j.estado === 'fin'
+  const ultimas = j.bolas.slice(Math.max(0, fila - 5), fila).reverse(), acabada = j.estado === 'fin'
   const filaDe = (nums) => new Set(filas(nums).flatMap((f, k) => (f.every((x) => !x || fuera.has(x)) ? [k] : [])))
   const faltan = (v) => { const f = filas(v.nums).map((x) => x.filter((n) => n && !fuera.has(n)).length); return v.que === 'bingo' ? f[0] + f[1] + f[2] : Math.min(...f) }
   const falsas = voces.filter((v) => v.ok === false)
@@ -243,11 +245,11 @@ function Partida({ j, A, me, d, hora, mal, canta, pide, onVoz, onClose }) {
       </div>
       <div className="bg-escena">
         <Bombo fuera={j.bolas.slice(0, Math.max(0, i - 1))} sale={i ? j.bolas[i - 1] : null} hace={i > j.base ? hora() - saleA(j, i) : 1e6} ritmo={fase === 'cuenta' ? (cuenta < 4 ? 2 : 1) : parada || i === 90 ? 0 : 1} />
-        <div className="bg-heroe" aria-live="polite">{actual && <b key={vis}><span className="oculto">{actual}. </span>{mote(actual)}</b>}</div>
+        <div className="bg-heroe" aria-live="polite">{actual && <div key={vis} className="bg-sale"><Bola n={actual} cls="grande" /><b>{mote(actual)}</b></div>}</div>
         {cuenta > 0 && <div className="bg-cuenta"><small>Se cierran los cartones</small><b key={cuenta}>{cuenta}</b><span className="bg-caras">{j.gente.map((g) => <Avatar key={g.id} name={quien(d, g.id).name} emoji={quien(d, g.id).emoji} size={34} mood="happy" />)}</span></div>}
         {fase === 'arranca' && <div className="bg-cuenta"><Titulo text="¡Suerte!" /></div>}
       </div>
-      <div className="bg-ultimas"><span>{vis ? `Bola ${vis}` : ''}</span>{ultimas.map((n, k) => <Bola key={n} n={n} cls={k ? '' : 'ultima'} />)}<button onClick={() => { sfx.tap(); setTablero(!tablero) }} aria-pressed={tablero} hidden={!mios.length}>{tablero ? 'Mi cartón' : 'Tablero'}</button></div>
+      <div className="bg-ultimas"><span>{vis ? `Bola ${vis}` : ''}</span>{ultimas.map((n, k) => <Bola key={n} n={n} cls={k || fila < vis ? '' : 'ultima'} />)}<button onClick={() => { sfx.tap(); setTablero(!tablero) }} aria-pressed={tablero} hidden={!mios.length}>{tablero ? 'Mi cartón' : 'Tablero'}</button></div>
       {tablero ? <div className="bg-tablero" aria-label="Números que han salido">{Array.from({ length: 90 }, (_, k) => k + 1).map((n) => <i key={n} className={`${fuera.has(n) ? 'si' : ''} ${n === actual ? 'ya' : ''}`} style={{ '--b': COLOR[decena(n)][1] }}>{n}</i>)}</div>
         : <div className={`bg-mios ${mios.length === 1 ? 'uno' : ''}`}>{mios.map((c, k) => <Carton key={k} nums={c} n={k + 1} de={mios.length} marcas={marcas} onToca={toca} serie={serieDe(c)} />)}</div>}
       <p className={`bg-aviso ${aviso || lim != null ? 'ya' : ''}`} role="status">{aviso || (s.seco || mal ? 'Se ha ido la conexión. Volviendo…' : lim != null ? `¡No quedan bolas! ${lim} s para cantar` : pena > vis ? `Por la falsa alarma, sin cantar hasta la bola ${pena}` : mios.length ? 'Mantén pulsado para cantar' : 'Estás mirando la partida')}</p>
