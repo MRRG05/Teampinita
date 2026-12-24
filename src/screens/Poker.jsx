@@ -12,7 +12,7 @@ import { Fichas } from './Casino'
 import { Pin } from './CasinoHoy'
 import { llega, son, suspense, usePokerFx } from './pokerFx'
 
-const Carta = ({ c, cls = '', style }) => <img className={`pk-c ${cls}`} style={style} src={c == null ? DORSO : cartaSrc(c)} alt="" draggable={false} />
+export const Carta = ({ c, cls = '', style }) => <img className={`pk-c ${cls}`} style={style} src={c == null ? DORSO : cartaSrc(c)} alt="" draggable={false} />
 const viva = (s) => s.status === 'in' || s.status === 'allin'
 
 export default function Poker({ A, me, d, reload }) {
@@ -82,7 +82,7 @@ function Reloj({ left, de }) {
 }
 
 // Mi tiempo: una barra encima de los botones y, en los últimos segundos, el número en grande y un latido
-function MiReloj({ left, de }) {
+export function MiReloj({ left, de }) {
   const [desde] = useState(() => ({ left: Math.min(de, left), at: Date.now() }))
   const [s, setS] = useState(Math.ceil(desde.left))
   useEffect(() => { const i = setInterval(() => setS(Math.max(0, Math.ceil(desde.left - (Date.now() - desde.at) / 1000))), 200); return () => clearInterval(i) }, [])
