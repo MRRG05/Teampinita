@@ -17,7 +17,7 @@ import { pic } from './portadaArt'
 //  Final (146-185 s), Noche de paz en Belén: la sala se vuelve el portal, María da a luz con aros dorados (sin falsas),
 //    el Niño Jesús va al pesebre y luego se le arrulla: cada aro acertado sobre la estrella toca una nota de «Noche de paz».
 const TIME = 185
-const P2 = 50000, P3 = 100000, PAULA = 112000, BELEN = 146000
+const P2 = 48000, P3 = 92000, PAULA = 110000, BELEN = 146000
 const PHASES = [
   { at: 0, name: 'Primeros partos', desc: 'Cada bebé a la incubadora de SU COLOR' },
   { at: P2, name: '¡Manda el nombre!', desc: 'Ahora el color no cuenta: mira el NOMBRE' },
@@ -170,7 +170,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
     const good = () => { S.streak++; S.mult = multOf(S.streak) }
     const bad = () => { S.streak = 0; S.mult = 1 }
     const add = (n) => { S.score = Math.max(0, S.score + n) }
-    const say = (who, arr, now, dur = 1500) => { const txt = Array.isArray(arr) ? arr[Math.floor(Math.random() * arr.length)] : arr; const b = { txt, at: now, dur }; if (who === 'c') cris_ = b; else if (who === 'm') momB = b; else dadB = b }
+    const say = (who, arr, now, dur = 1500) => { const txt = Array.isArray(arr) ? arr[Math.floor(Math.random() * arr.length)] : arr; const old = who === 'c' ? cris_ : who === 'm' ? momB : dadB; const b = { txt, at: now, dur, prev: old && old.at <= now ? old : null }; if (who === 'c') cris_ = b; else if (who === 'm') momB = b; else dadB = b }
     const float = (x, y, txt, ok) => floats.push({ x, y, txt, ok, at: clock() })
     const burst = (x, y, cols, n = 12) => { const at = clock(); for (let k = 0; k < n; k++) parts.push({ x, y, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 5 - 1, at, c: cols[k % cols.length] }) }
 
@@ -249,10 +249,10 @@ export default function Paritorio({ seed, theme, onFinish }) {
     function genContr(now) {
       while (nextPeak < now + 6500) {
         const ph = phaseAt(nextPeak)
-        const fake = ph >= 1 && rng.next() < [0, 0.25, 0.32, 0][ph]
+        const fake = ph >= 1 && rng.next() < [0, 0.25, 0.26, 0][ph]
         const c = { peak: nextPeak, w: [430, 380, 340, 380][ph] * (0.85 + rng.next() * 0.3), amp: fake ? 0.36 + rng.next() * 0.12 : 0.78 + rng.next() * 0.22, fake }
         contr.push(c)
-        nextPeak += [1750, 1500, 1300, 950][ph] + rng.next() * [650, 550, 500, 150][ph]
+        nextPeak += [1750, 1500, 1200, 950][ph] + rng.next() * [650, 550, 450, 150][ph]
       }
       while (contr.length && contr[0].peak < now - 4000) contr.shift()
     }
@@ -284,7 +284,7 @@ export default function Paritorio({ seed, theme, onFinish }) {
       const r = makeRng(seed + 5000 + momN * 17)
       const twins = ph >= 1 && r.next() < 0.22
       let special = null
-      if (ph === 2) { const x = r.next(); special = x < 0.3 ? 'prem' : x < 0.52 ? 'jaund' : null }
+      if (ph === 2) { const x = r.next(); special = x < 0.42 ? 'prem' : x < 0.82 ? 'jaund' : null }
       const kind = ph === 0 ? 'color' : 'name'
       let slot = null
       if (!special) {
@@ -585,8 +585,11 @@ export default function Paritorio({ seed, theme, onFinish }) {
         } else {
           const a = dad.out ? Math.min(1, (now - dad.out) / 400) : Math.min(1, (now - dad.at) / 250)
           const shake = Math.sin(now / 40) * (now > dad.until - 1000 ? 2.5 : 0.8)
-          ctx.fillStyle = '#7fb0e0'; A.rr(ctx, dx - r * 0.9 + shake, dyy + r * 0.8, r * 1.8, door.h * 0.5, r * 0.4); ctx.fill()
-          A.drawHead(ctx, dx + shake + (dad.out ? a * 40 : (1 - a) * 20), dyy, r, { ...dad.who, eyes: dad.out ? 'squeeze' : 'wide', mouth: dad.out ? 'sad' : 'open', sweat: true, now })
+          ctx.save(); ctx.globalAlpha = dad.out ? Math.max(0, 1 - a) : a
+          const ox = dad.out ? a * 40 : (1 - a) * 20
+          ctx.fillStyle = '#7fb0e0'; A.rr(ctx, dx - r * 0.9 + shake + ox, dyy + r * 0.8, r * 1.8, door.h * 0.5, r * 0.4); ctx.fill()
+          A.drawHead(ctx, dx + shake + ox, dyy, r, { ...dad.who, eyes: dad.out ? 'squeeze' : 'wide', mouth: dad.out ? 'sad' : 'open', sweat: true, now })
+          ctx.restore()
           if (!dad.out) { // cuenta atrás
             const f = Math.max(0, (dad.until - now) / (dad.until - dad.at))
             ctx.strokeStyle = f < 0.35 ? '#ff3b5c' : '#ffe066'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(dx, dyy, r * 1.35, -Math.PI / 2, -Math.PI / 2 + f * 6.283); ctx.stroke()
@@ -598,7 +601,9 @@ export default function Paritorio({ seed, theme, onFinish }) {
       let effort = 0
       if (labor) effort = Math.max(0, Math.min(1, (A.contractionValue(contr, now) - 0.35) / 0.45))
       if (mom) {
-        const a = mom.state === 'in' ? Math.min(1, (now - mom.at) / 500) : mom.state === 'born' && now - mom.at > 1000 ? 1 - (now - mom.at - 1000) / 400 : 1
+        const a = mom.state === 'in' ? Math.min(1, (now - mom.at) / 500) : mom.state === 'born' && !mom.maria && now - mom.at > 1000 ? 1 - (now - mom.at - 1000) / 400 : 1
+        // la cama se queda: solo aparece/desaparece la mamá
+        if (a < 1) A.drawBed(ctx, bed.x, bed.y, bed.w, bed.h, mom.look.straw ? { straw: true, empty: true } : null, now, 0)
         ctx.save(); ctx.globalAlpha = Math.max(0, a)
         A.drawBed(ctx, bed.x, bed.y, bed.w, bed.h, { ...mom.look, mood: mom.mood || (now < angryUntil ? 'angry' : null), belly: mom.state === 'born' ? 0.2 : mom.twins ? 1.35 : 1, sheet: mom.paula ? '#e7f2ff' : null }, now, effort)
         ctx.restore()
@@ -734,12 +739,13 @@ export default function Paritorio({ seed, theme, onFinish }) {
       ctx.globalAlpha = 1
       while (floats.length && now - floats[0].at > 1000) floats.shift()
       // bocadillos
-      const bub = (b, x, y) => { if (b && now >= b.at && now - b.at < b.dur) A.bubble(ctx, x, y, b.txt, W, Math.min(1, (b.dur - (now - b.at)) / 200)) }
+      const bub = (b, x, y) => { if (b && now < b.at) b = b.prev; if (b && now >= b.at && now - b.at < b.dur) A.bubble(ctx, x, y, b.txt, W, Math.min(1, (b.dur - (now - b.at)) / 200)) }
       if (mom) { const mh = momHead(); bub(momB, mh.x + 10, mh.y - mh.r * 1.25) }
       bub(cris_, cris.x - 20, cris.y - cris.r * 1.25)
       if ((dad && !dad.out && !dad.faint) || (mario && !mario.gone && (!mario.faint || mario.up)) || stableAt != null) bub(dadB, door.x - 30, door.y - 6)
-      if (labor && contr.some(c => !c.fake && !c.hit && Math.abs(now - c.peak) <= 140) && mom.prog < mom.need) {
-        ctx.save(); ctx.globalAlpha = 0.85 + 0.15 * Math.sin(now / 60)
+      const pk = labor && mom.prog < mom.need ? contr.find(c => !c.fake && !c.hit && Math.abs(now - c.peak) <= 260) : null
+      if (pk) {
+        ctx.save(); ctx.globalAlpha = Math.min(1, (260 - Math.abs(now - pk.peak)) / 90)
         ctx.font = 'bold 15px system-ui'; ctx.fillStyle = '#ff2f7a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.textAlign = 'center'
         const ey = Math.max(roomTop + 12, belly.y - belly.r * 3.5)
         ctx.strokeText('¡EMPUJA!', belly.x, ey); ctx.fillText('¡EMPUJA!', belly.x, ey)

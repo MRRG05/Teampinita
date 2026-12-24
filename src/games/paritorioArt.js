@@ -276,6 +276,7 @@ function drawStrawBed(ctx, x0, y0, w, h, mom, now, effort) {
   const r = Math.min(h * 0.22, w * 0.12)
   const hx = x0 + w * 0.2, hy = y0 + h * 0.3
   ctx.fillStyle = '#f3e6c8'; rr(ctx, x0 + w * 0.05, y0 + h * 0.3, w * 0.28, h * 0.24, 12); ctx.fill()
+  if (mom.empty) return
   bodyAndHead(ctx, x0, y0, w, h, mom, now, effort, r, hx, hy)
 }
 
