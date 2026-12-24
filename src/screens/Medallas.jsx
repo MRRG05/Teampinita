@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Avatar } from '../caras'
 import { listNames, moves } from '../liga'
+import { fmtTime } from '../util'
 
 // Medallas graciosas: salen de las jornadas reveladas. Si empatan más de tres, esa medalla no se da (no tendría gracia).
 const hhmm = (s) => `${String(Math.floor(s / 3600) % 24).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`
@@ -21,12 +22,14 @@ export function medals(b, stats) {
   const win = (icon, title, list, min, why, low = false) => { // list: [[nombre, valor]]
     const ok = list.filter(([, v]) => v != null && (low ? v <= min : v >= min)); if (!ok.length) return null
     const top = (low ? Math.min : Math.max)(...ok.map(([, v]) => v)), who = ok.filter(([, v]) => v === top).map(([n]) => n)
-    return who.length <= 3 ? { icon, title, who, why: why(top) } : null
+    return who.length <= 3 ? { icon, title, who, why: why(top, who[0]) } : null
   }
   const T = (f) => Object.entries(tally).map(([n, t]) => [n, f(t)]), R = (k) => S.map((s) => [s.name, s[k]])
+  // first y last cuentan desde que se abre el día (unos a las 00:00 y otros a las 22:00); lo que se enseña es la hora del reloj
+  const hora = (n, k) => { const s = S.find((x) => x.name === n); return s[`${k}_at`] ? fmtTime(s[`${k}_at`]) : hhmm(s[k]) }
   return [
-    win('⚡', 'Culo inquieto', R('first'), 3 * 3600, (v) => `Ya estaba jugando a las ${hhmm(v)}`, true),
-    win('⏰', 'A última hora', R('last'), 20 * 3600, (v) => `Empezó una partida a las ${hhmm(v)}`),
+    win('⚡', 'Culo inquieto', R('first'), 3 * 3600, (v, n) => `Ya estaba jugando a las ${hora(n, 'first')}`, true),
+    win('⏰', 'A última hora', R('last'), 20 * 3600, (v, n) => `Empezó una partida a las ${hora(n, 'last')}`),
     win('🧠', 'Cerebrito', T((t) => t.right), 1, (v) => `${times(v, 'acierto', 'aciertos')} en el trivial`),
     win('🥈', 'Eterno segundón', T((t) => t.second), 1, (v) => `${times(v, 'vez', 'veces')} a un paso de ganar un juego`),
     win('🚀', 'Cohete', Object.entries(mv), 2, (v) => `Ha subido ${v} puestos de golpe`),

@@ -2,7 +2,7 @@ import { faceKey, honorees } from './caras'
 
 // Trofeos: se ganan una vez y son para siempre (las medallas graciosas, en cambio, cambian de dueño cada noche).
 // Salen de cuentas sobre datos que ya existen, no dan puntos de la liga y lo que depende de los resultados
-// solo cuenta con la jornada cerrada (stats.days[].ok), para no destripar nada antes de medianoche.
+// solo cuenta con la jornada cerrada (stats.days[].ok), para no destripar nada antes de la gala.
 const s = (n, one, many) => `${n} ${n === 1 ? one : many}`
 const H = 3600
 export const TIERS = ['', 'bronce', 'plata', 'oro']
@@ -12,7 +12,7 @@ export const CATS = [['fiel', 'Constancia'], ['juego', 'Juegos'], ['trivial', 'T
 export const TROFEOS = [
   { id: 'racha', cat: 'fiel', icon: '🔥', name: 'Racha de turrón', goals: [3, 6, 11], what: (n) => `Juega ${n} días seguidos`, now: (v) => s(v, 'día seguido', 'días seguidos') },
   { id: 'pleno', cat: 'fiel', icon: '📋', name: 'Todo hecho, jefe', goals: [1, 5, 10], what: (n) => `Haz los juegos y el trivial completo ${n === 1 ? 'un día' : `${n} días`}`, now: (v) => s(v, 'día completo', 'días completos') },
-  { id: 'estreno', cat: 'fiel', icon: '🍪', name: 'Recién horneado', goals: [1, 3, 6], what: (n) => `Empieza a jugar antes de las 00:15 ${n === 1 ? 'un día' : `${n} días`}`, now: (v) => s(v, 'estreno', 'estrenos') },
+  { id: 'estreno', cat: 'fiel', icon: '🍪', name: 'Recién horneado', goals: [1, 3, 6], what: (n) => `Empieza a jugar en el primer cuarto de hora ${n === 1 ? 'un día' : `${n} días`}`, now: (v) => s(v, 'estreno', 'estrenos') },
   { id: 'gallo', cat: 'fiel', icon: '🐓', name: 'Antes que el gallo', goals: [1, 3, 6], what: (n) => `Juega entre las 6 y las 9 de la mañana ${n === 1 ? 'un día' : `${n} días`}`, now: (v) => s(v, 'madrugón', 'madrugones') },
 
   { id: 'gana', cat: 'juego', icon: '🥇', name: 'Esto lo gano yo', goals: [1, 3, 6], what: (n) => `Gana ${s(n, 'juego', 'juegos')}`, now: (v) => s(v, 'victoria', 'victorias') },
@@ -32,7 +32,7 @@ export const TROFEOS = [
   { id: 'final', cat: 'tuyo', icon: '🎄', name: 'Regalo bajo el brazo', goals: [1], what: () => 'Acaba la liga entre los 5 primeros' },
 
   // Secretos: hasta ganarlos solo se ve la pista
-  { id: 'zapato', cat: 'secreto', icon: '👠', name: 'Cenicienta', hint: 'El baile se acaba a las once…', goals: [1], what: () => 'Empezaste una partida después de las 22:30' },
+  { id: 'zapato', cat: 'secreto', icon: '👠', name: 'Cenicienta', hint: 'El baile se acaba y tú sin zapato…', goals: [1], what: () => 'Empezaste una partida en la última media hora' },
   { id: 'buho', cat: 'secreto', icon: '🦉', name: 'Insomnio navideño', hint: 'A esas horas no hay ni Reyes Magos', goals: [1], what: () => 'Jugaste entre las 3 y las 6 de la madrugada' },
   { id: 'gamba', cat: 'secreto', icon: '🦐', name: 'Escaqueo de Nochebuena', hint: 'Alguien se ha levantado de la mesa', goals: [1], what: () => 'Jugaste en plena cena de Nochebuena' },
   { id: 'resaca', cat: 'secreto', icon: '🥂', name: 'Con las uvas en la boca', hint: 'Año nuevo, vicio viejo', goals: [1], what: () => 'Jugaste antes de las 8 de la mañana del 1 de enero' },
@@ -77,12 +77,14 @@ export function trophies(b, st) {
       run = played ? run + 1 : 0; max(p.name, 'racha', run)
       if (!m) continue
       if (m.g1 && (!d.two || m.g2) && m.n >= d.nq) add(p.name, 'pleno')
-      if (m.t.some((t) => t < H / 4)) add(p.name, 'estreno')
+      // t: segundos desde las 00:00 de esa fecha. Del 25 en adelante el día se abre a las 22:00 de la víspera (t = -2 h), y desde el 24 se cierra a las 21:00
+      const abre = d.d > '2026-12-24' ? -2 * H : 0, cierra = d.d < '2026-12-24' ? 23 * H : 21 * H
+      if (m.t.some((t) => t < abre + H / 4)) add(p.name, 'estreno')
       if (m.t.some((t) => t >= 6 * H && t < 9 * H)) add(p.name, 'gallo')
-      if (m.t.some((t) => t >= 22.5 * H)) max(p.name, 'zapato', 1)
+      if (m.t.some((t) => t >= cierra - H / 2)) max(p.name, 'zapato', 1)
       if (m.t.some((t) => t >= 3 * H && t < 6 * H)) max(p.name, 'buho', 1)
-      if (d.d.endsWith('-12-24') && m.t.some((t) => t >= 21 * H && t < 23.5 * H)) max(p.name, 'gamba', 1)
-      if (d.d.endsWith('-01-01') && m.t.some((t) => t < 8 * H)) max(p.name, 'resaca', 1)
+      if ((d.d.endsWith('-12-24') && m.t.some((t) => t >= 20.5 * H)) || (d.d.endsWith('-12-25') && m.t.some((t) => t < -H / 2))) max(p.name, 'gamba', 1)
+      if (d.d.endsWith('-01-01') && m.t.some((t) => t >= 0 && t < 8 * H)) max(p.name, 'resaca', 1)
       if (d.ok) add(p.name, 'segunda', m.up)
     }
     max(p.name, 'muro', p.wrote); max(p.name, 'fans', p.likes); max(p.name, 'bola', p.bets)

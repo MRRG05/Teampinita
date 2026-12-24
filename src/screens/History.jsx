@@ -2,17 +2,23 @@ import { useEffect, useState } from 'react'
 import { GAMES, STUDENT_GAMES } from '../games'
 import { fmtDay, MEDALS } from '../util'
 import { Avatar } from '../caras'
+import Marcas from './Marcas'
 
-export default function History({ A }) {
+export default function History({ A, me, onPlay }) {
   const [b, setB] = useState(null)
   const [open, setOpen] = useState(0)
   const [err, setErr] = useState('')
-  useEffect(() => { A.board().then(setB).catch(e => setErr(e.message)) }, [])
+  const [marcas, setMarcas] = useState(null) // ranking por juego; si el servidor no lo da, se queda el histórico de siempre
+  const [view, setView] = useState('dias')
+  useEffect(() => { A.board().then(setB).catch(e => setErr(e.message)); A.marcas().then(setMarcas).catch(() => {}) }, [])
   if (err) return <div className="panel err">{err}</div>
   if (!b) return <div className="loading">Cargando…</div>
-  if (!b.days.length) return <div className="panel center"><div className="emoji-xl">📜</div><h2>Histórico</h2><p>Aquí aparecerá cada jornada cuando se revele a medianoche.</p></div>
+  if (!b.days.length) return <div className="panel center"><div className="emoji-xl">📜</div><h2>Histórico</h2><p>Aquí aparecerá cada jornada cuando se revele en la gala.</p></div>
+  const sub = marcas && <div className="tr-tabs">{[['dias', '📅 Por día'], ['juegos', '🎮 Por juego']].map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} aria-pressed={view === k} onClick={() => setView(k)}>{l}</button>)}</div>
+  if (view === 'juegos') return <div>{sub}<Marcas days={b.days} marcas={marcas} me={me} onPlay={onPlay} /></div>
   return (
     <div>
+      {sub}
       {b.days.map((d, k) => {
         const G = GAMES[d.game_key]
         const isOpen = open === k

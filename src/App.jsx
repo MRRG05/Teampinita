@@ -15,11 +15,13 @@ import Wall from './screens/Wall'
 import Me from './screens/Me'
 import Gala from './screens/Gala'
 import { MisionDemo } from './screens/Mision'
+import { FraseDemo } from './screens/Frase'
 import Admin from './screens/Admin'
 import Arcade from './screens/Arcade'
 import { AvisoTrofeos, Entrega, nuevos, useTrofeos } from './screens/Trofeos'
 import { markSeen } from './trofeos'
 import AnuncioCasino from './screens/AnuncioCasino'
+import AnuncioExtras from './screens/AnuncioExtras'
 import { AvisoBroma, casinoDot, useCasino } from './screens/CasinoHoy'
 import { editorNuevo } from './screens/Editor'
 import { GAMES, STUDENT_GAMES } from './games'
@@ -108,6 +110,7 @@ export default function App() {
   if (q.get('gala')) return <GalaDemo final={!!q.get('final')} />
   if (q.get('trofeos')) return <Suspense fallback={<div className="loading">Cargando…</div>}><TrofeosDemo /></Suspense>
   if (q.get('mision')) return <><MisionDemo /><DialogHost /></>
+  if (q.get('frase')) return <><FraseDemo /><DialogHost /></>
   if (q.get('muneco')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo muneco /></Suspense>
   if (q.get('casino')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo /></Suspense>
   if (q.get('ensayo')) return <Ensayo k={q.get('ensayo')} q={q} G={GAMES[q.get('ensayo')]} />
@@ -131,7 +134,7 @@ function Main() {
       .catch(e => { if (/incorrecto/i.test(e.message)) setMe(null) })
   }, [me?.id, me?.pin])
 
-  // Gala: al abrir la app (o al pasar la medianoche con ella abierta) si hay una jornada revelada que no se ha visto en este móvil.
+  // Gala: al abrir la app (o al llegar la hora con ella abierta) si hay una jornada revelada que no se ha visto en este móvil.
   // Espera a que acabe la partida en curso y va antes de la portada del día.
   const playing = usePlayingNow()
   const [day, setDay] = useState(null) // día abierto según el servidor; 'final' si se acabó la liga
@@ -178,6 +181,7 @@ function Main() {
   // Casino: solo aparece si está encendido en el servidor. Guarda también lo que lleva puesto cada uno
   const [casino, loadCasino] = useCasino(A, `${tab}${playing}${day}`)
   const [ir, setIr] = useState(null) // sala en la que se entra: { sala, victima }
+  const [irSalon, setIrSalon] = useState(null) // juego que se abre al entrar en el Salón: { day, slot }
   const goCasino = (x) => { setIr(x); setTab('casino') }
 
   // Puntos rojos en las pestañas: "Hoy" si te queda algo por jugar y "Muro" si hay mensajes nuevos
@@ -212,9 +216,9 @@ function Main() {
         {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={setDay} trofeos={trofeos} goTrophies={() => setTab('yo')} onHack={setHack} casino={casino} goCasino={() => goCasino(null)} goRanking={() => setTab('ranking')} />}
         {tab !== 'casino' && <AvisoBroma d={casino} me={me} onOpen={goCasino} />}
         {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} trofeos={trofeos} />}
-        {tab === 'salon' && <Arcade A={A} reloadCasino={loadCasino} />}
+        {tab === 'salon' && <Arcade A={A} me={me} reloadCasino={loadCasino} ir={irSalon} onIr={() => setIrSalon(null)} />}
         {tab === 'casino' && (casino ? <Suspense fallback={<div className="loading">Cargando…</div>}><Casino A={A} me={me} d={casino} reload={loadCasino} ir={ir} /></Suspense> : <div className="loading">Cargando…</div>)}
-        {tab === 'historico' && <History A={A} />}
+        {tab === 'historico' && <History A={A} me={me} onPlay={(g) => { setIrSalon(g); setTab('salon') }} />}
         {tab === 'muro' && <Wall A={A} me={me} trofeos={trofeos} />}
         {tab === 'yo' && <Me A={A} me={me} setMe={setMe} logout={() => setMe(null)} trofeos={trofeos} onWear={wear} casino={casino} loadCasino={loadCasino} />}
         {tab === 'admin' && me.is_admin && <Admin A={A} />}
@@ -224,10 +228,11 @@ function Main() {
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setIr(null); setTab(k) }}><span>{i}{dot(k) && tab !== k && <i className="tab-dot" />}</span>{l}</button>
         ))}
       </nav>
-      {gala && !playing && <Gala {...gala} me={me} onClose={() => setGala(null)} />}
+      {gala && !playing && <Gala {...gala} A={A} me={me} onClose={() => setGala(null)} />}
       {entrega && !playing && <Entrega A={A} list={entrega} onClose={() => { markSeen(me.id, entrega); setEntrega(null); setTab('yo') }} />}
       {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
       <AnuncioCasino d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
+      <AnuncioExtras d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
       <DialogHost />
       {hack && !playing && <Hackeo {...hack} me={me} onClose={() => setHack(null)} />}
     </div>

@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '../caras'
-import { TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga } from '../casino'
+import { LUJO, TIRADAS, RODILLO, TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga, premioTraga } from '../casino'
 import { mesaDemo } from '../pokerDemo'
 import { DialogHost, notify } from '../ui'
 import { fmtShort } from '../util'
 import munecos from '../../supabase/022_munecos.sql?raw'
+import monedas from '../../supabase/028_monedas.sql?raw'
+import lujo from '../../supabase/035_lujo.sql?raw'
 import AnuncioCasino from './AnuncioCasino'
+import AnuncioExtras from './AnuncioExtras'
 import Casino from './Casino'
 import { AvisoBroma, CasinoHoy, casinoDot, useCasino } from './CasinoHoy'
 import Wall from './Wall'
@@ -14,7 +17,7 @@ import Wall from './Wall'
 const NAMES = ['Alvarito', 'Andrea Zapico', 'Antonio', 'Camille', 'Carmen', 'Claudia', 'Cristi', 'Esther', 'Mabel', 'Mario', 'Michel', 'Miguel', 'Pablo', 'Paula']
 const ICONS = ['⚡', '💉', '🚒', '🥐', '🏖️', '📣', '👶', '✈️', '💊', '🪖', '📜', '💻', '🧠', '🍎']
 const PRECIO = { santa: 50, reno: 50, cotillon: 60, elfo: 80, gafas: 100, cordobes: 130, pina: 200, corona: 400, nieve: 40, espumillon: 70, luces: 110, fuego: 180, oro: 300, polvoron: 30, cunado: 40, siesta: 40, gambas: 50, vip: 60, ludopata: 70, leyenda: 80, jeque: 150, lobo: 250, caramelo: 60, nevada: 60, noche: 100, neon: 140, dorado: 250, beso: 15, carbon: 25, tomate: 25, payaso: 30, rotulador: 40, limpiar: 10 }
-for (const [, id, precio] of munecos.matchAll(/\('([a-z]+-[a-z]+)','[a-z]+',(\d+)\)/g)) PRECIO[id] = +precio // las piezas del muñeco, con los precios de verdad
+for (const [, id, precio] of (munecos + monedas + lujo).matchAll(/\('([a-z]+(?:-[a-z]+)?)','[a-z]+',(\d+)\)/g)) PRECIO[id] = +precio // las piezas del muñeco y las monedas, con los precios de verdad
 const ME = 12, dia = (i) => new Date(Date.UTC(2026, 11, 23 + i)).toISOString().slice(0, 10)
 const rnd = (n) => Math.floor(Math.random() * n), de = (a) => a[rnd(a.length)], hace = (m) => new Date(Date.now() - m * 60000).toISOString(), en = (h) => new Date(Date.now() + h * 3600000).toISOString()
 const medianoche = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return new Date(d - Date.now() < 600000 ? +d + 86400000 : +d).toISOString() }
@@ -28,7 +31,7 @@ function servidor(limpio) {
   const yo = { paga: 60, juegos: 40, trivial: 20, apuestas: 320, retos: 0, mesas: 0, gastado: 0, en_juego: 0 }
   const saldo = () => 100 + yo.paga + yo.juegos + yo.trivial + yo.apuestas + yo.retos + yo.mesas - yo.gastado - yo.en_juego
   const otros = Object.fromEntries(gente.map((p) => [p.id, { total: 120 + rnd(260), net: rnd(160) - 80 }]))
-  const looks = { Pablo: { pelo: 'pelo-verde', corte: 'corte-cresta', titulo: 'siesta', muro: 'neon', broma: { id: 1, item: 'tomate', de: 'Antonio', hasta: en(20) } }, Mabel: { gorro: 'corona', marco: 'oro', titulo: 'jeque', muro: 'dorado' }, Claudia: { pelo: 'pelo-rosa', corte: 'corte-princesa', marco: 'luces', muro: 'caramelo' }, Antonio: { titulo: 'lobo', marco: 'fuego', muro: 'noche', compcol: 'compcol-oro' }, Esther: { gorro: 'reno', marco: 'nieve', muro: 'nevada' }, Mario: { gorro: 'gafas', titulo: 'cunado' }, Miguel: { broma: { id: 2, item: 'rotulador', de: 'Pablo', hasta: en(22) } } }
+  const looks = { Pablo: { pelo: 'pelo-verde', corte: 'corte-cresta', titulo: 'siesta', muro: 'neon', broma: { id: 1, item: 'tomate', de: 'Antonio', hasta: en(20) } }, Mabel: { gorro: 'diamantes', marco: 'ventisca', titulo: 'magnate', muro: 'dorado', tapete: 'tapete', entrada: 'alfombra', trono: 'trono' }, Claudia: { pelo: 'pelo-rosa', corte: 'corte-princesa', marco: 'luces', muro: 'caramelo' }, Antonio: { titulo: 'lobo', marco: 'fuego', muro: 'noche', compcol: 'compcol-oro' }, Esther: { gorro: 'reno', marco: 'nieve', muro: 'nevada' }, Mario: { gorro: 'gafas', titulo: 'cunado' }, Miguel: { broma: { id: 2, item: 'rotulador', de: 'Pablo', hasta: en(22) } } }
   if (limpio) delete looks.Miguel // sin la broma de Pablo tapando la cara
   const tengo = []
   const bromas = [{ id: 2, de: 13, a: ME, item: 'rotulador', at: hace(90) }, { id: 1, de: 3, a: 13, item: 'tomate', at: hace(200) }]
@@ -40,7 +43,24 @@ function servidor(limpio) {
   let retos = [quedo({ id: ++id, a: 13, b: ME, game: 'ppt', stake: 20, ma: 'pta' }), quedo({ id: ++id, a: 3, b: ME, game: 'dado', stake: 15, ma: '' }), quedo({ id: ++id, a: 9, b: null, game: 'pares', stake: 25, ma: 'p3' })]
   const jugados = [{ id: ++id, a: 10, b: 8, game: 'moneda', stake: 30, ma: 'c', mb: '', result: { sale: 'x' }, winner: 8, at: hace(40) }, { id: ++id, a: 6, b: 11, game: 'dado', stake: 10, ma: '', mb: '', result: { a: [6, 5], b: [2, 2] }, winner: 6, at: hace(95) }]
   const tiradas = [7, 32, 0, 15, 22].map((n, i) => ({ id: ++id, who: [1, 9, 4, 13, 6][i], n, amount: [-10, 25, -50, 10, -5][i] })).reverse()
-  let giros = 20
+  let boletos = 3, palancas = TIRADAS
+  const extra = { rasca: 0, traga: 0, dorado: 0, juegos: 2, dejuegos: 2, marcas: 1, racha: 1, rescate: false, ult: [] } // lo ganado usando la app; cada noche del ensayo cuenta como un día jugado entero
+  const dar = (what, n, why) => { extra[what] += n; extra.ult.unshift({ id: ++id, what, n, why, at: new Date().toISOString() }) }
+  const jugado = () => { dar('rasca', 2, 'juego'); dar('traga', 10, 'juego'); if (extra.racha % 5 === 3) dar('traga', 10, 'racha'); if (extra.racha % 5 === 0) dar('dorado', 1, 'racha') }
+  jugado(); dar('rasca', 1, 'marca')
+  const premios = [{ id: ++id, who: 8, r: ['pina', 'pina', 'pina'], pays: 250 }, { id: ++id, who: 13, r: ['cara', 'cara', 'cara'], pays: 200 }, { id: ++id, who: 3, r: ['campana', 'campana', 'campana'], pays: 160 }]
+  // «¿Quién es más probable que…?»: preguntas solo para el ensayo; las de verdad son sorpresa
+  const PREG = ['se coma el turrón que era para las visitas', 'se pierda yendo a un sitio que ya conoce', 'mande un mensaje al grupo que no era', 'diga «la última» y se quede tres horas más']
+  const votan = () => { const fav = [de(gente).id, de(gente).id, de(gente).id]; return gente.filter((p) => p.id !== ME && Math.random() < 0.8).map((p) => ({ who: p.id, vote: Math.random() < 0.7 ? de(fav) : de(gente).id, bet: Math.random() < 0.4 ? de(fav) : null })) }
+  let votos = votan(), miVoto = null, salio = null
+  const destapar = () => {
+    const n = {}; [...votos, ...(miVoto ? [{ vote: miVoto.vote }] : [])].forEach((v) => { n[v.vote] = (n[v.vote] || 0) + 1 })
+    const top = Object.entries(n).map(([i, k]) => ({ id: +i, n: k, pos: 1 + Object.values(n).filter((x) => x > k).length })).sort((x, y) => x.pos - y.pos), ok = (b) => top.some((t) => t.pos === 1 && t.id === b)
+    const neto = !miVoto?.stake ? 0 : ok(miVoto.bet) ? 2 * miVoto.stake : -miVoto.stake
+    if (miVoto) { yo.en_juego -= miVoto.stake; yo.apuestas += neto }
+    salio = { day: dia(hoy), q: PREG[(hoy - 1) % PREG.length], total: votos.length + !!miVoto, top: top.filter((t) => t.pos <= 3).slice(0, 6), aciertan: [...(neto > 0 ? [ME] : []), ...votos.filter((v) => v.bet && ok(v.bet)).map((v) => v.who)], yo: miVoto && { ...miVoto, neto } }
+    votos = votan(); miVoto = null
+  }
   const msgs = [['Pablo', '¿QUIÉN HA SIDO EL DEL TOMATE?'], ['Antonio', 'Yo solo pasaba por allí 🍅'], ['Mabel', 'Las que tenemos corona no hablamos de esas cosas'], ['Esther', 'He puesto 50 a que Pablo se olvida de jugar mañana'], ['Claudia', '¡Yo también! 😂'], ['Mario', 'Esto es la ruina del grupo']].map(([name, body], i) => ({ id: i + 1, name, emoji: ICONS[NAMES.indexOf(name)], body, mine: false, created_at: hace(60 - i * 7) }))
 
   function resolver(r, mb) {
@@ -62,44 +82,57 @@ function servidor(limpio) {
   const cobrarme = (n) => (n > saldo() ? fallo('No te llegan las piñitas') : n)
   const poker = mesaDemo({ ME, saldo, fallo, mover: (aparta, gana) => { yo.en_juego += aparta; yo.mesas += gana } })
   const get = () => structuredClone({
-    on: true, poker: poker.gente(), now: new Date().toISOString(), next: hoy < 10 ? { day: dia(hoy + 1), closes_at: medianoche() } : null, mesa: new Set(ocultas.map((b) => b.who)).size + (abiertas.length > 0),
+    on: true, rasca: boletos + extra.rasca, extra, poker: poker.gente(), now: new Date().toISOString(), next: hoy < 10 ? { day: dia(hoy + 1), closes_at: medianoche() } : null, mesa: new Set(ocultas.map((b) => b.who)).size + (abiertas.length > 0),
     yo: { ...yo, saldo: saldo() }, gente, mias: abiertas,
     mesas: [{ day: dia(hoy), reveal_at: medianoche(), done: false, bets: vivas }, ...(pagadas ? [{ day: dia(hoy - 1), reveal_at: hace(300), done: true, bets: pagadas }] : [])].filter((m) => m.bets.length),
     ricos: gente.map((p) => (p.id === ME ? { id: ME, total: saldo() + yo.en_juego, apuestas: yo.apuestas + yo.retos + yo.mesas } : { id: p.id, total: otros[p.id].total, apuestas: otros[p.id].net })).sort((x, y) => y.total - x.total),
     retos: retos.map(({ ma, ...r }) => ({ ...r, lado: ['pares', 'moneda'].includes(r.game) ? ma[0] : null, move: r.a === ME ? ma : null })), jugados,
-    ruleta: { quedan: giros, ultimas: tiradas.slice(0, 10) }, items: PRECIO, tengo, looks, bromas: bromas.slice(0, 8),
+    traga: { quedan: palancas + extra.traga, premios: premios.slice(0, 8) }, ruleta: { ultimas: tiradas.slice(0, 10) }, items: PRECIO, tengo, looks, bromas: bromas.slice(0, 8),
   })
   const A = {
     ...poker,
     casino: async () => get(),
+    quien: async () => structuredClone({ hoy: { day: dia(hoy), q: PREG[(hoy - 1) % PREG.length], closes_at: medianoche(), votos: votos.length + !!miVoto, yo: miVoto }, res: salio }),
+    traga: async (stake) => {
+      cobrarme(stake); if (palancas + extra.traga < 1) fallo('No te quedan tiradas. Gana más jugando, o espera a mañana.')
+      const r = [de(RODILLO), de(RODILLO), de(RODILLO)], pays = stake * premioTraga(r).veces
+      palancas ? palancas-- : extra.traga--; yo.mesas += pays - stake; if (pays >= 8 * stake) premios.unshift({ id: ++id, who: ME, r, pays }); return { r, stake, pays }
+    },
+    rasca: async () => {
+      if (boletos + extra.rasca < 1) fallo('No te quedan boletos. Gana más jugando, o espera a mañana.')
+      const r = Math.random(), premio = saldo() < 20 ? (r < 0.6 ? 30 : r < 0.9 ? 50 : 100) : r < 0.4 ? 0 : r < 0.7 ? 10 : r < 0.88 ? 20 : r < 0.98 ? 50 : 100
+      yo.juegos += premio; boletos ? boletos-- : extra.rasca--; return { premio, quedan: boletos + extra.rasca }
+    },
+    dorado: async () => { const premio = de([100, 100, 150, 200, 500]); yo.juegos += premio; extra.dorado--; return { premio, quedan: extra.dorado } },
+    playQuien: async (day, vote, bet, stake) => { const antes = miVoto?.stake || 0; if (stake > saldo() + antes) fallo('No te llegan las piñitas'); if (!miVoto) yo.juegos += 5; yo.en_juego += stake - antes; miVoto = { vote, bet, stake } },
     bet: async (day, kind, target, rival, stake) => { cobrarme(stake); if (abiertas.some((b) => b.kind === kind && b.target === target && b.rival === rival)) fallo('Esa ya la tienes apostada'); abiertas.push(mia(kind, target, rival, stake, day)) },
     unbet: async (b) => { const x = abiertas.find((y) => y.id === b); yo.en_juego -= x.stake; abiertas = abiertas.filter((y) => y !== x) },
     buy: async (item, target) => {
       cobrarme(PRECIO[item]); yo.gastado += PRECIO[item]
       if (item === 'limpiar') return void (looks.Miguel = { ...looks.Miguel, broma: null })
       if (target) { const n = NAMES[target - 1]; bromas.unshift({ id: ++id, de: ME, a: target, item, at: new Date().toISOString() }); looks[n] = { ...looks[n], broma: { id, item, de: 'Miguel', hasta: en(24) } }; return }
-      tengo.push(item); A.wear(Object.keys(TIENDA).find((k) => TIENDA[k].items[item]), item)
+      tengo.push(item); A.wear(LUJO[item] || Object.keys(TIENDA).find((k) => TIENDA[k].items[item]), item)
     },
     wear: async (kind, item) => { looks.Miguel = { ...looks.Miguel, [kind]: item } },
     saveLook: async (look) => {
       const falta = Object.values(look).filter((k) => k && !tengo.includes(k)), total = falta.reduce((a, k) => a + PRECIO[k], 0)
       cobrarme(total); yo.gastado += total; tengo.push(...falta)
-      const { gorro, marco, titulo, muro, broma } = looks.Miguel || {}; looks.Miguel = { gorro, marco, titulo, muro, broma, ...look }
+      const { gorro, marco, titulo, muro, broma, moneda, tapete, entrada, trono } = looks.Miguel || {}; looks.Miguel = { gorro, marco, titulo, muro, broma, moneda, tapete, entrada, trono, ...look }
     },
     spin: async (bets) => {
       const stake = cobrarme(Object.values(bets).reduce((a, x) => a + x, 0)), n = rnd(37), pays = Object.entries(bets).reduce((a, [k, v]) => a + (acierta(k, n) ? v * paga(k) : 0), 0)
-      if (giros < 1) fallo('Se acabaron las 20 tiradas de hoy. ¡A la cama!')
-      giros--; yo.mesas += pays - stake; tiradas.unshift({ id: ++id, who: ME, n, amount: pays - stake }); return { n, stake, pays }
+      yo.mesas += pays - stake; tiradas.unshift({ id: ++id, who: ME, n, amount: pays - stake }); return { n, stake, pays }
     },
     reto: async (game, to, stake, move) => { cobrarme(stake); yo.en_juego += stake; const r = quedo({ id: ++id, a: ME, b: to, game, stake, ma: move }); retos.unshift(r); contesta(r) },
     playReto: async (rid, move) => { const r = retos.find((x) => x.id === rid); cobrarme(r.stake); r.b = ME; return structuredClone(resolver(r, move)) },
     dropReto: async (rid) => { const r = retos.find((x) => x.id === rid); if (!r) fallo('Ese reto ya no está'); if (r.a === ME) yo.en_juego -= r.stake; retos = retos.filter((x) => x !== r) },
-    messages: async () => msgs.slice(), reactions: async () => [], react: async () => {},
+    mission: async () => null, messages: async () => msgs.slice(), reactions: async () => [], react: async () => {},
     post: async (body) => { msgs.push({ id: msgs.length + 1, name: 'Miguel', emoji: '💻', body, mine: true, created_at: new Date().toISOString() }) },
   }
   // Pasa una noche: se paga lo que estaba en juego, se destapa lo apostado y se abre la mesa del día siguiente
   function noche() {
     if (hoy >= 10) return
+    destapar()
     const R = gente.map((p, i) => ({ id: p.id, jugo: Math.random() > (i % 4 === 1 ? 0.25 : 0.1), total: Math.round(skill[i] * (0.5 + Math.random() * 1.1)) })).map((r) => (r.jugo ? r : { ...r, total: 0 })), J = R.filter((r) => r.jugo)
     const top = Math.max(...J.map((r) => r.total)), bot = Math.min(...J.map((r) => r.total))
     vivas.forEach((b) => {
@@ -108,7 +141,8 @@ function servidor(limpio) {
       b.payout = y && x.total === y.total ? b.stake : ok ? cobra(b.stake, b.odds) : 0
       if (b.who === ME) { yo.en_juego -= b.stake; yo.apuestas += b.payout - b.stake } else { otros[b.who].total += b.payout - b.stake; otros[b.who].net += b.payout - b.stake }
     })
-    pagadas = vivas.sort((x, y) => y.payout - x.payout); vivas = [...ocultas, ...abiertas]; abiertas = []; hoy++; ocultas = mesaDe(dia(hoy + 1)); giros = 20
+    pagadas = vivas.sort((x, y) => y.payout - x.payout); vivas = [...ocultas, ...abiertas]; abiertas = []; hoy++; ocultas = mesaDe(dia(hoy + 1)); boletos = 3; palancas = TIRADAS
+    extra.racha++; extra.marcas = 0; dar('rasca', 1 + rnd(3), 'trivial'); if (Math.random() < 0.4) dar('rasca', 1 + rnd(3), 'podio'); jugado()
     yo.paga += 20; yo.juegos += 20; yo.trivial += 10; gente.forEach((p) => { otros[p.id].total += 50 })
   }
   return { A, noche, hoy: () => dia(hoy) }
@@ -139,7 +173,7 @@ export default function CasinoDemo({ muneco = false }) {
         </>}
       </main>
       <nav className="tabs">{[['hoy', '🎮', 'Hoy'], ['casino', '🎰', 'Casino'], ['muro', '💬', 'Muro']].map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); scrollTo(0, 0) }}><span>{i}{k === 'casino' && tab !== k && casinoDot(d, me) && <i className="tab-dot" />}</span>{l}</button>)}</nav>
-      {!muneco && <AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} />}
+      {!muneco && <><AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} /><AnuncioExtras d={d} me={me} onOpen={() => setTab('casino')} /></>}
       <DialogHost />
     </div>
   )

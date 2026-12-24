@@ -1,6 +1,19 @@
 // Casino Piñita: monedas de mentira. Aquí, los nombres y las cuentas que comparten las pantallas; los precios y las cuotas los manda el servidor.
+// Cómo se ganan más rascas y tiradas. Los da el servidor (tp_ganar); aquí, cómo se cuentan y cómo va cada uno hoy
+const veces = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
+export const boletos = (x) => (x.what === 'dorado' ? 'un rasca dorado' : x.what === 'traga' ? veces(x.n, 'tirada', 'tiradas') : veces(x.n, 'rasca', 'rascas'))
+export const PORQUE = { juego: 'por jugar a los juegos del día', trivial: 'por tus aciertos en el trivial', marca: 'por batir tu marca en el Salón', racha: 'por tu racha de días jugando', podio: 'por quedar en el podio', rescate: 'porque te has quedado a dos velas' }
+export const GANAR = [
+  { k: 'juego', icon: '🎮', da: '1 rasca y 5 tiradas', por: 'por cada juego del día que juegues', va: (e) => (e.dejuegos ? `Hoy llevas ${e.juegos} de ${e.dejuegos}` : null) },
+  { k: 'marca', icon: '🕹️', da: '1 rasca', por: 'cada vez que batas tu marca en un juego del Salón', va: (e) => `Hoy llevas ${e.marcas} de 3` },
+  { k: 'trivial', icon: '🧠', da: '1 rasca', por: 'por cada acierto en el trivial, cuando salen los resultados' },
+  { k: 'racha', icon: '🔥', da: '10 tiradas y un rasca dorado', por: 'si juegas todos los juegos 3 días seguidos, y el dorado a los 5', va: (e) => `Llevas ${veces(e.racha, 'día', 'días')}` },
+  { k: 'podio', icon: '🏆', da: '3, 2 y 1 rascas', por: 'para los tres primeros de cada día' },
+  { k: 'rescate', icon: '🛟', da: '1 rasca', por: 'al día si te quedas con menos de 20 piñitas, y con tan pocas toca siempre', va: (e) => (e.rescate ? 'Hoy ya lo tienes' : null) },
+]
+
 export const APUESTAS = [
-  { k: 'gana', icon: '👑', name: 'Gana el día', ask: '¿Quién suma más puntos mañana?', say: (a) => `${a} gana el día` },
+  { k: 'gana', icon: '👑', name: 'Gana el día', ask: '¿Quién suma más puntos el próximo día?', say: (a) => `${a} gana el día` },
   { k: 'podio', icon: '🏆', name: 'Top 3', ask: '¿Quién acaba entre los 3 primeros?', say: (a) => `${a}, entre los 3 primeros` },
   { k: 'duelo', icon: '⚔️', name: 'Duelo', ask: 'Elige a dos: el primero que toques queda por delante', say: (a, b) => `${a} queda por delante de ${b}` },
   { k: 'ultimo', icon: '🥔', name: 'Último', ask: '¿Quién juega y queda el último?', say: (a) => `${a} queda el último` },
@@ -15,13 +28,18 @@ export const cobra = (stake, odds) => Math.round(stake * odds)
 export const fmtCuota = (n) => `x${String(n).replace('.', ',')}`
 
 export const TIENDA = {
+  lujo: { name: 'Lujo', icon: '💎', items: { ventisca: 'Marco de ventisca', tapete: 'Tapete de póker propio', magnate: 'Magnate de la piñita', alfombra: 'Alfombra roja', diamantes: 'Corona de diamantes', trono: 'Trono de oro' } },
   gorro: { name: 'Gorros', icon: '🎩', items: { santa: 'Papá Noel', reno: 'Rodolfo', cotillon: 'Cotillón', elfo: 'Elfo currante', gafas: 'Me da igual', cordobes: 'Señorito', pina: 'Piña entera', corona: 'Corona' } },
   marco: { name: 'Marcos', icon: '⭕', items: { nieve: 'Nevada', espumillon: 'Espumillón', luces: 'Lucecitas', fuego: 'En llamas', oro: 'Oro macizo' } },
   titulo: { name: 'Títulos', icon: '🏷️', items: { polvoron: 'Come polvorones', cunado: 'Cuñado del año', siesta: 'Siesta de oro', gambas: 'Pelagambas oficial', vip: 'VIP del Mercadona', ludopata: 'Ludópata oficial', leyenda: 'Leyenda en su casa', jeque: 'Jeque de Triana', lobo: 'El lobo de Sierpes' } },
   muro: { name: 'Mensajes', icon: '💬', items: { caramelo: 'Bastón de caramelo', nevada: 'Nevada', noche: 'Noche estrellada', neon: 'Neón', dorado: 'Lingote' } },
+  moneda: { name: 'Monedas', icon: '🪙', items: { 'moneda-duro': 'Veinte duros', 'moneda-euro': 'El euro del carro', 'moneda-choco': 'De chocolate', 'moneda-jengibre': 'Jengibre', 'moneda-jamon': 'Loncha de jamón', 'moneda-copo': 'Copo de hielo', 'moneda-pirata': 'Doblón pirata', 'moneda-careto': 'Tu careto', 'moneda-diamante': 'Diamante' } },
   broma: { name: 'Bromas', icon: '🤡', items: { beso: 'Beso de la abuela', carbon: 'Saco de carbón', tomate: 'Tomatazo', payaso: 'Kit de payaso', rotulador: 'Rotulador en la siesta' } },
 }
-export const tituloDe = (k) => TIENDA.titulo.items[k]
+// Lo de lujo va junto en su sección, pero cada cosa se lleva puesta en su sitio
+export const LUJO = { ventisca: 'marco', tapete: 'tapete', magnate: 'titulo', alfombra: 'entrada', diamantes: 'gorro', trono: 'trono' }
+export const LUCE = { ventisca: 'En tu cara, en toda la app', tapete: 'Lo ves siempre, y toda la mesa cuando repartes tú', magnate: 'Título negro y oro junto a tu nombre', alfombra: 'Te anuncian al sentarte al póker y tu placa va de rojo y oro', diamantes: 'Brilla en tu cara, en toda la app', trono: 'Detrás de ti en el podio, los duelos y tu perfil' }
+export const tituloDe = (k) => TIENDA.titulo.items[k] || (LUJO[k] === 'titulo' ? TIENDA.lujo.items[k] : undefined)
 export const BROMA = { beso: 'te ha plantado los besos de la abuela', carbon: 'te ha echado un saco de carbón encima', tomate: 'te ha estampado un tomatazo', payaso: 'te ha vestido de payaso', rotulador: 'te ha pintado la cara mientras dormías' }
 
 export const RETOS = [
@@ -41,6 +59,16 @@ export const FUERA = [['d1', '1.ª docena'], ['d2', '2.ª docena'], ['d3', '3.ª
 export const acierta = (k, n) => (/^\d+$/.test(k) ? +k === n : n > 0 && (k[0] === 'd' ? Math.ceil(n / 12) === +k[1] : { rojo: ROJOS.has(n), negro: !ROJOS.has(n), par: n % 2 === 0, impar: n % 2 === 1, baja: n <= 18, alta: n > 18 }[k]))
 // Veces que se multiplica lo apostado (la base de datos hace la misma cuenta)
 export const paga = (k) => (/^\d+$/.test(k) ? 36 : k[0] === 'd' ? 3 : 2)
+
+// Tragaperras: [símbolo, cuántas veces se cobra lo apostado con tres iguales, con dos, cuántas casillas ocupa en cada rodillo de 20]
+export const TRAGA = [['pina', 50, 5, 2], ['cara', 20, 3, 3], ['estrella', 12, 2, 4], ['regalo', 10, 2, 4], ['campana', 8, 1, 4], ['carbon', 0, 0, 3]]
+export const TIRADAS = 25 // al día; el tope de verdad lo pone tp_traga en la base de datos
+export const RODILLO = TRAGA.flatMap(([k, , , n]) => Array(n).fill(k))
+// La misma cuenta que tp_traga_paga en la base de datos: { veces, k: el símbolo que paga, n: cuántos hay }
+export function premioTraga(r) {
+  const k = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : null, n = r.filter((x) => x === k).length, t = TRAGA.find((x) => x[0] === k)
+  return { veces: t ? t[n === 3 ? 1 : 2] : 0, k, n }
+}
 
 // Cosas ya vistas en este móvil (duelos contestados, bromas, mesas pagadas)
 let clave = 'tp_casino_'

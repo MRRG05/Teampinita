@@ -11,8 +11,8 @@ export const Pin = ({ n, sign = false }) => <span className="pin-n"><img src={PI
 // Estado del casino para toda la app. Si no está encendido (o el servidor aún no lo conoce), se queda en null y no sale nada.
 export function useCasino(A, key) {
   const [data, setData] = useState(null)
-  const load = useCallback(() => (A ? A.casino().then((d) => {
-    const on = d?.on ? { ...d, offset: new Date(d.now) - Date.now() } : null
+  const load = useCallback(() => (A ? Promise.all([A.casino(), A.quien().catch(() => null)]).then(([d, q]) => {
+    const on = d?.on ? { ...d, quien: q, offset: new Date(d.now) - Date.now() } : null
     setLooks(on?.looks); setData(on); return on
   }).catch(() => null) : Promise.resolve(null)), [A])
   useEffect(() => { setData(null); setLooks(null) }, [A])
@@ -28,7 +28,10 @@ export function useCasino(A, key) {
 
 // Mesas pagadas en las que he jugado y que aún no he mirado
 export const sinCobrar = (d, me) => d.mesas.find((m) => m.done && m.bets.some((b) => b.who === me.id) && vistos(me.id).mesa !== m.day)
-export const casinoDot = (d, me) => !!d && (meRetan(d, me).length > 0 || contestados(d, me).length > 0 || !!sinCobrar(d, me))
+// «¿Quién es más probable que…?»: sin votar hoy, o con un resultado que aún no he visto
+export const sinVotar = (d) => !!d.quien?.hoy && !d.quien.hoy.yo
+export const quienNuevo = (d, me) => !!d.quien?.res?.top.length && vistos(me.id).quien !== d.quien.res.day
+export const casinoDot = (d, me) => !!d && (sinVotar(d) || quienNuevo(d, me) || meRetan(d, me).length > 0 || contestados(d, me).length > 0 || !!sinCobrar(d, me))
 
 // Resumen en "Hoy"
 export function CasinoHoy({ d, me, onOpen }) {
@@ -38,8 +41,12 @@ export function CasinoHoy({ d, me, onOpen }) {
   const say = r ? ['⚔️', `${corto(quien(d, r.a).name)} te reta`, `Se juega ${r.stake} piñitas contigo`]
     : c ? ['⚔️', c > 1 ? `Te han contestado a ${c} retos` : 'Te han contestado a un reto', 'Entra a ver quién gana']
       : m ? ['💰', 'Ya se han pagado las apuestas', 'Mira si te has forrado o arruinado']
+        : d.traga && !vistos(me.id).traga ? ['🎰', '¡Ya está la tragaperras!', d.rasca > 0 ? 'Y tienes boletos de rasca y gana gratis' : 'Tres piñas pagan 50 veces lo apostado']
+        : quienNuevo(d, me) ? ['🥁', 'Ya se sabe quién ha salido', `¿Quién es más probable que ${d.quien.res.q}?`]
+        : sinVotar(d) ? ['🫵', '¿Quién es más probable que…?', 'Vota y te llevas 5 piñitas']
+        : d.rasca > 0 && d.yo.saldo < 20 ? ['🎟️', '¿Sin blanca? Rasca gratis', d.rasca === 1 ? 'Te queda 1 boleto' : `Te quedan ${d.rasca} boletos`]
         : d.poker?.length ? ['🃏', d.poker.includes(me.id) ? 'Tienes sitio en la mesa de póker' : d.poker.length > 1 ? `Hay ${d.poker.length} jugando al póker` : `${corto(quien(d, d.poker[0]).name)} espera en la mesa de póker`, 'Entra y siéntate']
-          : left > 0 ? ['🎰', n ? `Llevas ${n} ${n === 1 ? 'apuesta' : 'apuestas'} para mañana` : '¿Quién gana mañana? Apuesta', `La mesa cierra en ${fmtLeft(left)}`]
+          : left > 0 ? ['🎰', n ? `Llevas ${n} ${n === 1 ? 'apuesta' : 'apuestas'} para el próximo día` : '¿Quién gana el próximo día? Apuesta', `La mesa cierra en ${fmtLeft(left)}`]
           : vivas ? ['🤞', `Tienes ${vivas} ${vivas === 1 ? 'apuesta en juego' : 'apuestas en juego'}`, 'Se pagan esta noche'] : ['🎰', 'Casino Piñita', 'Ruleta, retos y tienda']
   return (
     <button className="panel cs-hoy" onClick={onOpen}>
