@@ -48,7 +48,7 @@ function servidor(limpio) {
   const dar = (what, n, why) => { extra[what] += n; extra.ult.unshift({ id: ++id, what, n, why, at: new Date().toISOString() }) }
   const jugado = () => { dar('rasca', 2, 'juego'); dar('traga', 10, 'juego'); if (extra.racha % 5 === 3) dar('traga', 10, 'racha'); if (extra.racha % 5 === 0) dar('dorado', 1, 'racha') }
   jugado(); dar('rasca', 1, 'marca')
-  const bote = { hay: 470, minimo: 500, apuesta: 20, uno: null, quedan: 20, ult: null }, alBote = (p) => { bote.hay += Math.floor(p / 5); bote.uno = bote.hay < 500 ? null : 150 } // en el ensayo salta mucho más que de verdad
+  const bote = { hay: 895, minimo: 500, apuesta: 20, uno: 80, quedan: 20, ult: null, parte: 4, diario: 100, regalo: 500 }, alBote = (p) => { bote.hay += Math.floor(p / bote.parte); bote.uno = bote.hay < 500 ? null : 150 } // en el ensayo salta mucho más que de verdad
   const premios = [{ id: ++id, who: 8, r: ['pina', 'pina', 'pina'], pays: 250 }, { id: ++id, who: 13, r: ['cara', 'cara', 'cara'], pays: 200 }, { id: ++id, who: 3, r: ['campana', 'campana', 'campana'], pays: 160 }]
   // «¿Quién es más probable que…?»: preguntas solo para el ensayo; las de verdad son sorpresa
   const PREG = ['se coma el turrón que era para las visitas', 'se pierda yendo a un sitio que ya conoce', 'mande un mensaje al grupo que no era', 'diga «la última» y se quede tres horas más']
@@ -124,7 +124,7 @@ function servidor(limpio) {
       const stake = cobrarme(Object.values(bets).reduce((a, x) => a + x, 0)), n = rnd(37), pays = Object.entries(bets).reduce((a, [k, v]) => a + (acierta(k, n) ? v * paga(k) : 0), 0)
       yo.mesas += pays - stake; tiradas.unshift({ id: ++id, who: ME, n, amount: pays - stake })
       if (pays < stake) alBote(stake - pays)
-      let gana = 0; if (stake >= 20 && bote.quedan > 0) { bote.quedan--; if (bote.hay >= 500 && Math.random() < 0.34) { gana = bote.hay; yo.mesas += gana; bote.hay = 0; bote.uno = null; bote.ult = [{ id: ++id, who: ME, n: gana, at: new Date().toISOString() }] } }
+      let gana = 0; if (stake >= 20 && bote.quedan > 0) { bote.quedan--; if (bote.hay >= 500 && Math.random() < 0.2) { gana = bote.hay; yo.mesas += gana; bote.hay = 0; bote.uno = null; bote.regalo = 0; bote.ult = [{ id: ++id, who: ME, n: gana, at: new Date().toISOString() }] } }
       return { n, stake, pays, bote: gana }
     },
     reto: async (game, to, stake, move) => { cobrarme(stake); yo.en_juego += stake; const r = quedo({ id: ++id, a: ME, b: to, game, stake, ma: move }); retos.unshift(r); contesta(r) },
@@ -146,7 +146,7 @@ function servidor(limpio) {
       if (b.who === ME) { yo.en_juego -= b.stake; yo.apuestas += b.payout - b.stake } else { otros[b.who].total += b.payout - b.stake; otros[b.who].net += b.payout - b.stake }
     })
     pagadas = vivas.sort((x, y) => y.payout - x.payout); vivas = [...ocultas, ...abiertas]; abiertas = []; hoy++; ocultas = mesaDe(dia(hoy + 1)); boletos = 3; palancas = TIRADAS
-    bote.hay += 60 + rnd(160); bote.uno = bote.hay < 500 ? null : 150; bote.quedan = 20; if (bote.hay > 1100) { bote.ult = [{ id: ++id, who: 7, n: bote.hay, at: new Date().toISOString() }]; bote.hay = 35 }
+    bote.hay += 60 + rnd(160); bote.uno = bote.hay < 500 ? null : 150; bote.quedan = 20; if (bote.hay > 1100) { bote.ult = [{ id: ++id, who: 7, n: bote.hay, at: new Date().toISOString() }]; bote.hay = 35; bote.regalo = 0 }
     extra.racha++; extra.marcas = 0; dar('rasca', 1 + rnd(3), 'trivial'); if (Math.random() < 0.4) dar('rasca', 1 + rnd(3), 'podio'); jugado()
     yo.paga += 20; yo.juegos += 20; yo.trivial += 10; gente.forEach((p) => { otros[p.id].total += 50 })
   }
