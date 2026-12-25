@@ -11,7 +11,7 @@ const DETRAS = [[92, -74], [146, -80], [184, -62], [60, -96], [118, -110], [166,
 export function combate({ b, quien, mio, son }) {
   const bandos = [[b.A, b.eq, b.ap || {}], [b.D, 1 - b.eq, b.apD || {}]].map(([l, eq, ap], q) => {
     const s = q ? 1 : -1, main = l.filter((t) => t.j != null && !t.apoya), apo = l.filter((t) => t.apoya)
-    const F = main.map((t, i) => { const [x, y] = FRENTE[min(4, main.length)][i] || [30, -30]; return { t, x, y, s: 1 } }).concat(apo.map((t, i) => ({ t, x: DETRAS[i % 8][0], y: DETRAS[i % 8][1], s: 0.8 - (i > 3 ? 0.08 : 0) })))
+    const F = main.map((t, i) => { const [x, y] = FRENTE[min(4, main.length)][i] || [30, -30]; return { t, x, y, s: 1 } }).concat(apo.map((t, k) => [t, k + (main.length ? 0 : 1)]).map(([t, i]) => ({ t, x: DETRAS[i % 8][0], y: DETRAS[i % 8][1], s: 0.8 - (i > 3 ? 0.08 : 0) })))
     for (const t of l) if (t.barrio) F.push(main.length ? { t, x: 36, y: -56, s: 0.86 } : { t, x: 88, y: 0, s: 1.05 }); else if (t.copa) F.push({ t, x: 174, y: main.length > 2 ? -84 : -34, s: 0.74 }); else if (t.remonta) F.push({ t, x: 26, y: 30, s: 0.9 })
     return { q, s, eq, ap, l, F: F.map((f) => ({ ...f, x: 200 + s * f.x, q, dir: -s, F: f.t.j != null ? quien(f.t.j) : null, i: l.indexOf(f.t) })) }
   })
