@@ -11,7 +11,7 @@ for (const x of cambios) { const [k, v] = x.split('='); if (!(k in CIFRAS)) thro
 const T = op('contenido') ? JSON.parse(fs.readFileSync(op('contenido'), 'utf8')) : demo, M = creaMapa(T.zonas)
 let s = +op('semilla', 1) * 7919
 const rnd = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
-const x = { tur: 0, bat: 0, asalto: 0, asaltoGana: 0, sinDados: 0, cambian: 0, choque: 0, g: [0, 0], cuarto: [0, 0], mitad: [0, 0], vuelcos: 0, dif: 0, pts: 0, hunde: 0, vuelve: 0, ord: { mover: 0, vigilar: 0, apoyar: 0, exprimir: 0 }, cortados: 0, deBase: 0, dis: 0, dados: 0, vip: 0 }
+const x = { tur: 0, bat: 0, asalto: 0, asaltoGana: 0, sinDados: 0, cambian: 0, choque: 0, g: [0, 0], cuarto: [0, 0], mitad: [0, 0], vuelcos: 0, dif: 0, pts: 0, hunde: 0, vuelve: 0, ord: { mover: 0, vigilar: 0, apoyar: 0, exprimir: 0, atacar: 0 }, cortados: 0, deBase: 0, dis: 0, dados: 0, vip: 0 }
 for (let p = 0; p < n; p++) {
   let S = nueva(M, T.gente), antes = 0, h = null; const lid = {}
   for (let t = 1; t <= turnos; t++) {

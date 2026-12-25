@@ -4,19 +4,20 @@ import { afterEach, beforeEach, test } from 'node:test'
 import { CIFRAS as C } from './config.js'
 import demo from './contenidoDemo.js'
 import { creaMapa } from './mapa.js'
-import { RECURSOS, destinos, lider, nueva, opciones, pega, planVacio, resuelve } from './reglas.js'
+import { RECURSOS, apoyables, atacables, destinos, en, esPicaro, lider, nueva, opciones, pega, planVacio, resuelve } from './reglas.js'
 
 const M = creaMapa(demo.zonas), original = { ...C }
-// Casi todas las pruebas miran una regla suelta, sin el dado del barrio de por medio. Las del final usan las cifras vigentes
-beforeEach(() => Object.assign(C, { dadosBarrio: 0, bonoDefensa: 1 }))
+// Casi todas las pruebas miran una regla suelta, sin el barrio, el pícaro ni la remontada de por medio. Las del final usan las cifras vigentes
+beforeEach(() => Object.assign(C, { dadosBarrio: 0, bonoDefensa: 1, porBatalla: 3, puntoRobo: 1, remontada: 0, picaro: false }))
 afterEach(() => Object.assign(C, original))
 const vigentes = () => Object.assign(C, original)
 // Por su sitio en el mapa: base de ellas, tres filas de cuatro y base de ellos. Columnas: comida, transporte, energía y alcohol
 const [B0, PI, CE, GI, KA, BT, ME, ES, LA, CC, MC, SK, PA, B1] = M.zonas.keys()
+const sinPic = () => ({ pic: { quien: [null, null], visto: [false, false], bolsa: [[], []] } })
 // Personas por nombre corto
-const S1 = nueva(M, demo.gente), J = Object.fromEntries(S1.J.map((j) => [j.name.split(' ')[0], j.id])), { Paula, Andrea, Camille, Carmen, Esther, Claudia, Mabel, Cristi, Mario, Antonio, Michel, Alvarito, Pablo, Miguel, Reno } = J, Muneco = J['Muñeco']
-// Coloca la partida: pos { persona: zona }, o { zona: equipo }
-const pon = (pos = {}, o = {}, mas = {}) => { const S = nueva(M, demo.gente); for (const j in pos) S.pos[j] = pos[j]; for (const z in o) S.o[z] = o[z]; return Object.assign(S, mas) }
+const S1 = Object.assign(nueva(M, demo.gente), sinPic()), J = Object.fromEntries(S1.J.map((j) => [j.name.split(' ')[0], j.id])), { Paula, Andrea, Camille, Carmen, Esther, Claudia, Mabel, Cristi, Mario, Antonio, Michel, Alvarito, Pablo, Miguel, Reno } = J, Muneco = J['Muñeco']
+// Coloca la partida, sin pícaros si no se dice otra cosa: pos { persona: zona }, o { zona: equipo }
+const pon = (pos = {}, o = {}, mas = {}) => { const S = nueva(M, demo.gente); for (const j in pos) S.pos[j] = pos[j]; for (const z in o) S.o[z] = o[z]; return Object.assign(S, sinPic(), mas) }
 const plan = (x = {}) => ({ ...planVacio(), ...x })
 const a = (z) => ({ k: 'mover', z }), apoya = (z) => ({ k: 'apoyar', z }), exprime = { k: 'exprimir' }
 // Dados preparados: salen en el orden en que se tiran (primero quien ataca). Si faltan o sobran, falla
@@ -166,16 +167,6 @@ test('Mabel vuelve a la base si al lado no hay sitio', () => {
   assert.equal(juega(S, {}, { ord: { [Mario]: a(BT) } }, 6, 1).S.pos[Mabel], B0)
 })
 
-test('Doble o nada: el dado cuenta doble y el as tarda 8 turnos en volver', () => {
-  const S = pon({ [Camille]: PI, [Miguel]: BT }, { [PI]: 0, [BT]: 1 }), r = juega(S, { ord: { [Camille]: a(BT) }, as: { [Camille]: 'doble' } }, {}, 3, 4)
-  assert.equal(r.batallas[0].ta, 6); assert.equal(r.S.o[BT], 0); assert.equal(r.S.as[Camille], 9)
-  assert.ok(pega(r.S, M, plan({ as: { [Camille]: 'doble' } }), 0)); assert.equal(pega({ ...r.S, turno: 9 }, M, plan({ as: { [Camille]: 'doble' } }), 0), null)
-})
-test('Escudo humano: nadie del grupo vuelve a la base', () => {
-  const r = juega(pon({ [Camille]: PI, [Claudia]: PI, [Miguel]: BT }, { [PI]: 0, [BT]: 1 }), { ord: { [Camille]: a(BT), [Claudia]: a(BT) }, as: { [Claudia]: 'humano' } }, {}, 2, 2, 6)
-  assert.equal(r.S.pos[Camille], PI); assert.equal(r.S.pos[Claudia], PI)
-})
-test('los refuerzos no tienen as', () => { assert.ok(pega(S1, M, plan({ as: { [Reno]: 'doble' } }), 1)) })
 test('planes tramposos', () => {
   for (const [e, x] of [[0, { ord: { [Mario]: a(PI) } }], [0, { ord: { [Paula]: a(99) } }], [0, { ord: { [Paula]: a(PI), [Andrea]: a(PI), [Camille]: a(PI), [Carmen]: a(PI) } }], [0, { ord: { [Paula]: apoya(ME) } }], [0, { ap: { [B1]: { comida: 1 } } }], [0, { ap: { [PI]: { transporte: 1 } } }], [0, { ap: { [PI]: { comida: 1 }, [CE]: { comida: 1 } } }], [0, { ord: { [Paula]: { k: 'volar', z: PI } } }]]) assert.ok(pega(S1, M, plan(x), e), JSON.stringify(x))
 })
@@ -188,17 +179,16 @@ test('resolver no cambia la partida de antes, y al azar nunca se rompe nada', ()
       const planes = [0, 1].map((e) => {
         let pl = planVacio()
         for (const j of S.J.filter((j) => j.eq === e)) {
-          const D = Object.keys(destinos(S, M, j.id)).map(Number), q = structuredClone(pl), k = az(5)
-          if (k < 3) q.ord[j.id] = a(D[az(D.length)]); else if (k === 3) q.ord[j.id] = apoya(M.vec[S.pos[j.id]][az(M.vec[S.pos[j.id]].length)]); else q.ord[j.id] = exprime
-          if (!az(6)) q.as[j.id] = ['doble', 'humano'][az(2)]
+          const D = Object.keys(destinos(S, M, j.id)).map(Number), q = structuredClone(pl), k = az(5), T = atacables(S, M, j.id)
+          if (T.length && az(2)) q.ord[j.id] = { k: 'atacar', z: T[az(T.length)] }; else if (k < 3) q.ord[j.id] = a(D[az(D.length)]); else if (k === 3) q.ord[j.id] = apoya(M.vec[S.pos[j.id]][az(M.vec[S.pos[j.id]].length)]); else q.ord[j.id] = exprime
           if (!az(4)) (q.ap[1 + az(12)] ||= {})[['comida', 'alcohol', 'energia'][az(3)]] = 1
           if (!pega(S, M, q, e)) pl = q
         }
         return pl
       }), antes = JSON.stringify(S), r = resuelve(S, M, planes), N = r.S
       assert.equal(JSON.stringify(S), antes)
-      for (const j of N.J) assert.equal(N.o[N.pos[j.id]], j.eq, 'cada uno acaba en una zona suya')
-      M.zonas.forEach((z, i) => { if (z.base != null) assert.equal(N.o[i], z.base); else for (const e of [0, 1]) assert.ok(N.J.filter((j) => j.eq === e && N.pos[j.id] === i).length <= C.aforo) })
+      for (const j of N.J) { if (esPicaro(N, j.id)) assert.notEqual(N.pos[j.id], M.base[1 - j.eq]); else assert.equal(N.o[N.pos[j.id]], j.eq, 'cada uno acaba en una zona suya') }
+      M.zonas.forEach((z, i) => { if (z.base != null) assert.equal(N.o[i], z.base); else for (const e of [0, 1]) assert.ok(en(N, i, e).length <= C.aforo + 1) })
       for (const q of N.rec) for (const k of RECURSOS) assert.ok(q[k] >= 0 && q[k] <= C.tope)
       S = N
     }
@@ -245,3 +235,59 @@ test('con barrio: la opción que se enseña cuenta su dado', () => {
   const x = opciones(pon({ [Paula]: PI }, { [PI]: 0, [BT]: 1 }), M, plan({ ord: { [Paula]: a(BT) } }), 0, BT, 20000) // 1d6+1 contra 1d6: 21/36
   assert.ok(Math.abs(x - 21 / 36) < 0.03, String(x))
 })
+
+test('vigente: un recurso por zona, y quitar una zona no da punto extra', () => {
+  vigentes()
+  assert.ok(pega(pon(), M, plan({ ap: { [PI]: { comida: 1, alcohol: 1 } } }), 0)); assert.equal(pega(pon(), M, plan({ ap: { [PI]: { comida: 1 }, [CE]: { alcohol: 1 } } }), 0), null)
+  const r = juega(pon({ [Camille]: PI }, { [PI]: 0, [BT]: 1 }), { ord: { [Camille]: a(BT) } }, {}, 5, 2); assert.equal(r.cobro[0].robadas, 1); assert.equal(r.S.pts[0], 2)
+})
+test('remontada: quien va 20 puntos por detrás tira un dado más al atacar, pero no al defender', () => {
+  vigentes()
+  const S = pon({ [Camille]: PI, [Michel]: CC }, { [PI]: 0, [BT]: 1, [CC]: 1 }), r = juega({ ...S, pts: [10, 40], rem: 0 }, { ord: { [Camille]: a(BT) } }, {}, 2, 4, 3) // 2 + 4 contra el barrio
+  assert.equal(r.batallas[0].A.length, 2); assert.equal(r.S.o[BT], 0)
+  assert.equal(juega({ ...S, rem: 1 }, { ord: { [Camille]: a(BT) } }, {}, 4, 3).batallas[0].D.length, 1)
+  assert.equal(resuelve({ ...S, pts: [0, 19] }, M, [planVacio(), planVacio()]).S.rem, 0); assert.equal(resuelve({ ...S, pts: [0, 5] }, M, [planVacio(), planVacio()]).S.rem, null)
+})
+
+// ---------- pícaro ----------
+const pic = (j0, j1 = null, visto = [false, false]) => ({ pic: { quien: [j0, j1], visto, bolsa: [[Paula], [Mario]] } }), pega1 = (z) => ({ k: 'atacar', z })
+test('pícaro: escondido se cuela en zonas del rival sin pelear, sin tomarlas y sin que se vea', () => {
+  vigentes()
+  const S = pon({ [Camille]: PI, [Michel]: BT }, { [PI]: 0, [BT]: 1 }, pic(Camille)), r = juega(S, { ord: { [Camille]: a(BT) } }, {})
+  assert.equal(r.batallas.length, 0); assert.equal(r.S.o[BT], 1); assert.equal(r.S.pos[Camille], BT); assert.equal(r.S.pic.visto[0], false); assert.equal(r.S.pos[Michel], BT)
+  assert.equal(en(r.S, BT, 0).length, 0, 'no sale entre las fichas'); assert.ok(!destinos(S, M, Camille)[PA], 'no usa el transporte')
+})
+test('pícaro: tampoco toma las zonas de nadie, ni se nota si exprime', () => {
+  vigentes()
+  assert.equal(juega(pon({}, {}, pic(Camille)), { ord: { [Camille]: a(PI) } }, {}).S.o[PI], null)
+  const r = juega(pon({ [Camille]: PI }, { [PI]: 0 }, pic(Camille)), { ord: { [Camille]: exprime } }, {}); assert.equal(r.S.rec[0].comida, 3); assert.equal(r.S.pic.visto[0], false)
+})
+test('pícaro: no defiende ni se entera nadie de que está', () => {
+  vigentes()
+  const r = juega(pon({ [Camille]: BT, [Michel]: CC }, { [BT]: 0, [CC]: 1 }, pic(Camille)), {}, { ord: { [Michel]: a(BT) } }, 5, 2) // solo contra el barrio
+  assert.equal(r.batallas[0].D.length, 1); assert.equal(r.S.o[BT], 1); assert.equal(r.S.pos[Camille], BT)
+})
+test('pícaro: al atacar pelea como cualquiera, se le ve y se queda con la zona', () => {
+  vigentes()
+  const S = pon({ [Camille]: BT }, { [BT]: 1 }, pic(Camille)), r = juega(S, { ord: { [Camille]: pega1(BT) } }, {}, 5, 2)
+  assert.equal(r.S.o[BT], 0); assert.equal(r.S.pos[Camille], BT); assert.equal(r.S.pic.visto[0], true)
+  assert.equal(juega(S, { ord: { [Camille]: pega1(BT) } }, {}, 2, 5).S.pos[Camille], B0, 'si pierde, a la base')
+})
+test('pícaro: apoya sin que le corten y puede apoyar donde está', () => {
+  vigentes()
+  const S = pon({ [Camille]: BT, [Claudia]: PI, [Michel]: CC }, { [PI]: 0, [BT]: 1, [CC]: 1 }, pic(Camille)), r = juega(S, { ord: { [Camille]: apoya(BT), [Claudia]: a(BT) } }, { ord: { [Michel]: a(BT) } }, 3, 5, 2, 2)
+  assert.equal(r.batallas[0].A.length, 2); assert.equal(r.S.o[BT], 0); assert.equal(r.S.pic.visto[0], true)
+})
+test('pícaro: tras dejarse ver tiene que pasar un turno escondido', () => {
+  vigentes()
+  const S = pon({ [Camille]: PI }, { [PI]: 0, [BT]: 1 }, pic(Camille, null, [true, false]))
+  assert.equal(atacables(S, M, Camille).length, 0); assert.equal(apoyables(S, M, Camille).length, 0); assert.ok(pega(S, M, plan({ ord: { [Camille]: pega1(BT) } }), 0))
+  assert.equal(juega(S, {}, {}).S.pic.visto[0], false)
+})
+test('pícaro: cambia cada dos batallas, por sorteo y sin repetir, y nunca es un refuerzo', () => {
+  vigentes()
+  let S = nueva(M, demo.gente); const salen = [[], []]
+  for (let t = 0; t < 16; t++) { if (t % 2 === 0) [0, 1].forEach((e) => salen[e].push(S.pic.quien[e])); const antes = S.pic.quien; S = resuelve(S, M, [planVacio(), planVacio()]).S; if (t % 2) for (const e of [0, 1]) { assert.equal(S.pos[antes[e]], M.base[e]) } }
+  assert.equal(new Set(salen[0]).size, 8); assert.equal(new Set(salen[1].slice(0, 6)).size, 6); assert.ok(salen[1].every((j) => !S.J[j].extra))
+})
+test('solo el pícaro puede dar la orden de atacar', () => { assert.ok(pega(pon({ [Camille]: PI }, { [PI]: 0, [BT]: 1 }), M, plan({ ord: { [Camille]: pega1(BT) } }), 0)) })

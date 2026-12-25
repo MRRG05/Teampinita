@@ -7,6 +7,7 @@ export const CIFRAS = {
   dadosBarrio: 1, // dados que tira el barrio por el dueño, haya gente o no. Con 0, una zona vacía se toma sin combate
   topeApoyo: Infinity, // apoyos que puede recibir un equipo en una zona
   apoyoBase: true, // se puede apoyar desde la base
+  porBatalla: 1, // recursos que se pueden poner en una zona
   penaExprimir: 1, // lo que pierde el dado de quien exprime si le atacan
   // Recursos
   tope: 4, // de cada uno
@@ -14,10 +15,13 @@ export const CIFRAS = {
   exprimir: 2, // por cuánto se multiplica lo que da la zona
   // Puntos
   puntoDistrito: 2, // extra por turno al tener las zonas de un distrito
-  puntoRobo: 1, // al quitarle una zona al rival
-  // Personas
-  recargaAs: 8, // turnos hasta volver a tener el as
-  ideas: 3, // sugerencias por sargento
+  puntoRobo: 0, // al quitarle una zona al rival
+  remontada: 20, // el equipo que va estos puntos por detrás tira un dado más cuando ataca. 0, nunca
+  // Pícaro: uno por equipo, y el rival solo lo ve el turno que ataca o apoya
+  picaro: true,
+  turnosPicaro: 2, // batallas que dura cada uno
+  descansoPicaro: true, // tras dejarse ver pasa un turno escondido
+  penaPicaro: 0, // lo que pierde su dado
   // Ritmo (hora de Madrid). El ensayo no lleva reloj
-  abre: 15, cierra: 22, minutosTurno: 120, minutosRelevo: 30, turnosDia1: 8, turnosDia: 5, votosRelevo: 2,
+  horas: [14, 20],
 }
