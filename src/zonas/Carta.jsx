@@ -18,7 +18,7 @@ export const DON = {
 export const Don = ({ k, s = 22 }) => <svg viewBox="0 0 24 24" width={s} height={s} aria-hidden="true"><path d={DON[k][1]} fill="currentColor" fillRule="evenodd" /></svg>
 
 // La carta de una persona: su cara, su habilidad y dónde está. Se cierra tocando
-export default function Carta({ j, T, tu, jefe, donde, onCierra }) {
+export default function Carta({ j, T, tu, jefe, donde, onBusca, onCierra }) {
   useEffect(() => { const f = (e) => e.key === 'Escape' && onCierra(); addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [])
   return (
     <div className="zo-velo de-carta" onClick={() => { sfx.tap(); onCierra() }}>
@@ -28,7 +28,7 @@ export default function Carta({ j, T, tu, jefe, donde, onCierra }) {
         <div className="don"><Don k={j.pod} s={28} /><h4>{DON[j.pod][0]}</h4></div>
         <p>{tu ? mayus(TUYA[j.pod]) : PODER[j.pod]}.</p>
         {T.motes[j.name] && <q>{T.motes[j.name]}</q>}
-        {donde && <footer>{donde}</footer>}
+        {(donde || onBusca) && <footer>{donde}{onBusca && <button className="zo-btn papel" onClick={(e) => { e.stopPropagation(); sfx.go(); onBusca() }}>Ver en el mapa</button>}</footer>}
       </div>
     </div>
   )

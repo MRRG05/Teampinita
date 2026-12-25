@@ -53,7 +53,7 @@ export function Libro({ T, onCierra }) {
         <li>Cambia cada {C.turnosPicaro} turnos, por sorteo.</li>
       </ul>
       <h3>Los recursos</h3>
-      <p>Cada zona vuestra da el suyo cada turno. Se guardan {C.tope} de cada uno.</p>
+      <p>Se empieza sin ninguno. Cada zona vuestra da el suyo cada turno, y quien la exprime saca {C.exprimir === 2 ? 'el doble' : 'el triple'}. Se guardan {C.tope} de cada uno.</p>
       <ul className="recs">
         <li><Ico k="comida" s={28} /><span><b>Comida.</b> Suma 1 a cada dado.</span></li>
         <li><Ico k="alcohol" s={28} /><span><b>Alcohol.</b> Un dado más. Si saca un 1, vuestro mejor dado va pedo y no cuenta.</span></li>

@@ -41,7 +41,7 @@ function Repaso({ S, M, T, mio, etapa, para, pasos, i, setI, onFin }) {
 // manda: la persona lidera este turno. ya: quienes de su equipo ya han elegido, y no se les toca. hist: los dos últimos turnos.
 // revela: lo que ve su equipo del turno que se acaba de jugar { planes, batallas, libres, cobro, fin, botones … }, cuando ya han cerrado los dos
 export default function Zonas({ S, M, T, yo, plan, setPlan, manda, ya, hist = [], rival, revela, repasa, etapa = 0, cuento, onContado, onCierra, onEquipos, onSalir, apertura, onAbierto, reloj, caida }) {
-  const [fase, setFase] = useState(0), [sel, setSel] = useState(null), [modo, setModo] = useState('mover'), [ficha, setFicha] = useState(null), [i, setI] = useState(-1), [hoja, setHoja] = useState(null), [foco, setFoco] = useState(null), [mas, setMas] = useState([]), [carta, setCarta] = useState(null), ap = useApertura(apertura, onAbierto), [rep, setRep] = useState(repasa && hist.length ? 0 : null)
+  const [fase, setFase] = useState(0), [sel, setSel] = useState(null), [modo, setModo] = useState('mover'), [ficha, setFicha] = useState(null), [i, setI] = useState(-1), [hoja, setHoja] = useState(null), [foco, setFoco] = useState(null), [mas, setMas] = useState([]), [carta, setCarta] = useState(null), [busca, setBusca] = useState(null), ap = useApertura(apertura, onAbierto), [rep, setRep] = useState(repasa && hist.length ? 0 : null)
   const mio = S.J[yo].eq, jefe = lider(S, mio), activa = !revela, soyPic = esPicaro(S, yo), eres = useRef(null)
   const puedo = (j) => activa && j.eq === mio && (j.id === yo || (manda && !ya.includes(j.id)))
   useEffect(() => { if (ap.fase === 'espera' && !cuento) ap.arranca() }, [ap.fase, cuento])
@@ -81,6 +81,9 @@ export default function Zonas({ S, M, T, yo, plan, setPlan, manda, ya, hist = []
   const donde = (j) => { const o = orden(plan, j.id), z = M.zonas[o.z], P = esPicaro(S, j.id); return libre(S, plan, j.id) ? 'aún no ha elegido' : o.k === 'mover' ? `${P ? 'se cuela en' : 'va'} ${P ? la(z) : a(z)}` : o.k === 'apoyar' ? `apoya en ${la(z)}` : o.k === 'atacar' ? `ataca ${la(z)}` : o.k === 'exprimir' ? `exprime ${la(M.zonas[S.pos[j.id]])}` : S.pos[j.id] === M.base[mio] ? 'se queda en la base' : `${P ? 'se queda en' : 'vigila'} ${la(M.zonas[S.pos[j.id]])}` }
   // Lo que se cuenta de alguien en su carta. Del rival, solo dónde está
   const ubica = (j) => { const z = S.pos[j.id]; return j.eq === mio ? j.id === yo ? null : `Este turno ${donde(j)}.` : z == null || (esPicaro(S, j.id) && !S.pic.visto[j.eq]) ? 'Es su pícaro: no sabéis dónde está.' : z === M.base[j.eq] ? 'Está en su base.' : `Está en ${la(M.zonas[z])}.` }
+  const sabe = (j) => S.pos[j.id] != null && !(j.eq !== mio && esPicaro(S, j.id) && !S.pic.visto[j.eq])
+  const localiza = (j) => { setCarta(null); setBusca(j.id); setFoco({ z: S.pos[j.id], zoom: 1.7 }) }
+  useEffect(() => { if (busca == null) return; const t = setTimeout(() => setBusca(null), 6000); return () => clearTimeout(t) }, [busca])
   const elige = (j) => { sfx.tap(); if (puedo(j)) return sel === j.id ? setSel(null) : abre(j.id); setSel(null); setFicha(null); setCarta(j) }
   function coge(j) { if (!activa || p) return; if (fase === 0 && puedo(j) && (sel == null || sel === j.id)) return elige(j); if (fase === 0 && (!q || !validas[S.pos[j.id]])) { sfx.tap(); return setCarta(j) } zona(S.pos[j.id]) }
   function zona(z) {
@@ -106,7 +109,7 @@ export default function Zonas({ S, M, T, yo, plan, setPlan, manda, ya, hist = []
         <button onClick={onEquipos} aria-label="Los equipos"><small>Turno</small><b>{p?.r ? p.r.S.turno : S.turno}</b>{reloj && activa && !p && <em>{reloj}</em>}</button>
       </header>
 
-      <Tablero S={p ? p.S : revela && !b && i >= 0 ? revela.fin : V} M={M} T={T} mio={mio} planes={ap.fase ? [null, null] : p ? (p.tipo === 'mueve' ? p.r.planes : [null, null]) : revela ? (i < 0 ? revela.planes : [null, null]) : [0, 1].map((e) => (e === mio ? plan : null))} sel={sel} onZona={zona} onCara={coge} jefes={activa && !p ? [jefe.id] : []} letreros={ap.fase ? {} : letreros} validas={ap.fase ? null : validas} marca={ficha?.z} foco={foco} entra={ap.fase}>
+      <Tablero S={p ? p.S : revela && !b && i >= 0 ? revela.fin : V} M={M} T={T} mio={mio} yo={yo} busca={busca} planes={ap.fase ? [null, null] : p ? (p.tipo === 'mueve' ? p.r.planes : [null, null]) : revela ? (i < 0 ? revela.planes : [null, null]) : [0, 1].map((e) => (e === mio ? plan : null))} sel={sel} onZona={zona} onCara={coge} jefes={activa && !p ? [jefe.id] : []} letreros={ap.fase ? {} : letreros} validas={ap.fase ? null : validas} marca={ficha?.z} foco={foco} entra={ap.fase}>
         {pr && activa && !p && <button className={`zo-aviso ${pv ? 'visto' : ''}`} onClick={() => setHoja('picaro')} aria-label={`Pícaro rival: ${nom(pr)}`}><Antifaz /><span><b>{nom(pr)}</b>, {pv ? 'a la vista' : 'sin rastro'}</span></button>}
         {onSalir && <button className="zo-salir" onClick={onSalir} aria-label="Salir de la partida">×</button>}
       </Tablero>
@@ -140,7 +143,7 @@ export default function Zonas({ S, M, T, yo, plan, setPlan, manda, ya, hist = []
       </div>
 
       {ap.fase && ap.fase !== 'espera' && <Choque S={S} T={T} fase={ap.fase} onSalta={ap.salta} />}
-      {carta && <Carta j={carta} T={T} tu={carta.id === yo} jefe={activa && carta.id === lider(S, carta.eq).id} donde={ubica(carta)} onCierra={() => setCarta(null)} />}
+      {carta && <Carta j={carta} T={T} tu={carta.id === yo} jefe={activa && carta.id === lider(S, carta.eq).id} donde={ubica(carta)} onBusca={sabe(carta) ? () => localiza(carta) : null} onCierra={() => setCarta(null)} />}
       {cuento && <Malo frases={intro(T)} etapa={etapa} onFin={onContado} />}
       {hoja === 'libro' && <Libro T={T} S={S} onCierra={() => setHoja(null)} />}
       {hoja === 'picaro' && <Hoja titulo="Los pícaros" onCierra={() => setHoja(null)}>

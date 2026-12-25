@@ -17,9 +17,10 @@ const vigentes = () => Object.assign(C, original)
 const [B0, PI, CE, GI, KA, BT, ME, ES, LA, CC, MC, SK, PA, B1] = M.zonas.keys()
 const sinPic = () => ({ pic: { quien: [null, null], visto: [false, false], bolsa: [[], []] } })
 // Personas por nombre corto
-const S1 = Object.assign(nueva(M, demo.gente), sinPic()), J = Object.fromEntries(S1.J.map((j) => [j.name.split(' ')[0], j.id])), { Paula, Andrea, Camille, Carmen, Esther, Claudia, Mabel, Cristi, Mario, Antonio, Michel, Alvarito, Pablo, Miguel, Reno } = J, Muneco = J['Muñeco']
+const llena = (S) => { for (const r of S.rec) for (const k in r) r[k] = 1; return S } // uno de cada, para mirar qué hace cada recurso
+const S1 = Object.assign(llena(nueva(M, demo.gente)), sinPic()), J = Object.fromEntries(S1.J.map((j) => [j.name.split(' ')[0], j.id])), { Paula, Andrea, Camille, Carmen, Esther, Claudia, Mabel, Cristi, Mario, Antonio, Michel, Alvarito, Pablo, Miguel, Reno } = J, Muneco = J['Muñeco']
 // Coloca la partida, sin pícaros si no se dice otra cosa: pos { persona: zona }, o { zona: equipo }
-const pon = (pos = {}, o = {}, mas = {}) => { const S = nueva(M, demo.gente); for (const j in pos) S.pos[j] = pos[j]; for (const z in o) S.o[z] = o[z]; return Object.assign(S, sinPic(), mas) }
+const pon = (pos = {}, o = {}, mas = {}) => { const S = llena(nueva(M, demo.gente)); for (const j in pos) S.pos[j] = pos[j]; for (const z in o) S.o[z] = o[z]; return Object.assign(S, sinPic(), mas) }
 const plan = (x = {}) => ({ ...planVacio(), ...x })
 const a = (z) => ({ k: 'mover', z }), apoya = (z) => ({ k: 'apoyar', z }), exprime = { k: 'exprimir' }
 // Dados preparados: salen en el orden en que se tiran (primero quien ataca). Si faltan o sobran, falla
@@ -38,6 +39,7 @@ test('el mapa cumple la especificación y es igual al darle la vuelta', () => {
   const lejos = (b) => { const d = { [b]: 0 }, c = [b]; while (c.length) { const x = c.shift(); for (const y of M.vec[x]) if (d[y] == null) { d[y] = d[x] + 1; c.push(y) } } return d }
   for (const z of [ME, ES]) assert.equal(lejos(B0)[z], lejos(B1)[z])
 })
+test('se empieza sin ningún recurso', () => { vigentes(); for (const r of nueva(M, demo.gente).rec) assert.deepEqual(RECURSOS.map((k) => r[k]), [0, 0, 0, 0]) })
 test('8 contra 8, con las parejas de la especificación', () => {
   assert.equal(S1.J.length, 16)
   for (const [x, y] of [[Paula, Mario], [Andrea, Antonio], [Camille, Michel], [Carmen, Alvarito], [Esther, Pablo], [Claudia, Miguel], [Mabel, Reno], [Cristi, Muneco]]) assert.equal(S1.J[x].pod, S1.J[y].pod)
