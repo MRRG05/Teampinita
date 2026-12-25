@@ -9,6 +9,7 @@ import { BRASA, MALO, PINITA, ceniceroSrc, copaSrc, simboloSrc } from '../tienda
 import { notify, useAtras, useOcupado } from '../ui'
 import { Barra, Cofre, Ronda } from './Bonus'
 import { Pin } from './CasinoHoy'
+import Estreno from './Estreno'
 
 const azar = (l = RODILLO) => l[Math.floor(Math.random() * l.length)]
 const NOMBRE = { pina: 'piña', cara: 'tu cara', estrella: 'estrella', regalo: 'regalo', campana: 'campana', carbon: 'carbón', bonus: 'bonus' }
@@ -89,6 +90,7 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
   const no = quedan < 1 ? 'Sin tiradas por ahora' : saldo < stake ? 'No te llegan las piñitas' : null
   return (
     <>
+      {d.traga.bonus && <Estreno A={A} me={me} juego="traga" nombre="la tragaperras mejorada" pausa={gira || bote || !!extra} reload={reload} />}
       <div className={`tg ${casi ? 'gira casi' : gira ? 'gira' : gana ? (res.n === 3 ? 'gana bote' : 'gana') : ''}`}>
         <div className="tg-focos" aria-hidden="true">{FOCOS.map(([x, y, s, c], i) => <i key={i} style={{ left: `${x}%`, top: `${y}%`, width: s, height: s, background: c, animationDelay: `${-i * 0.9}s` }} />)}</div>
         <div className="tg-rayos" aria-hidden="true" />
