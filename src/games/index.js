@@ -34,6 +34,7 @@ const Embolio = game(() => import('./Embolio'))
 const Paula = game(() => import('./Paula'))
 const Cabalgata = game(() => import('./Cabalgata'))
 const Racha = game(() => import('./Racha'))
+const Mabel = game(() => import('./Mabel'))
 
 export const GAMES = {
   cabalgata: { name: 'La cabalgata de Reyes', icon: '👑', C: Cabalgata, unit: 'pts', how: 'El juego de Alvarito y Carmen: recoge con el paraguas del revés los caramelos que tiran los tres Reyes y esquiva el carbón. 2:30 min.' },
@@ -58,6 +59,7 @@ export const GAMES = {
   embolio: { name: 'La venganza de Embolioman', icon: '🦹', C: Embolio, unit: 'pts' },
   paula: { name: 'Miss Paula', icon: '👩‍🏫', C: Paula, unit: 'pts', how: 'El juego de Paula en 3 fases (3:45 min): pilla las trastadas de sus alumnos y contesta sus dudas de inglés, sirve a los guiris en un chiringuito de Torre del Mar y ayuda a Mario a atrapar los antojos de Paula.' },
   racha: { name: 'Que no se rompa la racha', icon: '🔥', C: Racha, unit: 'pts', how: 'El juego de la racha de Miguel y Claudia: lanza con el dedo los vídeos al otro (uno al día como mínimo) y los tuits a cada amigo según lo que le gusta. Lo que venga a apagar la llama, tócalo. 3 fases y jefe final, El Bajón. 3 min.' },
+  mabel: { name: 'Que no se despierte Mabel', icon: '😴', C: Mabel, unit: 'pts', how: 'Fiesta en el campo a las tantas y Mabel durmiendo: arrastra para moverte (poco, de puntillas; mucho, corriendo) y suelta para quedarte de estatua cuando se asome. 3 fases: llevar el picoteo a la hoguera, callar a los ruidosos y meter a todos en la cama. 3 min.' },
 }
 
 // Juegos cedidos por los alumnos de Miguel (se cargan en un iframe desde /alumnos)

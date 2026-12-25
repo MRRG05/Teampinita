@@ -20,6 +20,7 @@ const PISTAS = {
   portero: 'Alguien nos ha echado a todos. Sin querer. Dice.',
   embolio: 'Alguien quiere quedarse con los regalos del podio…',
   racha: 'Todos los días. Sin fallar ni uno.',
+  mabel: 'Shhh… que hay alguien durmiendo y son las tantas.',
   arbol: 'Hace falta mucho arte para que esto no se caiga.', uvas: 'Doce oportunidades. Una detrás de otra.',
   cabalgata: 'Esta noche conviene salir con paraguas. Y no va a llover.',
   dosis: 'Ni mucho ni poco: lo justo.', paula: 'Silence, please!',
