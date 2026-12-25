@@ -28,6 +28,7 @@ export default function Casino({ A, me, d, reload, ir }) {
   const [sala, setSala] = useState(() => ir?.sala || (meRetan(d, me).length || contestados(d, me).length ? 'retos' : 'apuestas'))
   const [hold, setHold] = useState(null) // saldo que se enseña mientras rueda la bola o vuelan los dados, para no destripar el final
   const [seccion, setSeccion] = useState(0) // se ha pedido ir a las monedas de la tienda
+  const [mesa, setMesa] = useState(ir?.mesa) // la mesa de póker a la que se va derecho, una sola vez
   const [mas, setMas] = useState(!!ir?.mas) // cómo conseguir más rascas y tiradas
   // La mesa de blackjack solo sale si está abierta. Se pregunta una vez al entrar
   const [bj, setBj] = useState(null)
@@ -69,7 +70,7 @@ export default function Casino({ A, me, d, reload, ir }) {
       {sala === 'carreras' && carreras && <Suspense fallback={<div className="loading">Cargando…</div>}><Carreras {...P} inicial={carreras} /></Suspense>}
       {sala === 'traga' && d.traga && <Tragaperras {...P} />}
       {sala === 'ruleta' && <Ruleta {...P} />}
-      {sala === 'poker' && d.poker && <Poker {...P} />}
+      {sala === 'poker' && d.poker && <Poker {...P} mesa={mesa} onMesa={() => setMesa(null)} />}
       {sala === 'blackjack' && bj && <Suspense fallback={<div className="cs-felt"><p className="cs-ask">Abriendo la mesa…</p></div>}><Blackjack {...P} ve={bj} /></Suspense>}
       {sala === 'retos' && <Retos {...P} />}
       {sala === 'tienda' && <Tienda key={seccion} {...P} seccion={seccion ? 'moneda' : null} victima={ir?.victima} editor={ir?.editor} />}

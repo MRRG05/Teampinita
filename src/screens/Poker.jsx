@@ -5,7 +5,7 @@ import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
 import { sfx } from '../games/sfx'
 import { lookDe, useLook } from '../looks'
-import { DORSO, GESTOS, HECHO, MANOS, TIROS, cartaSrc, cinco, montos, nombreMano, paloSrc, probabilidades, rango } from '../poker'
+import { DORSO, GESTOS, HECHO, LOGOS, MANOS, TIROS, cartaSrc, cinco, montos, nombreMano, paloSrc, probabilidades, rango } from '../poker'
 import { PINITA } from '../tiendaArt'
 import { ask, notify, useWakeLock } from '../ui'
 import { Fichas } from './Casino'
@@ -19,7 +19,7 @@ const Volteo = ({ c, cls = '', i = 0, lenta }) => <span className={`pk-v ${lenta
 const viva = (s) => s.status === 'in' || s.status === 'allin'
 const firma = (n) => (n > 0 ? `+${n.toLocaleString('es-ES')}` : n < 0 ? `−${(-n).toLocaleString('es-ES')}` : '0')
 
-export default function Poker({ A, me, d, reload }) {
+export default function Poker({ A, me, d, reload, mesa, onMesa }) {
   const [mesas, setMesas] = useState(null)
   const [en, setEn] = useState(null) // mesa abierta a pantalla completa
   const [saldo, setSaldo] = useState(d.yo.saldo)
@@ -30,6 +30,17 @@ export default function Poker({ A, me, d, reload }) {
   useEffect(() => { if (en) return; load(); const i = setInterval(() => document.visibilityState === 'visible' && load(), 4000); return () => clearInterval(i) }, [en, load])
   const gran = mesas?.find((m) => m.tope) || mesas?.find((m) => m.cap > 8 && !m.bloqueada)
   const mia = mesas?.find((m) => m.gente.includes(me.id)), elegida = mesas?.find((m) => m.id === sit), desde = elegida?.desde || 20, max = Math.min(elegida?.hasta || 200, saldo), bet = Math.min(Math.max(monto, desde), max)
+  // Si se viene del aviso de una mesa, se va derecho a ella, con las fichas ya a la vista
+  useEffect(() => {
+    if (!mesa || !mesas) return
+    const m = mesas.find((x) => x.id === mesa)
+    if (m && !mia && !m.bloqueada && m.gente.length < m.cap) setSit(mesa)
+    // Se repite un momento, porque al entrar en el casino aún van apareciendo cosas por encima que la empujan
+    const ve = () => document.querySelector(`[data-mesa="${mesa}"]`)?.scrollIntoView({ block: 'center' }), ts = [100, 500, 1200].map((ms) => setTimeout(ve, ms))
+    ts.push(setTimeout(onMesa, 1300))
+    addEventListener('touchstart', onMesa, { passive: true }) // si ya está tocando la pantalla, no se le mueve más
+    return () => { ts.forEach(clearTimeout); removeEventListener('touchstart', onMesa) }
+  }, [mesa, !mesas])
   async function sentarme(id) {
     setBusy(true)
     try { await A.pokerSit(id, bet); sfx.star(); setSit(null); setEn(id) } catch (e) { notify(e.message); load() }
@@ -40,7 +51,8 @@ export default function Poker({ A, me, d, reload }) {
       <div className="cs-felt">
         <div className="cs-close"><b>Póker en directo</b><span>{gran ? 'Mesas de 8 y de 14' : 'Mesas de 8'}</span></div>
         {!mesas ? <p className="cs-ask">Abriendo la sala…</p> : mesas.map((m) => (
-          <div key={m.id} className={`pk-mesa ${m.bloqueada ? 'cerrada' : m.cap > 8 ? 'gran' : m.bb > 2 ? 'alta' : ''}`}>
+          <div key={m.id} data-mesa={m.id} className={`pk-mesa ${LOGOS[m.id] ? 'conlogo' : ''} ${m.bloqueada ? 'cerrada' : m.cap > 8 ? 'gran' : m.bb > 2 ? 'alta' : ''}`}>
+            {LOGOS[m.id] && <img className="pk-logo" src={LOGOS[m.id]} alt="" />}
             {m.bb > 0 && <em className="pk-ciegas">{m.bb > 2 && !m.tope && <i>Ciega alta</i>}{m.sb} y {m.bb}{m.tope && m.tope[1] > m.bb ? ' y subiendo' : ''}</em>}
             <div><b>{m.bloqueada && '🔒 '}{m.name}</b><small>{m.bloqueada ? `La mesa cara, para ${m.cap}. De momento está bloqueada.` : <>{m.cap > 8 && `Aquí cabéis los ${m.cap}. `}{m.gente.length === 0 ? 'Vacía' : m.gente.length === 1 ? 'Hay 1 persona esperando' : `Hay ${m.gente.length} personas jugando`}</>}</small></div>
             {m.gente.length > 0 && <div className="pk-gente">{m.gente.map((id) => { const p = quien(d, id); return <Avatar key={id} name={p.name} emoji={p.emoji} size={m.gente.length > 8 ? 30 : 36} /> })}</div>}
@@ -123,9 +135,10 @@ export function MiReloj({ left, de }) {
 }
 
 // El tapete de la mesa. Quien se ha comprado el suyo lo ve siempre, y los demás cuando reparte
-export function Tapete({ de, siempre, gran }) {
+export function Tapete({ de, siempre, gran, logo }) {
   const suyo = useLook(de)?.tapete || siempre
   if (gran && !(de && suyo)) return <div className="pk-ovalo gran"><span><img src={PINITA} alt="" /><b>Team Piñita</b></span></div>
+  if (logo && !(de && suyo)) return <div className="pk-ovalo logo"><img src={logo} alt="" /></div>
   return <div className={`pk-ovalo ${de && suyo ? 'suyo' : ''}`}>{de && suyo && <span>{faceSrc(de) && <img src={faceSrc(de, 'happy')} alt="" />}<b>Mesa de {corto(de)}</b></span>}</div>
 }
 
@@ -263,7 +276,7 @@ function Mesa({ A, me, d, id, onClose }) {
     <div className="pk-show" role="dialog" aria-modal="true">
       <div className="pk-top"><button onClick={salir}>{yo ? 'Levantarme' : 'Salir'}</button><span><b>{t.name}</b><small>{mal > 2 ? 'Sin conexión, reintentando…' : `Ciegas de ${t.sb} y ${t.bb}${t.sube ? `, a ${t.sube.sb} y ${t.sube.bb} en ${Math.max(1, Math.ceil(t.sube.en / 60))} min` : ''}`}</small></span><button aria-label="Qué gana a qué" onClick={() => setAbre('ayuda')}>?</button></div>
       <div ref={tapete} className={`pk-tapete ${last && !fin ? 'tenso' : ''} ${tapadas || (!show && t.seats.some((s) => s.status === 'allin')) ? 'pk-arde' : ''} ${grande ? 'gran' : ''}`}>
-        <Tapete de={lookDe(me.name)?.tapete && yo ? me.name : reparte && quien(d, reparte.id).name} gran={grande} />
+        <Tapete de={lookDe(me.name)?.tapete && yo ? me.name : reparte && quien(d, reparte.id).name} gran={grande} logo={LOGOS[t.id]} />
         {turno && !show && <div className={`pk-foco ${toca ? 'mio' : ''}`} style={{ left: `${donde(turno.seat).cara[0]}%`, top: `${donde(turno.seat).cara[1]}%` }} />}
         <div className="pk-centro">
           <div className="pk-bote">{t.pot > 0 && !fin && <><small>Bote</small><span key={t.pot} className="pk-bump"><Pin n={t.pot} /></span><Pila n={t.pot / t.bb} /></>}</div>
