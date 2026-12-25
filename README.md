@@ -6,7 +6,7 @@ App web instalable (PWA) para la liga de minijuegos del grupo: un minijuego al d
 - Backend: Supabase (proyecto `team-pinita`). Todo pasa por funciones RPC en `supabase/*.sql`; las tablas están cerradas al público.
 - Publicación: Vercel (importar el repositorio, sin configuración extra).
 - Demo de cada juego sin guardar nada: `/?demo=reflejos|memoria|punteria|palabras|mates|atrapa`.
-- Trofeos (`src/trofeos.js`, `supabase/016_trofeos.sql`): se calculan a partir de partidas y muro, sin dar puntos. Ensayo con datos inventados: `/?trofeos=1`.
+- Trofeos (`src/trofeos.js`, `supabase/016_trofeos.sql`): se calculan a partir de partidas y muro, sin dar puntos. Ensayo con datos inventados: `/?trofeos=1`. El de «Mecenas de la banca» sale del blackjack (`supabase/078_trofeo_mecenas.sql`).
 
 ## Puntos
 Cada día: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 … hasta 1. +2 por jugar, +5 por acertar la pregunta. Vale el mejor de 3 intentos (si una partida se corta, se devuelve el intento, una vez por juego y día); hay 1 partida de prueba que no cuenta. Los juegos y el trivial se cierran a las 21:00; a las 22:00 se revelan los resultados y se abre el día siguiente (el 2 de enero, cierre y resultados a las 13:00). El 23 de diciembre fue la única jornada con cierre a las 23:00 y gala a las 00:00.
