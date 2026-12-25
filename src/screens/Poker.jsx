@@ -182,11 +182,12 @@ function Mesa({ A, me, d, id, onClose }) {
 
   // Si van todos con todo, las cartas que faltan salen de una en una antes de decir quién gana
   const pasos = last ? [0, 3, 4, 5].slice(-(last.seguidas + 1)) : [], n = !t ? 0 : !last ? t.board.length : !last.seguidas ? last.board.length : vis.hand === last.hand ? vis.n : pasos[0]
-  const mesa = (last ? last.board : t?.board || []).slice(0, n), fin = !!last && (last.seguidas ? vis.hand === last.hand && !!vis.ya : true), vistas = !fin && n === 5 && last ? pasos.at(-2) : n // la última carta tarda en girarse: hasta entonces no se canta nada
+  const mesa = (last ? last.board : t?.board || []).slice(0, n), fin = !!last && (last.seguidas ? vis.hand === last.hand && !!vis.ya : true), vistas = !last?.seguidas || fin ? n : vis.hand === last.hand ? vis.ve : pasos[0] // las que ya se han dado la vuelta: hasta entonces no se canta nada
   useEffect(() => {
     if (!last?.seguidas) return
-    const ts = pasos.map((x, i) => setTimeout(() => setVis({ hand: last.hand, n: x }), i * 1300 + (i === pasos.length - 1 ? 300 : 0)))
-    ts.push(setTimeout(() => setVis({ hand: last.hand, n: 5, ya: true }), last.seguidas * 1300 + 1450))
+    const ts = pasos.map((x, i) => setTimeout(() => setVis({ hand: last.hand, n: x, ve: pasos[Math.max(0, i - 1)] }), i * 1300 + (i === pasos.length - 1 ? 300 : 0)))
+    pasos.slice(1, -1).forEach((x, i) => ts.push(setTimeout(() => setVis({ hand: last.hand, n: x, ve: x }), (i + 1) * 1300 + 800)))
+    ts.push(setTimeout(() => setVis({ hand: last.hand, n: 5, ve: 5, ya: true }), last.seguidas * 1300 + 1450))
     return () => ts.forEach(clearTimeout)
   }, [last?.hand])
   useEffect(() => { if (n) sfx.flip() }, [n, t?.hand])
