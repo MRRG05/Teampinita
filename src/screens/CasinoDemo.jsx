@@ -100,6 +100,7 @@ function servidor(limpio) {
   const A = {
     ...poker, ...blackjack,
     casino: async () => get(),
+    bingo: async () => ({ on: false }), carreras: async () => ({ on: false }),
     estreno: async (juego) => { if (estrenos.includes(juego)) return 0; estrenos.push(juego); yo.mesas += 50; return 50 },
     quien: async () => structuredClone({ hoy: { day: dia(hoy), q: PREG[(hoy - 1) % PREG.length], closes_at: medianoche(), votos: votos.length + !!miVoto, yo: miVoto }, res: salio }),
     traga: async (stake) => {

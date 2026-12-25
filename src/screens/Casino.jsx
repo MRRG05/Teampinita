@@ -10,6 +10,7 @@ import { fmtLeft, fmtMsgTime, fmtShort, fmtTime } from '../util'
 import { Pin, sinCobrar } from './CasinoHoy'
 import Bote, { Campeon } from './Bote'
 import Ganar, { Ganado } from './Ganar'
+import Misterio from './Misterio'
 import Poker from './Poker'
 import Quien from './Quien'
 import Rasca from './Rasca'
@@ -33,16 +34,18 @@ export default function Casino({ A, me, d, reload, ir }) {
   useEffect(() => { let vivo = true; A.blackjack?.().then((x) => vivo && x?.on && setBj(x)).catch(() => {}); return () => { vivo = false } }, [A])
   // El bingo solo aparece si está abierto. Se pregunta una vez al entrar y, si hay partida, se va derecho a ella
   const [bingo, setBingo] = useState(null)
+  const [sombras, setSombras] = useState([]) // los que siguen cerrados: salen en silueta (Misterio.jsx)
+  const cerrado = (k) => setSombras((v) => (v.includes(k) ? v : [...v, k]))
   useEffect(() => {
     let vivo = true
-    A.bingo?.().then((b) => { if (!vivo || !b?.on) return; setBingo({ ...b, off: new Date(b.now) - Date.now() }); if (['sala', 'juego'].includes(b.juego?.estado) && !ir) { setSala('bingo'); setTimeout(() => document.querySelector('.cs-tabs')?.scrollIntoView({ behavior: 'smooth' }), 200) } }).catch(() => {})
+    A.bingo?.().then((b) => { if (!vivo || !b) return; if (!b.on) return cerrado('bingo'); setBingo({ ...b, off: new Date(b.now) - Date.now() }); if (['sala', 'juego'].includes(b.juego?.estado) && !ir) { setSala('bingo'); setTimeout(() => document.querySelector('.cs-tabs')?.scrollIntoView({ behavior: 'smooth' }), 200) } }).catch(() => {})
     return () => { vivo = false }
   }, [A])
   // Las carreras, igual; y de paso se pagan las que hubieran quedado pendientes
   const [carreras, setCarreras] = useState(null)
   useEffect(() => {
     let vivo = true
-    A.carreras?.().then((c) => { if (!vivo || !c?.on) return; setCarreras({ ...c, off: new Date(c.now) - Date.now() }); if (c.mias[0] && vistos(me.id).carrera !== c.mias[0].slot) { marcar(me.id, 'carrera', c.mias[0].slot); reload() } }).catch(() => {})
+    A.carreras?.().then((c) => { if (!vivo || !c) return; if (!c.on) return cerrado('carreras'); setCarreras({ ...c, off: new Date(c.now) - Date.now() }); if (c.mias[0] && vistos(me.id).carrera !== c.mias[0].slot) { marcar(me.id, 'carrera', c.mias[0].slot); reload() } }).catch(() => {})
     return () => { vivo = false }
   }, [A])
   const P = { A, me, d, reload, setHold, go: setSala, onMas: () => { sfx.tap(); setMas(true) } }
@@ -60,7 +63,7 @@ export default function Casino({ A, me, d, reload, ir }) {
       {d.bote && <Campeon d={d} me={me} parado={hold == null} />}
       {d.extra && <Ganado d={d} me={me} onMas={P.onMas} />}
       {mas && d.extra && <Ganar d={d} onClose={() => setMas(false)} />}
-      <div className={`tr-tabs cs-tabs ${salas.length === 9 ? 'dos tres' : salas.length > 6 ? 'dos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={`${sala === k ? 'on' : ''} ${k === 'ruleta' && d.bote?.hay >= d.bote?.minimo ? 'hot' : ''}`} aria-pressed={sala === k} onClick={() => { setSeccion(0); setSala(k); if (['carreras', 'blackjack'].includes(k)) marcar(me.id, k, 1) }}><i>{i}</i>{l}{k === 'ruleta' && d.bote?.hay >= d.bote?.minimo && <em className="bo-hot">🔥</em>}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'bingo' && ['sala', 'juego'].includes(bingo.juego?.estado) && <em className="nueva">Ya</em>}{k === 'carreras' && !vistos(me.id).carreras && <em className="nueva">Nueva</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}{k === 'blackjack' && (!vistos(me.id).blackjack ? <em className="nueva">Nueva</em> : bj.gente.length > 0 && <em className="en">{bj.gente.length}</em>)}</button>)}</div>
+      <div className={`tr-tabs cs-tabs ${salas.length === 9 ? 'dos tres' : salas.length > 6 || sombras.length ? 'dos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={`${sala === k ? 'on' : ''} ${k === 'ruleta' && d.bote?.hay >= d.bote?.minimo ? 'hot' : ''}`} aria-pressed={sala === k} onClick={() => { setSeccion(0); setSala(k); if (['carreras', 'blackjack'].includes(k)) marcar(me.id, k, 1) }}><i>{i}</i>{l}{k === 'ruleta' && d.bote?.hay >= d.bote?.minimo && <em className="bo-hot">🔥</em>}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'bingo' && ['sala', 'juego'].includes(bingo.juego?.estado) && <em className="nueva">Ya</em>}{k === 'carreras' && !vistos(me.id).carreras && <em className="nueva">Nueva</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}{k === 'blackjack' && (!vistos(me.id).blackjack ? <em className="nueva">Nueva</em> : bj.gente.length > 0 && <em className="en">{bj.gente.length}</em>)}</button>)}<Misterio ks={['bingo', 'carreras'].filter((k) => sombras.includes(k))} /></div>
       {sala === 'apuestas' && <Apuestas {...P} />}
       {sala === 'bingo' && bingo && <Suspense fallback={<div className="loading">Cargando…</div>}><Bingo {...P} inicial={bingo} /></Suspense>}
       {sala === 'carreras' && carreras && <Suspense fallback={<div className="loading">Cargando…</div>}><Carreras {...P} inicial={carreras} /></Suspense>}
