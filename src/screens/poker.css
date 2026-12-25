@@ -7,7 +7,13 @@
 .pk-mesa > div:first-of-type b { display: block; font: 400 20px/1.15 'Lilita', system-ui; color: #ffd45a; } .pk-mesa > div:first-of-type small { color: #cfe8d8; font-size: 13.5px; } .pk-mesa.alta > div:first-of-type small { color: #ffe3c4; } .pk-mesa.gran > div:first-of-type small { color: #ffd9de; } .pk-mesa .pk-gente { clear: both; }
 
 .pk-logo { float: left; width: 66px; height: 66px; margin: 0 10px 6px 0; padding: 6px; border-radius: 50%; object-fit: contain; background: radial-gradient(circle at 50% 35%, #fff8e6, #f3d9a0); box-shadow: 0 0 0 3px #f1a91c, 0 3px 9px rgba(0,0,0,.45); } .pk-mesa.conlogo > :is(.pk-bot, .cs-ask) { clear: both; }
-.pk-ovalo.logo { display: grid; place-items: end center; } .pk-ovalo.logo img { width: 104px; margin-bottom: 24%; opacity: .92; }
+.pk-ovalo.noche { background: radial-gradient(circle at 50% 42%, rgba(255,190,96,.3), rgba(40,14,2,.5) 80%), repeating-linear-gradient(45deg, rgba(255,212,90,.07) 0 1.5px, transparent 1.5px 17px), repeating-linear-gradient(-45deg, rgba(255,212,90,.07) 0 1.5px, transparent 1.5px 17px), #8a4a1c; box-shadow: 0 0 0 8px #17110a, 0 0 0 11px #e5b13a, 0 10px 24px rgba(0,0,0,.6), inset 0 0 0 7px #5b2c0d, inset 0 0 0 8.5px rgba(255,212,90,.6), inset 0 0 26px rgba(0,0,0,.45); }
+
+/* El crupier, arriba en el centro. Lo que dice sale debajo, entre él y el bote */
+.pk-crupier { position: absolute; left: 50%; top: 0; z-index: 2; width: 74px; margin-left: -37px; pointer-events: none; } .pk-crupier img { display: block; width: 100%; filter: drop-shadow(0 4px 5px rgba(0,0,0,.5)); transform-origin: 50% 100%; } .pk-crupier img.reparte { animation: pkReparte .22s ease-in-out 8 alternate; } @keyframes pkReparte { from { transform: rotate(-5deg); } to { transform: rotate(5deg) translateY(2px); } }
+.pk-crupier p { position: absolute; left: 50%; top: calc(100% + 5px); width: max-content; max-width: 186px; margin: 0; translate: -50% 0; padding: 6px 11px; border-radius: 13px; background: #fff; color: #2b1a14; font-weight: 800; font-size: 13.5px; line-height: 1.2; text-align: center; text-wrap: balance; box-shadow: 0 3px 8px rgba(0,0,0,.4); animation: dcIn .2s both; } .pk-crupier p::before { content: ''; position: absolute; left: 50%; top: -6px; margin-left: -7px; border: 7px solid transparent; border-top: 0; border-bottom-color: #fff; }
+.gran .pk-crupier { width: 60px; margin-left: -30px; } .gran .pk-crupier p { max-width: 176px; font-size: 13px; }
+.pk-tapete.concrupier .pk-centro { top: 49%; }
 
 .pk-marca ol { margin: 0; padding: 0; list-style: none; } .pk-marca li { display: flex; align-items: center; gap: 9px; padding: 6px 4px; border-top: 1px solid #f0e3d3; } .pk-marca li.yo { background: #fff3cf; border-radius: 10px; }
 .pk-marca li > span:first-child { width: 20px; text-align: center; font: 400 17px 'Lilita', system-ui; color: #a86a10; } .pk-marca li b { flex: 1; min-width: 0; font-size: 15.5px; } .pk-marca li b small { display: block; font-weight: 600; font-size: 12.5px; color: #6b5548; }
@@ -41,4 +47,4 @@
 
 .pk-tirar b { grid-column: 1 / -1; font-size: 15px; text-align: center; } .pk-gestos.pk-tirar { grid-template-columns: repeat(3, 1fr); } .pk-gestos.pk-tirar button { grid-column: auto; display: grid; justify-items: center; gap: 2px; padding: 7px 2px; font-size: 13px; font-weight: 800; } .pk-tirar img { width: 32px; height: 32px; }
 .pk-dejar small { display: block; margin-bottom: 6px; text-align: center; font-size: 13px; color: #f0cfd5; } .pk-dejar > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pk-dejar .pk-deja { font-size: 14px; padding: 0 4px; } .pk-aviso:has(+ .pk-dejar) { margin: 0 0 4px; }
-@media (prefers-reduced-motion: reduce) { .pk-v, .pk-v > span, .pk-va, .pk-sitio.seco .av, .pk-tapete.pk-arde .pk-ovalo::after, .pk-board .pk-v.bien, .pk-board .pk-v.ola { animation: none !important; } .fx-mancha { animation-name: fxQuieto !important; } }
+@media (prefers-reduced-motion: reduce) { .pk-crupier img, .pk-v, .pk-v > span, .pk-va, .pk-sitio.seco .av, .pk-tapete.pk-arde .pk-ovalo::after, .pk-board .pk-v.bien, .pk-board .pk-v.ola { animation: none !important; } .fx-mancha { animation-name: fxQuieto !important; } }

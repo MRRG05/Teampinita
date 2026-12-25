@@ -89,16 +89,16 @@ export function crearFx(capa, tapete) {
   return F
 }
 
-export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra }) {
+export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra, mazo: suyo, dorso = DORSO }) {
   const prev = useRef(null), visto = useRef(0), tirado = useRef({})
   const C = useRef(null)
-  C.current = { sitio, nombre, alfombra }
+  C.current = { sitio, nombre, alfombra, suyo, dorso }
   const api = useRef(null)
   api.current ||= crearFx(capa, tapete)
 
   useEffect(() => {
     if (!t) return
-    const p = prev.current, F = api.current, { sitio, nombre, alfombra } = C.current, hueco = Date.now() - visto.current
+    const p = prev.current, F = api.current, { sitio, nombre, alfombra, suyo, dorso } = C.current, hueco = Date.now() - visto.current
     prev.current = t; visto.current = Date.now()
     const antes = (s) => p.seats.find((x) => x.seat === s.seat && x.id === s.id)
     // Quien tenga la alfombra roja entra anunciándose; al llegar yo, me la veo si aún no he jugado ninguna mano
@@ -124,8 +124,8 @@ export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra }) {
       else { son.carta(); F.flota(nombreMano([...x.cards, ...t.last.board]), gano ? 'sube' : '', mio ? [50, 84] : S(s).cara) }
     }
     if (otra && juega) {
-      const o = orden(t), mazo = t.seats.some((s) => s.seat === t.button) ? S({ seat: t.button }).cara : [50, 30]
-      for (let v = 0; v < 2; v++) o.forEach((s, i) => F.vuela(DORSO, 'fx-carta', mazo, S(s).cara, { ms: VUELO * 1000, delay: (i + v * o.length) * paso(o.length) * 1000, giro: 360, fin: son.carta }))
+      const o = orden(t), mazo = suyo || (t.seats.some((s) => s.seat === t.button) ? S({ seat: t.button }).cara : [50, 30])
+      for (let v = 0; v < 2; v++) o.forEach((s, i) => F.vuela(dorso, 'fx-carta', mazo, S(s).cara, { ms: VUELO * 1000, delay: (i + v * o.length) * paso(o.length) * 1000, giro: 360, fin: son.carta }))
       t.seats.forEach((s) => s.bet > 0 && F.fichas(s.bet, S(s).cara, S(s).apuesta, { delay: 300, max: 2 }))
       return
     }
@@ -136,7 +136,7 @@ export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra }) {
       const { cara, apuesta } = S(s), puso = a.stack - s.stack, mio = s.id === meId, alto = [cara[0], mio ? 74 : cara[1] - 9]
       if (!cambia && s.bet > a.bet) F.fichas(s.bet - a.bet, cara, apuesta)
       if (cambia) { if (a.bet > 0) F.fichas(a.bet, apuesta, BOTE, { max: 4, delay: 120 }); if (puso > 0) F.fichas(puso, cara, BOTE) }
-      if (s.status === 'fold' && viva(a)) { for (const i of [0, 1]) F.vuela(DORSO, 'fx-carta', cara, [47 + i * 6, 44], { ms: 560, delay: i * 60, giro: 260 + i * 90, alFinal: 0 }); son.carta(); F.flota('No va', 'no', alto) }
+      if (s.status === 'fold' && viva(a)) { for (const i of [0, 1]) F.vuela(dorso, 'fx-carta', cara, [47 + i * 6, 44], { ms: 560, delay: i * 60, giro: 260 + i * 90, alFinal: 0 }); son.carta(); F.flota('No va', 'no', alto) }
       else if (s.status === 'allin' && a.status !== 'allin') { F.cartel(mio ? '¡Vas con todo!' : `¡${nombre(s)} va con todo!`, 'todo', 1700); F.tiembla(); son.todo(); navigator.vibrate?.([40, 40, 90]) }
       else if (s.act && !cambia && !['sb', 'bb', 'fold', 'allin'].includes(s.act) && (s.act !== a.act || s.bet !== a.bet)) {
         F.flota(s.act === 'raise' ? `Sube a ${s.bet}` : s.act === 'bet' ? `Apuesta ${s.bet}` : HECHO[s.act], s.act === 'check' ? 'pasa' : s.act === 'call' ? 'va' : 'sube', alto)
