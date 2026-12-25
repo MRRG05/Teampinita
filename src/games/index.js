@@ -32,8 +32,10 @@ const Portero = game(() => import('./Portero'))
 const Jefe = game(() => import('./Jefe'))
 const Embolio = game(() => import('./Embolio'))
 const Paula = game(() => import('./Paula'))
+const Cabalgata = game(() => import('./Cabalgata'))
 
 export const GAMES = {
+  cabalgata: { name: 'La cabalgata de Reyes', icon: '👑', C: Cabalgata, unit: 'pts', how: 'El juego de Alvarito y Carmen: recoge con el paraguas del revés los caramelos que tiran los tres Reyes y esquiva el carbón. 2:30 min.' },
   uvas: { name: 'Las 12 uvas', icon: '🍇', C: Uvas, unit: 'pts', how: 'El juego de Alvarito y Carmen: come las uvas al ritmo de las campanadas tocando su lado de la pantalla, sin comerte los cuartos. Feria, Madrugá y doble Nochevieja en Ayamonte (España y Portugal). Unos 2:20 min.' },
   dosis: { name: 'Dosis perfecta', icon: '💉', C: Dosis, unit: 'pts', how: 'El juego de Andrea: para la aguja en la zona verde para dormir a cada paciente (ni poco ni mucho) y al final mantén dormido a Papá Noel mientras lo operan. 3 fases, 2:30 min.' },
   reflejos: { name: 'Reflejos', icon: '⚡', C: Reflejos, unit: 'pts' },
@@ -68,5 +70,6 @@ export const STUDENT_GAMES = {
 for (const [key, g] of Object.entries(STUDENT_GAMES)) { g.key = key; g.C = (props) => createElement(External, { ...props, game: g }) }
 // El segundo juego suele ser de los alumnos, pero también puede ser uno propio (p. ej. Dosis perfecta el 28)
 export function gameFor(key, slot) {
-  return slot === 2 ? STUDENT_GAMES[key] || GAMES[key] : GAMES[key]
+  // si un día tiene un juego que aún no está publicado, sale Reflejos en vez de quedarse la pantalla en blanco
+  return (slot === 2 ? STUDENT_GAMES[key] || GAMES[key] : GAMES[key]) || GAMES.reflejos
 }
