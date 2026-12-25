@@ -7,15 +7,16 @@ import { makeFaces } from './caras'
 import { TROPA, rr, preload, listo, makeTropa, paintCuartel } from './cuartelArt'
 import { drawTinotaki, drawPapel, drawPinaca } from './marioArt'
 import { muletilla, santuario, apertura } from './marioNoche'
+import { cuaderno, herencia } from './marioCuentos'
 import { instruccion, pista, asalto, izada, casa } from './marioCuartel'
 import './mario.css'
 
-// Cosas de Mario: 1) inventa de madrugada la muletilla definitiva, 2) hereda el pub y elige al personal solo por la cara y
+// Cosas de Mario: 1) inventa de madrugada la muletilla definitiva, 2) hereda el pub y contrata según la Regla de Oro y
 // 3) el 1 de enero toca diana a la tropa con resaca (instrucción, pista americana y asalto). Al final manda Leo.
 // Cada parte es un objeto con su propio reloj: { dur, banner, update(dt, t), draw(t), down, move, up }. t < 0 mientras sale el
 // cartel. Las escenas (escena: true) no llevan reloj en pantalla y se saltan tocando.
 // El Tinotaki (alguien muy random, según Miguel) se asoma una vez en cada parte jugable. No se explica.
-const PARTES = [muletilla, santuario, apertura, instruccion, pista, asalto, izada, casa], JUEGO = [0, 1, 3, 4, 5]
+const PARTES = [cuaderno, muletilla, herencia, santuario, apertura, instruccion, pista, asalto, izada, casa], JUEGO = [1, 3, 5, 6, 7]
 const LEAD = 2, TINO = 1.9
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
@@ -26,7 +27,7 @@ export default function Mario({ seed, theme = {}, onFinish }) {
   const [banner, setBanner] = useState(null)
   const [end, setEnd] = useState(null)
   const hudRef = useRef(null)
-  useEffect(() => { preload() }, [])
+  useEffect(() => { preload(); document.fonts?.load('700 30px Gotica', 'Pq') }, [])
 
   useEffect(() => {
     if (!started) return
@@ -117,8 +118,8 @@ export default function Mario({ seed, theme = {}, onFinish }) {
   const src = usePortada(started)
   if (!started) return (
     <Ready title={theme.gameName || 'Cosas de Mario'} icon="🪖" music="cuaderno" cover={{ ...PORTADA, by: 'El juego del capitán Mario', heroes: src ? [{ src, h: 100 }] : [] }} onGo={() => setStarted(true)}>
-      <p><b>1 · La muletilla definitiva.</b> De madrugada, Mario crea. <b>Memoriza la palabra</b> y toca sus trozos <b>en orden</b>. Cuanto más rápido, a más gente se le pega.</p>
-      <p><b>2 · El Santuario.</b> Mario hereda un pub con una norma sagrada: <b>solo por la cara</b>. Mira qué se lleva hoy y elige <b>¡Dentro!</b> o <b>Ya te llamamos</b>.</p>
+      <p><b>1 · La muletilla definitiva.</b> De madrugada, Mario crea. <b>Memoriza la palabra</b> y toca sus trozos <b>en orden</b>. Si aparece <b>P</b>, disimula: no toques nada.</p>
+      <p><b>2 · El Santuario.</b> Mario hereda el Dr Daniels y tiene que cumplir la <b>Regla de Oro</b> de las contrataciones. Muy guapa y sin bachillerato: <b>¡PERFECTA!</b> Muy guapa y con estudios: <b>ya te llamamos</b>.</p>
       <p><b>3 · Operación Resaca.</b> 1 de enero, 7:00. <b>Toca a quien haga mal la orden.</b> Y ojo: si Mario no dice «¡AR!», no se mueve nadie.</p>
       <p><b>La pista americana:</b> toca una calle y su recluta <b>salta</b>; <b>desliza hacia abajo</b> y se arrastra. <b>El asalto:</b> toca para disparar polvorones y pulsa <b>¡Al suelo!</b> cuando dispare el becario.</p>
       <p>Si ves un <b>Tinotaki</b>, tócalo. No preguntes.</p>
@@ -140,7 +141,7 @@ export default function Mario({ seed, theme = {}, onFinish }) {
 }
 
 // ---------- portada ----------
-const PORTADA = { bg: (g, w, h) => paintCuartel(g, { W: w, H: h, hy: h * 0.42 }, { mastil: false }), tint: ['#ffe066', '#3f5a2a'], time: '5 min', props: ['📓', '🍺', '🐟'] }
+const PORTADA = { bg: (g, w, h) => paintCuartel(g, { W: w, H: h, hy: h * 0.42 }, { mastil: false }), tint: ['#ffe066', '#3f5a2a'], time: '6 min', props: ['📓', '🍺', '🐟'] }
 function usePortada(off) { // Mario con el megáfono, el cuaderno, el Tinotaki y parte de la tropa
   const [src, setSrc] = useState(null)
   useEffect(() => {
