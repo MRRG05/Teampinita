@@ -32,6 +32,7 @@ const CasinoDemo = lazy(() => import('./screens/CasinoDemo')) // ensayo con dato
 const CarrerasDemo = lazy(() => import('./screens/CarrerasDemo')) // ensayo con datos inventados: /?carreras=1
 const BingoDemo = lazy(() => import('./screens/BingoDemo')) // ensayo con datos inventados: /?bingo=1
 const TrofeosDemo = lazy(() => import('./screens/TrofeosDemo')) // ensayo con datos inventados: /?trofeos=1
+const ImpostorDemo = lazy(() => import('./screens/ImpostorDemo')) // ensayo con compañeros inventados: /?impostor=1
 
 const TABS = [
   ['hoy', '🎮', 'Hoy'],
@@ -113,6 +114,7 @@ export default function App() {
   if (q.get('cine')) return <div className="app"><Cine /></div>
   if (q.get('gala')) return <GalaDemo final={!!q.get('final')} />
   if (q.get('trofeos')) return <Suspense fallback={<div className="loading">Cargando…</div>}><TrofeosDemo /></Suspense>
+  if (q.get('impostor')) return <Suspense fallback={<div className="loading">Cargando…</div>}><ImpostorDemo /></Suspense>
   if (q.get('mision')) return <><MisionDemo /><DialogHost /></>
   if (q.get('frase')) return <><FraseDemo /><DialogHost /></>
   if (q.get('muneco')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo muneco /></Suspense>
