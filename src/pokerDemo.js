@@ -1,22 +1,25 @@
 import { rango } from './poker'
 
-// Mesas de póker de mentira para el ensayo (/?casino=1): las mismas reglas que supabase/018_poker.sql y 042_gran_mesa.sql, en la memoria del móvil y con gente que juega sola.
+// Mesas de póker de mentira para el ensayo (/?casino=1): las mismas reglas que supabase/018_poker.sql, 042_gran_mesa.sql y 075_poker_piques.sql, en la memoria del móvil y con gente que juega sola.
 const rnd = (n) => Math.floor(Math.random() * n), de = (a) => a[rnd(a.length)]
 const CUATRO = [{ id: 13, seat: 3, loco: 0.5 }, { id: 9, seat: 5, loco: 0.12 }, { id: 3, seat: 7, loco: 0.3 }, { id: 6, seat: 2, loco: 0.22 }]
+// Para ver un remate concreto: /?poker=1&mias=12,11&mesa=10,9,8,30,31 (carta = palo * 13 + número)
+const PIDE = Object.fromEntries(['mias', 'mesa'].map((k) => [k, (new URLSearchParams(location.search).get(k) || '').split(',').filter(Boolean).map(Number)]))
 const viva = (s) => s.status === 'in' || s.status === 'allin'
 
 const TODOS = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, seat: i + 1, loco: [0.12, 0.3, 0.22, 0.5][i % 4] }))
 
-// La sala: la Gran Mesa con los otros 13 ya sentados, la del Turrón con cuatro y la del Mazapán vacía
+// La sala: la Gran Mesa con los otros 13 ya sentados y las ciegas subiendo cada minuto, la del Turrón y la del Jamón con cuatro, la del Mazapán vacía y la del Marisco bloqueada
 export function mesaDemo(x) {
-  const una = (id, name, cap, secs, bots) => unaMesa({ ...x, id, name, cap, secs, BOTS: bots })
-  const mesas = [una(3, 'Gran Mesa Piñita', 14, 20, TODOS.filter((b) => b.id !== x.ME)), una(1, 'Mesa del Turrón', 8, 30, CUATRO), una(2, 'Mesa del Mazapán', 8, 30, [])]
+  const una = (id, name, cap, secs, bots, mas) => unaMesa({ ...x, id, name, cap, secs, BOTS: bots, sb: 1, bb: 2, desde: 20, hasta: 200, ...mas })
+  const mesas = [una(3, 'Gran Mesa Piñita', 14, 20, TODOS.filter((b) => b.id !== x.ME), { escalones: [[1, 2, 200], [2, 4, 300], [3, 6, 400], [5, 10, 500], [10, 20, 600]], cada: 60 }), una(1, 'Mesa del Turrón', 8, 30, CUATRO), una(2, 'Mesa del Mazapán', 8, 30, []), una(4, 'Mesa del Jamón', 8, 30, CUATRO.map((b) => ({ ...b, id: b.id + 1 })), { sb: 2, bb: 5, desde: 50, hasta: 400 }), una(5, 'Gran Mesa del Marisco', 14, 20, [], { sb: 5, bb: 10, desde: 100, hasta: 500, bloqueada: true })]
   const mia = () => mesas.find((m) => m.gente().includes(x.ME))
   return {
     gente: () => mesas.flatMap((m) => m.gente()),
-    poker: async (id) => (id ? mesas.find((m) => m.id === id).ver() : { saldo: x.saldo(), mesas: mesas.map(({ id, name, cap, secs, gente }) => ({ id, name, cap, secs, gente: gente() })) }),
+    poker: async (id) => (id ? mesas.find((m) => m.id === id).ver() : { saldo: x.saldo(), mesas: mesas.map((m) => ({ ...m.datos(), gente: m.gente() })) }),
     pokerSit: async (id, n) => {
       const m = mesas.find((y) => y.id === id)
+      if (id === 5) x.fallo('Esa mesa todavía está bloqueada')
       if (id === 2) x.fallo('En el ensayo no hay nadie en esa mesa')
       if (mia() && mia() !== m) x.fallo('Ya estás en otra mesa')
       m.sentar(n)
@@ -25,11 +28,14 @@ export function mesaDemo(x) {
     pokerLeave: async () => mia()?.salir(),
     pokerSay: async (t) => mia()?.decir(t),
     pokerCall: async () => mia()?.avisar(),
+    pokerEnsena: async () => mia()?.ensena(x.ME),
+    pokerTira: async (seat, k) => mia()?.tira(x.ME, seat, k),
+    pokerMarca: async () => Array.from({ length: 14 }, (_, i) => ({ id: i + 1, neto: [220, 77, 41, 20, 16, -6, -8, -22, -33, -67, -88, -109, 12, 5][(i * 5) % 14], hoy: [0, 12, -20, 44][i % 4], manos: 40, ganadas: 3 + ((i * 7) % 11), bote: 60 + ((i * 37) % 180), faroles: (i * 5) % 4 })).sort((a, b) => b.neto - a.neto),
   }
 }
 
-function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS }) {
-  const t = { id, name, sb: 1, bb: 2, stage: 'wait', hand: 0, board: [], button: 0, turn: null, ends: 0, cur: 0, min: 0, last: null, next: 0, deck: [], seats: [] }
+function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS, sb, bb, desde, hasta, escalones, cada, bloqueada }) {
+  const t = { id, name, sb, bb, hasta, nivel: 0, stage: 'wait', hand: 0, board: [], button: 0, turn: null, ends: 0, cur: 0, min: 0, last: null, next: 0, deck: [], seats: [] }
   let avisado = false
   const nuevo = (id, seat, stack) => ({ id, seat, stack, buyin: stack, status: 'out', cards: null, bet: 0, put: 0, acted: false, act: null, say: null, sayAt: 0, misses: 0 })
   const sig = (from, ss) => [...ss].sort((a, b) => ((a.seat - from + 99) % 100) - ((b.seat - from + 99) % 100))[0]
@@ -51,11 +57,15 @@ function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS }) {
       if (resto) win[arriba.seat] += resto
     }
     t.seats.forEach((s) => { s.stack += win[s.seat] || 0 })
-    t.stage = 'show'; t.turn = null; t.next = Date.now() + (solo ? 4000 : 8000) + 1300 * seguidas
+    t.stage = 'show'; t.turn = null; t.next = Date.now() + (solo ? 6000 : 8000) + 1300 * seguidas
     t.last = { hand: t.hand, board: t.board, seguidas, solo, seats: t.seats.filter((s) => s.put).map((s) => ({ seat: s.seat, id: s.id, win: win[s.seat] || 0, net: (win[s.seat] || 0) - s.put, cards: !solo && viva(s) ? s.cards : null, rank: !solo && viva(s) ? Math.floor(rango([...s.cards, ...t.board]) / 1e6) : null })) }
     const g = t.last.seats.find((x) => x.net > 0 && x.id !== ME)
+    if (solo && live[0].id !== ME && Math.random() < 0.35) setTimeout(() => ensena(live[0].id), 1500)
+    const q = t.seats.filter((s) => s.id && s.id !== ME); if (q.length && Math.random() < 0.45) setTimeout(() => { const s = de(q), a = de(t.seats.filter((x) => x !== s && x.id)); if (a && !s.fuera) tira(s.id, a.seat, de(['tomate', 'nieve', 'carbon', 'pina', 'beso', 'brindis'])) }, 1200 + 1300 * seguidas)
     if (g && Math.random() < 0.5) dice(t.seats.find((s) => s.id === g.id), de(['😎', '🤣', '🍍', '¡Vamos!']))
   }
+  const ensena = (id) => { const s = t.seats.find((x) => x.id === id); if (t.stage !== 'show' || !s?.cards || t.last.ensena?.[s.seat] || t.last.seats.find((x) => x.seat === s.seat)?.cards) return; if (!t.last.ensena) t.next = Math.max(t.next, Date.now() + 4500); t.last = { ...t.last, ensena: { ...t.last.ensena, [s.seat]: { id, cards: s.cards } } } }
+  const tira = (id, a, k) => { const s = t.seats.find((x) => x.id === id); s.tiro = { a, k, n: (s.tiro?.n || 0) + 1 }; s.tiroAt = Date.now() }
   const dice = (s, x) => { s.say = x; s.sayAt = Date.now() }
   function sigue() {
     for (let seguidas = 0; ;) {
@@ -80,9 +90,11 @@ function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS }) {
     s.acted = true; sigue()
   }
   function reparte() {
+    if (escalones) { t.jugado ||= Date.now(); [t.sb, t.bb, t.hasta] = escalones[t.nivel = Math.min(escalones.length - 1, Math.floor((Date.now() - t.jugado) / 1000 / cada))] }
     t.seats.forEach((s) => Object.assign(s, { cards: null, bet: 0, put: 0, acted: false, act: null, status: 'out' }))
     const ss = t.seats.filter((s) => s.stack > 0), b = sig(t.button, ss), s1 = ss.length === 2 ? b : sig(b.seat, ss), s2 = sig(s1.seat, ss)
     const d = Array.from({ length: 52 }, (_, i) => i); for (let i = 51; i > 0; i--) { const j = rnd(i + 1);[d[i], d[j]] = [d[j], d[i]] }
+    if (PIDE.mesa.length || PIDE.mias.length) { const fijas = [...PIDE.mias, ...PIDE.mesa], r = d.filter((c) => !fijas.includes(c)); d.splice(0, 52, ...ss.flatMap((s) => (s.id === ME && PIDE.mias.length ? PIDE.mias : r.splice(0, 2))), ...PIDE.mesa, ...r) }
     ss.forEach((s) => { s.cards = d.splice(0, 2); s.status = 'in'; s.gana = null })
     for (const [s, n, q] of [[s1, t.sb, 'sb'], [s2, t.bb, 'bb']]) { const v = Math.min(n, s.stack); s.stack -= v; s.bet = s.put = v; s.act = q; if (!s.stack) s.status = 'allin' }
     Object.assign(t, { stage: 'pre', hand: t.hand + 1, deck: d, board: [], button: b.seat, turn: s2.seat, cur: t.bb, min: t.bb }); sigue()
@@ -107,11 +119,11 @@ function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS }) {
     if (!pide) return juega(s, 'check')
     return juega(s, f + loco * 0.1 > pide / (pide + bote) + (pide > s.stack / 2 ? 0.22 : 0.04) ? 'call' : 'fold')
   }
-  const llena = () => { if (!t.seats.length) t.seats = BOTS.map((b) => nuevo(b.id, b.seat, 60 + rnd(120))) }
+  const llena = () => { if (!t.seats.length) t.seats = BOTS.map((b) => nuevo(b.id, b.seat, bb * (30 + rnd(60)))) }
   function avanza() {
     if (t.stage === 'wait' || t.stage === 'show') {
       if (Date.now() < t.next) return
-      t.seats.forEach((s) => { if (s.id !== ME && s.stack < 10) { s.stack += 100; s.buyin += 100 } })
+      t.seats.forEach((s) => { if (s.id !== ME && s.stack < 5 * t.bb) { s.stack += 50 * t.bb; s.buyin += 50 * t.bb } })
       if (t.seats.filter((s) => s.stack > 0).length > 1) reparte()
       return
     }
@@ -121,14 +133,15 @@ function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS }) {
   setInterval(() => { if (viendo()) avanza() }, 300)
 
   return {
-    id, name, cap, secs,
+    id, name, cap, secs, ensena, tira,
+    datos: () => ({ id, name, cap, secs, sb: t.sb, bb: t.bb, desde, hasta: t.hasta, bloqueada: !!bloqueada, tope: escalones?.at(-1) || null }),
     gente: () => (t.seats.length ? t.seats.filter((s) => !s.fuera).map((s) => s.id) : BOTS.map((b) => b.id)),
     ver: () => {
       visto = Date.now(); llena()
       return structuredClone({
-        id, name, cap, secs, sb: 1, bb: 2, stage: t.stage, hand: t.hand, board: t.board, button: t.button, turn: t.turn, cur: t.cur, min: t.cur + t.min, left: Math.max(0, (t.ends - Date.now()) / 1000), next: Math.max(0, (t.next - Date.now()) / 1000), last: t.stage === 'show' ? t.last : null,
+        id, name, cap, secs, desde, hasta: t.hasta, sb: t.sb, bb: t.bb, sube: escalones && t.jugado && t.nivel < escalones.length - 1 ? { en: Math.max(0, (t.nivel + 1) * cada - (Date.now() - t.jugado) / 1000), sb: escalones[t.nivel + 1][0], bb: escalones[t.nivel + 1][1] } : null, stage: t.stage, hand: t.hand, board: t.board, button: t.button, turn: t.turn, cur: t.cur, min: t.cur + t.min, left: Math.max(0, (t.ends - Date.now()) / 1000), next: Math.max(0, (t.next - Date.now()) / 1000), last: t.stage === 'show' ? t.last : null,
         pot: t.seats.reduce((a, s) => a + s.put, 0), saldo: saldo(), avisable: !avisado,
-        seats: t.seats.filter((s) => !s.fuera).map((s) => ({ seat: s.seat, id: s.id, stack: s.stack, buyin: s.buyin, status: s.status, bet: s.bet, act: s.act, leaving: false, lejos: false, cards: s.id === ME ? s.cards : null, say: Date.now() - s.sayAt < 6000 ? s.say : null })).sort((a, b) => a.seat - b.seat),
+        seats: t.seats.filter((s) => !s.fuera).map((s) => ({ seat: s.seat, id: s.id, stack: s.stack, buyin: s.buyin, status: s.status, bet: s.bet, act: s.act, leaving: false, lejos: false, cards: s.id === ME ? s.cards : null, say: Date.now() - s.sayAt < 6000 ? s.say : null, tiro: Date.now() - s.tiroAt < 6000 ? s.tiro : null })).sort((a, b) => a.seat - b.seat),
       })
     },
     sentar: (n) => {

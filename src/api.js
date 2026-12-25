@@ -117,6 +117,9 @@ export function authed(s) {
     pokerSay: (say) => guardar('poker_say', { ...a, p_say: say }),
     pokerCall: () => guardar('poker_call', a),
     estreno: (juego) => guardar('casino_estreno', { ...a, p_juego: juego }), // regalo de la primera vez: lo que cae (0 si ya se dio)
+    pokerEnsena: (hand) => guardar('poker_ensena', { ...a, p_hand: hand }),
+    pokerTira: (seat, what) => guardar('poker_tira', { ...a, p_seat: seat, p_what: what }),
+    pokerMarca: () => call('get_poker_marca', a),
     blackjack: (v = null) => call('get_blackjack', { ...a, p_v: v }),
     blackjackBet: (amount) => guardar('blackjack_bet', { ...a, p_amount: amount }),
     blackjackPlay: (ronda, n, act) => guardar('blackjack_play', { ...a, p_ronda: ronda, p_n: n, p_act: act }),
