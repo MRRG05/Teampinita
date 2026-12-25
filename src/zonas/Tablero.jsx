@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { faceSrc } from '../caras'
 import { corto } from '../casino'
+import { Pliegue } from './Apertura'
 import { REFUERZO, icono } from './arte'
 import { CIFRAS } from './config'
 import { H, VISTA } from './mapa'
@@ -23,21 +24,21 @@ export function Vista({ z, w = 64, h = w, ve = 104, className = '' }) {
 }
 
 // Ficha de cartón de pie sobre su peana, como en los juegos de mesa
-function Ficha({ j, x, y, r, jefe, sel, picaro, onClick }) {
+function Ficha({ j, x, y, r, jefe, sel, picaro, cae, onClick }) {
   return (
-    <g transform={`translate(${x} ${y})`} className={`zo-ficha e${j.eq} ${sel ? 'sel' : ''} ${picaro || ''}`} onClick={onClick}>
+    <g transform={`translate(${x} ${y})`} className={`zo-ficha e${j.eq} ${sel ? 'sel' : ''} ${picaro || ''}`} onClick={onClick} role="button" aria-label={nom(j)}><g className="cuerpo" style={cae == null ? null : { animationDelay: `${300 + cae * 62}ms` }}>
       <ellipse cx="2" cy={r + 3.6} rx={r * 0.95} ry="3" className="sombra" /><path d={`M${-r * 0.78} ${r - 0.5}h${r * 1.56}v3.200a${r * 0.78} 2.400 0 0 1 ${-r * 1.56} 0z`} className="peana" />
       <circle r={r + 1.500} className="aro" /><circle r={r - 0.300} className="fondo" /><image href={src(j)} x={-r * 1.12} y={-r * 1.06} width={r * 2.24} height={r * 2.24} clipPath="url(#zo-r)" />
       {picaro && <path transform={`translate(0 ${-r * 0.13}) scale(${r / 27})`} d={ANTIFAZ} fill="#1f1633" stroke="#fff" strokeWidth="1.500" fillRule="evenodd" />}
       {jefe && <path transform={`translate(-6.500 ${-r - 8.500}) scale(.54)`} d={CORONA} fill="#ffd21f" stroke="#7a4b05" strokeWidth="1.800" strokeLinejoin="round" />}
-    </g>
+    </g></g>
   )
 }
 
 const R = 10.2
 const DADO = 'M-6 -6h12v12h-12z' // el dado que presta quien apoya
 // planes: [plan de ellas, plan de ellos], null el que no se puede ver. validas: { zona: 'pie' | 'bus' | 'apoyo' }, las que se pueden tocar ahora. letreros: { zona: { txt, tono } }. mio: equipo de quien mira, que es quien ve a su pícaro; el del rival solo sale si se ha dejado ver
-export default function Tablero({ S, M, T, mio, planes, sel, onZona, onCara, jefes = [], letreros = {}, validas, marca, foco, children }) {
+export default function Tablero({ S, M, T, mio, planes, sel, onZona, onCara, jefes = [], letreros = {}, validas, marca, foco, entra, children }) {
   const caja = useRef(null), hoja = useRef(null), v = useRef({ x: 0, y: 0, z: 1, w: 1, h: 1, min: 1 }), toque = useRef({ p: new Map(), fue: 0 })
   const vale = (i) => !validas || !!validas[i]
 
@@ -84,8 +85,9 @@ export default function Tablero({ S, M, T, mio, planes, sel, onZona, onCara, jef
   const dos = planes[0] && planes[1], picaros = S.J.filter((j) => esPicaro(S, j.id) && (j.eq === mio || S.pic.visto[j.eq]))
 
   return (
-    <div className="zo-mesa" ref={caja}>
+    <div className={`zo-mesa ${entra ? `entra ${entra}` : ''}`} ref={caja}>
       <div className="zo-hoja3d" ref={hoja}>
+        {entra === 'abre' && <Pliegue />}
         <img src={tablero()} alt="" draggable={false} />
         <svg viewBox={`${VISTA.x} ${VISTA.y} ${VISTA.w} ${VISTA.h}`} role="group" aria-label="Tablero">
           <defs><clipPath id="zo-r"><circle r={R - 0.3} /></clipPath></defs>
@@ -108,10 +110,10 @@ export default function Tablero({ S, M, T, mio, planes, sel, onZona, onCara, jef
                   {z.t && <g transform="translate(34 40)"><circle r="8" className="coin" /><svg x="-6" y="-6" width="12" height="12" viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: icono(z.t) }} /></g>}
                   {!casa && S.o[i] != null && <g transform="translate(-36 -14)" className={`bandera e${S.o[i]}`}><path d="M0 12v-24" className="palo" /><path d="M0 -12h15l-4 5l4 5h-15z" />{completo(S, M, z.di, S.o[i]) && <path d="M6.500 -10.800l1.200 2.500l2.700 .3l-2 1.900l.5 2.700l-2.400 -1.300l-2.400 1.300l.5 -2.700l-2 -1.900l2.700 -.3z" className="estrella" />}</g>}
                 </g>
-                {g.map((j, k) => <Ficha key={j.id} j={j} x={(k - (n - 1) / 2) * paso} y={y} r={R} jefe={jefes.includes(j.id)} sel={sel === j.id} onClick={() => onCara(j)} />)}
+                {g.map((j, k) => <Ficha key={j.id} j={j} x={(k - (n - 1) / 2) * paso} y={y} r={R} jefe={jefes.includes(j.id)} sel={sel === j.id} cae={entra ? j.id : null} onClick={() => onCara(j)} />)}
                 {picos > 0 && <g className="pico" transform="translate(0 18)"><rect x="-17" y="-7.500" width="34" height="15" rx="7.500" /><text y="4">×{CIFRAS.exprimir}</text></g>}
                 {let1 && <g className={`letrero ${let1.tono}`} transform="translate(0 -20)"><rect x="-21" y="-8" width="42" height="16" rx="3" /><text y="4.200">{let1.txt}</text></g>}
-                {picaros.filter((j) => S.pos[j.id] === i).map((j) => <Ficha key={j.id} j={j} x={j.eq === mio ? 38 : -38} y={casa ? y - 4 : 7} r={R - 0.8} sel={sel === j.id} picaro={S.pic.visto[j.eq] ? 'visto' : 'oculto'} onClick={() => onCara(j)} />)}
+                {picaros.filter((j) => S.pos[j.id] === i).map((j) => <Ficha key={j.id} j={j} x={j.eq === mio ? 38 : -38} y={casa ? y - 4 : 7} r={R - 0.8} sel={sel === j.id} picaro={S.pic.visto[j.eq] ? 'visto' : 'oculto'} cae={entra ? j.id : null} onClick={() => onCara(j)} />)}
               </g>
             )
           })}

@@ -3,24 +3,25 @@ import { createPortal } from 'react-dom'
 import { sfx } from '../games/sfx'
 import { useAtras, useOcupado, useWakeLock } from '../ui'
 import Aprende from './Aprende'
+import Carta, { DON, Don } from './Carta'
 import Equipos from './Equipos'
 import Malo from './Malo'
 import Practica from './Practica'
 import { Cara, src } from './Tablero'
 import { intro } from './historia'
 import { creaMapa } from './mapa'
-import { nueva, personas } from './reglas'
+import { nueva, suyos } from './reglas'
 import { contenido, descifra, ponFechas, tablero } from './sitio'
-import { EQ, LOS, TUYA } from './textos'
+import { EQ, LOS, TUYA, mayus } from './textos'
 import './zonas.css'
 import './quintowar.css'
 
 // QuintoWar dentro de la app: portada con la historia, los equipos, las reglas y la partida de práctica.
 // x: lo que dice el servidor { abierto, manda, llave, plan }. Quien manda lo ve antes que nadie y lo abre desde aquí
 export default function QuintoWar({ A, me, x, onCambia, onClose }) {
-  const [listo, setListo] = useState(false), [err, setErr] = useState(''), [ve, setVe] = useState(null), [ocupado, setOcupado] = useState(false)
+  const [listo, setListo] = useState(false), [err, setErr] = useState(''), [ve, setVe] = useState(null), [ocupado, setOcupado] = useState(false), [carta, setCarta] = useState(null)
   useEffect(() => { let vivo = true; ponFechas(x.plan); setErr(''); descifra(x.llave).then(() => vivo && setListo(true)).catch(() => vivo && setErr('No se ha podido cargar. Mira si tienes conexión.')); return () => { vivo = false } }, [x.llave, err === 'otra'])
-  useWakeLock(true); useOcupado(true); useAtras(true, () => (ve ? setVe(null) : onClose()))
+  useWakeLock(true); useOcupado(true); useAtras(true, () => (carta ? setCarta(null) : ve ? setVe(null) : onClose()))
   const T = listo ? contenido() : null, M = useMemo(() => T && creaMapa(T.zonas), [T]), S = useMemo(() => T && nueva(M, T.gente), [T])
   const yo = T ? Math.max(0, T.gente.findIndex((g) => g[0] === (me.hidden || me.tester ? 'Miguel' : me.name))) : 0
   // La primera vez, el malo cuenta su plan antes que nada
@@ -40,9 +41,9 @@ export default function QuintoWar({ A, me, x, onCambia, onClose }) {
             <button className="zo-salir" onClick={onClose} aria-label="Cerrar QuintoWar">×</button>
             <header><h1>{T.titulo[0]}</h1><p>{T.titulo[1]}</p></header>
             <div className="qw-bandos">
-              {[0, 1].map((e) => <button key={e} className={`e${e} ${e === j.eq ? 'mio' : ''}`} onClick={() => abre('equipos')}><h2>{EQ[e]}</h2><span>{personas(S, e).map((q) => <img key={q.id} src={src(q, 'happy')} alt={q.name} className={q.id === yo ? 'yo' : ''} />)}{S.J.filter((q) => q.eq === e && q.extra).map((q) => <img key={q.id} src={src(q)} alt={q.name} />)}</span></button>)}
+              {[0, 1].map((e) => <section key={e} className={`e${e} ${e === j.eq ? 'mio' : ''}`}><h2>{EQ[e]}</h2><span>{suyos(S, e).map((q) => <button key={q.id} className={q.id === yo ? 'yo' : ''} onClick={() => { sfx.tap(); setCarta(q) }} aria-label={`Carta de ${q.name}`}><img src={src(q, 'happy')} alt="" /></button>)}</span></section>)}
             </div>
-            <div className="qw-yo"><Cara j={j} s={54} /><p><b>Vas con {LOS[j.eq]}.</b> Tu ventaja: {TUYA[j.pod]}.</p></div>
+            <button className="qw-yo" onClick={() => { sfx.tap(); setCarta(j) }}><Cara j={j} s={58} /><span><small>Vas con {LOS[j.eq]}. Tu habilidad:</small><b><Don k={j.pod} s={20} />{DON[j.pod][0]}</b>{mayus(TUYA[j.pod])}.</span></button>
             <nav>
               <button className="zo-btn grande" onClick={() => abre('practica')}>Partida de práctica</button>
               <button className="zo-btn papel" onClick={() => abre('aprende')}>Cómo se juega, en un minuto</button>
@@ -53,6 +54,7 @@ export default function QuintoWar({ A, me, x, onCambia, onClose }) {
           </div>
         )}
       {ve === 'equipos' && <Equipos S={S} T={T} yo={yo} jefes={false} onCierra={() => setVe(null)} />}
+      {carta && <Carta j={carta} T={T} tu={carta.id === yo} onCierra={() => setCarta(null)} />}
       {ve === 'malo' && <Malo frases={intro(T)} fin="Seguir" onFin={() => setVe(null)} />}
     </div>, document.body)
 }

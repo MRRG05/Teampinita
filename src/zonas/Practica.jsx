@@ -38,7 +38,7 @@ function empieza(M, gente, yo) {
 export default function Practica({ T, M, yo, onSalir }) {
   const CLAVE = `tp_quintowar_practica_${yo}`
   const [d, setD] = useState(() => { try { const x = JSON.parse(localStorage.getItem(CLAVE)); if (x?.S.o.length === M.zonas.length && x.S.J[yo].name === T.gente[yo][0]) return x } catch { /* se empieza otra */ } return empieza(M, T.gente, yo) })
-  const [rev, setRev] = useState(null), [equipos, setEquipos] = useState(false), [rival, setRival] = useState(false), [n, setN] = useState(0)
+  const [rev, setRev] = useState(null), [equipos, setEquipos] = useState(false), [rival, setRival] = useState(false), [n, setN] = useState(0), [abierto, setAbierto] = useState(false)
   const { S, plan } = d, mio = S.J[yo].eq, fin = S.turno > TURNOS
   useEffect(() => { try { localStorage.setItem(CLAVE, JSON.stringify(d)) } catch { /* sin sitio donde guardar, se juega igual */ } }, [d])
   useEffect(() => { setRival(false); const t = setTimeout(() => setRival(true), 9000); return () => clearTimeout(t) }, [S.turno])
@@ -50,7 +50,7 @@ export default function Practica({ T, M, yo, onSalir }) {
     const queda = TURNOS - S.turno
     setRev({ ...ve, botones: [{ txt: queda ? 'Siguiente turno' : 'Ver quién gana', fn: () => { sfx.go(); setRev(null); setD(queda ? turno(r.S, M, yo, [...d.hist, ve].slice(-2)) : { ...d, S: r.S, hist: [] }) } }], pie: queda ? `Práctica: ${queda === 1 ? 'queda 1 turno' : `quedan ${queda} turnos`}.` : '' })
   }
-  const otra = () => { sfx.start(); setRev(null); setD(empieza(M, T.gente, yo)); setN(n + 1) }
+  const otra = () => { sfx.start(); setRev(null); setAbierto(false); setD(empieza(M, T.gente, yo)); setN(n + 1) }
 
   if (fin) {
     const dif = S.pts[mio] - S.pts[1 - mio]
@@ -66,9 +66,9 @@ export default function Practica({ T, M, yo, onSalir }) {
   const [titulo, texto] = LECCION[S.turno] || []
   return (
     <>
-      <Zonas key={n} S={S} M={M} T={T} yo={yo} plan={plan} setPlan={(p) => setD((a) => ({ ...a, plan: p }))} manda={d.manda} ya={d.ya} hist={d.hist} etapa={etapa(S.turno, 2)} rival={rival} revela={rev} onCierra={cierra} onEquipos={() => setEquipos(true)} onSalir={onSalir} />
+      <Zonas key={n} S={S} M={M} T={T} yo={yo} plan={plan} setPlan={(p) => setD((a) => ({ ...a, plan: p }))} manda={d.manda} ya={d.ya} hist={d.hist} etapa={etapa(S.turno, 2)} rival={rival} revela={rev} onCierra={cierra} onEquipos={() => setEquipos(true)} onSalir={onSalir} apertura onAbierto={() => setAbierto(true)} />
       {equipos && <Equipos S={S} T={T} yo={yo} onCierra={() => setEquipos(false)}><button className="zo-btn papel" onClick={() => { setEquipos(false); otra() }}>Empezar otra práctica</button></Equipos>}
-      {!d.visto && !rev && (
+      {!d.visto && !rev && abierto && (
         <div className="zo-velo leccion"><div className="zo-carta cierre" role="dialog" aria-label={titulo}>
           <small>Práctica, turno {S.turno} de {TURNOS}</small>
           <Cara j={S.J[yo]} s={84} jefe={S.turno === 2} />

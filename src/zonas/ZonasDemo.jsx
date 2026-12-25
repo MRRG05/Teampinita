@@ -51,7 +51,7 @@ export default function ZonasDemo() {
 
   return (
     <>
-      <Zonas key={n} S={S} M={M} T={T} yo={yo} plan={plan} setPlan={(p) => pon({ plan: p })} manda={d.manda} ya={d.ya} hist={d.hist} repasa etapa={etapa(S.turno, 2)} cuento={d.cuento && !equipos} onContado={() => pon({ cuento: false })} rival={rival} revela={rev} onCierra={cierra} onEquipos={() => setEquipos(true)} />
+      <Zonas key={n} S={S} M={M} T={T} yo={yo} plan={plan} setPlan={(p) => pon({ plan: p })} manda={d.manda} ya={d.ya} hist={d.hist} repasa etapa={etapa(S.turno, 2)} cuento={d.cuento && !equipos} onContado={() => pon({ cuento: false })} rival={rival} revela={rev} onCierra={cierra} onEquipos={() => setEquipos(true)} apertura />
       {equipos && (
         <Equipos S={S} T={T} yo={yo} onCierra={() => setEquipos(false)}>
           <h3>Opciones del ensayo</h3>

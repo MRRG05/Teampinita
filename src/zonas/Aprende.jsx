@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { sfx } from '../games/sfx'
 import Tablero, { Antifaz, Cara, Ico } from './Tablero'
+import { DON, Don } from './Carta'
 import { CIFRAS as C } from './config'
 import { nueva, personas, suyos } from './reglas'
-import { NOMBRE } from './textos'
+import { NOMBRE, TUYA, mayus } from './textos'
 
-// Las reglas en un minuto: siete láminas, casi todas sobre el tablero de verdad con una partida de ejemplo.
+// Las reglas en un minuto: ocho láminas, casi todas sobre el tablero de verdad con una partida de ejemplo.
 // El mapa es igual del revés, así que el ejemplo de un equipo vale para el otro: girado, la zona z es la 13 - z
 const PIP = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }
 const Dado = ({ n, k }) => <svg viewBox="0 0 48 48" className={`qw-dado ${k}`} aria-label={`${n}`}><rect x="3" y="3" width="42" height="42" rx="10" />{PIP[n].map((p) => <circle key={p} cx={13 + (p % 3) * 11} cy={13 + Math.floor(p / 3) * 11} r="4.200" />)}</svg>
@@ -28,6 +29,7 @@ export default function Aprende({ T, M, yo, onFin, onSalir }) {
     { t: 'Conquistad el barrio', p: <>Cada zona vuestra da <b>1 punto</b> por turno. {vip} dan <b>2</b>. Si tenéis las tres de una columna, <b>{C.puntoDistrito} más</b>. Gana quien tenga más puntos al final.</>, v: 'mapa', pl: X.pl(), foco: TODO },
     { t: 'Cada persona mueve su ficha', p: <><b>Mover:</b> vas a la zona de al lado. <b>Apoyar:</b> te quedas y prestas tu dado a la de al lado. <b>Exprimir:</b> te quedas y tu zona da el doble.</>, v: 'mapa', pl: X.pl(X.nos), foco: { z: X.g(10), zoom: 1.42 } },
     { t: 'Todo a la vez y en secreto', p: <>Los dos equipos eligen sin verse. A la hora del turno se descubren los dos planes y empiezan las batallas.</>, v: 'mapa', pl: X.pl(X.nos, X.ellos), foco: TODO },
+    { t: 'Tienes una habilidad', p: <>Es tuya y funciona sola: no hay que hacer nada. En el otro equipo hay alguien con la misma. <b>Toca cualquier ficha</b> para ver su carta.</>, v: 'don' },
     { t: 'Las batallas van a dados', p: <>Un dado por persona y otro por cada apoyo. Se suman y gana el número más alto. El barrio tira <b>uno</b> por quien ya tenía la zona, que también gana los empates. Quien pierde vuelve a su base.</>, v: 'dados' },
     { t: 'El líder pone los recursos', p: <>Vuestras zonas los dan cada turno. Cabe <b>uno por batalla</b> y el transporte os lleva a cualquier sitio. El líder cambia cada turno.</>, v: 'recursos' },
     { t: 'Hay un pícaro suelto', p: <>Cada equipo tiene uno y el rival <b>no ve su ficha</b>. Se cuela por cualquier zona y solo le descubren si ataca o apoya. Cambia cada {C.turnosPicaro} turnos.</>, v: 'mapa', pl: X.pl({ [X.l[4].id]: { k: 'mover', z: X.g(4) } }), pic: 1, foco: { z: X.g(3), zoom: 1.7 } },
@@ -45,6 +47,7 @@ export default function Aprende({ T, M, yo, onFin, onSalir }) {
           <h4 className={`e${e}`}>¡Es vuestra!</h4>
         </div>}
         {x.v === 'recursos' && <ul className="qw-recs">{[['comida', 'Suma 1 a cada dado'], ['alcohol', 'Un dado más. Si sale un 1, vuestro mejor dado no cuenta'], ['energia', 'Repite vuestro peor dado'], ['transporte', 'Una persona va a cualquier zona']].map(([k, t]) => <li key={k}><Ico k={k} s={46} /><span><b>{NOMBRE[k]}</b>{t}</span></li>)}</ul>}
+        {x.v === 'don' && <div className="qw-tu"><Cara j={S.J[yo]} s={112} /><b><Don k={S.J[yo].pod} s={26} />{DON[S.J[yo].pod][0]}</b><p>{mayus(TUYA[S.J[yo].pod])}.</p></div>}
         {x.v === 'cara' && <div className="qw-tu"><Cara j={S.J[yo]} s={150} /><b>{S.J[yo].name}</b></div>}
         {x.pic && <span className="qw-pic"><Antifaz s={34} />Solo lo veis vosotros</span>}
       </div>
