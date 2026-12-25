@@ -11,7 +11,7 @@ export const CIFRAS = {
   penaExprimir: 1, // lo que pierde el dado de quien exprime si le atacan
   // Recursos
   tope: 4, // de cada uno
-  salida: 1, // con cuántos de cada empieza el equipo
+  salida: 0, // con cuántos de cada empieza el equipo (Miguel, 25-dic: sin nada, para que exprimir pese más)
   exprimir: 2, // por cuánto se multiplica lo que da la zona
   // Puntos
   puntosExprimir: 1, // al exprimir una zona sin que la ataquen, cuántas veces más dan sus puntos. 0, solo recursos

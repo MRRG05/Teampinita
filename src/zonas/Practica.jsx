@@ -31,7 +31,7 @@ function empieza(M, gente, yo) {
   let S = null; const e = gente[yo][1], otra = gente.findIndex((g, i) => g[1] === e && i !== yo), dif = (X) => Math.abs(zonasDe(X, M, 0) - zonasDe(X, M, 1))
   for (let v = 0; v < 6 && (!S || dif(S) > 1); v++) { let X = nueva(M, gente); for (let k = 0; k < 2; k++) { if (X.pic.quien[e] === yo) X.pic.quien[e] = otra; X = mueve(X, M).r.S } if (!S || dif(X) < dif(S)) S = X }
   if (S.pic.quien[e] === yo) S.pic.quien[e] = otra
-  S.turno = 1; S.pts = [0, 0]; S.rem = null; S.pic.visto = [false, false]; S.pic.bolsa[e] = [yo] // el siguiente pícaro, en el turno 3, eres tú
+  S.turno = 1; S.pts = [0, 0]; S.rec.forEach((r) => { for (const k in r) r[k] = C.salida }); S.rem = null; S.pic.visto = [false, false]; S.pic.bolsa[e] = [yo] // el siguiente pícaro, en el turno 3, eres tú
   lidera(S, e, yo, false); return turno(S, M, yo, [])
 }
 

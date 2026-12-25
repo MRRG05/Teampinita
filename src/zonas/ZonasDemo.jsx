@@ -29,6 +29,7 @@ function empieza(yo, solo) {
   S.pic.bolsa[e] = [yo]
   for (let k = 0; k < C.turnosPicaro; k++) { const x = mueveTodo(S, yo); S = x.S; hist.push(x.ve) }
   S.manda[e] = personas(S, e).findIndex((j) => j.id === yo)
+  S.rec.forEach((r) => { for (const k in r) r[k] = C.salida }) // como en la de verdad, los recursos se ganan
   return { ...turno(S, yo, true, hist), cuento: true }
 }
 

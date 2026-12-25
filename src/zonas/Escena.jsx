@@ -39,7 +39,7 @@ export default function Escena({ crea, fondo, clave, onFin, onCuenta, children }
       const a = e.cam(t), z = a.z, X = 200 * (1 - z) + a.x, Y = (V.by + 235) * (1 - z) + a.y
       img.current.style.transform = `translate3d(${(X + (400 - 400 * V.z) / 2 * z) * V.k}px,${(Y + V.by * z) * V.k}px,0) scale(${z})`
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, lona.current.width, lona.current.height); const q = V.k * dpr * z; c.setTransform(q, 0, 0, q, X * V.k * dpr, Y * V.k * dpr)
-      e.pinta(c, t, V); onCuenta?.(e.cuenta(t)); if (t >= dur) acabar()
+      e.pinta(c, t, V); if (e.encima) { const p = V.k * dpr; c.setTransform(p, 0, 0, p, 0, 0); e.encima(c, t, V) } onCuenta?.(e.cuenta(t)); if (t >= dur) acabar()
     }
     salta.current = () => { if (!e || acaba) return false; const t = performance.now(); while (n < e.evs.length) { const [k, f] = e.evs[n++]; if (k > dur - 1.200) f() } t0 = t - (dur + 0.05) * 1000; acabar(); return true }
     mide(); const ro = new ResizeObserver(mide); ro.observe(caja.current)
