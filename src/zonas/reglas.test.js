@@ -5,7 +5,8 @@ import { CIFRAS as C } from './config.js'
 import { piensa } from './bot.js'
 import demo from './contenidoDemo.js'
 import { creaMapa } from './mapa.js'
-import { RECURSOS, apoyables, atacables, destinos, en, esPicaro, lider, loQueVe, nueva, opciones, pega, planVacio, resuelve } from './reglas.js'
+import * as servidor from './servidor.js'
+import { RECURSOS, apoyables, atacables, destinos, en, esPicaro, junta, lider, loQueVe, nueva, opciones, pega, planVacio, resuelve } from './reglas.js'
 
 const M = creaMapa(demo.zonas), original = { ...C }
 // Casi todas las pruebas miran una regla suelta, sin el barrio, el pícaro ni la remontada de por medio. Las del final usan las cifras vigentes
@@ -312,4 +313,22 @@ test('lo que ve cada equipo no delata al pícaro del rival', () => {
     S = r.S
   }
   assert.ok(visto > 0 && tapado > 0)
+})
+test('las jugadas sueltas forman un plan que vale: manda la primera y lo que no cabe se descarta', () => {
+  vigentes()
+  const S = pon({ [Michel]: PI }), va = (j, o) => ({ j, o }), p = junta(S, M, 0, [va(Paula, a(PI)), va(Paula, a(CE)), va(Andrea, a(PI)), va(Carmen, a(PI)), va(Esther, a(PI)), va(Mario, a(CE)), va(Mabel, { k: 'vigilar' }), va(Cristi, a(SK)), va(Claudia, a(ES)), va(99, a(PI))], { [PI]: { comida: 1 }, [CE]: { comida: 1 }, [GI]: 'x' })
+  assert.deepEqual(p.ord, { [Paula]: a(PI), [Andrea]: a(PI), [Carmen]: a(PI), [Cristi]: a(SK) }); assert.deepEqual(p.fijo, { [Mabel]: 1 }); assert.deepEqual(p.ap, { [PI]: { comida: 1 } }); assert.equal(pega(S, M, p, 0), null)
+})
+test('servidor: juega una partida entera, con órdenes sueltas y con basura, sin dejar un plan que no valga', () => {
+  vigentes()
+  const gente = demo.gente.map(([name], k) => ({ id: 100 + k, name })).filter((g) => g.name !== 'Pablo'), x = servidor.estrena(gente); let { s, vistas } = x
+  assert.equal(x.gente.length, 16); assert.equal(x.gente.filter((g) => g == null).length, 3) // dos refuerzos y quien no está en la app
+  for (let k = 0; k < 48; k++) {
+    const ordenes = s.J.filter(() => Math.random() < 0.5).map((j) => ({ j: j.id, o: { k: ['mover', 'apoyar', 'atacar', 'exprimir', 'vigilar'][Math.floor(Math.random() * 5)], z: Math.floor(Math.random() * 16) } })), antes = JSON.parse(JSON.stringify(s))
+    const r = servidor.juega(antes, JSON.parse(JSON.stringify(ordenes)), [null, { [k % 14]: { comida: 1 } }], vistas)
+    for (const e of [0, 1]) { assert.equal(pega(s, M, r.planes[e], e), null); assert.equal(r.vistas[e].hist.length, Math.min(2, k + 1)); assert.equal(r.vistas[e].S.rec[1 - e], null); assert.equal(s.J[r.lideres[e]].eq, e) }
+    for (const { j, o } of ordenes) if (o.k === 'vigilar') assert.equal(r.planes[s.J[j].eq].ord[j], undefined)
+    s = r.s; vistas = r.vistas
+  }
+  assert.equal(s.turno, 49)
 })

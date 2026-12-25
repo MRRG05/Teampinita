@@ -102,3 +102,4 @@
 .entra.fichas .cuerpo { animation: zo-ficha .42s cubic-bezier(.4, 0, .7, 1) both; } .entra.fichas .zona, .entra.fichas .paso, .entra.fichas .flecha, .entra.fichas .letrero { animation: zo-asoma .45s both; } .entra.fichas :is(.flecha, .letrero) { animation-delay: 1.300s; } .zo.entrando .zona.puede .linde:not(.b) { animation: none; }
 @keyframes zo-ficha { 0% { transform: translateY(-330px) rotate(-30deg); opacity: 0; } 20% { opacity: 1; } 62% { transform: none; } 78% { transform: translateY(-9px) rotate(5deg); } 100% { transform: none; } } @keyframes zo-asoma { from { opacity: 0; } }
 .zo-choque.fichas > small { display: none; }
+.zo-marca button em { left: 50%; right: auto; bottom: -17px; transform: translateX(-50%); border-radius: 10px; min-width: 50px; padding: 4px 8px; font-size: 13.500px; color: #ffe2a0; font-variant-numeric: tabular-nums; }

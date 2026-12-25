@@ -200,10 +200,29 @@ export function opciones(S, M, plan, e, z, n = 400, rnd = Math.random) {
 
 export const libre = (S, plan, j) => !plan.ord[j] && !plan.fijo[j]
 
+// Reúne las jugadas sueltas de un equipo en un plan que vale. ordenes: [{ j, o }], por orden de preferencia: la que no se pueda hacer
+// (no cabe, no quedan recursos) se descarta y esa ficha queda libre. o.k 'vigilar' es quedarse a propósito
+export function junta(S, M, e, ordenes, ap) {
+  const plan = planVacio()
+  for (const { j, o } of ordenes) {
+    if (S.J[j]?.eq !== e || !libre(S, plan, j)) continue
+    if (o.k === 'vigilar') { plan.fijo[j] = 1; continue }
+    plan.ord[j] = o; if (pega(S, M, plan, e)) delete plan.ord[j]
+  }
+  for (const [z, x] of Object.entries(ap || {})) { plan.ap[z] = x; if (!x || typeof x !== 'object' || pega(S, M, plan, e)) delete plan.ap[z] }
+  return plan
+}
+
+// La partida como la ve un equipo: sin el pícaro del rival, si no se ha dejado ver, ni sus recursos ni a quién le tocará
+export function paraVer(S, e) {
+  const d = otro(e), Y = structuredClone(S)
+  if (!S.pic.visto[d] && S.pic.quien[d] != null) Y.pos[S.pic.quien[d]] = null
+  Y.pic.bolsa[d] = []; Y.rec[d] = null; return Y
+}
 // Lo que un equipo puede saber de un turno ya jugado: nada del pícaro del rival, salvo que atacara o apoyara (eso sale en las batallas), ni de sus recursos.
 // r: lo que devuelve resuelve(). El servidor tiene que mandar esto, no la partida entera
 export function loQueVe(S, planes, r, e) {
-  const d = otro(e), j = S.pic.quien[d], tapa = (X, visto) => { const Y = structuredClone(X); if (!visto && X.pic.quien[d] != null) Y.pos[X.pic.quien[d]] = null; Y.pic.bolsa[d] = []; Y.rec[d] = null; return Y }
+  const d = otro(e), j = S.pic.quien[d]
   const suyo = { ...planVacio(), ord: Object.fromEntries(Object.entries(planes[d].ord).filter(([k]) => +k !== j)) }
-  return { S: tapa(S, S.pic.visto[d]), fin: tapa(r.S, r.S.pic.visto[d]), planes: [0, 1].map((k) => (k === e ? planes[e] : suyo)), batallas: r.batallas, libres: r.libres, cobro: r.cobro.map((c, k) => (k === e ? c : { ...c, rec: null, de: null })) }
+  return { S: paraVer(S, e), fin: paraVer(r.S, e), planes: [0, 1].map((k) => (k === e ? planes[e] : suyo)), batallas: r.batallas, libres: r.libres, cobro: r.cobro.map((c, k) => (k === e ? c : { ...c, rec: null, de: null })) }
 }
