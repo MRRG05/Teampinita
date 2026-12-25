@@ -3,10 +3,12 @@ import { Avatar, faceSrc } from '../caras'
 import { corto, quien } from '../casino'
 import Confeti from '../confeti'
 import { CON_CRUPIER, crupierSrc, frase } from '../crupier'
+import { ELFOS, FICHAS_ELFOS, aOjo, consejo, deDiez, elfoSrc, mesaElfos } from '../elfos'
 import { fanfarria } from '../fanfarria'
 import { sfx } from '../games/sfx'
+import { LOGOS } from '../logos'
 import { lookDe, useLook } from '../looks'
-import { DORSO, DORSO_FINO, GESTOS, HECHO, LOGOS, MANOS, TIROS, cartaFina, cartaSrc, cinco, montos, esFarol, nombreMano, paloSrc, probabilidades, rango } from '../poker'
+import { DORSO, DORSO_FINO, GESTOS, HECHO, MANOS, TIROS, cartaFina, cartaSrc, cinco, montos, esFarol, nombreMano, paloSrc, probabilidades, rango } from '../poker'
 import { PINITA } from '../tiendaArt'
 import { ask, notify, useWakeLock } from '../ui'
 import { Fichas } from './Casino'
@@ -69,12 +71,53 @@ export default function Poker({ A, me, d, reload, mesa, onMesa }) {
             </div>}
           </div>
         ))}
+        <Elfos A={A} me={me} d={d} reload={reload} saldo={saldo} alSalir={load} ya={mesa === 'elfos'} />
       </div>
       {A.pokerMarca && <Marca A={A} me={me} d={d} en={en} />}
       <Chuleta gran={gran} />
       {en && <Mesa A={A} me={me} d={d} id={en} onClose={() => { setEn(null); reload() }} />}
     </>
   )
+}
+
+// La mesa para practicar: tú y dos elfos. Es solo tuya, así que espera a que vuelvas y no tiene reloj
+function Elfos({ A, me, d, reload, saldo, alSalir, ya }) {
+  const E = useMemo(() => (A.mesaElfos ? A.mesaElfos() : A.elfos ? mesaElfos(A) : null), [A])
+  const [x, setX] = useState(null), [en, setEn] = useState(false), [elige, setElige] = useState(false), [n, setN] = useState(20), [busy, setBusy] = useState(false)
+  const mira = () => E?.estado().then(setX).catch(() => {})
+  useEffect(() => { mira() }, [E])
+  useEffect(() => { if (ya) setElige(true) }, [ya]) // si se viene del aviso, con las fichas ya a la vista
+  const con = useMemo(() => ({ ...d, gente: [...d.gente, ...ELFOS.map((e) => ({ ...e, emoji: <span className="av-in"><img src={elfoSrc(e.cara)} alt="" /></span> }))] }), [d])
+  if (!x) return null
+  const bet = Math.min(n, saldo)
+  async function entra(presta) { setBusy(true); try { await (presta ? E.pokerPresta() : E.pokerSit(null, bet)); sfx.star(); setElige(false); setEn(true) } catch (e) { notify(e.message) } setBusy(false) }
+  return (
+    <div className="pk-mesa conlogo elfos" data-mesa="elfos">
+      <img className="pk-logo" src={LOGOS.elfos} alt="" />
+      <em className="pk-ciegas"><i>Práctica</i>1 y 2</em>
+      <div><b>Mesa L</b><small>Tú contra dos elfos, cuando quieras y sin prisa, con consejos para aprender.</small></div>
+      <p className="pk-tope"><span className="pk-duo" aria-hidden="true"><img src={elfoSrc(0)} alt="" /><img src={elfoSrc(1)} alt="" /></span>Polvorón es prudente y Zambombo va mucho de farol. En un día, como mucho ganas o pierdes {x.tope} piñitas.{x.hoy ? ` Hoy llevas ${firma(x.hoy)}.` : ''}</p>
+      {x.sentado ? <button className="cs-go" onClick={() => { sfx.tap(); setEn(true) }}>Volver a mi sitio</button> : x.presta ? <>
+        <p className="pk-tope casa"><b>La casa te presta 20 fichas.</b> Si ganas, las devuelves y te quedas el resto. Si las pierdes, no debes nada. Una vez al día.</p>
+        <button className="cs-go" disabled={busy} onClick={() => entra(true)}>Jugar con 20 prestadas</button>
+      </> : elige ? <>
+        <p className="cs-ask">¿Con cuántas piñitas te sientas?</p>
+        <Fichas value={bet} onChange={setN} max={saldo} opts={FICHAS_ELFOS} todo={false} />
+        <button className="cs-go" disabled={busy || bet < 20} onClick={() => entra()}>{bet < 20 ? 'Hacen falta 20 piñitas' : `Sentarme con ${bet}`}</button>
+      </> : <button className="cs-go" onClick={() => { sfx.tap(); setElige(true) }}>Practicar</button>}
+      {en && <Mesa A={E} me={me} d={con} id="elfos" onClose={() => { setEn(false); mira(); alSalir(); reload() }} />}
+    </div>
+  )
+}
+
+// Mientras practicas: cuántas veces ganarías con lo que llevas y qué haría un buen jugador
+function Consejo({ t, yo, mesa, toca, pide }) {
+  const [on, setOn] = useState(() => { try { return localStorage.tp_consejos !== 'no' } catch { return true } })
+  const rivales = t.seats.filter((s) => s.id !== yo.id && viva(s)).length, p = useMemo(() => (yo.cards && rivales ? aOjo(yo.cards, mesa, rivales) : 0), [t.hand, mesa.length, rivales])
+  const cambia = () => { sfx.tap(); setOn(!on); try { localStorage.tp_consejos = on ? 'no' : 'si' } catch { /* sin memoria, vale para esta vez */ } }
+  if (!on) return <button className="pk-consejo no" onClick={cambia}>💡 Ver consejos</button>
+  const [que, por] = toca ? consejo(p, { rivales, pide, bote: t.pot, ultima: t.stage === 'river', salida: !mesa.length }) : ['', '']
+  return <div className="pk-consejo"><i aria-hidden="true">💡</i><p>{toca ? <><b>{que}.</b> {por} </> : null}<small>Ganarías {deDiez(p)}.</small></p><button aria-label="Ocultar los consejos" onClick={cambia}>✕</button></div>
 }
 
 // Quién suele ganar: lo que se ha llevado o dejado cada uno desde el primer día. Se mira al entrar en la sala y al salir de una mesa
@@ -103,6 +146,7 @@ const Chuleta = ({ gran }) => (
       <p>Gana la mejor mano de cinco cartas, juntando las tuyas con las de la mesa. En cada ronda puedes pasar, igualar, subir o retirarte.</p>
       <p>Hay 30 segundos por turno. Si se te pasan dos, te levantas y tus piñitas vuelven a tu saldo.</p>
       <p>Antes de que te toque puedes dejar tu jugada hecha. Vale solo para ese turno, y se borra si alguien sube o sale otra carta.</p>
+      <p>Si estás aprendiendo, empieza por la Mesa L: no hay reloj y te dice qué haría un buen jugador.</p>
       {gran && <p>En la {gran.name} son {gran.secs} segundos por turno y te levantas a la tercera.{gran.tope && ` Las ciegas empiezan bajas y van subiendo mientras se juega, hasta ${gran.tope[0]} y ${gran.tope[1]}.`}</p>}
       <p>Al acabar una mano puedes enseñar tus cartas, por si has colado un farol. Y si tocas a alguien de la mesa, le puedes tirar algo.</p>
     </div>
@@ -121,38 +165,50 @@ const SITIOS_C = [[[50, 89], [50, 80]], [[14, 87], [34, 82]], [[11, 63], [29, 63
 const SITIOS14_C = [[[50, 89], [50, 80]], [[9, 92], [23, 89]], [[9, 76], [23, 74]], [[9, 60], [22, 60]], [[9, 44], [22, 36]], [[9, 28], [22, 28]], [[10, 9], [15, 19]], [[30, 9], [31, 20]], [[70, 9], [69, 20]], [[90, 9], [85, 19]], [[91, 29], [78, 32]], [[91, 50], [78, 60]], [[91, 71], [77, 73]], [[91, 92], [77, 89]]]
 const MAZO = [50, 15] // de dónde salen las cartas cuando reparte el crupier
 
-// El crupier: mira lo que va pasando y suelta una frase. En los tiempos muertos, siempre la misma, y a repartir
-function Crupier({ t, fin, ganan, nombre }) {
-  const [f, setF] = useState(null), hasta = useRef(0), antes = useRef(null), show = t.stage === 'show', last = show ? t.last : null
+// Lo que se ve en las cartas que acaban de salir a la mesa
+const asoma = (b, n) => { const v = b.map((c) => c % 13), s = b.map((c) => (c / 13) | 0), ult = v.slice(n); return s.some((x) => s.filter((y) => y === x).length === 3 && s.slice(n).includes(x)) ? 'color' : ult.some((x) => v.filter((y) => y === x).length === 2) ? 'pareja' : ult.includes(12) ? 'as' : null }
+const PREMIO = ['minima', , , , 'escalera', 'palo', 'full', 'poker', 'real'] // según con qué mano se gane; con las demás, lo normal
+
+// El crupier: mira a quien le toca, parpadea, reacciona a lo que va pasando y suelta una frase. En los tiempos muertos, siempre la misma, y a repartir
+function Crupier({ t, fin, ganan, nombre, mira }) {
+  const [f, setF] = useState(null), [ojos, setOjos] = useState(false), hasta = useRef(0), antes = useRef(null), racha = useRef({}), show = t.stage === 'show', last = show ? t.last : null
   // Con espera, solo habla si está callado
   const dice = (que, semilla, n, { ms = 3600, espera } = {}) => { if (espera && Date.now() < hasta.current) return; hasta.current = Date.now() + ms; setF({ ...frase(que, semilla, n), k: `${que}${semilla}` }) }
   useEffect(() => { if (!f) return; const i = setTimeout(() => setF(null), Math.max(0, hasta.current - Date.now())); return () => clearTimeout(i) }, [f])
+  useEffect(() => { let j; const i = setInterval(() => { setOjos(true); j = setTimeout(() => setOjos(false), 150) }, 3700); return () => { clearInterval(i); clearTimeout(j) } }, [])
   useEffect(() => {
     const p = antes.current; antes.current = t
     if (!p) return void (t.stage !== 'wait' && dice('saludo', t.hand))
-    const todo = t.seats.find((s) => s.status === 'allin' && p.seats.some((x) => x.id === s.id && x.status === 'in'))
+    const misma = t.hand === p.hand, todo = t.seats.find((s) => s.status === 'allin' && p.seats.some((x) => x.id === s.id && x.status === 'in')), sale = misma && t.board.length > p.board.length && !show
+    const sube = misma && t.stage === p.stage && t.cur - p.cur >= 8 * t.bb && t.seats.find((s) => s.bet === t.cur), vuela = t.seats.find((s) => s.tiro && s.tiro.n !== p.seats.find((x) => x.id === s.id)?.tiro?.n)
     if (t.bb > p.bb) dice('suben', t.hand)
-    else if (todo && t.hand === p.hand) dice('todo', t.hand + todo.seat, nombre(todo))
-    else if (t.hand === p.hand && t.board.length > p.board.length && !show && (t.hand + t.board.length) % 3 === 0) dice('mesa', t.hand + t.board.length, '', { espera: true })
+    else if (todo && misma) dice('todo', t.hand + todo.seat, nombre(todo))
+    else if (sube) dice('sube', t.hand + sube.seat, nombre(sube))
+    else if (sale) { const q = asoma(t.board, p.board.length), h = t.hand + t.board.length; if (q && h % 2) dice(q, h >> 1, '', { espera: true }); else if (h % 3 === 0) dice('mesa', h, '', { espera: true }) }
+    else if (vuela) dice('tiran', vuela.tiro.n + t.hand, '', { espera: true })
     const ens = Object.entries((show && t.last.ensena) || {}).find(([k]) => !p.last?.ensena?.[k])
     if (ens && t.last.solo && t.last.seats.some((x) => x.seat === +ens[0] && x.win > 0) && esFarol(ens[1].cards, t.last.board)) dice('farol', t.hand, nombre(ens[1]))
   }, [t])
-  // Al acabar la mano comenta quién gana; justo antes de repartir, los morenos
+  // Al acabar la mano comenta quién gana y con qué; justo antes de repartir, los morenos
   useEffect(() => {
     if (!fin) return
-    const pelado = !last.solo && last.seats.find((x) => x.net < 0 && t.seats.some((s) => s.id === x.id && s.stack === 0)), ts = []
-    if (pelado && last.hand % 2) dice('pelado', last.hand >> 1, nombre(pelado))
-    else if (ganan.length > 1) dice('empate', last.hand)
-    else if (ganan[0]) dice(last.solo ? 'solo' : 'gana', last.hand, nombre(ganan[0]))
-    ts.push(setTimeout(() => dice('tramais', last.hand, '', { ms: 4200 }), Math.max(1500, t.next * 1000 - 2300)))
+    const pelado = !last.solo && last.seats.find((x) => x.net < 0 && t.seats.some((s) => s.id === x.id && s.stack === 0)), g = ganan[0], h = last.hand, ts = []
+    const que = g && !last.solo && PREMIO[Math.floor(rango([...g.cards, ...last.board]) / 1e6)]
+    racha.current = { id: ganan.length === 1 ? g.id : 0, n: ganan.length === 1 && racha.current.id === g.id ? racha.current.n + 1 : 1 }
+    if (ganan.length > 1) dice('empate', h)
+    else if (que) dice(que, h, nombre(g))
+    else if (pelado && h % 2) dice('pelado', h >> 1, nombre(pelado))
+    else if (g && racha.current.n > 2) dice('racha', h, nombre(g))
+    else if (g) dice(last.solo ? 'solo' : 'gana', h, nombre(g))
+    ts.push(setTimeout(() => dice('tramais', h, '', { ms: 4200 }), Math.max(1500, t.next * 1000 - 2300)))
     return () => ts.forEach(clearTimeout)
   }, [fin, last?.hand])
-  // Alguien se lo piensa demasiado
+  // Alguien se lo piensa demasiado: primero mira el reloj y, si sigue, se duerme
   const turno = t.seats.find((s) => s.seat === t.turn)
   useEffect(() => {
     if (!turno || show) return
-    const queda = t.left - t.secs * 0.45, i = queda > 0 && setTimeout(() => dice('lento', t.hand + turno.seat, nombre(turno)), queda * 1000)
-    return () => clearTimeout(i)
+    const ts = [['lento', 0.45], ['dormido', 0.78]].map(([q, x]) => { const queda = t.left - t.secs * (1 - x); return queda > 0 && setTimeout(() => dice(q, t.hand + turno.seat, nombre(turno)), queda * 1000) })
+    return () => ts.forEach(clearTimeout)
   }, [t.hand, t.stage, t.turn, t.cur])
   // Sin partida: espera, y va soltando cosas
   useEffect(() => {
@@ -161,10 +217,10 @@ function Crupier({ t, fin, ganan, nombre }) {
     const habla = () => { dice(n % 2 ? 'espera' : 'tramais', n >> 1, '', { ms: 5000 }); n++ }, a = setTimeout(habla, 900), i = setInterval(habla, 9000)
     return () => { clearTimeout(a); clearInterval(i) }
   }, [t.stage === 'wait'])
-  const pre = t.stage === 'pre'
+  const pre = t.stage === 'pre', x = turno && !show ? mira(turno.seat) : 50, quieta = !f || f.cara === 'normal', cara = quieta ? (ojos ? 'pestaneo' : x < 38 ? 'izq' : x > 62 ? 'der' : 'normal') : f.cara
   return (
     <div className="pk-crupier">
-      <img key={pre ? t.hand : 'x'} className={pre ? 'reparte' : ''} src={crupierSrc(f?.cara, f?.w)} alt="El crupier" draggable={false} />
+      <span key={f?.m ? `m${f.k}` : 'x'} className={f?.m ? `dp-${f.m}` : ''}><img key={pre ? t.hand : 'x'} className={pre ? 'reparte' : ''} src={crupierSrc(cara, f?.w, f?.g || '')} alt="El crupier" draggable={false} /></span>
       {f && <p key={f.k}>{f.txt}</p>}
     </div>
   )
@@ -200,6 +256,7 @@ export function Tapete({ de, siempre, gran, noche }) {
 
 // Cada cuánto se mira la mesa. En la grande somos muchos: más a menudo solo si soy el siguiente
 function cadaCuanto(t, id) {
+  if (t.libre) return 350 // contra los elfos no se pregunta a nadie: las fotos ya están en el móvil
   const yo = t.seats.find((s) => s.id === id), grande = t.cap > 8
   if (!yo) return grande ? 3000 : 2200
   if (!grande) return 1300
@@ -321,19 +378,19 @@ function Mesa({ A, me, d, id, onClose }) {
     saliendo.current = true
     try { await A.pokerLeave() } catch (e) { saliendo.current = false; return notify(e.message) }
     const net = yo.stack - yo.buyin
-    onClose(); notify(`Te levantas con ${yo.stack} piñitas${net ? ` (${net > 0 ? 'ganas' : 'pierdes'} ${Math.abs(net)})` : ', igual que viniste'}.`)
+    onClose(); notify(t.libre ? `Te levantas. Hoy llevas ${firma(A.hoy() || 0)} piñitas con los elfos.` : `Te levantas con ${yo.stack} piñitas${net ? ` (${net > 0 ? 'ganas' : 'pierdes'} ${Math.abs(net)})` : ', igual que viniste'}.`)
   }
-  const desde = t.desde || 20, falta = yo && quieto && (yo.stack < desde || abre === 'recarga'), corta = yo && quieto && !falta && yo.stack < 10 * t.bb && t.saldo > 0, maxRec = Math.min((t.hasta || 200) - (yo?.stack || 0), t.saldo || 0), rec = Math.min(recarga, maxRec)
+  const desde = t.desde || 20, falta = yo && quieto && (yo.stack < (t.libre ? 2 : desde) || abre === 'recarga'), corta = yo && quieto && !falta && yo.stack < 10 * t.bb && t.saldo > 0, maxRec = Math.min((t.hasta || 200) - (yo?.stack || 0), t.saldo || 0), rec = Math.min(recarga, maxRec)
   const mostradas = (seat) => last?.ensena?.[seat]?.cards, ensenable = show && fin && yo?.cards && !deUno(yo)?.cards && !mostradas(yo.seat) && A.pokerEnsena
   const dicho = fin ? (last.solo ? `${ganan[0]?.id === me.id ? 'Te llevas' : `${N(ganan[0])} se lleva`} el bote` : `${ganan.length > 1 ? `Empatan ${ganan.map(N).join(' y ')}` : ganan[0].id === me.id ? '¡Ganas!' : `Gana ${N(ganan[0])}`}: ${nombreMano([...ganan[0].cards, ...last.board]).replace(/^\S/, (x) => x.toLowerCase())}`)
     : show ? '¡Todas las fichas dentro!' : t.stage === 'wait' ? (t.seats.length < 2 ? 'Esperando a que se siente alguien más' : 'Esperando fichas') : ''
   const aviso = !yo ? 'Estás mirando la partida' : yo.leaving ? 'Te levantas al acabar la mano' : t.stage === 'wait' ? 'La mano empieza cuando haya dos con fichas' : show ? (t.next > 1 ? 'Siguiente mano en unos segundos' : 'Repartiendo…') : yo.status === 'out' ? 'Entras en la siguiente mano' : yo.status === 'fold' ? 'Te has retirado de esta mano' : yo.status === 'allin' ? 'Vas con todo. A ver qué sale…' : turno ? `Le toca a ${N(turno)}` : ''
   return (
     <Baraja.Provider value={crupier}><div className="pk-show" role="dialog" aria-modal="true">
-      <div className="pk-top"><button onClick={salir}>{yo ? 'Levantarme' : 'Salir'}</button><span><b>{t.name}</b><small>{mal > 2 ? 'Sin conexión, reintentando…' : `Ciegas de ${t.sb} y ${t.bb}${t.sube ? `, a ${t.sube.sb} y ${t.sube.bb} en ${Math.max(1, Math.ceil(t.sube.en / 60))} min` : ''}`}</small></span><button aria-label="Qué gana a qué" onClick={() => setAbre('ayuda')}>?</button></div>
+      <div className="pk-top"><button onClick={salir}>{yo ? 'Levantarme' : 'Salir'}</button><span><b>{t.name}</b><small>{mal > 2 ? 'Sin conexión, reintentando…' : t.libre ? t.prestado ? `${t.prestado} de tus fichas son de la casa` : `Hoy llevas ${firma(t.hoy || 0)}, tope ${t.tope}` : `Ciegas de ${t.sb} y ${t.bb}${t.sube ? `, a ${t.sube.sb} y ${t.sube.bb} en ${Math.max(1, Math.ceil(t.sube.en / 60))} min` : ''}`}</small></span><button aria-label="Qué gana a qué" onClick={() => setAbre('ayuda')}>?</button></div>
       <div ref={tapete} className={`pk-tapete ${last && !fin ? 'tenso' : ''} ${tapadas || (!show && t.seats.some((s) => s.status === 'allin')) ? 'pk-arde' : ''} ${grande ? 'gran' : ''} ${crupier ? 'concrupier' : ''}`}>
         <Tapete de={lookDe(me.name)?.tapete && yo ? me.name : reparte && quien(d, reparte.id).name} gran={grande} noche={crupier && !grande} />
-        {crupier && <Crupier t={t} fin={fin} ganan={ganan} nombre={(s) => corto(quien(d, s.id).name)} />}
+        {crupier && <Crupier t={t} fin={fin} ganan={ganan} nombre={(s) => corto(quien(d, s.id).name)} mira={(seat) => donde(seat).cara[0]} />}
         {turno && !show && <div className={`pk-foco ${toca ? 'mio' : ''}`} style={{ left: `${donde(turno.seat).cara[0]}%`, top: `${donde(turno.seat).cara[1]}%` }} />}
         <div className="pk-centro">
           <div className="pk-bote">{t.pot > 0 && !fin && <><small>Bote</small><span key={t.pot} className="pk-bump"><Pin n={t.pot} /></span><Pila n={t.pot / t.bb} /></>}</div>
@@ -344,10 +401,10 @@ function Mesa({ A, me, d, id, onClose }) {
           const [[x, y], [bx, by]] = sitios[(s.seat - base + cap) % cap], p = quien(d, s.id), u = deUno(s), suyas = u?.cards || mostradas(s.seat), gana = fin && ganan.some((g) => g.seat === s.seat && g.id === s.id), mio = s.id === me.id
           return (
             <div key={s.seat}>
-              {!mio && <div data-s={s.seat} className={`pk-sitio ${yo ? 'tocable' : ''} ${fin && !gana && s.stack === 0 ? 'seco' : ''} ${s.status === 'fold' || s.status === 'out' ? 'fuera' : ''} ${gana ? 'gana' : ''} ${t.turn === s.seat && !show ? 'turno' : ''} ${s.status === 'allin' && !fin ? 'todo' : ''}`} style={{ left: `${x}%`, top: `${y}%` }} onClick={() => { if (!yo || !A.pokerTira) return; sfx.tap(); setBlanco(s.seat); setAbre('tirar') }}>
+              {!mio && <div data-s={s.seat} className={`pk-sitio ${yo && A.pokerTira ? 'tocable' : ''} ${fin && !gana && s.stack === 0 ? 'seco' : ''} ${s.status === 'fold' || s.status === 'out' ? 'fuera' : ''} ${gana ? 'gana' : ''} ${t.turn === s.seat && !show ? 'turno' : ''} ${s.status === 'allin' && !fin ? 'todo' : ''}`} style={{ left: `${x}%`, top: `${y}%` }} onClick={() => { if (!yo || !A.pokerTira) return; sfx.tap(); setBlanco(s.seat); setAbre('tirar') }}>
                 <div className="pk-cara">
                   <Avatar name={p.name} emoji={p.emoji} size={grande ? 36 : 48} mood={gana ? 'happy' : 'idle'} />
-                  {t.turn === s.seat && !show && <Reloj key={`${t.hand}${t.stage}${t.cur}`} left={t.left} de={segs} />}
+                  {t.turn === s.seat && !show && !t.libre && <Reloj key={`${t.hand}${t.stage}${t.cur}`} left={t.left} de={segs} />}
                   {suyas ? <span className="pk-suyas ve">{suyas.map((c, i) => <Carta key={c} c={c} style={{ '--i': i }} cls={buenas && u?.cards ? (buenas.includes(c) ? 'bien' : 'gris') : ''} />)}</span> : viva(s) && <span key={t.hand} className={`pk-suyas ${x > 60 ? 'izq' : ''}`}>{[0, 1].map((i) => <Carta key={i} cls="llega" style={{ animationDelay: `${llega(t, s.seat, i)}s` }} />)}</span>}
                   {t.button === s.seat && t.stage !== 'wait' && <em className="pk-d" title="Reparte">R</em>}
                   {van?.[s.seat] != null && <Va n={van[s.seat]} />}
@@ -366,21 +423,23 @@ function Mesa({ A, me, d, id, onClose }) {
       </div>
 
       <div className={`pk-pie ${toca ? 'toca' : ''} ${gano ? 'gano' : ''} ${grande ? 'gran' : ''}`}>
-        {toca && <MiReloj key={`${t.hand}${t.stage}${t.cur}`} left={t.left} de={segs} />}
+        {toca && !t.libre && <MiReloj key={`${t.hand}${t.stage}${t.cur}`} left={t.left} de={segs} />}
         {yo && <div className={`pk-yo ${yo.status === 'fold' ? 'fuera' : ''}`}>
           <div className="pk-mias">{cartas ? cartas.map((c, i) => <Carta key={`${t.hand}-${c}`} c={c} style={buenas ? null : { animationDelay: `${llega(t, yo.seat, i)}s` }} cls={`mia ${buenas && viva(yo) ? (buenas.includes(c) ? 'bien' : 'gris') : ''}`} />) : <><i /><i /></>}</div>
           <div className="pk-info">
             <b key={cartas ? t.hand : 0} className={cartas ? 'pk-nom' : ''} style={cartas ? { animationDelay: `${llega(t, yo.seat)}s` } : null}>{cartas ? nombreMano([...cartas, ...mesa.slice(0, vistas)]) : 'Sin cartas'}</b>
             <span><Pin n={yo.stack - (show && !fin ? deUno(yo)?.win || 0 : 0)} />{van?.[yo.seat] != null && <Va n={van[yo.seat]} />}{t.button === yo.seat && t.stage !== 'wait' && <em className="pk-d">R</em>}{yo.act && !show && yo.act !== 'sb' && yo.act !== 'bb' && <small>{HECHO[yo.act]}</small>}</span>
           </div>
-          <button className="pk-hablar" aria-label="Decir algo" onClick={() => setAbre(abre === 'gestos' ? null : 'gestos')}>💬</button>
+          {A.pokerSay && <button className="pk-hablar" aria-label="Decir algo" onClick={() => setAbre(abre === 'gestos' ? null : 'gestos')}>💬</button>}
         </div>}
         {abre === 'gestos' && <div className="pk-gestos">{GESTOS.map((g) => <button key={g} onClick={() => { sfx.tap(); setAbre(null); hace(() => A.pokerSay(g)) }}>{g}</button>)}</div>}
         {abre === 'tirar' && t.seats.some((s) => s.seat === blanco) && <div className="pk-gestos pk-tirar"><b>¿Qué le tiras a {corto(quien(d, t.seats.find((s) => s.seat === blanco)?.id).name)}?</b>{Object.entries(TIROS).map(([k, x]) => <button key={k} disabled={busy} onClick={() => { setAbre(null); hace(() => A.pokerTira(blanco, k)) }}><img src={x.src} alt="" />{x.n}</button>)}</div>}
+        {t.libre && cartas && viva(yo) && !show && <Consejo t={t} yo={yo} mesa={mesa} toca={toca} pide={pide} />}
         {falta ? (
           <div className="pk-rec">
-            <p>{yo.stack ? `Te quedan ${yo.stack}. ` : 'Te has quedado sin fichas. '}{(t.saldo || 0) + yo.stack < desde ? 'No te llega para recargar: mañana hay paga.' : '¿Recargas?'}</p>
-            {(t.saldo || 0) + yo.stack >= desde && <><Fichas value={rec} onChange={setRecarga} max={maxRec} opts={desde > 20 ? [50, 100, 200] : [20, 50, 100]} /><button className="cs-go" disabled={busy || yo.stack + rec < desde} onClick={() => { setAbre(null); hace(() => A.pokerSit(id, rec)) }}>Recargar {rec}</button></>}
+            <p>{yo.stack ? `Te quedan ${yo.stack}. ` : 'Te has quedado sin fichas. '}{t.presta ? 'La casa te presta 20: si ganas, las devuelves; si no, no debes nada.' : (t.saldo || 0) + yo.stack < desde ? 'No te llega para recargar: mañana hay paga.' : '¿Recargas?'}</p>
+            {t.presta && <button className="cs-go" disabled={busy} onClick={() => hace(() => A.pokerPresta())}>Jugar con 20 prestadas</button>}
+            {(t.saldo || 0) + yo.stack >= desde && <><Fichas value={rec} onChange={setRecarga} max={maxRec} opts={t.libre ? FICHAS_ELFOS : desde > 20 ? [50, 100, 200] : [20, 50, 100]} /><button className="cs-go" disabled={busy || yo.stack + rec < desde} onClick={() => { setAbre(null); hace(() => A.pokerSit(id, rec)) }}>Recargar {rec}</button></>}
           </div>
         ) : toca ? (<>
           {sube != null && <div className="pk-subir">
@@ -393,10 +452,10 @@ function Mesa({ A, me, d, id, onClose }) {
             {tope > t.cur && rivales && <button className="cs-go" disabled={busy} onClick={() => (sube == null ? (sfx.tap(), setSube(min)) : juega('raise', sube))}>{sube == null ? (t.cur ? 'Subir' : 'Apostar') : sube === tope ? `¡Todo! ${sube}` : `${t.cur ? 'Subir a' : 'Apostar'} ${sube}`}</button>}
           </div>
         </>) : <>
-          <p className="pk-aviso">{aviso}</p>
+          {t.libre && show ? fin && <button className="cs-go" disabled={busy} onClick={() => { sfx.tap(); hace(() => A.pokerSigue()) }}>Siguiente mano</button> : <p className="pk-aviso">{aviso}</p>}
           {ensenable && <button className="cs-go" disabled={busy} onClick={() => hace(() => A.pokerEnsena(t.hand))}>Enseñar mis cartas</button>}
           {corta && <button className="pk-deja" onClick={() => { sfx.tap(); setAbre('recarga') }}>Recargar fichas</button>}
-          {!quieto && yo.status === 'in' && <div className="pk-dejar"><small>{sirve ? 'Hecho. Se jugará solo cuando te toque' : 'Deja hecha tu próxima jugada'}</small><div>{[['paso', pide ? 'Retirarme' : 'Pasar o retirarme'], ['sigo', !pide ? 'Pasar' : pide === yo.stack ? `Todo: ${pide}` : `Igualar ${pide}`]].map(([que, txt]) => { const on = sirve && dejado.que === que; return <button key={que} className={`pk-deja ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => { sfx.tap(); setDejado(on ? null : { que, vale: clave(que) }) }}>{on && '✓ '}{txt}</button> })}</div></div>}
+          {!quieto && !t.libre && yo.status === 'in' && <div className="pk-dejar"><small>{sirve ? 'Hecho. Se jugará solo cuando te toque' : 'Deja hecha tu próxima jugada'}</small><div>{[['paso', pide ? 'Retirarme' : 'Pasar o retirarme'], ['sigo', !pide ? 'Pasar' : pide === yo.stack ? `Todo: ${pide}` : `Igualar ${pide}`]].map(([que, txt]) => { const on = sirve && dejado.que === que; return <button key={que} className={`pk-deja ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => { sfx.tap(); setDejado(on ? null : { que, vale: clave(que) }) }}>{on && '✓ '}{txt}</button> })}</div></div>}
         </>}
         {yo && t.stage === 'wait' && t.seats.length < 2 && (t.avisable ? <button className="cs-go" disabled={busy} onClick={() => hace(async () => { await A.pokerCall(); notify('Avisado. Le ha llegado al móvil a quien tenga los avisos puestos.') })}>Avisar al grupo</button> : <p className="pk-aviso">Ya se ha avisado al grupo hace poco.</p>)}
       </div>
