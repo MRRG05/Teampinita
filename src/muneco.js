@@ -174,6 +174,33 @@ const ROPA = {
   heroe: { n: 'Superhéroe', b: () => P('M34 72 Q14 86 8 112 H112 Q106 86 86 72Z', '#dc2a3f', BORDE), i: () => P('M60 84 L76 90 Q75 105 60 112 Q45 105 44 90Z', '#ffc93a', 'stroke="#7d4f00" stroke-width="1.800"') + '<text x="60" y="104" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="16" fill="#dc2a3f">P</text>', e: () => P('M44 70 Q60 82 76 70 L79 76 Q60 89 41 76Z', '#dc2a3f', BORDE) },
 }
 
+// ---------- atuendos de lujo ----------
+// Como los demás, pero con destellos que se mueven solos dentro del dibujo, y quietos si el móvil pide menos movimiento. También se tiñen.
+const DESTELLO = '<style>.d{animation:d 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes d{0%,55%,100%{opacity:0;transform:scale(.2)}28%{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.d{animation:none}}</style>'
+const destellos = (...xs) => DESTELLO + xs.map(([x, y, q], i) => `<path class="d" style="animation-delay:-${(i * 0.77) % 2.8}s" d="M${x} ${y - q} Q${x} ${y} ${x + q} ${y} Q${x} ${y} ${x} ${y + q} Q${x} ${y} ${x - q} ${y} Q${x} ${y} ${x} ${y - q}Z" fill="#fff" stroke="#fff" stroke-width=".6"/>`).join('')
+const espejo = (d) => [1, -1].map((k) => `<g transform="translate(60 0) scale(${k} 1)">${d}</g>`).join('')
+const ROSA = (x, y, k, q = 1) => `<g transform="translate(${x} ${y}) scale(${q})">${P('M-7 2 Q-4 -3 0 0 Q-3 5 -7 2Z M7 2 Q4 -3 0 0 Q3 5 7 2Z', '#2f8a4a')}${N(5, (j) => `<circle cx="${(2.7 * Math.cos(j * 1.257 - 1.571)).toFixed(1)}" cy="${(2.7 * Math.sin(j * 1.257 - 1.571)).toFixed(1)}" r="2.500" fill="${k}"/>`)}<circle r="1.700" fill="#ffd166"/></g>`
+// Tallas de diamante: triángulos con los vértices algo movidos, cada uno con su reflejo
+const FACETAS = (t) => {
+  const tonos = [claro(t.c, 0.9), claro(t.c, 0.55), t.c, oscuro(t.c, 0.3), claro(t.c, 0.3), oscuro(t.c, 0.12), claro(t.c, 0.75)]
+  const v = (f, i) => `${(12 + i * 11 + (f % 2) * 5.5 + 2.6 * Math.sin(f * 5.1 + i * 3.7)).toFixed(1)} ${(66 + f * 9.5 + 2.4 * Math.sin(f * 2.3 + i * 4.9)).toFixed(1)}`
+  return N(5, (f) => N(9, (i) => { const k = (n) => tonos[Math.floor(Math.abs(Math.sin(f * 12.9 + i * 78.2 + n * 37.7) * 4375.5)) % 7], j = i + (f % 2), b = 'stroke="#fff" stroke-width=".7" stroke-linejoin="round"'; return P(`M${v(f, i)} L${v(f, i + 1)} L${v(f + 1, j)}Z`, k(0), b) + P(`M${v(f, i + 1)} L${v(f + 1, j)} L${v(f + 1, j + 1)}Z`, k(1), b) }))
+}
+const LUJOSA = {
+  chandal: { n: 'Chándal de nuevo rico', c: '#7d1f6a', i: (t) => espejo(P('M10 78 Q26 82 27 112 H18 Q20 92 6 84Z', '#fff', 'opacity=".1"') + L('M27 74 Q36 90 34.500 113 M32 76 Q40.500 92 39 113', '#ffd45a', 2)) + L('M60 78 V112', oscuro(t.c, 0.35), 3.4) + L('M60 78 V112', '#ffd45a', 1.5, 'stroke-dasharray="1.200 2.600"'),
+    e: (t) => P('M42 74 Q41 63 50 61 Q50 72 60 80 Q70 72 70 61 Q79 63 78 74 Q73 85 60 88 Q47 85 42 74Z', oscuro(t.c, 0.18), BORDE) + ['#8a5a00', '#ffcf45'].map((c, i) => L('M45 76 Q47 93 60 95 Q73 93 75 76', c, i ? 3.4 : 5.600, i ? 'stroke-dasharray="2.200 4.400"' : '')).join('') + '<circle cx="60" cy="100.500" r="9" fill="#ffcf45" stroke="#8a5a00" stroke-width="1.800"/>' + P('M60 97 L56 94 L59 95 L60 92 L61 95 L64 94Z', '#2f9a4f', 'stroke="#17602c" stroke-width=".7"') + '<ellipse cx="60" cy="101.500" rx="4" ry="5" fill="#f09a12" stroke="#8a5a00" stroke-width="1"/>' + L('M57 99 L62.500 105 M63 99 L57.500 105', '#8a5a00', 0.8) + destellos([53, 95, 5], [74, 84, 4], [67, 105, 4]) },
+  manton: { n: 'Mantón de Manila', c: '#c4162f', i: (t) => N(7, (i) => `<circle cx="${24 + i * 12}" cy="${i % 2 ? 108 : 104}" r="2.600" fill="${t.c === COLOR.blanco.c ? '#dc2a3f' : '#fff'}"/>`),
+    e: () => L(N(19, (i) => { const x = 24 + i * 4, y = 92 + 13 * Math.sin((Math.PI * (i + 0.5)) / 19); return `M${x} ${y.toFixed(1)} v8 ` }), '#e8c98e', 1.5) + P('M42 71 Q60 92 78 71 Q93 76 97.500 93 Q80 105 60 107 Q40 105 22.500 93 Q27 76 42 71Z', '#fff3da', BORDE) + L('M27 91 Q42 101 60 102.500 Q78 101 93 91', '#d9a441', 1.2, 'stroke-dasharray=".1 2.800"') + L('M33 80 Q36 90 48 95 M87 80 Q84 90 72 95', '#2f8a4a', 1.3) + ROSA(33, 85, '#e0244a', 1.25) + ROSA(87, 85, '#e0244a', 1.25) + ROSA(46, 94, '#8a4bd0', 0.95) + ROSA(74, 94, '#8a4bd0', 0.95) + ROSA(60, 95, '#ff5f8f', 1.4) + N(9, (i) => { const a = Math.PI * (0.1 + i * 0.1); return `<circle cx="${(60 - 13.5 * Math.cos(a)).toFixed(1)}" cy="${(69 + 10.5 * Math.sin(a)).toFixed(1)}" r="1.900" fill="#e8432f" stroke="#8c1a10" stroke-width=".7"/>` }) + destellos([40, 80, 4.5], [82, 97, 4.5], [60, 80, 3.5]) },
+  lentejuelas: { n: 'Esmoquin de oro', c: '#e0a526', i: (t) => N(9, (f) => N(17, (i) => `<circle cx="${18 + i * 5.2 + (f % 2) * 2.6}" cy="${72 + f * 5}" r="2.300" fill="${[claro(t.c, 0.62), claro(t.c, 0.22), oscuro(t.c, 0.16), t.c][(i * 5 + f * 3 + ((i * f) % 3)) % 4]}"/>`)) + P('M48 68 L60 112 L72 68Z', '#fff') + espejo(P('M-12 68 L-19 82 L-13 87 L0 112 L-5 112 L-25 90 L-26 74Z', '#17131a')) + '<circle cx="60" cy="92" r="1.700" fill="#e0a526" stroke="#6b4300" stroke-width=".7"/><circle cx="60" cy="100" r="1.700" fill="#e0a526" stroke="#6b4300" stroke-width=".7"/>',
+    e: () => P('M60 79 L48 72 V87Z M60 79 L72 72 V87Z', '#17131a', BORDE) + '<rect x="56.500" y="75.500" width="7" height="7.500" rx="2" fill="#ffcf45" stroke="#6b4300" stroke-width="1"/>' + destellos([31, 88, 6], [89, 95, 6], [36, 104, 4.5], [84, 80, 4.5], [93, 107, 4]) },
+  manto: { n: 'Manto real', c: '#b0122f', b: (t) => P('M34 72 Q9 82 3 112 H117 Q111 82 86 72Z', oscuro(t.c, 0.22), BORDE) + L('M9 112 Q14 86 34 77 M111 112 Q106 86 86 77', '#ffcf45', 3),
+    i: (t) => P('M46 70 H74 L78 112 H42Z', '#fff7e6') + L('M46 80 L42 112 M74 80 L78 112', '#ffcf45', 3) + P('M40 84 L72 112 H62 L36 92Z', '#2458b8', 'stroke="#ffcf45" stroke-width="1.200"') + L('M27 92 q4 3 0 6 q-4 3 0 6 M93 92 q-4 3 0 6 q4 3 0 6', claro(t.c, 0.25), 1.6),
+    e: () => P('M41 68 Q60 84 79 68 Q92 72 98 87 Q80 97 60 98 Q40 97 22 87 Q28 72 41 68Z', '#fffdf6', 'stroke="#b9a88e" stroke-width="1.500"') + '<g fill="#23202b">' + [[33, 79], [40, 86], [48, 80], [52, 91], [68, 91], [72, 80], [80, 86], [87, 79], [29, 87], [91, 87]].map(([x, y]) => P(`M${x} ${y - 2.4} l1.500 4.600 l-1.500 -1.200 l-1.500 1.200z`, '#23202b')).join('') + '</g>' + ['#8a5a00', '#ffcf45'].map((c, i) => L('M43 72 Q48 88 60 90 Q72 88 77 72', c, i ? 2.8 : 4.600, i ? 'stroke-dasharray=".1 4.200"' : '')).join('') + P('M60 88 L66 95 L60 104 L54 95Z', '#e0193c', 'stroke="#ffcf45" stroke-width="2.200" stroke-linejoin="round"') + P('M60 90.500 L63 95 L60 96Z', '#ff9db0') + destellos([64, 93, 5], [45, 79, 4], [76, 77, 4]) },
+  diamantes: { n: 'Traje de diamantes', c: '#8fd0f7', i: (t) => FACETAS(t) + P('M49 68 L60 94 L71 68Z', '#fff', 'opacity=".7"') + espejo(P('M-10 68 L-15 82 L-10 87 L0 114 L-3 114 L-19 90 L-20 74Z', oscuro(t.c, 0.78)) + L('M-20 74 L-19 90 L-3 114', '#fff', 1)),
+    e: (t) => [[43.500, 74, 3.600], [76.500, 74, 3.600], [48.500, 79.500, 4.300], [71.500, 79.500, 4.300], [60, 87, 8.500]].map(([x, y, q]) => P(`M${x - q} ${y - q * 0.3} L${x - q * 0.55} ${y - q * 0.9} H${x + q * 0.55} L${x + q} ${y - q * 0.3} L${x} ${y + q * 1.1}Z`, '#f2fbff', `stroke="${oscuro(t.c, 0.55)}" stroke-width="1.200" stroke-linejoin="round"`) + P(`M${x - q} ${y - q * 0.3} H${x - q * 0.4} L${x} ${y + q * 1.1}Z M${x + q * 0.4} ${y - q * 0.3} H${x + q} L${x} ${y + q * 1.1}Z`, claro(t.c, 0.1)) + L(`M${x - q * 0.8} ${y - q * 0.3} H${x + q * 0.8}`, '#fff', 0.8)).join('') + destellos([57, 83, 7], [30, 86, 7], [90, 90, 7.5], [38, 103, 5.5], [82, 106, 6], [97, 104, 5], [25, 102, 5]) },
+}
+Object.assign(ROPA, LUJOSA)
+
 // ---------- cada uno, de serie ----------
 const GENTE = {
   antonio: { hair: '#2b1a10', corte: 'rapado', comp: 'casco', ropa: '#d6283b' }, pablo: { hair: '#5a3a22', corte: 'revuelto', barba: 'tresdias', barbaC: '#6b4a2e', ropa: '#7a8a9a' },
@@ -208,6 +235,7 @@ export const piezaDe = (id) => { const [h, k] = (id || '').split('-'); return HU
 export const cambiado = (look) => !!look && Object.keys(HUECOS).some((h) => look[h])
 // Lo que lleva alguien de serie en un hueco: quitárselo ('nada') solo tiene sentido si lleva algo
 export const deSerie = (key, hueco) => GENTE[key]?.[hueco]
+export const esLujo = (id) => !!id && id.startsWith('ropa-') && id.slice(5) in LUJOSA
 export const llevaComp = (key, look) => { const k = piezaDe(look?.comp)?.k || GENTE[key]?.comp; return !!k && k !== 'nada' }
 
 const cache = new Map()
@@ -238,7 +266,7 @@ export function muneco(key, mood = 'idle', look = {}) {
   }
   const cabeza = (x) => `<g transform="translate(60 40) scale(0.86) translate(-50 -50)">${x}</g>`
   return `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 -10 120 120"><defs>${pelo.defs}${cc?.defs || ''}${tela.defs}<clipPath id="cuerpo"><path d="${CUERPO}"/></clipPath></defs>`
-    + (ropa.b?.() || '') + (corte?.b ? cabeza(corte.b(pelo)) : '')
+    + (ropa.b?.(tela) || '') + (corte?.b ? cabeza(corte.b(pelo)) : '')
     + P(CUERPO, tela.f) + (ropa.i ? `<g clip-path="url(#cuerpo)">${ropa.i(tela)}</g>` : '') + P(CUERPO, 'none', 'stroke="#3a2418" stroke-opacity=".55" stroke-width="2"')
     + P('M52 58 h16 v13 q-8 8 -16 0z', cuello) + (ropa.e?.(tela) || '')
     + cabeza(cara + encima) + '</svg>'

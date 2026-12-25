@@ -6,7 +6,7 @@ import { bromaDe } from '../looks'
 import { ALFOMBRA, TRONO, simboloSrc } from '../tiendaArt'
 import { ask, notify, useOcupado } from '../ui'
 import { Pin } from './CasinoHoy'
-import Editor, { BotonEditor } from './Editor'
+import Editor, { BotonAtuendos, BotonEditor } from './Editor'
 import { Caras } from './Casino'
 import Lamina, { Moneda } from './Lamina'
 import { Tapete } from './Poker'
@@ -39,7 +39,7 @@ export default function Tienda({ A, me, d, reload, victima: name, editor: abiert
     <>
       {sucio && <div className="panel cs-sucio"><Avatar name={me.name} emoji={me.emoji} size={52} /><span><b>{corto(sucio.de)} te ha dejado así</b><small>Se quita solo en 24 horas, o pagando.</small></span><button className="btn small primary" disabled={busy} onClick={() => run(() => A.buy('limpiar'), () => sfx.splash())}>Limpiarme · {d.items.limpiar}</button></div>}
       <BotonEditor d={d} me={me} onOpen={() => setEditor(true)} />
-      {editor && <Editor A={A} me={me} d={d} reload={reload} onClose={() => setEditor(false)} />}
+      {editor && <Editor A={A} me={me} d={d} reload={reload} inicio={editor === 'ropa' ? 'ropa' : undefined} onClose={() => setEditor(false)} />}
       <div className="cs-prob" ref={prob}>
         <div className="cs-secs">{Object.entries(TIENDA).filter(([k]) => k !== 'moneda' || d.rasca != null).map(([k, x]) => <button key={k} className={`chip ${kind === k ? 'sel' : ''}`} aria-pressed={kind === k} onClick={() => { setKind(k); setSel(null) }}>{x.icon} {x.name}</button>)}</div>
         {kind === 'moneda' ? <div className="cs-rasca"><Lamina key={`${sel}${mine.moneda}`} moneda={sel || mine.moneda} me={me}><div className="rc-casillas">{['pina', 'estrella', 'regalo'].map((k) => <span key={k} className="rc-c"><img src={simboloSrc(k)} alt="" /></span>)}</div></Lamina><p>Pruébala: rasca las bolas. Solo cambia el dibujo; los premios son los mismos.</p></div>
@@ -62,6 +62,7 @@ export default function Tienda({ A, me, d, reload, victima: name, editor: abiert
         </div>
       </div>
       <div className="panel">
+        {lujo && <BotonAtuendos d={d} me={me} onOpen={() => setEditor('ropa')} />}
         <div className={`cs-items ${kind}`}>
           {Object.entries(TIENDA[kind].items).map(([k, name]) => {
             const has = d.tengo.includes(k), h = lujo ? LUJO[k] : kind
