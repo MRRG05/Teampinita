@@ -20,14 +20,19 @@ const PARTES = [cuaderno, muletilla, herencia, santuario, apertura, instruccion,
 const LEAD = 2, TINO = 1.9
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
-export default function Mario({ seed, theme = {}, onFinish }) {
+export default function Mario({ seed, theme = {}, onFinish, onParte }) {
   const canvasRef = useRef(null)
   const [started, setStarted] = useState(false)
   const [hud, setHud] = useState({ left: 60, total: 60, score: 0, mult: 1, n: 0, escena: false })
   const [banner, setBanner] = useState(null)
   const [end, setEnd] = useState(null)
   const hudRef = useRef(null)
-  useEffect(() => { preload(); document.fonts?.load('700 30px Gotica', 'Pq') }, [])
+  useEffect(() => {
+    preload(); const letra = document.fonts?.load('700 30px Gotica', 'Pq')
+    if (!theme.directo) return // directo: solo en el ensayo, entra en la parte elegida sin portada, en cuanto están las caras
+    let fuera = false; const ini = Date.now(), id = setInterval(() => { if (caras() || Date.now() - ini > 4000) { clearInterval(id); Promise.resolve(letra).catch(() => {}).then(() => { if (!fuera) setStarted(true) }) } }, 60)
+    return () => { fuera = true; clearInterval(id) }
+  }, [])
 
   useEffect(() => {
     if (!started) return
@@ -60,7 +65,7 @@ export default function Mario({ seed, theme = {}, onFinish }) {
     const lista = PARTES.map((f, i) => [f, i]).filter(([, i]) => i >= (theme.desde || 0)) // theme.desde: solo para ensayar
     function pasa() {
       idx++; if (idx >= lista.length) return acaba()
-      ph = lista[idx][0](K); ph.n = lista[idx][1]; ph.pasada = false; t0 = now + (ph.escena ? 0 : LEAD); floats = []; if (ph.musica) musica.play(ph.musica, 1); ph.empieza?.()
+      ph = lista[idx][0](K); ph.n = lista[idx][1]; ph.pasada = false; t0 = now + (ph.escena ? 0 : LEAD); floats = []; if (ph.musica) musica.play(ph.musica, 1); ph.empieza?.(); onParte?.(ph.n)
       if (ph.escena) setBanner(null); else { setBanner({ ...ph.banner, i: idx }); if (idx) sfx.level() }
       if (ph.tino) { const r = K.rng(40 + ph.n); tino = { at: ph.dur * (0.32 + r.next() * 0.36), izq: r.next() < 0.5, x: 0, y: 0, visto: 0 } } else tino = null
     }
@@ -115,7 +120,8 @@ export default function Mario({ seed, theme = {}, onFinish }) {
     return () => { cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', down); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up) }
   }, [started])
 
-  const src = usePortada(started)
+  const src = usePortada(started || theme.directo)
+  if (!started && theme.directo) return <div className="loading">Cargando…</div>
   if (!started) return (
     <Ready title={theme.gameName || 'Cosas de Mario'} icon="🪖" music="cuaderno" cover={{ ...PORTADA, by: 'El juego del capitán Mario', heroes: src ? [{ src, h: 100 }] : [] }} onGo={() => setStarted(true)}>
       <p><b>1 · La muletilla definitiva.</b> De madrugada, Mario crea. <b>Memoriza la palabra</b> y toca sus trozos <b>en orden</b>. Si aparece <b>P</b>, disimula: no toques nada.</p>
@@ -142,15 +148,16 @@ export default function Mario({ seed, theme = {}, onFinish }) {
 
 // ---------- portada ----------
 const PORTADA = { bg: (g, w, h) => paintCuartel(g, { W: w, H: h, hy: h * 0.42 }, { mastil: false }), tint: ['#ffe066', '#3f5a2a'], time: '6 min', props: ['📓', '🍺', '🐟'] }
+const GENTE = TROPA.slice(0, 6), caras = (l = TROPA) => [...l, 'mario'].every((w) => listo(w, 'shout') && listo(w, 'happy') && listo(w, 'sleep'))
 function usePortada(off) { // Mario con el megáfono, el cuaderno, el Tinotaki y parte de la tropa
   const [src, setSrc] = useState(null)
   useEffect(() => {
     if (off || src) return
-    const gente = TROPA.slice(0, 6), g0 = document.createElement('canvas').getContext('2d'); drawPinaca(g0, 0, 0, 1, 0)
+    const g0 = document.createElement('canvas').getContext('2d'); drawPinaca(g0, 0, 0, 1, 0)
     const id = setInterval(() => {
-      if (![...gente, 'mario'].every((w) => listo(w, 'shout') && listo(w, 'happy') && listo(w, 'sleep'))) return
+      if (!caras(GENTE)) return
       clearInterval(id); const c = document.createElement('canvas'); c.width = 760; c.height = 640; const g = c.getContext('2d'), T = makeTropa(1, 4.4); g.scale(2, 2)
-      gente.forEach((w, i) => T(g, w, ['saludo', 'arriba', 'dcha', 'izda', 'saludo', 'firmes'][i], i % 2 ? 'sleep' : 'happy', 40 + i * 60, 222 - (i % 2) * 16, 1.12))
+      GENTE.forEach((w, i) => T(g, w, ['saludo', 'arriba', 'dcha', 'izda', 'saludo', 'firmes'][i], i % 2 ? 'sleep' : 'happy', 40 + i * 60, 222 - (i % 2) * 16, 1.12))
       drawTinotaki(g, 338, 300, 1.12, 0.4); drawPinaca(g, 52, 110, 1.1, 0.2)
       T(g, 'mario', 'grito', 'shout', 176, 304, 2.25); drawPapel(g, 68, 250, 1.05, 'TINO', -0.14); drawPapel(g, 86, 290, 1.05, 'TAKI', 0.08); setSrc(c.toDataURL('image/png'))
     }, 80)
