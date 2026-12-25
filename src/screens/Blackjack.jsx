@@ -8,6 +8,7 @@ import { sfx } from '../games/sfx'
 import { ask, notify, useWakeLock } from '../ui'
 import { Fichas } from './Casino'
 import { Pin } from './CasinoHoy'
+import Estreno from './Estreno'
 import { Carta, MiReloj } from './Poker'
 import { crearFx, son } from './pokerFx'
 import './blackjack.css'
@@ -37,6 +38,7 @@ export default function Blackjack({ A, me, d, reload, ve }) {
       </div>
       {x.hoy?.length > 0 && <div className="panel bj-marca"><Marcador hoy={x.hoy} d={d} me={me} /></div>}
       <div className="panel rules bj-reglas"><h3>¿Cómo se juega?</h3><Reglas /></div>
+      <Estreno A={A} me={me} juego="blackjack" nombre="el blackjack" pausa={en} reload={reload} />
       {en && <Mesa A={A} me={me} d={d} onClose={() => { setEn(false); reload() }} />}
     </>
   )

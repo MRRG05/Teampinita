@@ -12,6 +12,7 @@ import monedas from '../../supabase/028_monedas.sql?raw'
 import lujo from '../../supabase/035_lujo.sql?raw'
 import AnuncioCasino from './AnuncioCasino'
 import AnuncioExtras from './AnuncioExtras'
+import Novedades from './Novedades'
 import Casino from './Casino'
 import { AvisoBroma, CasinoHoy, casinoDot, useCasino } from './CasinoHoy'
 import Wall from './Wall'
@@ -93,11 +94,13 @@ function servidor(limpio) {
     mesas: [{ day: dia(hoy), reveal_at: medianoche(), done: false, bets: vivas }, ...(pagadas ? [{ day: dia(hoy - 1), reveal_at: hace(300), done: true, bets: pagadas }] : [])].filter((m) => m.bets.length),
     ricos: gente.map((p) => (p.id === ME ? { id: ME, total: saldo() + yo.en_juego, apuestas: yo.apuestas + yo.retos + yo.mesas } : { id: p.id, total: otros[p.id].total, apuestas: otros[p.id].net })).sort((x, y) => y.total - x.total),
     retos: retos.map(({ ma, ...r }) => ({ ...r, lado: ['pares', 'moneda'].includes(r.game) ? ma[0] : null, move: r.a === ME ? ma : null })), jugados,
-    traga: { quedan: palancas + extra.traga, premios: premios.slice(0, 8), bonus: { lleva, tope: 30 } }, ruleta: { ultimas: tiradas.slice(0, 10) }, items: PRECIO, tengo, looks, bromas: bromas.slice(0, 8),
+    traga: { quedan: palancas + extra.traga, premios: premios.slice(0, 8), bonus: pronto ? null : { lleva, tope: 30 } }, ruleta: { ultimas: tiradas.slice(0, 10) }, items: PRECIO, tengo, looks, bromas: bromas.slice(0, 8),
   })
+  const estrenos = [], pronto = new URLSearchParams(location.search).has('pronto') // ?casino=1&pronto=1: la tragaperras aún sin su bonus
   const A = {
     ...poker, ...blackjack,
     casino: async () => get(),
+    estreno: async (juego) => { if (estrenos.includes(juego)) return 0; estrenos.push(juego); yo.mesas += 50; return 50 },
     quien: async () => structuredClone({ hoy: { day: dia(hoy), q: PREG[(hoy - 1) % PREG.length], closes_at: medianoche(), votos: votos.length + !!miVoto, yo: miVoto }, res: salio }),
     traga: async (stake) => {
       cobrarme(stake); if (palancas + extra.traga < 1) fallo('No te quedan tiradas. Gana más jugando, o espera a mañana.')
@@ -187,6 +190,7 @@ export default function CasinoDemo({ muneco = false, sala = 'apuestas' }) {
       </main>
       <nav className="tabs">{[['hoy', '🎮', 'Hoy'], ['casino', '🎰', 'Casino'], ['muro', '💬', 'Muro']].map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); scrollTo(0, 0) }}><span>{i}{k === 'casino' && tab !== k && casinoDot(d, me) && <i className="tab-dot" />}</span>{l}</button>)}</nav>
       {!muneco && sala === 'apuestas' && <><AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} /><AnuncioExtras d={d} me={me} onOpen={() => setTab('casino')} /></>}
+      <Novedades d={d} me={me} pausa={tab !== 'hoy'} onOpen={(x) => { setIr(x.impostor ? null : x); setTab(x.impostor ? 'muro' : 'casino') }} />
       <DialogHost />
     </div>
   )

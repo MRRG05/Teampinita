@@ -117,7 +117,7 @@ export default function Arcade({ A, me, reloadCasino, ir, onIr }) {
 
   return (
     <div>
-      <EntradaImpostor A={A} me={me} />
+      <EntradaImpostor A={A} me={me} abierto={!!ir?.impostor} />
       <div className="panel center">
         <h2>🕹️ Salón de juegos</h2>
         <p className="hint">Cuando se revelan los resultados de un día, sus juegos se desbloquean aquí para jugar las veces que quieras. No dan puntos para la liga, pero sí cuentan para el ranking de cada juego (📜 Histórico › Por juego){salon ? ' y para ganar piñitas' : ''}.</p>
