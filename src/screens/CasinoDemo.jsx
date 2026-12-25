@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '../caras'
 import { LUJO, TIRADAS, GRATIS, RODILLO, RODILLO_B, TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga, premioTraga } from '../casino'
+import { blackjackDemo } from '../blackjackDemo'
 import { mesaDemo } from '../pokerDemo'
 import { DialogHost, notify } from '../ui'
 import { fmtShort } from '../util'
@@ -84,6 +85,7 @@ function servidor(limpio) {
   }, 6000)
   const cobrarme = (n) => (n > saldo() ? fallo('No te llegan las piñitas') : n)
   const poker = mesaDemo({ ME, saldo, fallo, mover: (aparta, gana) => { yo.en_juego += aparta; yo.mesas += gana } })
+  const blackjack = blackjackDemo({ ME, saldo, fallo, cuantos: +new URLSearchParams(location.search).get('gente') || 7, mover: (n) => { yo.mesas += n } })
   const get = () => structuredClone({
     on: true, rasca: boletos + extra.rasca, extra, bote, poker: poker.gente(), now: new Date().toISOString(), next: hoy < 10 ? { day: dia(hoy + 1), closes_at: medianoche() } : null, mesa: new Set(ocultas.map((b) => b.who)).size + (abiertas.length > 0),
     yo: { ...yo, saldo: saldo() }, gente, mias: abiertas,
@@ -93,7 +95,7 @@ function servidor(limpio) {
     traga: { quedan: palancas + extra.traga, premios: premios.slice(0, 8), bonus: { lleva, tope: 30 } }, ruleta: { ultimas: tiradas.slice(0, 10) }, items: PRECIO, tengo, looks, bromas: bromas.slice(0, 8),
   })
   const A = {
-    ...poker,
+    ...poker, ...blackjack,
     casino: async () => get(),
     quien: async () => structuredClone({ hoy: { day: dia(hoy), q: PREG[(hoy - 1) % PREG.length], closes_at: medianoche(), votos: votos.length + !!miVoto, yo: miVoto }, res: salio }),
     traga: async (stake) => {
@@ -157,14 +159,15 @@ function servidor(limpio) {
   return { A, noche, hoy: () => dia(hoy) }
 }
 
-export default function CasinoDemo({ muneco = false }) {
-  const S = useMemo(() => servidor(muneco), []), { A } = S
+export default function CasinoDemo({ muneco = false, sala = 'apuestas' }) {
+  const S = useMemo(() => servidor(muneco || sala === 'blackjack'), []), { A } = S
   const [me] = useState(() => { enEnsayo(); return { id: ME, name: 'Miguel', emoji: '💻' } })
   const [tab, setTab] = useState('casino')
-  const [ir, setIr] = useState(muneco ? { sala: 'tienda', editor: true } : { sala: 'apuestas' })
+  const [ir, setIr] = useState(muneco ? { sala: 'tienda', editor: true } : { sala })
   const [n, setN] = useState(0)
   const [d, load] = useCasino(A, `${tab}${n}`)
   useEffect(() => { const i = setInterval(load, 4000); return () => clearInterval(i) }, [load])
+  useEffect(() => { if (sala === 'blackjack' && d) setTimeout(() => document.querySelector('.cs-tabs')?.scrollIntoView(), 150) }, [!!d])
   function pasar() { S.noche(); setN(n + 1); setIr({ sala: 'apuestas' }); setTab('casino'); scrollTo(0, 0) }
   return (
     <div className="app">
@@ -182,7 +185,7 @@ export default function CasinoDemo({ muneco = false }) {
         </>}
       </main>
       <nav className="tabs">{[['hoy', '🎮', 'Hoy'], ['casino', '🎰', 'Casino'], ['muro', '💬', 'Muro']].map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); scrollTo(0, 0) }}><span>{i}{k === 'casino' && tab !== k && casinoDot(d, me) && <i className="tab-dot" />}</span>{l}</button>)}</nav>
-      {!muneco && <><AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} /><AnuncioExtras d={d} me={me} onOpen={() => setTab('casino')} /></>}
+      {!muneco && sala === 'apuestas' && <><AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} /><AnuncioExtras d={d} me={me} onOpen={() => setTab('casino')} /></>}
       <DialogHost />
     </div>
   )

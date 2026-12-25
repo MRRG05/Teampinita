@@ -18,12 +18,9 @@ const orden = (t) => t.seats.filter(viva).sort((a, b) => ((a.seat - t.button + 9
 const paso = (n) => (n > 8 ? 0.05 : 0.085), VUELO = 0.38 // con la mesa grande llena se reparte más deprisa
 export const llega = (t, seat, segunda = 1) => { const o = orden(t), i = o.findIndex((s) => s.seat === seat); return i < 0 ? 0 : (i + segunda * o.length) * paso(o.length) + VUELO }
 
-export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra }) {
-  const prev = useRef(null), visto = useRef(0)
-  const C = useRef(null)
-  C.current = { sitio, nombre, alfombra }
-  const api = useRef(null)
-  api.current ||= {
+// Lo que se pinta encima de una mesa: capa es donde se dibuja y tapete, lo que tiembla. La usan el póker y el blackjack
+export function crearFx(capa, tapete) {
+  const F = {
     // Algo que va de un punto a otro de la mesa (en %)
     vuela(src, cls, [x1, y1], [x2, y2], { ms = 420, delay = 0, giro = 0, alFinal = 1, arco = 0, fin } = {}) {
       const c = capa.current
@@ -36,7 +33,7 @@ export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra }) {
     },
     fichas(n, de, a, o = {}) {
       const k = Math.max(1, Math.min(o.max || 7, Math.ceil(Math.log2(n + 1))))
-      for (let i = 0; i < k; i++) api.current.vuela(PINITA, 'fx-ficha', de, [a[0] + ((i * 7) % 5) - 2, a[1] + ((i * 5) % 3) - 1], { ms: 430, arco: 26 + i * 4, giro: 200, ...o, delay: (o.delay || 0) + i * 55, fin: () => son.ficha(i) })
+      for (let i = 0; i < k; i++) F.vuela(PINITA, 'fx-ficha', de, [a[0] + ((i * 7) % 5) - 2, a[1] + ((i * 5) % 3) - 1], { ms: 430, arco: 26 + i * 4, giro: 200, ...o, delay: (o.delay || 0) + i * 55, fin: () => son.ficha(i) })
     },
     // Letrero grande en medio de la mesa; el nuevo quita al anterior
     cartel(txt, cls = '', ms = 1500) {
@@ -52,6 +49,15 @@ export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra }) {
     },
     tiembla() { if (!quieto()) tapete.current?.animate([0, -7, 6, -5, 4, -2, 0].map((x) => ({ transform: `translate(${x}px, ${x / 2}px)` })), { duration: 420 }) },
   }
+  return F
+}
+
+export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra }) {
+  const prev = useRef(null), visto = useRef(0)
+  const C = useRef(null)
+  C.current = { sitio, nombre, alfombra }
+  const api = useRef(null)
+  api.current ||= crearFx(capa, tapete)
 
   useEffect(() => {
     if (!t) return
