@@ -1,7 +1,7 @@
 // «Cosas de Mario», la noche: 1) la muletilla definitiva, 2) el Santuario y su inauguración.
-import { paintDespacho, paintMesa, drawPinaca, drawPapel, rayos, paintPub, drawNeon, nuevaCara, drawCara, drawCana, GOTICA } from './marioArt'
+import { paintDespacho, paintMesa, drawPinaca, drawPapel, rayos, paintPub, drawNeon, nuevaCara, nuevaBarra, drawCara, drawCana, GOTICA } from './marioArt'
 import { rr, circ, ell, poly, line, TROPA, makeTropa } from './cuartelArt'
-import { MULETILLAS, COMBOS, RELLENO, RODILLOS, DRAMA, VISITAS_P, GUAPAS, PERFECTAS, LISTAS, PERFECTAS_TRAMPA, LISTAS_TRAMPA, PASA, NOPASA } from './marioDatos'
+import { MULETILLAS, COMBOS, RELLENO, RODILLOS, DRAMA, VISITAS_P, GUAPAS, BARRA_ELLAS, BARRA_ELLOS, CV_GUAPAS, CV_BARRA, CV_CARETA, PASA, NOPASA } from './marioDatos'
 import { sfx, synth } from './sfx'
 
 const box = (g, x, y, w, h, r, c) => { g.fillStyle = c; rr(g, x, y, w, h, r); g.fill() }
@@ -120,21 +120,23 @@ export function muletilla(K) {
 function drawEnvuelto(g, x, y, s, rot) { g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); poly(g, [[-20, -8], [-9, 0], [-20, 8]], '#f3f6fb'); poly(g, [[20, -8], [9, 0], [20, 8]], '#f3f6fb'); box(g, -11, -8, 22, 16, 4, '#fff'); g.fillStyle = '#d6283b'; g.fillRect(-11, -2.5, 22, 5); g.font = '900 5px system-ui'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PIÑA', 0, 0.3); g.restore() }
 
 // ---------- 2. EL SANTUARIO ----------
-// La Regla de Oro: todas las candidatas son guapísimas. Con estudios, «ya te llamamos»; sin bachillerato, ¡PERFECTA!
-// Desde TRAMPA segundos hay currículums con truco, que se dan la vuelta al final de la frase.
+// La Regla de Oro: solo valen las mujeres guapas, aunque no sepan nada. Quien lleva 20 años en la hostelería, sea hombre o
+// mujer, «ya te llamamos». Desde TRAMPA segundos hay quien viene con careta de guapa y guapas recién levantadas, con rulos.
 export function santuario(K) {
   const { ctx, W, H, G } = K, r = K.rng(2), k = clamp(Math.min(H / 600, W / 370), 0.72, 1.25), by = H * 0.63, fondo = K.hoja((g) => paintPub(g, { W, H, by, K: k }))
-  const dur = 50, TRAMPA = 13, noms = r.shuffle(GUAPAS), mazo = { si: r.shuffle(PERFECTAS), no: r.shuffle(LISTAS), siT: r.shuffle(PERFECTAS_TRAMPA), noT: r.shuffle(LISTAS_TRAMPA) }, van = { si: 0, no: 0, siT: 0, noT: 0 }
-  const S = { n: 0, c: null, fuera: null, frase: null, x: 0, drag: null, aviso: 0, seg: 0 }
+  const dur = 50, TRAMPA = 15, mazos = { G: GUAPAS, el: BARRA_ELLOS, ella: BARRA_ELLAS, cvG: CV_GUAPAS, cvB: CV_BARRA, cvC: CV_CARETA }, van = {}
+  for (const q in mazos) { mazos[q] = r.shuffle(mazos[q]); van[q] = 0 } const saca = (q) => mazos[q][van[q]++ % mazos[q].length]
+  const S = { n: 0, c: null, fuera: null, frase: null, x: 0, drag: null, aviso: 0, seg: 0, sexo: 'el' }
   function nuevo(t) {
-    let ok = r.next() < 0.5; if (S.seg >= 2) ok = false; if (S.seg <= -2) ok = true; S.seg = ok ? Math.max(1, S.seg + 1) : Math.min(-1, S.seg - 1)
-    const q = (ok ? 'si' : 'no') + (t > TRAMPA && r.next() < 0.5 ? 'T' : ''), cv = mazo[q][van[q]++ % mazo[q].length]
-    S.c = { cara: nuevaCara(r), ok, nom: noms[S.n % noms.length], cv, at: t, lim: 5.4 - Math.min(1.7, S.n * 0.09) + (q[2] ? 0.4 : 0) }; S.n++; S.x = 0; S.drag = null
+    let ok = r.next() < 0.47; if (S.seg >= 2) ok = false; if (S.seg <= -3) ok = true; S.seg = ok ? Math.max(1, S.seg + 1) : Math.min(-1, S.seg - 1)
+    const raro = t > TRAMPA && r.next() < 0.42; let cara, nom, cv
+    if (ok) { cara = { ...nuevaCara(r), rulos: raro }; if (raro) cara.corte = 5; nom = saca('G'); cv = saca('cvG') } else { S.sexo = S.sexo === 'el' && r.next() < 0.8 ? 'ella' : 'el'; cara = nuevaBarra(r, S.sexo); if (raro) cara.careta = { ...nuevaCara(r), corte: 5 }; nom = saca(S.sexo); if (parseInt(nom.split(', ')[1]) > 51) cara.pelo = r.pick(['#8a8f9c', '#b9bcc6']); cv = saca(raro ? 'cvC' : 'cvB') }
+    S.c = { cara, ok, nom, cv, at: t, lim: 4.8 - Math.min(2.1, S.n * 0.1) }; S.n++; S.x = 0; S.drag = null
   }
   function decide(si, t) {
-    const c = S.c; if (!c || t - c.at < 0.22) return; const bien = si === c.ok, x = W / 2, y = by - 176 * k, rap = clamp(1 - (t - c.at - 0.9) / (c.lim - 1.1), 0, 1)
-    if (bien) { K.hit(60 + Math.round(rap * 70), x, y); G.fichados++; sfx.good(); if (si) S.frase = { t: r.pick(PASA), at: t, yo: true }; else if (r.next() < 0.6) S.frase = { t: r.pick(NOPASA), at: t } } else { K.falla(40, x, y); sfx.bad(); K.shake(6); S.frase = { t: si ? '¡Que esa tiene estudios!' : '¡Si esa era PERFECTA!', at: t, yo: true } }
-    if (si) { G.plantilla.unshift(c.cara); G.plantilla.length = Math.min(3, G.plantilla.length) } else if (!c.ok) G.nasa = c.cara
+    const c = S.c; if (!c || t - c.at < 0.22) return; const bien = si === c.ok, x = W / 2, y = by - 176 * k, rap = clamp(1 - (t - c.at - 0.6) / (c.lim - 0.8), 0, 1)
+    if (bien) { K.hit(45 + Math.round(rap * 50), x, y); G.fichados++; sfx.good(); if (si) S.frase = { t: r.pick(PASA), at: t, yo: true }; else if (r.next() < 0.6) S.frase = { t: r.pick(NOPASA), at: t } } else { K.falla(40, x, y); sfx.bad(); K.shake(6); S.frase = { t: si ? '¡Eso es un profesional!' : '¡Si esa era PERFECTA!', at: t, yo: true } }
+    if (si) { G.plantilla.unshift(c.cara); G.plantilla.length = Math.min(3, G.plantilla.length) } else if (!c.ok) G.pro = { ...c.cara, careta: null }
     S.fuera = { ...c, si, bien, at: t, x: S.x }; S.c = null; S.next = t + 0.5; synth.tone(si ? 640 : 300, 0.08, 'square', 0.05, si ? 900 : 180); synth.noise(0.09, 0.3, 1400, 200)
   }
   const bot = () => { const h = 54 * k, y = H - h - 9 * k; return { h, y, w: W / 2 - 14 } }
@@ -142,7 +144,7 @@ export function santuario(K) {
   const parte = (s) => { if (s.length < 27) return [s]; const p = s.split(' '); let a = '', i = 0; while (i < p.length && (a + p[i]).length < s.length * 0.54) a += p[i++] + ' '; return [a.trim(), p.slice(i).join(' ')] }
   return {
     id: 'santuario', dur, S, musica: 'santuario', tino: () => [24 * k, by, 0.8 * k],
-    banner: { tag: 'MARIO HEREDA EL DR DANIELS', name: 'El Santuario', desc: 'Muy guapa y sin estudios: ¡PERFECTA!' },
+    banner: { tag: 'MARIO HEREDA EL DR DANIELS', name: 'El Santuario', desc: 'Solo valen las guapas. Lo demás da igual' },
     update(dt, t) {
       if (!S.c && t > (S.next || 0.1) && t < dur - 1.6) nuevo(t)
       if (!S.aviso && t > TRAMPA) { S.aviso = t; sfx.level() }
@@ -154,10 +156,10 @@ export function santuario(K) {
     draw(t) {
       ctx.drawImage(fondo, 0, 0, W, H); const pie = S.aviso && t - S.aviso < 3
       // la Regla de Oro, siempre a la vista
-      { const w = Math.min(W - 16, 344 * k), h = 40 * k, y = K.top + 3 * k; box(ctx, W / 2 - w / 2, y + 3, w, h, 10, '#8a5a12'); box(ctx, W / 2 - w / 2, y, w, h, 10, '#ffd23f'); K.txt('REGLA DE ORO', W / 2, y + h * 0.29, 11.5 * k, '#a5122c', '#fff', 0, 'system-ui'); K.txt('Muy guapa y sin estudios', W / 2, y + h * 0.68, Math.min(19 * k, w / 14), '#4a0f1c', '#fff', 0) }
+      { const w = Math.min(W - 16, 344 * k), h = 40 * k, y = K.top + 3 * k; box(ctx, W / 2 - w / 2, y + 3, w, h, 10, '#8a5a12'); box(ctx, W / 2 - w / 2, y, w, h, 10, '#ffd23f'); K.txt('REGLA DE ORO', W / 2, y + h * 0.29, 11.5 * k, '#a5122c', '#fff', 0, 'system-ui'); K.txt('Solo valen las guapas', W / 2, y + h * 0.68, Math.min(19 * k, w / 14), '#4a0f1c', '#fff', 0) }
       const b = bot(), cy = by + 11 * k, ch = Math.min(98 * k, b.y - cy - 9 * k), cw = Math.min(W - 20, 344 * k)
       const cand = (c, x, a, rot) => { ctx.save(); ctx.globalAlpha = a; ctx.translate(x, fy); ctx.rotate(rot); drawCara(ctx, c.cara, 0, 0, fs, t, { mood: c.at && c.bien != null && !c.si ? 'triste' : '' }); ctx.restore() }
-      const hoja = (c, x, a, q) => { ctx.save(); ctx.globalAlpha = a; ctx.translate(x, cy + ch / 2); box(ctx, -cw / 2, -ch / 2 + 3, cw, ch, 8, 'rgba(0,0,0,.35)'); box(ctx, -cw / 2, -ch / 2, cw, ch, 8, '#fffdf6'); ctx.fillStyle = '#c9306a'; ctx.fillRect(-cw / 2, -ch / 2 + 8, 5, ch - 16); K.txt(c.nom + ' · Muy guapa', 0, -ch * 0.33, 12.5 * k, '#c9306a', '#fff', 0, 'system-ui'); const l = parte(c.cv), z = Math.min(18.5 * k, ((cw - 26) / Math.max(...l.map((s) => s.length))) * 1.85, l.length > 1 ? ch * 0.215 : 99); l.forEach((s, i) => K.txt(s, 0, ch * 0.05 + (i - (l.length - 1) / 2) * z * 1.17, z, '#1b1638', '#fff', 0, 'system-ui')); box(ctx, -cw / 2 + 12, ch * 0.37, cw - 24, 6 * k, 3, '#e3e0d4'); if (q > 0.02) box(ctx, -cw / 2 + 12, ch * 0.37, Math.max(6, (cw - 24) * q), 6 * k, 3, q < 0.3 ? '#e0283f' : '#3fae6a'); ctx.restore() }
+      const hoja = (c, x, a, q) => { ctx.save(); ctx.globalAlpha = a; ctx.translate(x, cy + ch / 2); box(ctx, -cw / 2, -ch / 2 + 3, cw, ch, 8, 'rgba(0,0,0,.35)'); box(ctx, -cw / 2, -ch / 2, cw, ch, 8, '#fffdf6'); ctx.fillStyle = '#2f6fb0'; ctx.fillRect(-cw / 2, -ch / 2 + 8, 5, ch - 16); K.txt('CURRÍCULUM · ' + c.nom, 0, -ch * 0.33, 12.5 * k, '#5b6a8a', '#fff', 0, 'system-ui'); const l = parte(c.cv), z = Math.min(18.5 * k, ((cw - 26) / Math.max(...l.map((s) => s.length))) * 1.85, l.length > 1 ? ch * 0.215 : 99); l.forEach((s, i) => K.txt(s, 0, ch * 0.05 + (i - (l.length - 1) / 2) * z * 1.17, z, '#1b1638', '#fff', 0, 'system-ui')); box(ctx, -cw / 2 + 12, ch * 0.37, cw - 24, 6 * k, 3, '#e3e0d4'); if (q > 0.02) box(ctx, -cw / 2 + 12, ch * 0.37, Math.max(6, (cw - 24) * q), 6 * k, 3, q < 0.3 ? '#e0283f' : '#3fae6a'); ctx.restore() }
       const F = S.fuera, fa = F ? t - F.at : 9, d = F?.si ? 1 : -1, sal = clamp((fa - 0.28) / 0.24, 0, 1)
       if (fa < 0.52) cand(F, W / 2 + F.x * (1 - sal) + d * sal * W * 0.85, 1, d * sal * 0.4)
       if (S.c) { const a = clamp((t - S.c.at) / 0.18, 0, 1); cand(S.c, W / 2 + S.x + (1 - a) * 0, a, S.x / 900) }
@@ -167,7 +169,7 @@ export function santuario(K) {
       const lado = S.c ? S.x : 0; for (const s of [0, 1]) { const x = s ? W / 2 + 5 : 9, on = s ? lado > 30 : lado < -30; box(ctx, x, b.y + 4, b.w, b.h, 14, s ? '#17663a' : '#7a1524'); box(ctx, x, b.y + (on ? 3 : 0), b.w, b.h, 14, s ? '#2fa45a' : '#d6283b'); K.txt(s ? '¡PERFECTA!' : 'Ya te llamamos', x + b.w / 2, b.y + b.h * 0.5 + (on ? 3 : 0), Math.min((s ? 23 : 20) * k, b.w / 8), '#fff', 'rgba(0,0,0,.35)', 4); K.txt(s ? '▶' : '◀', s ? x + b.w - 13 : x + 13, b.y + b.h * 0.5, 12 * k, 'rgba(255,255,255,.75)', '#000', 0) }
       K.tropa(ctx, 'mario', 'jarras', S.frase && t - S.frase.at < 0.9 ? (S.fuera?.bien ? 'happy' : 'oops') : 'idle', W - 34 * k, by - 5 * k, 0.86 * k)
       if (S.frase && t - S.frase.at < 1.3) { const a = 1 - clamp((t - S.frase.at - 1) / 0.3, 0, 1); S.frase.yo ? K.bocadillo(W - 40 * k, by - 88 * k, S.frase.t, { s: 13 * k, a }) : K.bocadillo(W * 0.24, by - 96 * k, S.frase.t, { s: 13 * k, a, bg: '#ffe9ec' }) }
-      if (pie) K.pildora('¡Ojo, vienen con trampa! Lee hasta el final', K.top + 62 * k, (t - S.aviso) / 3)
+      if (pie) K.pildora('¡Ojo, que ahora vienen con careta!', K.top + 62 * k, (t - S.aviso) / 3)
     },
   }
 }
@@ -175,7 +177,7 @@ export function santuario(K) {
 // ---------- la inauguración: nadie sabe tirar una caña ----------
 export function apertura(K) {
   const { ctx, W, H, G } = K, r = K.rng(3), k = clamp(Math.min(H / 600, W / 370), 0.72, 1.25), by = H * 0.6, fondo = K.hoja((g) => paintPub(g, { W, H, by, K: k }))
-  const staff = [0, 1, 2].map((i) => G.plantilla[i] || nuevaCara(r)), nasa = G.nasa || nuevaCara(r), cl = r.shuffle(TROPA).slice(0, 6), beat = {}, once = (id, t, a, f) => { if (!beat[id] && t > a) { beat[id] = 1; f() } }
+  const staff = [0, 1, 2].map((i) => G.plantilla[i] || nuevaCara(r)), pro = G.pro || nuevaBarra(r, 'ella'), cl = r.shuffle(TROPA).slice(0, 6), beat = {}, once = (id, t, a, f) => { if (!beat[id] && t > a) { beat[id] = 1; f() } }
   const frases = [[0.5, 1, '¿Esto se enchufa?'], [1.5, 0, '¡Sale todo espuma!'], [2.5, 2, 'Yo solo vine a sonreír']]
   return {
     id: 'apertura', dur: 10.5, escena: true, musica: 'santuario',
@@ -186,14 +188,14 @@ export function apertura(K) {
     draw(t) {
       ctx.drawImage(fondo, 0, 0, W, H); drawNeon(ctx, W / 2, K.top + 21 * k, k, t); const sal = t > 4.9, ok = t > 6.2
       staff.forEach((c, i) => { const x = W * (0.2 + i * 0.3), q = sal ? clamp((t - 4.9 - i * 0.08) / 0.5, 0, 1) : 0; ctx.save(); ctx.translate(x + (i - 1) * q * 26, by - 40 * k + q * 14); ctx.rotate(sal ? 0 : Math.sin(t * 9 + i * 2) * 0.05); drawCara(ctx, c, 0, 0, 0.74 * k, t, { mood: t > 1.4 && !sal ? 'triste' : '' }); ctx.restore() })
-      if (sal) { const q = clamp((t - 4.9) / 0.35, 0, 1); drawCara(ctx, nasa, W / 2, by - 34 * k + (1 - q) * 160, 1.12 * k, t, { casco: true }) }
+      if (sal) { const q = clamp((t - 4.9) / 0.35, 0, 1); drawCara(ctx, pro, W / 2, by - 34 * k + (1 - q) * 160, 1.12 * k, t) }
       box(ctx, -4, by - 7 * k, W + 8, H, 4, '#7a4526'); box(ctx, -4, by - 7 * k, W + 8, 14 * k, 4, '#c98a4c'); ctx.fillStyle = 'rgba(0,0,0,.22)'; for (let x = 0; x < W; x += 44 * k) ctx.fillRect(x, by + 7 * k, 2, H)
       if (!sal) { for (let i = 0; i < 3; i++) { const q = clamp((t - 0.8 - i * 0.35) / 1.2, 0, 1); drawCana(ctx, W * (0.2 + i * 0.3) + 24 * k, by - 6 * k, 1.05 * k, 0.3 + q * 0.7) } const e = clamp((t - 1.4) / 3, 0, 1); ctx.fillStyle = '#fffdf4'; for (let i = 0; i < 26; i++) { const x = ((i + 0.5) * W) / 26, h = e * (50 + 46 * Math.sin(i * 1.7) ** 2) * k; circ(ctx, x, by - 2 * k - h * 0.35, (6 + 17 * e) * (0.7 + 0.5 * Math.abs(Math.sin(i * 2.7))) * k, '#fffdf4'); if (i % 4 === 1) { ctx.fillStyle = '#fffdf4'; rr(ctx, x - 7 * k, by - 4, 14 * k, 20 * k + h * 1.3, 7 * k); ctx.fill() } } for (const [i, a] of [[0, 1.9], [1, 3.3]]) { const q = t - a; if (q > -0.5 && q < 1) for (let j = 0; j < 4; j++) drawCana(ctx, W * (0.3 + i * 0.42) + j * 15 * k + q * 60 * (i ? -1 : 1), by - 90 * k - Math.sin((q + 0.5) * 2) * 40 * k + q * q * 160, 0.9 * k, 0.5, q * 4 + j) } }
       if (ok) for (let i = 0; i < 6; i++) { const q = clamp((t - 6.2 - i * 0.16) / 0.4, 0, 1); drawCana(ctx, W / 2 + (W * (0.09 + i * 0.164) - W / 2) * q, by - 4 * k - Math.sin(q * Math.PI) * 60 * k, 1.05 * k, 0.24) }
       cl.forEach((c, i) => K.tropa(ctx, c, ok ? 'arriba' : 'idle', ok ? 'happy' : t > 1.6 ? 'oops' : 'idle', W * (0.09 + i * 0.164), H * 0.9 + (i % 2) * 14 * k + (ok ? -Math.abs(Math.sin(t * 7 + i)) * 9 : 0), 0.92 * k))
       K.tropa(ctx, 'mario', t < 1.6 ? 'jarras' : ok ? 'arriba' : 'idle', t < 1.6 ? 'happy' : ok ? 'happy' : 'dizzy', W * 0.9, by + 50 * k, 0.95 * k)
       if (t < 4.7) for (const [a, i, s] of frases) if (t > a && t < a + 1.35) K.bocadillo(W * (0.2 + i * 0.3), by - 118 * k, s, { s: 13.5 * k })
-      if (t > 5.1 && t < 7.4) K.bocadillo(W / 2, by - 140 * k, 'Quita, prim. Que en la NASA también hay grifos', { s: 14 * k, bg: '#ffe066' })
+      if (t > 5.1 && t < 7.4) K.bocadillo(W / 2, by - 140 * k, 'Quita, prim. Que llevo 20 años tirando cañas', { s: 14 * k, bg: '#ffe066' })
       if (t < 1.4) K.cartel('Nochevieja, 23:40', 'Gran inauguración del Santuario', t); if (t > 7.6) K.cartel('Igual la regla no era tan de oro…', 'Moraleja del Santuario', t - 7.6)
     },
   }

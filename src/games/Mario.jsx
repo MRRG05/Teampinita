@@ -33,7 +33,7 @@ export default function Mario({ seed, theme = {}, onFinish }) {
     if (!started) return
     const cv = canvasRef.current, ctx = cv.getContext('2d', { alpha: false }), dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, top = Math.max(50, hudRef.current.getBoundingClientRect().bottom - cv.getBoundingClientRect().top + 4) // top: hasta dónde llega el marcador
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.scale(dpr, dpr)
-    const G = { score: 0, racha: 0, mejor: 0, muletillas: 0, pegados: 0, mule: '', oros: 0, fichados: 0, plantilla: [], nasa: null, pillados: 0, obst: 0, aptos: 0, churros: 0, tiros: 0, dianas: 0, elfos: 0, cubiertos: 0, tanque: 0, tinos: 0 }
+    const G = { score: 0, racha: 0, mejor: 0, muletillas: 0, pegados: 0, mule: '', oros: 0, fichados: 0, plantilla: [], pro: null, pillados: 0, obst: 0, aptos: 0, churros: 0, tiros: 0, dianas: 0, elfos: 0, cubiertos: 0, tanque: 0, tinos: 0 }
     let now = 0, temblor = 0, floats = [], parts = [], ph = null, idx = -1, t0 = 0, tino = null
     const mult = () => (G.racha >= 20 ? 2 : G.racha >= 8 ? 1.5 : 1)
 
@@ -119,7 +119,7 @@ export default function Mario({ seed, theme = {}, onFinish }) {
   if (!started) return (
     <Ready title={theme.gameName || 'Cosas de Mario'} icon="🪖" music="cuaderno" cover={{ ...PORTADA, by: 'El juego del capitán Mario', heroes: src ? [{ src, h: 100 }] : [] }} onGo={() => setStarted(true)}>
       <p><b>1 · La muletilla definitiva.</b> De madrugada, Mario crea. <b>Memoriza la palabra</b> y toca sus trozos <b>en orden</b>. Si aparece <b>P</b>, disimula: no toques nada.</p>
-      <p><b>2 · El Santuario.</b> Mario hereda el Dr Daniels y tiene que cumplir la <b>Regla de Oro</b> de las contrataciones. Muy guapa y sin bachillerato: <b>¡PERFECTA!</b> Muy guapa y con estudios: <b>ya te llamamos</b>.</p>
+      <p><b>2 · El Santuario.</b> Mario hereda el Dr Daniels y tiene que cumplir la <b>Regla de Oro</b> de las contrataciones. Solo valen las <b>mujeres guapas</b>, aunque no sepan ni sumar. ¿20 años de hostelería? <b>Ya te llamamos</b>.</p>
       <p><b>3 · Operación Resaca.</b> 1 de enero, 7:00. <b>Toca a quien haga mal la orden.</b> Y ojo: si Mario no dice «¡AR!», no se mueve nadie.</p>
       <p><b>La pista americana:</b> toca una calle y su recluta <b>salta</b>; <b>desliza hacia abajo</b> y se arrastra. <b>El asalto:</b> toca para disparar polvorones y pulsa <b>¡Al suelo!</b> cuando dispare el becario.</p>
       <p>Si ves un <b>Tinotaki</b>, tócalo. No preguntes.</p>

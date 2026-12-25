@@ -28,21 +28,23 @@ export const REGLAS_CUADERNO = ['La muletilla que se escriba en este cuaderno se
 export const VISITAS_P = [['Soy P.', 'Sé que la muletilla es cosa tuya.', 'P sospecha de Mario al 5 %'], ['Vale, soy Pablo.', 'Que son las tres. ¡Duérmete ya!', 'Mario sospechaba de P al 100 %']]
 
 // ---------- el Santuario ----------
-// La Regla de Oro (de Miguel): solo mujeres, todas guapas. Con estudios, fuera; muy guapa y sin bachillerato, PERFECTA.
-export const GUAPAS = ['Vanesa, 34', 'Leticia, 38', 'Noelia, 29', 'Yolanda, 45', 'Maite, 40', 'Sonia, 31', 'Tamara, 35', 'Lorena, 42', 'Begoña, 47', 'Irene, 32', 'Yésica, 28', 'Saray, 27', 'Rocío, 36', 'Macarena, 33', 'Triana, 26', 'Nerea, 30', 'Susana, 44', 'Raquel, 39', 'Estefanía, 37', 'Miriam, 31', 'Desirée, 29', 'Ainhoa, 34', 'Sheila, 32', 'Verónica, 41']
-export const PERFECTAS = [
-  'No se sacó bachillerato', 'Repitió hasta el recreo', 'Suspendió plástica', 'Escribe «kamarera» con K', 'Cree que la ESO es una marca de ropa', 'Dejó el instituto por la siesta',
-  'Copió en el examen y suspendieron las dos', 'Suma con los dedos y le faltan', 'Piensa que Portugal es un barrio de Ayamonte', 'Se perdió el examen: no encontró el aula', 'Lo último que leyó fue la carta de un bar', 'Buscó en internet la receta del hielo', 'Va por el intento 11 del teórico', 'Cree que Wifi es un señor',
+// La Regla de Oro (de Miguel): solo valen las mujeres guapas, aunque no sepan hacer la o con un canuto. Da igual que quien
+// venga lleve 20 años en la hostelería. La gracia es lo absurdo de la norma: en la inauguración se ve lo que pasa.
+export const GUAPAS = ['Vanesa, 34', 'Leticia, 38', 'Noelia, 29', 'Yolanda, 45', 'Maite, 40', 'Sonia, 31', 'Tamara, 35', 'Lorena, 42', 'Begoña, 47', 'Irene, 32', 'Yésica, 28', 'Saray, 27', 'Rocío, 36', 'Macarena, 33', 'Triana, 26', 'Nerea, 30', 'Raquel, 39', 'Estefanía, 37', 'Desirée, 29', 'Sheila, 32']
+export const BARRA_ELLAS = ['Remedios, 61', 'Pilar, 55', 'Conchi, 52', 'Charo, 49', 'Puri, 57', 'Encarni, 60', 'Loli, 54', 'Merche, 43', 'Sandra, 36', 'Inma, 38', 'Toñi, 46', 'Noe, 38']
+export const BARRA_ELLOS = ['Ramiro, 52', 'Bruno, 41', 'Eusebio, 58', 'Fermín, 47', 'Julián, 63', 'Óscar, 44', 'Curro, 49', 'Rafa, 50', 'Marcos, 39', 'Gonzalo, 46', 'Paco, 55', 'Adrián, 39']
+export const CV_GUAPAS = [
+  'No se sacó bachillerato', 'Nunca ha entrado en un bar', 'Cree que la caña es para pescar', 'Buscó en internet la receta del hielo', 'Escribe «kamarera» con K', 'Pregunta si el agua lleva gluten',
+  'Cree que la ESO es una marca de ropa', 'Suma con los dedos y le faltan', 'Repitió hasta el recreo', 'Confunde el grifo con el extintor', 'Dejó el instituto por la siesta', 'Piensa que Portugal es un barrio de Ayamonte',
+  'Lo último que leyó fue la carta de un bar', 'Pide la contraseña del wifi en misa', 'Copió en el examen y suspendieron las dos', 'Va por el intento 11 del teórico', 'Metió la vajilla en la lavadora', 'Cree que Wifi es un señor',
 ]
-export const LISTAS = [
-  'Ingeniera de cohetes en la NASA', 'Dos premios Nobel', 'Neurocirujana por las mañanas', 'Traductora de 11 idiomas', 'Tres carreras y un máster', 'Notaria a los 24', 'Catedrática de Historia', 'Se sacó las opos a la primera',
-  'Doctora en espuma de cerveza', 'Matrícula de honor hasta en gimnasia', 'Tiene un máster en coctelería', 'Ingeniera y arquitecta a la vez', 'Cum laude en Física Cuántica', 'Jueza, y en sus ratos libres, astronauta',
+export const CV_BARRA = [
+  '20 años de hostelería', 'Tira la caña perfecta', 'Lleva 12 platos con una mano', 'Se sabe 30 comandas de memoria', 'Cuadra la caja a la primera', 'Abrió tres bares y los tres van bien', 'Campeonato de España de coctelería', 'Una Feria entera en la caseta, sin sentarse',
+  'Monta un barril en 14 segundos', 'Echa a los pesados sin levantar la voz', 'Nació detrás de una barra', '200 montaditos por hora', 'Atiende a los guiris en seis idiomas', 'En 20 años no ha roto una copa', 'Sabe lo que quieres antes que tú', 'Llega una hora antes y friega al irse',
 ]
-// con trampa: hay que leer hasta el final
-export const PERFECTAS_TRAMPA = ['Tiene un máster… en selfis', 'Doctora… según su perfil de Instagram', 'Fue a la universidad. A la cafetería', 'Trabajó en la NASA: el kebab de su barrio', 'Habla tres idiomas, los tres mal', 'Sacó un diez. En dos exámenes, sumando', 'Número uno de su promoción: solo iba ella', 'Estudió Derecho, porque sentada se dormía']
-export const LISTAS_TRAMPA = ['No se sacó bachillerato: se lo regaló Harvard', 'Dejó el instituto a los 12. Ya era médica', 'Suspendió una vez, para ver qué se sentía', 'Cree que la ESO es fácil: la escribió ella', 'No sabe sumar sin decir también la raíz cuadrada', 'Repitió curso… de profesora', 'Se durmió en clase. La daba ella', 'No tiene un título: tiene catorce']
+export const CV_CARETA = ['No es una careta. Lo juro', 'La de la foto soy yo. Casi', '20 años de barra… digo, ¡guapísima!', 'Hoy vengo guapa. Mirad, mirad', 'Me han dicho que solo cogéis guapas']
 export const PASA = ['¡Esa, esa!', '¡Contratada!', '¡Santuario puro!', '¡Empiezas ya!', '¿Qué pasa, prim?']
-export const NOPASA = ['Pues me vuelvo a la NASA.', '¿Por saber leer?', 'Ya, ya… «te llamamos».', 'Con lo que me costó el máster.', 'Os arrepentiréis.']
+export const NOPASA = ['¿Y mis 20 años de barra?', 'Ya, ya… «te llamamos».', 'Pues os vais a enterar.', '¿Ni leerlo siquiera?', 'Os arrepentiréis.']
 
 // ---------- Operación Resaca ----------
 export const EXCUSA = {
