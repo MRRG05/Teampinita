@@ -14,7 +14,7 @@ export function blackjackDemo({ ME, saldo, mover, fallo, cuantos = 7 }) {
   const dice = (g, t) => { g.say = t; g.di = Date.now(); cambia() }
   const vuelve = (x) => { // lo mismo que bj_banca: cuánto cobra cada mano
     const b = suma(m.banca), s = suma(x.cards)
-    return x.est === 'pasa' ? 0 : m.banca.length === 2 && b === 21 ? (x.est === 'bj' ? x.bet : 0) : x.est === 'bj' ? x.bet + Math.floor((x.bet * 3) / 2) : b > 21 || s > b ? 2 * x.bet : s === b ? x.bet : 0
+    return x.est === 'pasa' ? 0 : m.banca.length === 2 && b === 21 ? (x.est === 'bj' ? x.bet : 0) : x.est === 'bj' ? 3 * x.bet : b > 21 || s > b ? 2 * x.bet : s === b ? x.bet : 0
   }
   function banca() {
     m.manos.forEach((x) => { if (x.est === 'juega') x.est = 'planta' })
