@@ -74,7 +74,7 @@ revoke all on sequence im_words_id_seq, im_games_id_seq from public, anon, authe
 
 -- «El Árbol de Navidad» → «arbol de navidad»
 create or replace function im_clave(p text) returns text language sql immutable as $$
-  select regexp_replace(btrim(regexp_replace(translate(lower(p), 'áàäâéèëêíìïîóòöôúùüûñç', 'aaaaeeeeiiiioooouuuunc'), '[^a-z0-9]+', ' ', 'g')), '^(el|la|los|las|un|una|unos|unas) (?=.)', '')
+  select regexp_replace(btrim(regexp_replace(lower(translate(p, 'áàäâéèëêíìïîóòöôúùüûñçÁÀÄÂÉÈËÊÍÌÏÎÓÒÖÔÚÙÜÛÑÇ', 'aaaaeeeeiiiioooouuuuncAAAAEEEEIIIIOOOOUUUUNC')), '[^a-z0-9]+', ' ', 'g')), '^(el|la|los|las|un|una|unos|unas) (?=.)', '')
 $$;
 
 -- ¿Ha dicho la palabra? Se perdonan las tildes, los artículos, alguna letra y decir solo el principio («árbol» por «árbol de Navidad»)
