@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary } from './common'
 import { sfx } from './sfx'
+import { musica } from './musica'
 import { bustSrc } from './paulaArt'
 import { REYES, brazo, calle, caramelo, carbon, carroza, paraguas, premio, roscon, senora } from './cabalgataArt'
 import './cabalgata.css'
@@ -38,15 +39,19 @@ function plan(seed) {
   return out.sort((a, b) => a.at - b.at)
 }
 
-export default function Cabalgata({ seed, theme = {}, onFinish }) {
+// Dónde empieza cada parte del ensayo, en ms (nombres en games/index.js)
+const partes = (items) => { const p = items.find((i) => i.kind === 'premio' && i.at > FASE * 1000); return [0, FASE * 1000, p.at - 1500, FASE * 2000, TIME * 1000 - 12000] }
+
+export default function Cabalgata({ seed, theme = {}, onFinish, onParte }) {
   const cvRef = useRef(null)
-  const [started, setStarted] = useState(false)
+  const [started, setStarted] = useState(!!theme.directo) // directo y desde: solo en el ensayo, para entrar sin portada en la parte elegida
+  const ini = useMemo(() => partes(plan(seed))[theme.desde] || 0, [])
   const [score, setScore] = useState(0)
   const [racha, setRacha] = useState(0)
   const [cartel, setCartel] = useState(null)
   const [end, setEnd] = useState(null)
   const S = useRef({ score: 0, racha: 0, mejor: 0, car: 0, ros: 0, negro: 0, robo: 0, done: false })
-  const left = useCountdown(TIME, started, () => {
+  const left = useCountdown(TIME - ini / 1000, started, () => {
     const s = S.current; s.done = true
     setEnd({ total: s.score, rows: [['Caramelos 🍬', s.car], ['Roscones', s.ros], ['Mejor racha 🔥', s.mejor], ['Carbones', s.negro], ['Se llevó la señora', s.robo]] })
   })
@@ -68,19 +73,21 @@ export default function Cabalgata({ seed, theme = {}, onFinish }) {
     for (const q of ['alvarito', 'carmen']) for (const m of ['happy', 'idle']) pon(q + m, bustSrc(q, m), 78, 78)
     const dib = (k, x, y, rot = 0, esc = 1, flip) => { const i = K[k]; if (!i) return; ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (esc !== 1 || flip) ctx.scale(flip ? -esc : esc, esc); ctx.drawImage(i.c, -i.w / 2, -i.h / 2, i.w, i.h); ctx.restore() }
 
-    const items = plan(seed), suelo = H - 12, yPar = suelo - 118 * z - 6, yTop = 6
-    let px = W / 2, x = W / 2, tilt = 0, sx = W + 60, dice = null, feliz = 0, premioFin = 0, malo = 0, coge = 0, desde = 0, tira = -9999, fAnt = -1, ahora = 0
+    const items = plan(seed).filter((i) => i.at >= ini), PT = partes(plan(seed)), suelo = H - 12, yPar = suelo - 118 * z - 6, yTop = 6
+    let px = W / 2, x = W / 2, tilt = 0, sx = W + 60, dice = null, feliz = 0, premioFin = 0, malo = 0, coge = 0, desde = 0, tira = -9999, fAnt = faseDe(ini) || -1, ahora = ini, parte = -1
     const mueve = (e) => { const b = cv.getBoundingClientRect(), m = faseDe(ahora) === 2 ? 63 : 40; px = Math.max(m, Math.min(W - m, e.clientX - b.left)) }
     cv.addEventListener('pointermove', mueve); cv.addEventListener('pointerdown', mueve)
     const carX = (t) => { const f = faseDe(t), u = (t - f * FASE * 1000) / 1000, a = Math.max(0, W / 2 - cw * 0.42); const entra = Math.min(1, u / 1.3), sale = f < 2 ? Math.max(0, (u - (FASE - 1.2)) / 1.2) : 0
       return W / 2 + Math.sin(u * 0.62 + f) * a * entra - (1 - (1 - (1 - entra) ** 3)) * (W / 2 + cw) + sale * sale * (W / 2 + cw) }
     const pos = (it, t) => { const k = (t - it.at) / it.vuelo; if (it.x0 == null) it.x0 = carX(it.at) + cw * 0.3; const y0 = yTop + ch * 0.42; return [it.x0 + (it.x * W - it.x0) * Math.min(1, k) , y0 + (yPar - y0) * Math.pow(k, 1.55) - it.alto * 4 * k * (1 - k) * (k < 1 ? 1 : 0)] }
-    const flot = [], part = [], t0 = performance.now()
+    const flot = [], part = [], t0 = performance.now() - ini
+    if (theme.directo) musica.play('wenceslas', 1)
     const chispa = (X, Y, c, n = 9) => { for (let i = 0; i < n; i++) part.push({ x: X, y: Y, vx: (Math.random() - 0.5) * 5, vy: -Math.random() * 5 - 1, at: ahora, c }) }
-    let raf, last = 0
+    let raf, last = ini
     const loop = () => {
       const now = performance.now() - t0, dt = Math.min(100, now - last), s = S.current; last = now; ahora = now
       const f = faseDe(now), F = FASES[f], grande = now < premioFin
+      { const n = PT.filter((q) => q <= now).length - 1; if (n !== parte) { parte = n; onParte?.(n) } }
       if (f !== fAnt) { fAnt = f; if (f) sfx.level() }
       ctx.clearRect(0, 0, W, H)
       // carroza
@@ -145,7 +152,7 @@ export default function Cabalgata({ seed, theme = {}, onFinish }) {
     }
     raf = requestAnimationFrame(loop)
     if (new URLSearchParams(location.search).get('bot')) window.__cb = { S: S.current, items, W, mueve: (v) => { px = v }, now: () => ahora }
-    const ts = FASES.map((q, i) => setTimeout(() => { setCartel({ ...q, i }); setTimeout(() => setCartel((c) => (c?.i === i ? null : c)), 2100) }, i * FASE * 1000))
+    const ts = FASES.map((q, i) => i >= faseDe(ini) && setTimeout(() => { setCartel({ ...q, i }); setTimeout(() => setCartel((c) => (c?.i === i ? null : c)), 2100) }, Math.max(0, i * FASE * 1000 - ini)))
     return () => { ts.forEach(clearTimeout); cancelAnimationFrame(raf); cv.removeEventListener('pointermove', mueve); cv.removeEventListener('pointerdown', mueve) }
   }, [started])
 

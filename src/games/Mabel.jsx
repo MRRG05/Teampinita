@@ -16,6 +16,7 @@ import './mabel.css'
 //  F1 picoteo de la casa a la hoguera (hasta 3 en las manos, juntos valen más) · F2 mandar callar a los ruidosos
 //  F3 llevar a todos a la cama en fila india. Al final dan las cinco… y suena la alarma de Pablo.
 const PH = [0, 55, 115], TIME = 180
+const PARTES = [...PH, 179] // segundo en el que empieza cada parte del ensayo (nombres en games/index.js)
 const PHASES = [
   { tag: 'LAS 3 DE LA MAÑANA', name: 'Falta picoteo', desc: 'Llévalo de la casa a la hoguera sin despertarla', goal: '🍕 Lleva el picoteo a la hoguera' },
   { tag: 'LAS 4 DE LA MAÑANA', name: '¡Que la despertáis!', desc: 'Corre a callar a los ruidosos. ¡Cuidado con la linterna!', goal: '🤫 Calla a los que arman jaleo' },
@@ -47,9 +48,9 @@ const PORTADA = {
   tint: ['#ffe27a', '#6a3a9a'], time: '3 min', props: ['💤', '🤫', '🔦'],
 }
 
-export default function Mabel({ seed, theme = {}, onFinish }) {
+export default function Mabel({ seed, theme = {}, onFinish, onParte }) {
   const canvasRef = useRef(null), skip = useRef(null)
-  const [started, setStarted] = useState(false)
+  const [started, setStarted] = useState(!!theme.directo) // directo y desde: solo en el ensayo, para entrar sin portada en la parte elegida
   const [hud, setHud] = useState({ left: TIME, score: 0, mult: 1, noise: 0, ph: 0, calm: false })
   const [banner, setBanner] = useState(null)
   const [fin, setFin] = useState(false)
@@ -335,10 +336,12 @@ export default function Mabel({ seed, theme = {}, onFinish }) {
       if (f >= FT.party) { const q = clamp((f - FT.party) / 0.3, 0, 1); txt('Basado en hechos reales', W / 2, hb * 0.36, 27 * K * (0.6 + 0.4 * q), '#ffe066', '#3a1246', 8); txt('¡Te queremos, Mabel!', W / 2, hb * 0.36 + 32 * K, 24 * K * (0.6 + 0.4 * q), '#fff', '#3a1246', 7) }
     }
 
-    const t0 = performance.now(); let last = 0, raf, lastHud = ''
+    const ini = (PARTES[theme.desde] || 0) * 1000, t0 = performance.now() - ini; let last = ini, raf, lastHud = '', parte = -1
+    if (theme.directo) musica.play('misterio', 1)
     const loop = () => {
       const now = performance.now() - t0, dt = Math.min(0.1, (now - last) / 1000); last = now; G.now = now; G.shake = Math.max(0, G.shake - dt * 34)
       if (G.fin) { if (!G.done) updFin() } else update(dt)
+      { const n = G.fin ? 3 : Math.max(0, G.ph); if (n !== parte) { parte = n; onParte?.(n) } }
       draw(dt)
       const h = { left: Math.max(0, TIME - (G.fin || now) / 1000), score: Math.round(G.score), mult: mult(), noise: Math.round(G.noise / 4) * 4, ph: Math.max(0, G.ph), calm: now < G.calm, n: G.ph === 0 ? G.foods : G.ph === 1 ? G.hushed : G.bed }
       const id = [Math.ceil(h.left * 2), h.score, h.mult, h.noise, h.ph, h.calm, h.n].join(); if (id !== lastHud) { lastHud = id; setHud(h) }

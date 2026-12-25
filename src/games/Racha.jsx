@@ -15,6 +15,7 @@ import './racha.css'
 //  F3 23:59: El Bajón. Lo de Miguel va a Claudia y lo de Claudia a Miguel; 5 seguidos cargan un bolazo. La pereza se le devuelve.
 // Cada «día» hay que mandar un vídeo al otro: si no, sale el reloj de arena y, si tampoco, se rompe la racha y se restaura (−250).
 const PH = [0, 58, 116], TIME = 180
+const PARTES = [0, 58, 88, 116, 142, 178] // segundo en el que empieza cada parte del ensayo (nombres en games/index.js); la 4 es con El Bajón ya vencido
 const FASES = [
   { tag: 'EL MÓVIL DE MIGUEL', name: 'Rula la dopamina', desc: 'Lanza cada cosa a quien le gusta' },
   { tag: 'EL MÓVIL DE CLAUDIA', name: 'Todos contra la racha', desc: '¡Toca lo que venga a apagarla!' },
@@ -28,9 +29,9 @@ const tierDe = (n) => (n >= 365 ? 3 : n >= 200 ? 2 : n >= 100 ? 1 : 0)
 
 const PORTADA = { bg: (g, w, h) => paintEsc(g, 'navidad', w, h, h * 0.6, Math.min(1.25, w / 330)), tint: ['#ffd45a', '#c23a5e'], time: '3 min', props: ['🔥', '🎬', '😂'] }
 
-export default function Racha({ seed, theme = {}, onFinish }) {
+export default function Racha({ seed, theme = {}, onFinish, onParte }) {
   const canvasRef = useRef(null), N = useRef(rachaDeHoy(theme.racha)).current
-  const [started, setStarted] = useState(false)
+  const [started, setStarted] = useState(!!theme.directo) // directo y desde: solo en el ensayo, para entrar sin portada en la parte elegida
   const [hud, setHud] = useState({ left: TIME, score: 0, mult: 1 })
   const [banner, setBanner] = useState(null)
   const [fin, setFin] = useState(false)
@@ -340,10 +341,15 @@ export default function Racha({ seed, theme = {}, onFinish }) {
       if (f > FT.titulo) txt('Basado en una racha real', W / 2, my + 26 * K, 21 * K, '#fff', '#3a1246', 6)
     }
 
-    let t0 = performance.now(), last = 0, raf, lastHud = ''
+    const ini = PARTES[theme.desde] || 0; let parte = -1
+    let t0 = performance.now() - ini * 1000, last = ini * 1000, raf, lastHud = ''
+    if (theme.directo) musica.play('nicolas', 1)
+    if (ini) { G.shown = Math.max(1, (N - 2) * Math.min(1, ini / PH[2])); G.hito = HITOS.filter((h) => h <= G.shown).length }
+    if (theme.desde === 4) later(() => golpe(HP), 900)
     const loop = () => {
       const now = performance.now() - t0, dt = clamp((now - last) / 1000, 0, 0.1); last = now; G.now = now; G.shake = Math.max(0, G.shake - dt * 34)
       if (G.fin) { if (!G.done) updFin() } else update(dt)
+      { const n = G.fin ? 5 : G.ph === 2 ? (G.bajon.ko ? 4 : 3) : PARTES.filter((s) => s <= now / 1000).length - 1; if (n !== parte) { parte = n; onParte?.(n) } }
       draw(dt)
       const h = { left: Math.max(0, TIME - (G.fin || now) / 1000), score: Math.round(G.score), mult: mult() }, id = [Math.ceil(h.left * 2), h.score, h.mult].join(); if (id !== lastHud) { lastHud = id; setHud(h) }
       raf = requestAnimationFrame(loop)
