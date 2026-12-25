@@ -136,8 +136,8 @@ export function santuario(K) {
   function decide(si, t) {
     const c = S.c; if (!c || t - c.at < 0.22) return; const bien = si === c.ok, x = W / 2, y = by - 176 * k, rap = clamp(1 - (t - c.at - 0.6) / (c.lim - 0.8), 0, 1)
     if (bien) { K.hit(45 + Math.round(rap * 50), x, y); G.fichados++; sfx.good(); if (si) S.frase = { t: r.pick(PASA), at: t, yo: true }; else if (r.next() < 0.6) S.frase = { t: r.pick(NOPASA), at: t } } else { K.falla(40, x, y); sfx.bad(); K.shake(6); S.frase = { t: si ? '¡Eso es un profesional!' : '¡Si esa era PERFECTA!', at: t, yo: true } }
-    if (si) { G.plantilla.unshift(c.cara); G.plantilla.length = Math.min(3, G.plantilla.length) } else if (!c.ok) G.pro = { ...c.cara, careta: null }
-    S.fuera = { ...c, si, bien, at: t, x: S.x }; S.c = null; S.next = t + 0.5; synth.tone(si ? 640 : 300, 0.08, 'square', 0.05, si ? 900 : 180); synth.noise(0.09, 0.3, 1400, 200)
+    if (si && c.ok) { G.plantilla.unshift(c.cara); G.plantilla.length = Math.min(3, G.plantilla.length) } else if (!si && !c.ok) G.pro = { ...c.cara, careta: null }
+    S.fuera = { ...c, si, bien, at: t, x: S.x }; S.c = null; S.next = t + (bien ? 0.5 : 0.95); synth.tone(si ? 640 : 300, 0.08, 'square', 0.05, si ? 900 : 180); synth.noise(0.09, 0.3, 1400, 200)
   }
   const bot = () => { const h = 54 * k, y = H - h - 9 * k; return { h, y, w: W / 2 - 14 } }
   const fy = by - 54 * k, fs = clamp((by - K.top - 82 * k) / 168, 0.78, 1.4)
@@ -168,7 +168,7 @@ export function santuario(K) {
       if (S.c) hoja(S.c, W / 2 + S.x * 0.5, 1, 1 - (t - S.c.at) / S.c.lim)
       const lado = S.c ? S.x : 0; for (const s of [0, 1]) { const x = s ? W / 2 + 5 : 9, on = s ? lado > 30 : lado < -30; box(ctx, x, b.y + 4, b.w, b.h, 14, s ? '#17663a' : '#7a1524'); box(ctx, x, b.y + (on ? 3 : 0), b.w, b.h, 14, s ? '#2fa45a' : '#d6283b'); K.txt(s ? '¡PERFECTA!' : 'Ya te llamamos', x + b.w / 2, b.y + b.h * 0.5 + (on ? 3 : 0), Math.min((s ? 23 : 20) * k, b.w / 8), '#fff', 'rgba(0,0,0,.35)', 4); K.txt(s ? '▶' : '◀', s ? x + b.w - 13 : x + 13, b.y + b.h * 0.5, 12 * k, 'rgba(255,255,255,.75)', '#000', 0) }
       K.tropa(ctx, 'mario', 'jarras', S.frase && t - S.frase.at < 0.9 ? (S.fuera?.bien ? 'happy' : 'oops') : 'idle', W - 34 * k, by - 5 * k, 0.86 * k)
-      if (S.frase && t - S.frase.at < 1.3) { const a = 1 - clamp((t - S.frase.at - 1) / 0.3, 0, 1); S.frase.yo ? K.bocadillo(W - 40 * k, by - 88 * k, S.frase.t, { s: 13 * k, a }) : K.bocadillo(W * 0.24, by - 96 * k, S.frase.t, { s: 13 * k, a, bg: '#ffe9ec' }) }
+      if (S.frase && t - S.frase.at < 0.95) { const a = 1 - clamp((t - S.frase.at - 0.75) / 0.2, 0, 1); S.frase.yo ? K.bocadillo(W - 40 * k, by - 88 * k, S.frase.t, { s: 13 * k, a }) : K.bocadillo(W * 0.24, by - 96 * k, S.frase.t, { s: 13 * k, a, bg: '#ffe9ec' }) }
       if (pie) K.pildora('¡Ojo, que ahora vienen con careta!', K.top + 62 * k, (t - S.aviso) / 3)
     },
   }
