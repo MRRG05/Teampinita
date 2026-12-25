@@ -90,7 +90,7 @@ export default function Ranking({ A, me, onGala, trofeos }) {
           </tbody>
         </table>
         {vivo && <p className="hint">Los puntos de hoy pueden subir o bajar según vayan jugando los demás. El trivial se suma en la gala.</p>}
-        <p className="hint">🎁 Los 5 primeros se llevan regalo en la comida del 2 de enero. Empate: gana quien tenga más juegos ganados (🥇).</p>
+        <p className="hint">🎁 La liga acaba el 6 de enero y los 5 primeros se llevan regalo. Empate: gana quien tenga más juegos ganados (🥇).</p>
       </div></>}
       <Medallas A={A} b={b} me={me} />
       <div className="panel rules">

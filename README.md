@@ -19,7 +19,7 @@ Lo que la app pide casi a la vez viaja en una sola petición, `get_varios(id, pi
 ## Hora de hype y ranking provisional
 Con `supabase/020_hora_hype.sql` y dos claves en `app_config`: `cierre` (primer día que se cierra una hora antes de la gala) y `cortes` (horas a las que se actualiza el ranking, `12:00,16:00,18:00`). Del cierre a la gala el ranking se tapa y «Hoy» enseña la pista del día siguiente y el vídeo del malo: `public/serie/<día>.mp4` (720x1280, unos 4 MB) con su carátula `<día>.jpg`. Si no hay archivo de ese día, no sale nada.
 
-Todos los vídeos ya estrenados se guardan en el Salón, en el cine (`src/screens/Cine.jsx`): cada uno aparece a las 21:00 de su día (el del 2-ene, a las 13:00), aunque el archivo se suba antes. El título se añade en `TITULOS` después del estreno. Ensayo: `/?cine=1`.
+Todos los vídeos ya estrenados se guardan en el Salón, en el cine (`src/screens/Cine.jsx`): cada uno aparece a las 21:00 de su día, aunque el archivo se suba antes. El título se añade en `TITULOS` después del estreno. Ensayo: `/?cine=1`.
 
 ## Casino Piñita
 Apuestas, ruleta, retos y tienda con piñitas, monedas de mentira que no dan puntos ni ventaja en la liga (`supabase/017_casino.sql`, `src/casino.js`, `src/screens/Casino.jsx`). Solo aparece si existe la clave `casino` en `app_config` (primer día por el que se puede apostar). Ensayo sin guardar nada: `/?casino=1`.
