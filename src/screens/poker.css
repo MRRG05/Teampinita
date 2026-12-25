@@ -6,7 +6,7 @@
 .pk-ciegas i { margin-right: 6px; color: #ffb45a; font-style: normal; }
 .pk-mesa > div:first-of-type b { display: block; font: 400 20px/1.15 'Lilita', system-ui; color: #ffd45a; } .pk-mesa > div:first-of-type small { color: #cfe8d8; font-size: 13.5px; } .pk-mesa.alta > div:first-of-type small { color: #ffe3c4; } .pk-mesa.gran > div:first-of-type small { color: #ffd9de; } .pk-mesa .pk-gente { clear: both; }
 
-.pk-logo { float: left; width: 78px; height: 78px; margin: 0 12px 6px 0; padding: 8px; border-radius: 50%; object-fit: contain; background: radial-gradient(circle at 50% 35%, #fff8e6, #f3d9a0); box-shadow: 0 0 0 3px #f1a91c, 0 3px 9px rgba(0,0,0,.45); } .pk-mesa.conlogo > :is(.pk-bot, .cs-ask) { clear: both; }
+.pk-logo { float: left; width: 66px; height: 66px; margin: 0 10px 6px 0; padding: 6px; border-radius: 50%; object-fit: contain; background: radial-gradient(circle at 50% 35%, #fff8e6, #f3d9a0); box-shadow: 0 0 0 3px #f1a91c, 0 3px 9px rgba(0,0,0,.45); } .pk-mesa.conlogo > :is(.pk-bot, .cs-ask) { clear: both; }
 .pk-ovalo.logo { display: grid; place-items: end center; } .pk-ovalo.logo img { width: 104px; margin-bottom: 24%; opacity: .92; }
 
 .pk-marca ol { margin: 0; padding: 0; list-style: none; } .pk-marca li { display: flex; align-items: center; gap: 9px; padding: 6px 4px; border-top: 1px solid #f0e3d3; } .pk-marca li.yo { background: #fff3cf; border-radius: 10px; }

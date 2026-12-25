@@ -19,7 +19,7 @@ const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta
 // Lo nuevo, de más a menos importante. Para anunciar otra cosa, se añade aquí con su clave: solo saldrá lo que cada persona no haya visto
 // pronto: todavía no se ha abierto. Se cuenta como adelanto y, cuando se abra, vuelve a salir ya como noticia
 const NOTICIAS = [
-  { k: 'jamon', titular: 'MESA DEL JAMÓN', foto: JAMON, boton: 'Ir a la Mesa del Jamón', img: () => <img src={JAMON} alt="" />, t: 'Nueva mesa de póker', s: () => 'Ciegas de 2 y 5. Se entra con 50 a 400 piñitas.', ir: { sala: 'poker', mesa: 4 } },
+  { k: 'jamon', titular: 'MESA JAMÓN', foto: JAMON, boton: 'Ir a la Mesa Jamón', img: () => <img src={JAMON} alt="" />, t: 'Nueva mesa de póker', s: () => 'Ciegas de 2 y 5. Se entra con 50 a 400 piñitas.', ir: { sala: 'poker', mesa: 4 } },
   { k: 'poker2', titular: 'PÓKER A LO GRANDE', img: () => <i>🃏</i>, t: 'Póker con más piques', s: () => 'Mesas con la ciega más alta, enseña tu farol, tira tomates y mira quién gana más.', ir: { sala: 'poker' } },
   { k: 'blackjack', titular: 'BLACKJACK ACTIVADO', img: () => <img src={crupier('gana')} alt="" />, boton: 'Ir al blackjack', t: 'Blackjack', s: () => 'Todos a la vez contra la banca. Está en el casino.', regalo: true, ir: { sala: 'blackjack' } },
   { k: 'traga', titular: 'TRAGAPERRAS MEJORADA', img: () => <img src={simboloSrc('bonus')} alt="" />, t: 'Tragaperras mejorada', s: (pronto) => (pronto ? 'Hoy a las 16:00 se abren la ronda bonus y el cofre.' : 'Con ronda bonus de tiradas gratis y un cofre que se llena al jugar.'), regalo: true, pronto: (d) => !d.traga?.bonus, ir: { sala: 'traga' } },
