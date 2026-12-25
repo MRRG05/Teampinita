@@ -121,6 +121,8 @@ export function authed(s) {
     blackjackPlay: (ronda, n, act) => guardar('blackjack_play', { ...a, p_ronda: ronda, p_n: n, p_act: act }),
     blackjackSay: (say) => guardar('blackjack_say', { ...a, p_say: say }),
     blackjackCall: () => guardar('blackjack_call', a),
+    carreras: () => call('get_carreras', a),
+    carrerasApostar: (slot, kind, x, y, stake) => guardar('carreras_apostar', { ...a, p_slot: slot, p_kind: kind, p_a: x, p_b: y, p_stake: stake }),
     bingo: (con = null) => call('get_bingo', { ...a, p_con: con }),
     bingoPulso: (game) => call('bingo_pulso', { ...a, p_game: game }),
     bingoCantar: (game, que, at) => call('bingo_cantar', { ...a, p_game: game, p_que: que, p_at: at }),

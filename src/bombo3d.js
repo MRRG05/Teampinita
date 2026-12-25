@@ -3,7 +3,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { COLOR, decena } from './bingo'
 
 // El bombo en 3D: jaula dorada con cristal, base de caoba con bombillas, manivela y 90 bolas numeradas que chocan de verdad.
-// La bola que sale cae por la boca, rueda por el canal y salta a primer plano girando hasta enseñar su número.
+// La bola que sale cae por la boca, rueda por el canal y salta hacia delante. Ahí toma el relevo la bola grande de Bingo.jsx, que no depende del 3D.
 // El centro del bombo es el (0, 0, 0) y su radio, 1. TARDA: lo que tarda la bola en verse en grande, en ms.
 const T = 0.118 // radio de las bolas dentro del bombo
 const V = (x, y, z) => new Vector3(x, y, z)
@@ -85,7 +85,6 @@ export function creaBombo(cv, { solo = false } = {}) {
 
   // La bola grande: una sola, con dibujo propio y nítido
   const grande = new Mesh(new SphereGeometry(1, 56, 40), new MeshPhysicalMaterial({ roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.15 })); grande.visible = false; esc.add(grande)
-  const vieja = new Mesh(grande.geometry, grande.material.clone()); vieja.visible = false; esc.add(vieja); let seVa = 1 // la anterior, que se aparta
   const halo = new Sprite(new SpriteMaterial({ map: luz(), color: 0xffcf5a, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending })); esc.add(halo)
   let sale = null, vista = 0, W = 0, H = 0, giro = 0, vel = 0, ritmo = 1, reloj = 0
   let cx = 0, cy = 0, hx = 0, hy = 0, hr = 0.5, canal = null, tubo = null
@@ -93,7 +92,7 @@ export function creaBombo(cv, { solo = false } = {}) {
   const dibujoGrande = (n) => { if (!dib.has(n)) { if (dib.size > 5) { const [k, t] = dib.entries().next().value; t.dispose(); dib.delete(k) } dib.set(n, lienzo(1024, 512, (g) => pintaBola(g, n, 0, 0, 1024))) } return dib.get(n) }
 
   function mide(w, h, dpr) {
-    if (!w || !h) return null
+    if (!w || !h) return
     W = w; H = h
     R.setPixelRatio(dpr); R.setSize(w, h, false)
     const ancho = !solo && w > h * 1.05, px = solo ? Math.min(h * 0.31, w * 0.32) : Math.min(h * 0.33, w * (ancho ? 0.2 : 0.235)) // radio del bombo en píxeles
@@ -106,8 +105,6 @@ export function creaBombo(cv, { solo = false } = {}) {
     canal = new CatmullRomCurve3(p)
     if (tubo) { todo.remove(tubo); tubo.traverse((o) => o.geometry?.dispose()) }
     tubo = new Group(); for (const k of [-1, 1]) { const c = new CatmullRomCurve3(canal.getPoints(24).map((v, i, a) => { const d = a[Math.min(24, i + 1)].clone().sub(a[Math.max(0, i - 1)]).normalize(); return V(v.x - d.z * 0.095 * k, v.y - 0.085, v.z + d.x * 0.095 * k) })); pon(new TubeGeometry(c, 40, 0.02, 8), oro, 0, 0, 0, tubo) } todo.add(tubo)
-    // dónde va el mote, justo debajo de la bola grande (en píxeles)
-    cam.updateMatrixWorld(); todo.updateMatrixWorld(); pA.set(hx, hy - hr * 1.06, 1.1).project(cam); return { x: ((pA.x + 1) / 2) * w, y: ((1 - pA.y) / 2) * h }
   }
 
   function mueve(dt) {
@@ -165,12 +162,11 @@ export function creaBombo(cv, { solo = false } = {}) {
     mide, ritmo: (r) => { ritmo = r },
     // Las que faltan en el bombo. Si alguna vuelve (al cantar alguien justo entonces), se mete otra vez
     fuera(set) { for (const b of B) { const f = set.has(b.n); if (b.no && !f) { b.x = 0; b.y = 0.3; b.z = 0; b.vx = b.vy = b.vz = 0 } b.no = f } },
-    // La bola que toca. saliendo: ms que hace que ha empezado a salir (o más de TARDA si ya estaba fuera)
-    saca(n, hace) { if (!n) { sale = null; grande.visible = halo.visible = false; return } const b = B[n - 1]; if (sale && vista >= 1 && sale.n !== n) { vieja.material.map = dibujoGrande(sale.n); vieja.material.needsUpdate = true; vieja.position.copy(grande.position); vieja.quaternion.copy(grande.quaternion); seVa = 0 } sale = { n, t: hace, x: b.x, y: b.y, z: b.z }; grande.material.map = dibujoGrande(n); grande.material.needsUpdate = true; grande.visible = halo.visible = true },
+    // La bola que toca. hace: ms desde que empezó a salir (más de tarda si ya estaba fuera). Se coloca aquí mismo, porque con «menos movimiento» no se llama a paso()
+    saca(n, hace, tarda) { if (!n) { sale = null; grande.visible = halo.visible = false; return } const b = B[n - 1]; vista = hace / tarda; sale = { n, t: hace, x: b.x, y: b.y, z: b.z }; grande.material.map = dibujoGrande(n); grande.material.needsUpdate = true; grande.visible = halo.visible = true },
     paso(dt, tarda) {
       reloj += dt; vel += ([0.05, 0.75, 1.7][ritmo] - vel) * dt * 2.2; giro += vel * 2.6 * dt; mueve(dt)
       if (sale) { sale.t += dt * 1000; vista = sale.t / tarda }
-      if (seVa < 1) { seVa = Math.min(1, seVa + dt * 2.6); vieja.position.y -= dt * seVa * 5; vieja.position.x -= dt * 1.2; vieja.scale.setScalar(hr * (1 - seVa) ** 1.3); vieja.rotateZ(dt * 7) } vieja.visible = seVa < 1
     },
     pinta() {
       jaula.rotation.x = -giro; mani.rotation.x = -giro
@@ -178,7 +174,8 @@ export function creaBombo(cv, { solo = false } = {}) {
       for (let i = 0; i < 90; i++) { const b = B[i]; esc1.setScalar(b.no ? 0 : 1); pos.set(b.x, b.y, b.z); M.compose(pos, b.q, esc1); malla.setMatrixAt(i, M) }
       malla.instanceMatrix.needsUpdate = true
       for (let i = 0; i < NB; i++) { const on = (i + Math.floor(reloj * (ritmo === 2 ? 7 : 2.2))) % 3 === 0; bomb.setColorAt(i, col.setRGB(on ? 3.2 : 0.95, on ? 2.3 : 0.5, on ? 0.9 : 0.12)) } bomb.instanceColor.needsUpdate = true
-      if (sale) ponGrande(vista)
+      grande.visible = halo.visible = !!sale && vista < 1.08
+      if (grande.visible) ponGrande(vista)
       R.render(esc, cam)
     },
     pintada: () => W > 0 && H > 0,
