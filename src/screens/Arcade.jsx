@@ -3,6 +3,7 @@ import { gameFor } from '../games'
 import { fmtShort } from '../util'
 import { SinAtras, useWakeLock } from '../ui'
 import { Pin } from './CasinoHoy'
+import Cine from './Cine'
 import { num, puesto } from '../marcas'
 import EntradaImpostor from './EntradaImpostor'
 
@@ -145,6 +146,7 @@ export default function Arcade({ A, me, reloadCasino, ir, onIr }) {
           <p>Aún no hay juegos desbloqueados. Se abren en la gala, cuando salen los resultados de cada jornada de la liga.</p>
         </div>
       )}
+      <Cine />
       <div className="arc-grid">
         {list.map(it => {
           const best = mejor(it), pos = puesto(marcas, it.day, it.slot, me.id)

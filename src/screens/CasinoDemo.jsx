@@ -49,7 +49,7 @@ function servidor(limpio) {
   const jugado = () => { dar('rasca', 2, 'juego'); dar('traga', 10, 'juego'); if (extra.racha % 5 === 3) dar('traga', 10, 'racha'); if (extra.racha % 5 === 0) dar('dorado', 1, 'racha') }
   jugado(); dar('rasca', 1, 'marca')
   let lleva = 26 // la barra del cofre
-  const bote = { hay: 895, minimo: 500, apuesta: 20, uno: 80, quedan: 20, ult: null, parte: 4, diario: 100, regalo: 500 }, alBote = (p) => { bote.hay += Math.floor(p / bote.parte); bote.uno = bote.hay < 500 ? null : 150 } // en el ensayo salta mucho más que de verdad
+  const bote = { hay: 895, minimo: 500, apuesta: 20, uno: 80, quedan: 20, ult: [{ id: 1, who: 7, n: 1128, at: hace(90) }], parte: 4, diario: 100, regalo: 0 }, alBote = (p) => { bote.hay += Math.floor(p / bote.parte); bote.uno = bote.hay < 500 ? null : 150 } // en el ensayo salta mucho más que de verdad
   const premios = [{ id: ++id, who: 8, r: ['pina', 'pina', 'pina'], pays: 250 }, { id: ++id, who: 13, r: ['cara', 'cara', 'cara'], pays: 200 }, { id: ++id, who: 3, r: ['campana', 'campana', 'campana'], pays: 160 }]
   // «¿Quién es más probable que…?»: preguntas solo para el ensayo; las de verdad son sorpresa
   const PREG = ['se coma el turrón que era para las visitas', 'se pierda yendo a un sitio que ya conoce', 'mande un mensaje al grupo que no era', 'diga «la última» y se quede tres horas más']
