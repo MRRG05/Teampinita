@@ -1,5 +1,5 @@
 // Pinta la maqueta del tablero: muchas pasadas con la luz movida (sol y cielo) para tener sombras suaves de verdad, y encima la tinta de los contornos.
-import { AddEquation, BufferGeometry, CustomBlending, DepthTexture, Float32BufferAttribute, FloatType, GLSL3, HalfFloatType, Mesh, NearestFilter, NoBlending, OneFactor, OrthographicCamera, PlaneGeometry, RawShaderMaterial, Scene, Vector2, Vector3, WebGLRenderTarget, WebGLRenderer } from 'three'
+import { AddEquation, BufferGeometry, CustomBlending, DepthTexture, Float32BufferAttribute, FloatType, GLSL3, HalfFloatType, Mesh, NearestFilter, NoBlending, OneFactor, OrthographicCamera, PerspectiveCamera, PlaneGeometry, RawShaderMaterial, Scene, Vector2, Vector3, WebGLRenderTarget, WebGLRenderer } from 'three'
 import { H, VISTA, W, creaMapa } from '../../src/zonas/mapa.js'
 import { E, SUELO } from './zonas.js'
 import * as P from './piezas.js'
@@ -49,6 +49,19 @@ function monta(zonas, solo) {
   M2(-18, 300, 0.5, '#d63a63'); M2(-17, 330, -0.7, '#d63a63'); M2(419, 420, 0.4, '#2b6fc2'); M2(418, 452, -0.5, '#2b6fc2'); M2(270, H + 31, 1.4, '#2b6fc2'); M2(292, H + 26, 0.3, '#d63a63')
   for (const [x, y, c] of [[-18, 470, '#e4b53c'], [-16, 482, '#d94a3d'], [418, 220, '#e4b53c'], [417, 234, '#2f8f5b'], [212, H + 27, '#e4b53c'], [224, H + 31, '#3f6b9c']]) en(x, -7, g(y), 0, () => { cil(0, 0, 0, 6, 6, 1.800, c, {}, 24); cil(0, 1.700, 0, 4.500, 4.500, 0.400, '#fff3cf', {}, 24) })
 }
+// El sitio de una batalla, visto desde la calle: el mismo edificio, una plaza despejada delante y el barrio detrás
+function montaEscena(z, i) {
+  const { caja, losa, en, az } = P, piso = z.base != null ? '#dcc39a' : ['#d8bd9b', '#b3c3c9', '#c3cda6', '#c8bad0'][z.di]
+  P.siembra(i * 53 + 7)
+  losa([[-400, -170], [400, -170], [400, 160], [-400, 160]], -1, 1, piso, { n: 0.3, v: 0, e: -4 })
+  losa([[-400, 52], [-60, 40], [0, 46], [70, 39], [400, 54], [400, 160], [-400, 160]], 0, 0.3, piso, { n: 0.45, v: 0, e: -4 }); losa([[-400, -170], [400, -170], [400, -44], [-400, -44]], 0, 0.3, piso, { n: 0.8, v: 0 })
+  en(0, 0, -6, 0, E[z.d], 1.12)
+  // Detrás, casas con luces y pinos
+  const C = ['#e3cfae', '#d9a98c', '#c9d2c4', '#e6d9c8', '#c7b9d4', '#dfc08e']
+  for (let k = -6; k <= 6; k++) { const w = az(24, 32), h = az(24, 46), x = k * 33 + az(-3, 3), c = C[Math.floor(az(6))]; en(x, 0, -92 + az(-6, 6), 0, () => { caja(0, 0, 0, w, h, 24, c, { v: 0.01 }); caja(0, h, 0, w + 2, 2.4, 26, '#fbfbfa', { n: 1 }); for (let a = 0; a < 3; a++) for (let b = 0; b * 10 + 13 < h; b++) P.ventana((a - 1) * w * 0.29, 6 + b * 10, 12, 4.6, 5.4, { marco: '#fff' }) }) }
+  for (let k = 0; k < 26; k++) { const x = (k - 13) * 13 + az(-4, 4); if (Math.abs(x) < 40) continue; P.pino(x, az(-66, -48), az(1.2, 1.9), { luces: k % 3 === 0, y: 0 }) }
+  for (const x of [-1, 1]) { P.farola(x * 50, 6, 1.5); P.pino(x * 62, 22, 1.7, { luces: true, y: 0 }); P.muneco(x * 72, 40, 1.4) }
+}
 import { BoxGeometry } from 'three'
 class P_Caja extends BoxGeometry { constructor(...a) { super(...a); return this.toNonIndexed() } }
 
@@ -63,27 +76,30 @@ vec3 base(vec3 c,vec3 p,vec3 n,vec2 a){
 const mat = (fragmentShader, uniforms, o = {}) => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: o.vs || VS, fragmentShader, uniforms, blending: NoBlending, ...o })
 const VQ = `precision highp float; in vec3 position; out vec2 u; void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`
 
-window.pinta = async ({ prueba, zonas, solo, rotulos = {}, k = 1, pasadas = 24, sombra = 2048, zona, semilla = 1 }) => {
-  P.pos.length = P.nor.length = P.col.length = P.aux.length = 0; await P.carga(rotulos); monta(zonas, solo)
+window.pinta = async ({ prueba, zonas, solo, rotulos = {}, k = 1, pasadas = 24, sombra = 2048, zona, escena, semilla = 1 }) => {
+  P.pos.length = P.nor.length = P.col.length = P.aux.length = 0; await P.carga(rotulos); escena ? montaEscena(zonas[zona], zona) : monta(zonas, solo)
   let V = VISTA; if (zona != null) { const z = zonas[zona]; V = { x: z.x - 62, y: z.y - 62, w: 124, h: 124 } }
+  if (escena) V = { x: -50, y: 0, w: 100, h: 154 }
   const w = Math.round(V.w * k), h = Math.round(V.h * k), R = new WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); R.setSize(w, h, false); R.autoClear = true
   const geo = new BufferGeometry(); for (const [n, a, s] of [['position', P.pos, 3], ['normal', P.nor, 3], ['color', P.col, 3], ['aux', P.aux, 2]]) geo.setAttribute(n, new Float32BufferAttribute(a, s))
   const malla = new Mesh(geo); malla.frustumCulled = false; const esc = new Scene(); esc.add(malla)
-  const cam = new OrthographicCamera(-V.w / 2, V.w / 2, V.h / 2, -V.h / 2, 1, 6000), cx = V.x + V.w / 2, cz = g(V.y + V.h / 2); cam.position.set(cx, 2000 * SE, cz + 2000 * CE); cam.lookAt(cx, 0, cz); cam.updateMatrixWorld()
+  let cam = new OrthographicCamera(-V.w / 2, V.w / 2, V.h / 2, -V.h / 2, 1, 6000), cx = V.x + V.w / 2, cz = g(V.y + V.h / 2); cam.position.set(cx, 2000 * SE, cz + 2000 * CE); cam.lookAt(cx, 0, cz); cam.updateMatrixWorld()
+  if (escena) { cam = new PerspectiveCamera(34.4, w / h, 20, 1200); cam.position.set(0, 88, 214); cam.lookAt(0, 0, 12); cam.updateMatrixWorld() }
+  const F = escena ? cam.position.clone().sub(new Vector3(0, 0, 12)).normalize() : new Vector3(0, SE, CE)
   const rt = (o = {}) => new WebGLRenderTarget(w, h, { type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter, ...o })
   const suma = rt({ type: FloatType, depthBuffer: false }), pasa = rt(), gb = rt({ type: FloatType }), tinta = rt({ type: FloatType, depthBuffer: false }), som = new WebGLRenderTarget(sombra, sombra, { depthTexture: new DepthTexture(sombra, sombra, FloatType) })
   const PV = cam.projectionMatrix.clone(), jit = (i, n) => { const a = ((i * 0.7548776662 + 0.13) % 1) - 0.5, b = ((i * 0.5698402909 + 0.37) % 1) - 0.5; cam.setViewOffset(w, h, a, b, w, h); return PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse) }
   const lc = new OrthographicCamera(-1, 1, 1, -1, 1, 4000), LPV = PV.clone()
   const mS = mat('precision highp float; out vec4 o; void main(){o=vec4(1.);}', { PV: { value: LPV } }), mB = mat(`precision highp float; in vec3 vN,vC,vP; in vec2 vA; uniform vec3 L,Lc; uniform mat4 S; uniform highp sampler2D sm; uniform float bias; out vec4 o; ${RUIDO}
     void main(){vec3 n=normalize(vN); vec3 a=base(vC,vP,n,vA); float d=max(0.,dot(n,L)); vec4 q=S*vec4(vP+n*.25,1.); vec3 u=q.xyz*.5+.5; float z=texture(sm,u.xy).r; float vis=step(u.z-bias,z); vec3 e=vA.x>0.?vC*vA.x*1.25:vec3(0.); o=vec4(a*(Lc*d*vis+vec3(.2,.17,.15)*(.75-.35*n.y))+e,1.);}`, { PV: { value: PV }, L: { value: new Vector3() }, Lc: { value: new Vector3() }, S: { value: LPV }, sm: { value: som.depthTexture }, bias: { value: 0.0006 } })
-  const mG = mat(`precision highp float; in vec3 vN,vC,vP; in vec2 vA; out vec4 o; void main(){vec3 n=normalize(vN),c=vA.y<-.5?vec3(.9):vC; o=vec4(n.x*.5+.5+floor(c.r*40.),n.y*.5+.5+floor(c.g*40.),floor(c.b*40.)+(vA.x<-.5&&vA.x>-3.5?.5:0.),dot(vP,vec3(0.,${SE.toFixed(5)},${CE.toFixed(5)})));}`, { PV: { value: PV } })
+  const mG = mat(`precision highp float; in vec3 vN,vC,vP; in vec2 vA; out vec4 o; uniform vec3 F; void main(){vec3 n=normalize(vN),c=vA.y<-.5?vec3(.9):vC; o=vec4(n.x*.5+.5+floor(c.r*40.),n.y*.5+.5+floor(c.g*40.),floor(c.b*40.)+(vA.x<-.5&&vA.x>-3.5?.5:0.),dot(vP,F));}`, { PV: { value: PV }, F: { value: F } })
   const q = new Mesh(new PlaneGeometry(2, 2)); q.frustumCulled = false; const eq = new Scene(); eq.add(q)
   const add = { vs: VQ, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, depthTest: false, depthWrite: false, transparent: true }
   const mA = mat(`precision highp float; in vec2 u; uniform sampler2D t; uniform float f; out vec4 o; void main(){o=texture(t,u)*f;}`, { t: { value: pasa.texture }, f: { value: 1 / pasadas } }, add)
   const nt = 8, mT = mat(`precision highp float; in vec2 u; uniform sampler2D t; uniform vec2 px; uniform float K; out vec4 o; void main(){vec4 c=texture(t,u); float e=0.; for(int i=0;i<4;i++){vec2 d=i==0?vec2(1,0):i==1?vec2(0,1):i==2?vec2(.7,.7):vec2(.7,-.7); vec4 a=texture(t,u+d*px),b=texture(t,u-d*px); float z=abs(a.w+b.w-2.*c.w); e=max(e,smoothstep(1.1,3.,z)); vec3 fa=vec3(fract(a.xy),0.),fb=vec3(fract(b.xy),0.); e=max(e,.62*smoothstep(.22,.6,length(fa-fb))); e=max(e,.5*smoothstep(1.5,7.,length(floor(a.xyz)-floor(b.xyz))));} o=vec4(vec3(e/${nt}.),1.);}`, { t: { value: gb.texture }, px: { value: new Vector2(0.62 / w, 0.62 / h).multiplyScalar(Math.max(1, k / 4)) }, K: { value: k } }, add)
   R.setClearColor(0x000000, 0); for (const t of [suma, tinta]) { R.setRenderTarget(t); R.clear() } R.autoClear = false
   const dib = (e, m, t, limpia = true) => { R.setRenderTarget(t); if (limpia) R.clear(); e.children[0].material = m; R.render(e, cam) }
-  const L = new Vector3(), centro = zona != null ? new Vector3(cx, 0, cz) : new Vector3(W / 2, 0, g(H / 2)), rad = zona != null ? 120 : 640
+  const L = new Vector3(), centro = escena ? new Vector3(0, 0, -20) : zona != null ? new Vector3(cx, 0, cz) : new Vector3(W / 2, 0, g(H / 2)), rad = escena ? 230 : zona != null ? 120 : 640
   for (let i = 0; i < pasadas; i++) {
     const s = i + semilla * 7919, a = (s * 0.7548776662) % 1, b = (s * 0.5698402909) % 1, sol = i % 3 === 0
     if (sol) { L.set(-0.62 + (a - 0.5) * 0.12, 0.95, -0.12 + 0.5 + (b - 0.5) * 0.12).normalize(); mB.uniforms.Lc.value.set(1, 0.87, 0.66).multiplyScalar(3 * 1.12) } else { const y = 0.12 + 0.88 * a, r = Math.sqrt(1 - y * y), f = b * 6.2832; L.set(r * Math.cos(f), y, r * Math.sin(f)); mB.uniforms.Lc.value.set(0.78, 0.88, 1.06).multiplyScalar(1.5 * 0.86) }
@@ -92,7 +108,7 @@ window.pinta = async ({ prueba, zonas, solo, rotulos = {}, k = 1, pasadas = 24, 
   }
   for (let i = 0; i < nt; i++) { jit(i * 3 + 1); dib(esc, mG, gb); dib(eq, mT, tinta, false) }
   // A la pantalla: color ya con la tinta y un poco de contraste
-  const mF = mat(`precision highp float; in vec2 u; uniform sampler2D c,t; out vec4 o; void main(){vec3 a=texture(c,u).rgb; a=a*(1.+a*.18)/(1.+a*.42); a=pow(max(a,0.),vec3(1./2.2)); float e=texture(t,u).r; a=mix(a,a*vec3(.36,.25,.2),clamp(e,0.,1.)*.85); o=vec4(a,1.);}`, { c: { value: suma.texture }, t: { value: tinta.texture } }, { vs: VQ, depthTest: false })
+  const mF = mat(`precision highp float; in vec2 u; uniform sampler2D c,t; out vec4 o; void main(){vec3 a=texture(c,u).rgb; a=a*(1.+a*.18)/(1.+a*.42); a=pow(max(a,0.),vec3(1./2.2)); float e=texture(t,u).r, y=texture(c,u).a; a=mix(a,a*vec3(.36,.25,.2),clamp(e,0.,1.)*.85); o=vec4(mix(mix(vec3(.98,.86,.72),vec3(.55,.72,.88),smoothstep(.68,1.,u.y)),a,clamp(y,0.,1.)),1.);}`, { c: { value: suma.texture }, t: { value: tinta.texture } }, { vs: VQ, depthTest: false })
   if (prueba) { const q1 = new Uint8Array(4); R.setRenderTarget(null); const mz = mat(`precision highp float; in vec2 u; uniform highp sampler2D t; out vec4 o; void main(){o=vec4(vec3(texture(t,u).r),1.);}`, { t: { value: som.depthTexture } }, { vs: VQ, depthTest: false }); dib(eq, mz, null); return R.domElement.toDataURL('image/png') }
   dib(eq, mF, null); window.tri = P.pos.length / 9; return R.domElement.toDataURL('image/png')
 }

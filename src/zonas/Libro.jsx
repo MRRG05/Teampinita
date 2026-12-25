@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { Ico } from './Tablero'
 import { CIFRAS as C } from './config'
 import { la } from './mapa'
-import { ASES } from './reglas'
 
 export function Hoja({ titulo, onCierra, pie, children }) {
   useEffect(() => { const f = (e) => e.key === 'Escape' && onCierra(); addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [])
@@ -23,8 +22,8 @@ export function Libro({ T, onCierra }) {
     <Hoja titulo="Libro de instrucciones" onCierra={onCierra}>
       <p>Niñas contra niños por {T.lugar}. Gana quien tenga más puntos cuando acaben las Navidades.</p>
       <h3>El turno</h3>
-      <p>Los dos equipos planean a la vez y en secreto. Cuando cierran los dos, se descubren los planes y se tiran los dados.</p>
-      <p>El líder decide y cambia cada turno. Los demás son sargentos: le mandan hasta {C.ideas} sugerencias, que le llegan juntas y con los votos.</p>
+      <p>Hay {C.horas.length} al día, a las {C.horas.slice(0, -1).join(', ')} y {C.horas.at(-1)} horas. Los dos equipos planean a la vez y en secreto, y a esa hora se descubre todo y se tiran los dados.</p>
+      <p>Cada persona mueve su ficha. El líder, que cambia cada turno, pone los recursos y mueve a los refuerzos y a quien falte por elegir.</p>
       <h3>El mapa</h3>
       <ul className="lista">
         <li>Hay 12 zonas en 4 distritos: {T.distritos.map((d, i) => <span key={d.n}>{i > 0 && (i === 3 ? ' y ' : ', ')}<b style={{ color: d.c }}>{d.n}</b></span>)}.</li>
@@ -41,6 +40,15 @@ export function Libro({ T, onCierra }) {
         <li><b>Exprimir.</b> Su zona da {C.exprimir === 2 ? 'el doble' : 'el triple'} de recursos. Si le atacan, no da nada y su dado baja {C.penaExprimir}.</li>
       </ul>
       <p>Quien no tiene orden vigila su zona.</p>
+      <h3>El pícaro</h3>
+      <ul className="lista">
+        <li>Cada equipo tiene uno, y su ficha desaparece del mapa del rival.</li>
+        <li>Se cuela por zonas del rival sin pelear. Ahí no molesta a nadie y nadie se entera.</li>
+        <li>Puede atacar o apoyar en la zona donde está o en una de al lado. Solo entonces se descubre.</li>
+        <li>Después de dejarse ver tiene que pasar un turno escondido.</li>
+        <li>No defiende las zonas en las que está, y si pierde vuelve a la base.</li>
+        <li>Cambia cada {C.turnosPicaro} turnos, por sorteo.</li>
+      </ul>
       <h3>Los recursos</h3>
       <p>Cada zona vuestra da el suyo cada turno. Se guardan {C.tope} de cada uno.</p>
       <ul className="recs">
@@ -49,7 +57,7 @@ export function Libro({ T, onCierra }) {
         <li><Ico k="energia" s={28} /><span><b>Energía.</b> Repite vuestro peor dado y os quedáis con lo que salga.</span></li>
         <li><Ico k="transporte" s={28} /><span><b>Transporte.</b> Una persona va a cualquier zona.</span></li>
       </ul>
-      <p>Los tres primeros se ponen en secreto en una zona, uno de cada como mucho. Se gastan aunque allí no haya pelea.</p>
+      <p>Los tres primeros se ponen en secreto. En cada zona cabe uno. Se gastan aunque allí no haya pelea.</p>
       <h3>La batalla</h3>
       <ul className="lista">
         <li>Un dado por persona, más los apoyos. Se suman y gana el número más alto.</li>
@@ -59,12 +67,8 @@ export function Libro({ T, onCierra }) {
         <li>Si os cruzáis por el camino no chocáis.</li>
       </ul>
       <h3>Los puntos de cada turno</h3>
-      <ul className="lista"><li>1 por zona, y 2 por cada zona VIP.</li><li>{C.puntoDistrito} más por cada distrito completo.</li><li>{C.puntoRobo} por cada zona que le quitéis al rival.</li></ul>
-      <h3>Tu as bajo la manga</h3>
-      <p>Lo decides tú, seas líder o sargento, y tarda {C.recargaAs} turnos en volver.</p>
-      <ul className="lista">{Object.values(ASES).map(([n, t]) => <li key={n}><b>{n}.</b> {t}.</li>)}</ul>
-      <h3>Lo que falta en este ensayo</h3>
-      <p>El reloj, el mercado, las mejoras de zona, las misiones secretas, el Bloqueador y los eventos.</p>
+      <ul className="lista"><li>1 por zona, y 2 por cada zona VIP.</li><li>{C.puntoDistrito} más por cada distrito completo.</li></ul>
+      {C.remontada > 0 && <><h3>La remontada</h3><p>El equipo que vaya {C.remontada} puntos o más por detrás tira un dado más cuando ataca.</p></>}
     </Hoja>
   )
 }

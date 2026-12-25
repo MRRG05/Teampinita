@@ -23,5 +23,5 @@ export const CIFRAS = {
   descansoPicaro: true, // tras dejarse ver pasa un turno escondido
   penaPicaro: 0, // lo que pierde su dado
   // Ritmo (hora de Madrid). El ensayo no lleva reloj
-  horas: [14, 20],
+  horas: [16, 17, 18, 19, 20, 21], // cuándo se resuelve cada turno (Miguel, 25-dic: 5 o 6 al día, de 15 a 21)
 }

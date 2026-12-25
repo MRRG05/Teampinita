@@ -5,11 +5,13 @@ import { REFUERZO, icono } from './arte'
 import maqueta from './arte/tablero.webp'
 import { CIFRAS } from './config'
 import { H, VISTA } from './mapa'
-import { completo, destinos, en, orden, suyos } from './reglas'
+import { completo, destinos, en, esPicaro, orden, suyos } from './reglas'
 
 export const src = (j, mood = 'idle') => (j.extra ? REFUERZO[j.extra] : faceSrc(j.name, mood))
 export const nom = (j) => (j.extra === 'muneco' ? 'Muñeco' : corto(j.name))
 export const pc = (x) => `${Math.max(1, Math.min(99, Math.round(x * 100)))} %`
+const ANTIFAZ = 'M-22 -7Q-10 -14 0 -8Q10 -14 22 -7Q22 6 11 5Q3 4 0 -2Q-3 4 -11 5Q-22 6 -22 -7zM-13 -4.500a4.500 3.200 0 1 0 9 0a4.500 3.200 0 1 0 -9 0zM4 -4.500a4.500 3.200 0 1 0 9 0a4.500 3.200 0 1 0 -9 0z'
+export const Antifaz = ({ s = 22 }) => <svg viewBox="-24 -16 48 24" width={s} height={s / 2} aria-hidden="true"><path d={ANTIFAZ} fill="currentColor" fillRule="evenodd" /></svg>
 const CORONA = 'M2 14L1 3l6 4l5 -6l5 6l6 -4l-1 11z'
 export const Corona = () => <svg className="zo-corona" viewBox="0 0 24 16" aria-hidden="true"><path d={CORONA} fill="#ffd21f" stroke="#7a4b05" strokeWidth="1.600" strokeLinejoin="round" /></svg>
 export const Ico = ({ k, s = 20 }) => <svg className="zo-ico" width={s} height={s} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icono(k) }} />
@@ -21,11 +23,12 @@ export function Vista({ z, w = 64, h = w, ve = 104, className = '' }) {
 }
 
 // Ficha de cartón de pie sobre su peana, como en los juegos de mesa
-function Ficha({ j, x, y, r, jefe, sel, onClick }) {
+function Ficha({ j, x, y, r, jefe, sel, picaro, onClick }) {
   return (
-    <g transform={`translate(${x} ${y})`} className={`zo-ficha e${j.eq} ${sel ? 'sel' : ''}`} onClick={onClick}>
+    <g transform={`translate(${x} ${y})`} className={`zo-ficha e${j.eq} ${sel ? 'sel' : ''} ${picaro || ''}`} onClick={onClick}>
       <ellipse cx="2" cy={r + 3.6} rx={r * 0.95} ry="3" className="sombra" /><path d={`M${-r * 0.78} ${r - 0.5}h${r * 1.56}v3.200a${r * 0.78} 2.400 0 0 1 ${-r * 1.56} 0z`} className="peana" />
       <circle r={r + 1.500} className="aro" /><circle r={r - 0.300} className="fondo" /><image href={src(j)} x={-r * 1.12} y={-r * 1.06} width={r * 2.24} height={r * 2.24} clipPath="url(#zo-r)" />
+      {picaro && <path transform={`translate(0 ${-r * 0.13}) scale(${r / 27})`} d={ANTIFAZ} fill="#1f1633" stroke="#fff" strokeWidth="1.500" fillRule="evenodd" />}
       {jefe && <path transform={`translate(-6.500 ${-r - 8.500}) scale(.54)`} d={CORONA} fill="#ffd21f" stroke="#7a4b05" strokeWidth="1.800" strokeLinejoin="round" />}
     </g>
   )
@@ -33,8 +36,8 @@ function Ficha({ j, x, y, r, jefe, sel, onClick }) {
 
 const R = 10.2
 const DADO = 'M-6 -6h12v12h-12z' // el dado que presta quien apoya
-// planes: [plan de ellas, plan de ellos], null el que no se puede ver. validas: { zona: 'pie' | 'bus' | 'apoyo' }, las que se pueden tocar ahora. letreros: { zona: { txt, tono } }. ideas: { zona: { n } }
-export default function Tablero({ S, M, T, planes, sel, onZona, onCara, jefes = [], letreros = {}, ideas = {}, validas, marca, foco }) {
+// planes: [plan de ellas, plan de ellos], null el que no se puede ver. validas: { zona: 'pie' | 'bus' | 'apoyo' }, las que se pueden tocar ahora. letreros: { zona: { txt, tono } }. mio: equipo de quien mira, que es quien ve a su pícaro; el del rival solo sale si se ha dejado ver
+export default function Tablero({ S, M, T, mio, planes, sel, onZona, onCara, jefes = [], letreros = {}, validas, marca, foco, children }) {
   const caja = useRef(null), hoja = useRef(null), v = useRef({ x: 0, y: 0, z: 1, w: 1, h: 1, min: 1 }), toque = useRef({ p: new Map(), fue: 0 })
   const vale = (i) => !validas || !!validas[i]
 
@@ -75,10 +78,10 @@ export default function Tablero({ S, M, T, planes, sel, onZona, onCara, jefes = 
 
   const flechas = useMemo(() => {
     const F = {}
-    planes.forEach((p, e) => { if (p) for (const j of suyos(S, e)) { const o = orden(p, j.id), a = S.pos[j.id]; if (o.k !== 'mover' && o.k !== 'apoyar') continue; const f = (F[`${e}-${o.k}-${a}-${o.z}`] ||= { e, k: o.k, a, b: o.z, n: 0, bus: 0 }); f.n++; if (o.k === 'mover' && destinos(S, M, j.id)[o.z] === 'bus') f.bus = 1 } })
+    planes.forEach((p, e) => { if (p) for (const j of suyos(S, e)) { const o = orden(p, j.id), a = S.pos[j.id], pic = esPicaro(S, j.id); if ((pic && e !== mio) || !['mover', 'apoyar', 'atacar'].includes(o.k) || a === o.z) continue; const f = (F[`${e}-${o.k}-${a}-${o.z}-${pic}`] ||= { e, k: o.k, a, b: o.z, n: 0, bus: 0, pic }); f.n++; if (o.k === 'mover' && destinos(S, M, j.id)[o.z] === 'bus') f.bus = 1 } })
     return Object.values(F).sort((a, b) => (a.k === 'mover') - (b.k === 'mover'))
   }, [S, planes])
-  const dos = planes[0] && planes[1]
+  const dos = planes[0] && planes[1], picaros = S.J.filter((j) => esPicaro(S, j.id) && (j.eq === mio || S.pic.visto[j.eq]))
 
   return (
     <div className="zo-mesa" ref={caja}>
@@ -92,11 +95,11 @@ export default function Tablero({ S, M, T, planes, sel, onZona, onCara, jefes = 
             return <g key={i} className={`zona e${o ?? 'x'} ${ok ? (validas ? `puede ${validas[i]}` : '') : 'no'} ${marca === i ? 'marca' : ''}`}><path d={d} className="linde b" /><path d={d} className="linde" onClick={() => onZona(i)} role="button" aria-label={z.n} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onZona(i)} /></g>
           })}
           {flechas.map((f) => {
-            const apoya = f.k === 'apoyar', A = M.zonas[f.a], B = M.zonas[f.b], x1 = A.x, y1 = A.y + 14, dx = B.x - x1, dy = B.y - y1, c = (f.e ? 0.15 : -0.15) * (apoya ? -1 : 1), cx = (x1 + B.x) / 2 - dy * c, cy = (y1 + B.y) / 2 + dx * c, l = Math.hypot(B.x - cx, B.y - cy), corta = apoya ? 32 : 24, ex = B.x - ((B.x - cx) / l) * corta, ey = B.y - ((B.y - cy) / l) * corta, ang = (Math.atan2(B.y - cy, B.x - cx) * 180) / Math.PI, d = `M${x1} ${y1}Q${cx} ${cy} ${ex} ${ey}`
-            return <g key={`${f.e}-${f.k}-${f.a}-${f.b}`} className={`flecha ${dos ? `e${f.e}` : S.o[f.b] === f.e ? 'va' : 'oro'} ${f.bus ? 'bus' : ''} ${apoya ? 'apoya' : ''}`}><path d={d} className="b" style={{ strokeWidth: apoya ? 5.5 : 7 + f.n * 1.4 }} /><path d={d} className="f" style={{ strokeWidth: apoya ? 2.6 : 4 + f.n * 1.4 }} />{apoya ? <g transform={`translate(${ex} ${ey})`}><path d={DADO} className="p" /><text y="4">+{f.n}</text></g> : <path transform={`translate(${ex} ${ey}) rotate(${ang})`} d="M-5 -10L13 0L-5 10L-1 0z" className="p" />}</g>
+            const apoya = f.k === 'apoyar', A = M.zonas[f.a], B = M.zonas[f.b], x1 = A.x + (f.pic ? 37 : 0), y1 = A.y + (f.pic ? 6 : 14), dx = B.x - x1, dy = B.y - y1, c = (f.e ? 0.15 : -0.15) * (apoya ? -1 : 1), cx = (x1 + B.x) / 2 - dy * c, cy = (y1 + B.y) / 2 + dx * c, l = Math.hypot(B.x - cx, B.y - cy), corta = apoya ? 32 : 24, ex = B.x - ((B.x - cx) / l) * corta, ey = B.y - ((B.y - cy) / l) * corta, ang = (Math.atan2(B.y - cy, B.x - cx) * 180) / Math.PI, d = `M${x1} ${y1}Q${cx} ${cy} ${ex} ${ey}`
+            return <g key={`${f.e}-${f.k}-${f.a}-${f.b}-${f.pic}`} className={`flecha ${f.pic ? 'pic' : ''} ${dos ? `e${f.e}` : S.o[f.b] === f.e ? 'va' : 'oro'} ${f.bus ? 'bus' : ''} ${apoya ? 'apoya' : ''}`}><path d={d} className="b" style={{ strokeWidth: apoya ? 5.5 : 7 + f.n * 1.4 }} /><path d={d} className="f" style={{ strokeWidth: apoya ? 2.6 : 4 + f.n * 1.4 }} />{apoya ? <g transform={`translate(${ex} ${ey})`}><path d={DADO} className="p" /><text y="4">+{f.n}</text></g> : <path transform={`translate(${ex} ${ey}) rotate(${ang})`} d="M-5 -10L13 0L-5 10L-1 0z" className="p" />}</g>
           })}
           {M.zonas.map((z, i) => {
-            const g = en(S, i), n = g.length, paso = n > 1 ? Math.min(z.base != null ? 20 : 17, 118 / (n - 1)) : 0, let1 = letreros[i], id = ideas[i], casa = z.base != null, y = casa ? (z.base ? 33 : 22) : 38, picos = g.filter((j) => planes[j.eq] && orden(planes[j.eq], j.id).k === 'exprimir').length
+            const g = en(S, i), n = g.length, paso = n > 1 ? Math.min(z.base != null ? 20 : 17, 118 / (n - 1)) : 0, let1 = letreros[i], casa = z.base != null, y = casa ? (z.base ? 33 : 22) : 38, picos = g.filter((j) => planes[j.eq] && orden(planes[j.eq], j.id).k === 'exprimir').length
             return (
               <g key={i} transform={`translate(${z.x} ${z.y})`} className={`sitio ${vale(i) ? '' : 'apaga'}`}>
                 <g className="paso">
@@ -108,12 +111,13 @@ export default function Tablero({ S, M, T, planes, sel, onZona, onCara, jefes = 
                 {g.map((j, k) => <Ficha key={j.id} j={j} x={(k - (n - 1) / 2) * paso} y={y} r={R} jefe={jefes.includes(j.id)} sel={sel === j.id} onClick={() => onCara(j)} />)}
                 {picos > 0 && <g className="pico" transform="translate(0 18)"><rect x="-17" y="-7.500" width="34" height="15" rx="7.500" /><text y="4">×{CIFRAS.exprimir}</text></g>}
                 {let1 && <g className={`letrero ${let1.tono}`} transform="translate(0 -20)"><rect x="-21" y="-8" width="42" height="16" rx="3" /><text y="4.200">{let1.txt}</text></g>}
-                {id && <g className="idea" transform="translate(37 -18)"><path d="M-10 -10h20v16h-7l-4 6l-1 -6h-8z" /><text y="2.400">{id.n}</text></g>}
+                {picaros.filter((j) => S.pos[j.id] === i).map((j) => <Ficha key={j.id} j={j} x={j.eq === mio ? 38 : -38} y={casa ? y - 4 : 7} r={R - 0.8} sel={sel === j.id} picaro={S.pic.visto[j.eq] ? 'visto' : 'oculto'} onClick={() => onCara(j)} />)}
               </g>
             )
           })}
         </svg>
       </div>
+      {children}
       <div className="zo-lupa"><button className="entero" onClick={() => { v.current.tocado = 0; todo() }} aria-label="Ver el tablero entero"><svg viewBox="0 0 24 24" width="20"><path d="M3 9v-6h6M21 9v-6h-6M3 15v6h6M21 15v6h-6" fill="none" stroke="currentColor" strokeWidth="2.800" strokeLinejoin="round" strokeLinecap="round" /></svg></button><button onClick={() => caja.current.zoom(1.5)} aria-label="Acercar">+</button><button onClick={() => caja.current.zoom(1 / 1.5)} aria-label="Alejar">−</button></div>
     </div>
   )

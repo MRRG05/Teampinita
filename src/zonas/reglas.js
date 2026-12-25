@@ -166,13 +166,13 @@ export function resuelve(S0, M, planes, rnd = Math.random) {
   }
   // Producción y puntos
   const cobro = [0, 1].map((e) => {
-    const c = { zonas: 0, mantener: 0, distritos: [], robadas: 0, rec: {} }, da = (r, n) => { const q = Math.min(n, C.tope - S.rec[e][r]); if (q > 0) { S.rec[e][r] += q; c.rec[r] = (c.rec[r] || 0) + q } }
+    const c = { zonas: 0, mantener: 0, distritos: [], robadas: 0, rec: {}, de: {} }, da = (r, n, z) => { const q = Math.min(n, C.tope - S.rec[e][r]); if (q > 0) { S.rec[e][r] += q; c.rec[r] = (c.rec[r] || 0) + q; (c.de[r] ||= []).push(z) } }
     M.zonas.forEach((q, z) => {
       if (S.o[z] !== e || q.base != null) return
       c.zonas++; c.mantener += q.v; if (S0.o[z] === otro(e)) c.robadas++
       const quietos = suyos(S0, e).filter((j) => S0.pos[j.id] === z && !mueve(j.id)), ex = quietos.some((j) => orden(planes[e], j.id).k === 'exprimir'), at = atacada[z][otro(e)]
       if (ex && at) return
-      da(q.t, (ex ? C.exprimir : 1) + (quietos.some((j) => j.pod === 'cosecha' && S.pos[j.id] === z) ? 1 : 0))
+      da(q.t, (ex ? C.exprimir : 1) + (quietos.some((j) => j.pod === 'cosecha' && S.pos[j.id] === z) ? 1 : 0), z)
     })
     for (const di of new Set(M.zonas.filter((q) => q.di != null).map((q) => q.di))) if (completo(S, M, di, e)) c.distritos.push(di)
     c.pts = c.mantener + c.distritos.length * C.puntoDistrito + c.robadas * C.puntoRobo; S.pts[e] += c.pts; return c
@@ -197,3 +197,11 @@ export function opciones(S, M, plan, e, z, n = 400, rnd = Math.random) {
 }
 
 export const libre = (S, plan, j) => !plan.ord[j] && !plan.fijo[j]
+
+// Lo que un equipo puede saber de un turno ya jugado: nada del pícaro del rival, salvo que atacara o apoyara (eso sale en las batallas), ni de sus recursos.
+// r: lo que devuelve resuelve(). El servidor tiene que mandar esto, no la partida entera
+export function loQueVe(S, planes, r, e) {
+  const d = otro(e), j = S.pic.quien[d], tapa = (X, visto) => { const Y = structuredClone(X); if (!visto && X.pic.quien[d] != null) Y.pos[X.pic.quien[d]] = null; Y.pic.bolsa[d] = []; Y.rec[d] = null; return Y }
+  const suyo = { ...planVacio(), ord: Object.fromEntries(Object.entries(planes[d].ord).filter(([k]) => +k !== j)) }
+  return { S: tapa(S, S.pic.visto[d]), fin: tapa(r.S, r.S.pic.visto[d]), planes: [0, 1].map((k) => (k === e ? planes[e] : suyo)), batallas: r.batallas, libres: r.libres, cobro: r.cobro.map((c, k) => (k === e ? c : { ...c, rec: null, de: null })) }
+}

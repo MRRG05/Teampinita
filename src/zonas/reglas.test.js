@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
 import { CIFRAS as C } from './config.js'
+import { piensa } from './bot.js'
 import demo from './contenidoDemo.js'
 import { creaMapa } from './mapa.js'
-import { RECURSOS, apoyables, atacables, destinos, en, esPicaro, lider, nueva, opciones, pega, planVacio, resuelve } from './reglas.js'
+import { RECURSOS, apoyables, atacables, destinos, en, esPicaro, lider, loQueVe, nueva, opciones, pega, planVacio, resuelve } from './reglas.js'
 
 const M = creaMapa(demo.zonas), original = { ...C }
 // Casi todas las pruebas miran una regla suelta, sin el barrio, el pícaro ni la remontada de por medio. Las del final usan las cifras vigentes
@@ -291,3 +292,17 @@ test('pícaro: cambia cada dos batallas, por sorteo y sin repetir, y nunca es un
   assert.equal(new Set(salen[0]).size, 8); assert.equal(new Set(salen[1].slice(0, 6)).size, 6); assert.ok(salen[1].every((j) => !S.J[j].extra))
 })
 test('solo el pícaro puede dar la orden de atacar', () => { assert.ok(pega(pon({ [Camille]: PI }, { [PI]: 0, [BT]: 1 }), M, plan({ ord: { [Camille]: pega1(BT) } }), 0)) })
+test('lo que ve cada equipo no delata al pícaro del rival', () => {
+  vigentes(); let S = nueva(M, demo.gente), visto = 0, tapado = 0
+  for (let k = 0; k < 14; k++) {
+    const planes = [0, 1].map((e) => piensa(S, M, e, Math.random, { ruido: 0.5, vueltas: 1 })), r = resuelve(S, M, planes)
+    for (const e of [0, 1]) {
+      const d = 1 - e, v = loQueVe(S, planes, r, e), j = S.pic.quien[d], n = r.S.pic.quien[d]
+      assert.equal(v.planes[d].ord[j], undefined); assert.deepEqual(v.planes[d].ap, {}); assert.equal(v.S.rec[d], null); assert.equal(v.fin.rec[d], null); assert.equal(v.cobro[d].rec, null); assert.deepEqual(v.fin.pic.bolsa[d], [])
+      if (r.S.pic.visto[d]) { visto++; assert.equal(v.fin.pos[n], r.S.pos[n]) } else { tapado++; assert.equal(v.fin.pos[n], null) }
+      assert.deepEqual(v.fin.pos.filter((_, i) => i !== n), r.S.pos.filter((_, i) => i !== n)); assert.deepEqual(v.planes[e], planes[e])
+    }
+    S = r.S
+  }
+  assert.ok(visto > 0 && tapado > 0)
+})
