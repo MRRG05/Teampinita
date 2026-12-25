@@ -15,7 +15,6 @@ import './bingo.css'
 
 const ENTRA = 1700 // la bola se ve antes en grande y luego entra en la fila de las últimas (ms)
 const RITMOS = [[7.5, 'Con calma'], [6, 'Normal'], [4.8, 'A toda mecha']]
-const cantaSola = (me) => { const v = localStorage.getItem('tp_bingo_voz'); return v == null ? !!me.is_admin : v === '1' }
 const claveVoz = (name) => corto(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const lista = (ns) => (ns.length < 2 ? ns[0] : `${ns.slice(0, -1).join(', ')} y ${ns.at(-1)}`)
 const Bola = ({ n, cls = '' }) => { const [a, b, c] = COLOR[decena(n)]; return <span className={`bg-bola ${cls}`} style={{ '--a': a, '--b': b, '--c': c }}><i>{n}</i></span> }
@@ -70,10 +69,11 @@ function useBingo(A, inicial) {
 
 export default function Bingo({ A, me, d, reload, inicial }) {
   const { b, mal, pide, hora } = useBingo(A, inicial), j = b?.on ? b.juego : null
-  const [secs, setSecs] = useState(6), [busy, setBusy] = useState(false), [canta, setCanta] = useState(() => cantaSola(me))
+  const [secs, setSecs] = useState(6), [busy, setBusy] = useState(false), [eligeVoz, setEligeVoz] = useState(() => localStorage.getItem('tp_bingo_voz'))
+  const canta = eligeVoz == null ? !!(j ? j.opener === me.id : b?.mando) : eligeVoz === '1' // si no se ha elegido, canta el móvil de quien saca el bombo
   const [abierta, setAbierta] = useState(null), [cerrada, setCerrada] = useState(null) // partidas que se están viendo o que se han cerrado a mano
   const [menos, setMenos] = useState(0) // lo pagado que aún no sale en el saldo de fuera
-  const voz = (v) => { localStorage.setItem('tp_bingo_voz', v ? '1' : '0'); setCanta(v); sfx.tap(); if (v) bingoSon.di('inicio') }
+  const voz = (v) => { localStorage.setItem('tp_bingo_voz', v ? '1' : '0'); setEligeVoz(v ? '1' : '0'); sfx.tap(); if (v) bingoSon.di('inicio') }
   const hace = async (f, luego) => { setBusy(true); try { await f(); luego?.() } catch (e) { notify(e.message) } await pide(); setBusy(false) }
   useEffect(() => { setMenos(0) }, [d.yo.saldo])
   // Con cartón se entra solo al empezar; quien solo mira, cuando quiera
