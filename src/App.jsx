@@ -19,6 +19,7 @@ import { MisionDemo } from './screens/Mision'
 import { FraseDemo } from './screens/Frase'
 import Admin from './screens/Admin'
 import Arcade from './screens/Arcade'
+import EntradaZonas from './zonas/Entrada'
 import { AvisoTrofeos, Entrega, nuevos, useTrofeos } from './screens/Trofeos'
 import { markSeen } from './trofeos'
 import AnuncioCasino from './screens/AnuncioCasino'
@@ -32,6 +33,7 @@ const Casino = lazy(() => import('./screens/Casino'))
 const CasinoDemo = lazy(() => import('./screens/CasinoDemo')) // ensayo con datos inventados: /?casino=1 (o /?muneco=1, directo al editor del muñeco, y /?blackjack=1 o /?poker=1, a esas mesas)
 const CarrerasDemo = lazy(() => import('./screens/CarrerasDemo')) // ensayo con datos inventados: /?carreras=1
 const BingoDemo = lazy(() => import('./screens/BingoDemo')) // ensayo con datos inventados: /?bingo=1
+const ZonasDemo = lazy(() => import('./zonas/ZonasDemo')) // ensayo del juego de zonas por equipos: /?zonas=1
 const TrofeosDemo = lazy(() => import('./screens/TrofeosDemo')) // ensayo con datos inventados: /?trofeos=1
 const ImpostorDemo = lazy(() => import('./screens/ImpostorDemo')) // ensayo con compañeros inventados: /?impostor=1
 
@@ -123,6 +125,7 @@ export default function App() {
   if (q.get('blackjack')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="blackjack" /></Suspense>
   if (q.get('carreras')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CarrerasDemo /></Suspense>
   if (q.get('bingo')) return <Suspense fallback={<div className="loading">Cargando…</div>}><BingoDemo /></Suspense>
+  if (q.get('zonas')) return <Suspense fallback={<div className="loading">Cargando…</div>}><ZonasDemo /></Suspense>
   if (q.get('casino')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo /></Suspense>
   if (q.get('ensayo')) return <Ensayo k={q.get('ensayo')} q={q} G={GAMES[q.get('ensayo')]} />
   if (q.get('portada')) return <CoverDemo k={q.get('portada')} q={q} />
@@ -228,6 +231,7 @@ function Main() {
       </header>
       <main key={tab}>
         {tab !== 'muro' && <AvisoTrofeos list={nuevo} onOpen={() => setEntrega(nuevo)} />}
+        {(tab === 'hoy' || tab === 'salon') && <EntradaZonas A={A} me={me} />}
         {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={setDay} trofeos={trofeos} goTrophies={() => setTab('yo')} onHack={setHack} casino={casino} goCasino={() => goCasino(null)} goRanking={() => setTab('ranking')} />}
         {tab !== 'casino' && <AvisoBroma d={casino} me={me} onOpen={goCasino} />}
         {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} trofeos={trofeos} />}
