@@ -4,6 +4,7 @@ import { Avatar } from '../caras'
 import { corto, quien } from '../casino'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
+import { CaraDelDia, PLACA, estadoDe } from '../ruina'
 import { sfx } from '../games/sfx'
 import { ask, notify, useWakeLock } from '../ui'
 import { Fichas } from './Casino'
@@ -55,7 +56,7 @@ function Marcador({ hoy, d, me }) {
     <>
       <h3>El marcador de hoy</h3>
       <div className="bj-hitos">{hitos.map(([i, t, q, n]) => <div key={t}><i>{i}</i><small>{t}</small><b>{q}</b><em>{n}</em></div>)}</div>
-      <ol className="bj-lista">{hoy.map((x) => { const p = quien(d, x.id), pos = 1 + hoy.filter((y) => y.n > x.n).length; return <li key={x.id} className={x.id === me.id ? 'yo' : ''}><span>{pos}</span><Avatar name={p.name} emoji={p.emoji} size={30} /><b>{N(x.id)}</b><small>{x.rondas} {x.rondas === 1 ? 'ronda' : 'rondas'}</small><em className={x.n > 0 ? 'mas' : x.n < 0 ? 'menos' : ''}>{firma(x.n)}</em></li> })}</ol>
+      <ol className="bj-lista">{hoy.map((x) => { const p = quien(d, x.id), pos = 1 + hoy.filter((y) => y.n > x.n).length; return <li key={x.id} className={x.id === me.id ? 'yo' : ''}><span>{pos}</span><CaraDelDia p={p} n={x.n} rey={x.n > 0 && x.n === rey.n} /><div><b>{N(x.id)}</b><small>{x.rondas} {x.rondas === 1 ? 'ronda' : 'rondas'}{x.n < 0 && ` · ${estadoDe(x.n)}`}</small>{x.n <= -PLACA && <u>🏦 Mecenas de la banca</u>}</div><em className={x.n > 0 ? 'mas' : x.n < 0 ? 'menos' : ''}>{firma(x.n)}</em></li> })}</ol>
     </>
   )
 }
