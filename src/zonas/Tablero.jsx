@@ -6,6 +6,7 @@ import { REFUERZO, icono } from './arte'
 import { CIFRAS } from './config'
 import { H, VISTA } from './mapa'
 import { completo, destinos, en, esPicaro, orden, suyos } from './reglas'
+import { usePantalla } from './pantalla'
 import { tablero } from './sitio'
 
 export const src = (j, mood = 'idle') => (j.extra ? REFUERZO[j.extra] : faceSrc(j.name, mood))
@@ -38,13 +39,16 @@ function Ficha({ j, x, y, r, jefe, sel, picaro, cae, onClick }) {
 const R = 10.2
 const DADO = 'M-6 -6h12v12h-12z' // el dado que presta quien apoya
 // planes: [plan de ellas, plan de ellos], null el que no se puede ver. validas: { zona: 'pie' | 'bus' | 'apoyo' }, las que se pueden tocar ahora. letreros: { zona: { txt, tono } }. mio: equipo de quien mira, que es quien ve a su pícaro; el del rival solo sale si se ha dejado ver
+const Trazo = ({ d }) => <svg viewBox="0 0 24 24" width="20"><path d={d} fill="none" stroke="currentColor" strokeWidth="2.800" strokeLinejoin="round" strokeLinecap="round" /></svg>
+
 export default function Tablero({ S, M, T, mio, planes, sel, onZona, onCara, jefes = [], letreros = {}, validas, marca, foco, entra, children }) {
   const caja = useRef(null), hoja = useRef(null), v = useRef({ x: 0, y: 0, z: 1, w: 1, h: 1, min: 1 }), toque = useRef({ p: new Map(), fue: 0 })
-  const vale = (i) => !validas || !!validas[i]
+  const llena = usePantalla(), vale = (i) => !validas || !!validas[i]
 
   const pinta = (suave) => {
     const a = v.current, k = a.w / VISTA.w, W = a.w * a.z, H = VISTA.h * k * a.z
     a.x = W < a.w ? (a.w - W) / 2 : Math.min(0, Math.max(a.w - W, a.x)); a.y = H < a.h ? (a.h - H) / 2 : Math.min(0, Math.max(a.h - H, a.y))
+    caja.current.dataset.movido = a.tocado ? 1 : 0 // el botón de ver el tablero entero solo sale si te has acercado
     const s = hoja.current.style; s.transition = suave ? 'transform .5s cubic-bezier(.3,.8,.3,1)' : 'none'; s.transform = `translate3d(${a.x}px,${a.y}px,0) scale(${a.z})`
     // letras y fichas crecen menos que el mapa, para que al acercarse se vea la maqueta
     s.setProperty('--fs', `${Math.min(15.5, 12.4 / Math.pow(a.z * k, 0.72)).toFixed(2)}px`)
@@ -71,7 +75,7 @@ export default function Tablero({ S, M, T, mio, planes, sel, onZona, onCara, jef
       t.p.set(e.pointerId, b)
     }
     const sube = (e) => { t.p.delete(e.pointerId) }
-    const rueda = (e) => { e.preventDefault(); if (e.ctrlKey || Math.abs(e.deltaY) > 40) zoom(Math.exp(-e.deltaY * 0.0022), ...pto(e)); else { v.current.y -= e.deltaY; v.current.x -= e.deltaX; pinta() } }
+    const rueda = (e) => { e.preventDefault(); if (e.ctrlKey || Math.abs(e.deltaY) > 40) zoom(Math.exp(-e.deltaY * 0.0022), ...pto(e)); else { v.current.tocado = 1; v.current.y -= e.deltaY; v.current.x -= e.deltaX; pinta() } }
     const clic = (e) => { if (t.fue >= 7) { e.stopPropagation(); e.preventDefault() } } // era arrastrar, no tocar
     el.addEventListener('pointerdown', baja); el.addEventListener('pointermove', mueve); for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, sube); el.addEventListener('wheel', rueda, { passive: false }); el.addEventListener('click', clic, true); el.zoom = (f) => zoom(f, v.current.w / 2, v.current.h / 2)
     return () => { el.removeEventListener('pointerdown', baja); el.removeEventListener('pointermove', mueve); for (const k of ['pointerup', 'pointercancel']) el.removeEventListener(k, sube); el.removeEventListener('wheel', rueda); el.removeEventListener('click', clic, true) }
@@ -120,7 +124,9 @@ export default function Tablero({ S, M, T, mio, planes, sel, onZona, onCara, jef
         </svg>
       </div>
       {children}
-      <div className="zo-lupa"><button className="entero" onClick={() => { v.current.tocado = 0; todo() }} aria-label="Ver el tablero entero"><svg viewBox="0 0 24 24" width="20"><path d="M3 9v-6h6M21 9v-6h-6M3 15v6h6M21 15v6h-6" fill="none" stroke="currentColor" strokeWidth="2.800" strokeLinejoin="round" strokeLinecap="round" /></svg></button><button onClick={() => caja.current.zoom(1.5)} aria-label="Acercar">+</button><button onClick={() => caja.current.zoom(1 / 1.5)} aria-label="Alejar">−</button></div>
+      <div className="zo-lupa"><button className="entero" onClick={() => { v.current.tocado = 0; todo() }} aria-label="Ver el tablero entero"><Trazo d="M10 3a7 7 0 1 0 .01 0M15.200 15.200l6 6M7 10h6" /></button>
+        {llena.puede && <button className="llena" onClick={llena.cambia} aria-label={llena.llena ? 'Salir de pantalla completa' : 'Pantalla completa'}><Trazo d={llena.llena ? 'M9 3v6h-6M15 3v6h6M9 21v-6h-6M15 21v-6h6' : 'M3 9v-6h6M21 9v-6h-6M3 15v6h6M21 15v6h-6'} /></button>}
+        <button onClick={() => caja.current.zoom(1.5)} aria-label="Acercar">+</button><button onClick={() => caja.current.zoom(1 / 1.5)} aria-label="Alejar">−</button></div>
     </div>
   )
 }

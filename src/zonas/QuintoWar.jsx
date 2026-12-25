@@ -12,6 +12,7 @@ import Practica from './Practica'
 import { Cara, src } from './Tablero'
 import { intro } from './historia'
 import { creaMapa } from './mapa'
+import { sal } from './pantalla'
 import { nueva, suyos } from './reglas'
 import { contenido, descifra, ponFechas, tablero } from './sitio'
 import { EQ, LOS, TUYA, mayus } from './textos'
@@ -24,6 +25,7 @@ export default function QuintoWar({ A, me, x, onCambia, onClose }) {
   const [listo, setListo] = useState(false), [err, setErr] = useState(''), [ve, setVe] = useState(null), [ocupado, setOcupado] = useState(false), [carta, setCarta] = useState(null)
   useEffect(() => { let vivo = true; setErr(''); descifra(x.llave).then(() => vivo && setListo(true)).catch(() => vivo && setErr('No se ha podido cargar. Mira si tienes conexión.')); return () => { vivo = false } }, [x.llave, err === 'otra'])
   ponFechas(x.plan)
+  useEffect(() => sal, [])
   useWakeLock(true); useOcupado(true); useAtras(true, () => (carta ? setCarta(null) : ve ? setVe(null) : onClose()))
   const T = listo ? contenido() : null, M = useMemo(() => T && creaMapa(T.zonas), [T]), S = useMemo(() => T && nueva(M, T.gente), [T])
   const yo = T ? Math.max(0, T.gente.findIndex((g) => g[0] === (me.hidden || me.tester ? 'Miguel' : me.name))) : 0
