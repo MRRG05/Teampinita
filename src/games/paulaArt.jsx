@@ -375,6 +375,11 @@ function BustSvg({ k, mood, coat }) {
   )
 }
 export const bustSrc = (k, mood = 'idle', coat = false) => uri(`b-${k}-${mood}-${coat}`, <BustSvg k={k} mood={mood} coat={coat} />)
+// Cabeza suelta y melena suelta (va detrás del cuerpo) para muñecos de cuerpo entero dibujados en canvas
+const Solo = ({ children }) => <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 -10 120 120">{children}</svg>
+export const headSrc = (k, mood = 'idle') => uri(`h-${k}-${mood}`, <Solo><g transform="translate(60 40) scale(0.86) translate(-50 -50)"><Head p={{ ...(PEOPLE[k] || EXTRA[k]), back: null }} mood={mood} /></g></Solo>)
+export const maneSrc = (k) => ((PEOPLE[k] || EXTRA[k]).back ? uri(`mane-${k}`, <Solo><Mane p={PEOPLE[k] || EXTRA[k]} /></Solo>) : null)
+export const shirtOf = (k) => (PEOPLE[k] || EXTRA[k]).shirt
 export const paulaSrc = (mood = 'idle', outfit = 'teacher') => uri(`p-${mood}-${outfit}`, <PaulaSvg mood={mood} outfit={outfit} />)
 export const guiriSrc = (k, mood = 'wait') => uri(`g-${k}-${mood}`, <GuiriSvg k={k} mood={mood} />)
 export const marioSrc = (mood = 'idle') => uri(`m-${mood}`, <MarioSvg mood={mood} />)
