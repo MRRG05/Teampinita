@@ -4,6 +4,7 @@ import { Avatar } from '../caras'
 import { corto, quien } from '../casino'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
+import { CaraDelDia, PLACA, estadoDe } from '../ruina'
 import { sfx } from '../games/sfx'
 import { ask, notify, useWakeLock } from '../ui'
 import { Fichas } from './Casino'
@@ -55,7 +56,7 @@ function Marcador({ hoy, d, me }) {
     <>
       <h3>El marcador de hoy</h3>
       <div className="bj-hitos">{hitos.map(([i, t, q, n]) => <div key={t}><i>{i}</i><small>{t}</small><b>{q}</b><em>{n}</em></div>)}</div>
-      <ol className="bj-lista">{hoy.map((x) => { const p = quien(d, x.id), pos = 1 + hoy.filter((y) => y.n > x.n).length; return <li key={x.id} className={x.id === me.id ? 'yo' : ''}><span>{pos}</span><Avatar name={p.name} emoji={p.emoji} size={30} /><b>{N(x.id)}</b><small>{x.rondas} {x.rondas === 1 ? 'ronda' : 'rondas'}</small><em className={x.n > 0 ? 'mas' : x.n < 0 ? 'menos' : ''}>{firma(x.n)}</em></li> })}</ol>
+      <ol className="bj-lista">{hoy.map((x) => { const p = quien(d, x.id), pos = 1 + hoy.filter((y) => y.n > x.n).length; return <li key={x.id} className={x.id === me.id ? 'yo' : ''}><span>{pos}</span><CaraDelDia p={p} n={x.n} rey={x.n > 0 && x.n === rey.n} /><div><b>{N(x.id)}</b><small>{x.rondas} {x.rondas === 1 ? 'ronda' : 'rondas'}{x.n < 0 && ` · ${estadoDe(x.n)}`}</small>{x.n <= -PLACA && <u>🏦 Mecenas de la banca</u>}</div><em className={x.n > 0 ? 'mas' : x.n < 0 ? 'menos' : ''}>{firma(x.n)}</em></li> })}</ol>
     </>
   )
 }
@@ -157,7 +158,7 @@ function Mesa({ A, me, d, onClose }) {
     const gana = new Set(t.manos.filter((x) => x.pago > x.bet).map((x) => x.p)); let i = 0
     gana.forEach((id) => { const n = t.manos.filter((x) => x.p === id).reduce((s, x) => s + x.pago - x.bet, 0); fx.fichas(n, [50, 14], donde(id), { max: gana.size > 6 ? 3 : 6, ms: 620, arco: 30, delay: 150 + i++ * 70 }) })
     const jugaron = new Set(t.manos.map((x) => x.p)).size, sb = suma(t.banca)
-    if (bjMio) fx.cartel('¡Cobras 3 a 2!', 'mano', 2000)
+    if (bjMio) fx.cartel('¡Cobras 2 a 1!', 'mano', 2000)
     else if (jugaron > 2 && gana.size === jugaron) fx.cartel('¡Banca desplumada!', 'mano', 2200)
     else if (sb > 21 && gana.size) fx.cartel('¡La banca se pasa!', 'mano', 1800)
     else if (sb === 21 && nb === 2 && jugaron) fx.cartel('Blackjack de la banca', '', 1800)
@@ -196,7 +197,7 @@ function Mesa({ A, me, d, onClose }) {
     <div className="pk-show bj" role="dialog" aria-modal="true">
       <div className="pk-top"><button onClick={salir}>Salir</button><span><b>Mesa de blackjack</b><small>{mal > 2 ? 'Sin conexión, reintentando…' : deLaBanca(banca && !fin ? t.neto + t.manos.reduce((a, x) => a + x.pago - x.bet, 0) : t.neto)}</small></span><button aria-label="Cómo se juega" onClick={() => setAbre('ayuda')}>?</button></div>
       <div ref={tapete} className={`bj-tapete n${otros.length > 8 ? 13 : otros.length > 4 ? 8 : 4}`}>
-        <div className="bj-fieltro"><svg viewBox="0 0 400 120" aria-hidden="true"><path id="bjarco" d="M18 12Q200 128 382 12" fill="none" /><text><textPath href="#bjarco" startOffset="50%" textAnchor="middle">EL BLACKJACK PAGA 3 A 2</textPath></text></svg></div>
+        <div className="bj-fieltro"><svg viewBox="0 0 400 120" aria-hidden="true"><path id="bjarco" d="M18 12Q200 128 382 12" fill="none" /><text><textPath href="#bjarco" startOffset="50%" textAnchor="middle">EL BLACKJACK PAGA 2 A 1</textPath></text></svg></div>
         <div className="bj-banca">
           <img className={`bj-crupier ${cara} ${juego || apostando ? '' : 'curra'}`} src={crupier(cara)} alt="" />
           <p key={dice} className="bj-dice" aria-live="polite">{dice}</p>

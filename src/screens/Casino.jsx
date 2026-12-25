@@ -73,7 +73,7 @@ export default function Casino({ A, me, d, reload, ir }) {
       {sala === 'poker' && d.poker && <Poker {...P} mesa={mesa} onMesa={() => setMesa(null)} />}
       {sala === 'blackjack' && bj && <Suspense fallback={<div className="cs-felt"><p className="cs-ask">Abriendo la mesa…</p></div>}><Blackjack {...P} ve={bj} /></Suspense>}
       {sala === 'retos' && <Retos {...P} />}
-      {sala === 'tienda' && <Tienda key={seccion} {...P} seccion={seccion ? 'moneda' : null} victima={ir?.victima} editor={ir?.editor} />}
+      {sala === 'tienda' && <Tienda key={seccion} {...P} seccion={seccion ? 'moneda' : ir?.seccion || null} victima={ir?.victima} editor={ir?.editor} />}
       {sala === 'ricos' && <Ricos {...P} />}
       <p className="cs-legal">Las piñitas son de mentira: no se compran, no se cambian por nada y no dan puntos en la liga.</p>
     </div>

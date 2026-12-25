@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { crupier } from '../blackjack'
-import { Muneco } from '../caras'
+import { Avatar, Muneco } from '../caras'
 import { marcar, vistos } from '../casino'
+import { crupierSrc } from '../crupier'
 import { fanfarria } from '../fanfarria'
+import { LOGOS } from '../logos'
+import { cartaFina } from '../poker'
 import { Titulo } from '../games/portada'
 import { sfx } from '../games/sfx'
 import { lookDe } from '../looks'
-import { JAMON } from '../poker'
 import { PINITA, simboloSrc } from '../tiendaArt'
 import { useAtras, useOcupado } from '../ui'
 import { LLUVIA, libre } from './AnuncioCasino'
@@ -19,12 +21,15 @@ const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta
 // Lo nuevo, de más a menos importante. Para anunciar otra cosa, se añade aquí con su clave: solo saldrá lo que cada persona no haya visto
 // pronto: todavía no se ha abierto. Se cuenta como adelanto y, cuando se abra, vuelve a salir ya como noticia
 const NOTICIAS = [
-  { k: 'jamon', titular: 'MESA JAMÓN', foto: JAMON, boton: 'Ir a la Mesa Jamón', img: () => <img src={JAMON} alt="" />, t: 'Nueva mesa de póker', s: () => 'Ciegas de 2 y 5. Se entra con 50 a 400 piñitas.', ir: { sala: 'poker', mesa: 4 } },
+  { k: 'elfos', titular: 'PÓKER CON LA L', foto: LOGOS.elfos, boton: 'Ir a la Mesa L', img: () => <img src={LOGOS.elfos} alt="" />, t: 'Mesa L (prácticas)', s: () => 'Tú contra dos elfos, barato y sin prisa. Y si estás sin piñitas, la casa te presta 20 fichas.', ir: { sala: 'poker', mesa: 'elfos' } },
+  { k: 'cartas', titular: 'BARAJA NUEVA', foto: cartaFina(24), boton: 'Ir al póker', img: () => <img src={cartaFina(24)} alt="" />, t: 'Baraja nueva', s: () => 'Con reyes, reinas y jotas de la familia. Y Don Piña viene con más carácter.', ir: { sala: 'poker' } },
+  { k: 'crupier', titular: 'NUEVO CRUPIER', foto: crupierSrc('guino'), boton: 'Ir a la Mesa Jamón', img: () => <img src={crupierSrc('guino')} alt="" />, t: 'Don Piña reparte en la Mesa Jamón', s: () => 'Ciegas de 2 y 5, tapete nuevo y su propia baraja. Se entra con 50 a 400.', ir: { sala: 'poker', mesa: 4 } },
   { k: 'poker2', titular: 'PÓKER A LO GRANDE', img: () => <i>🃏</i>, t: 'Póker con más piques', s: () => 'Mesas con la ciega más alta, enseña tu farol, tira tomates y mira quién gana más.', ir: { sala: 'poker' } },
   { k: 'blackjack', titular: 'BLACKJACK ACTIVADO', img: () => <img src={crupier('gana')} alt="" />, boton: 'Ir al blackjack', t: 'Blackjack', s: () => 'Todos a la vez contra la banca. Está en el casino.', regalo: true, ir: { sala: 'blackjack' } },
   { k: 'traga', titular: 'TRAGAPERRAS MEJORADA', img: () => <img src={simboloSrc('bonus')} alt="" />, t: 'Tragaperras mejorada', s: (pronto) => (pronto ? 'Hoy a las 16:00 se abren la ronda bonus y el cofre.' : 'Con ronda bonus de tiradas gratis y un cofre que se llena al jugar.'), regalo: true, pronto: (d) => !d.traga?.bonus, ir: { sala: 'traga' } },
   { k: 'buzon', titular: 'BUZÓN DE PALABRAS', img: () => <i>📮</i>, t: 'Buzón de palabras', s: () => `Mete palabras para El impostor. ${cuandoImpostor()}`, ir: { impostor: true } },
   { k: 'atuendos', titular: 'ATUENDOS DE LUJO', img: (me) => <Muneco name={me.name} look={{ ...lookDe(me.name), broma: null, ropacol: null, ropa: 'ropa-lentejuelas' }} />, t: 'Atuendos nuevos', s: () => 'Cinco de lujo, de 500 a 1.000 piñitas, y más ojos, peinados, gafas y barbas.', ir: { sala: 'tienda', editor: 'ropa' } },
+  { k: 'adornos', titular: 'MARCOS Y TÍTULOS NUEVOS', img: (me) => <Avatar name={me.name} emoji={me.emoji} size={42} look={{ ...lookDe(me.name), broma: null, gorro: null, marco: 'marco-dragon' }} />, t: 'Marcos y títulos nuevos', s: () => '13 marcos y 19 títulos más en la tienda, desde 30 piñitas.', ir: { sala: 'tienda', seccion: 'marco' } },
 ]
 
 export default function Novedades({ d, me, pausa, onOpen }) {

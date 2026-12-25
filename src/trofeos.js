@@ -41,6 +41,7 @@ export const TROFEOS = [
   { id: 'fenix', cat: 'secreto', icon: '🐣', name: 'De la basura al podio', hint: 'Lo que baja, a veces sube', goals: [1], what: () => 'Quedaste último en un juego y al día siguiente (o más tarde) entre los 3 primeros' },
   { id: 'fiesta', cat: 'secreto', icon: '😈', name: 'Aguafiestas', hint: 'No era tu día. Era el suyo', goals: [1], what: () => 'Ganaste un juego dejando segundo a su homenajeado' },
   { id: 'patata', cat: 'secreto', icon: '🥔', name: 'Cero patatero', hint: 'También tiene su mérito', goals: [1], what: () => 'Contestaste todo el trivial sin acertar ni una' },
+  { id: 'mecenas', cat: 'secreto', icon: '🏦', name: 'Mecenas de la banca', hint: 'La banca te ha puesto una placa con tu nombre', goals: [1], what: () => 'Te dejaste 500 piñitas en un solo día de blackjack' },
 ]
 // El de cada uno
 const OWN = {
@@ -88,6 +89,7 @@ export function trophies(b, st) {
       if (d.ok) add(p.name, 'segunda', m.up)
     }
     max(p.name, 'muro', p.wrote); max(p.name, 'fans', p.likes); max(p.name, 'bola', p.bets)
+    if (p.bj >= 500) max(p.name, 'mecenas', 1)
   }
 
   // --- resultados (solo jornadas cerradas)
