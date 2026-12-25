@@ -13,6 +13,8 @@ const TODOS = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, seat: i + 1, lo
 export function mesaDemo(x) {
   const una = (id, name, cap, secs, bots, mas) => unaMesa({ ...x, id, name, cap, secs, BOTS: bots, sb: 1, bb: 2, desde: 20, hasta: 200, ...mas })
   const mesas = [una(3, 'Gran Mesa Piñita', 14, 20, TODOS.filter((b) => b.id !== x.ME), { escalones: [[1, 2, 200], [2, 4, 300], [3, 6, 400], [5, 10, 500], [10, 20, 600]], cada: 60 }), una(1, 'Mesa Turrón', 8, 30, CUATRO), una(2, 'Mesa Mazapán', 8, 30, []), una(4, 'Mesa Jamón', 8, 30, CUATRO.map((b) => ({ ...b, id: b.id + 1 })), { sb: 2, bb: 5, desde: 50, hasta: 400 }), una(5, 'Gran Mesa Marisco', 14, 20, [], { sb: 5, bb: 10, desde: 100, hasta: 500, bloqueada: true })]
+  // La de practicar, solo mía. Aquí los elfos son dos más de los que juegan solos; en la app los lleva el servidor (supabase/085_elfos.sql)
+  const elfos = una('elfos', 'Mesa L (prácticas)', 8, 30, [{ id: -1, seat: 4, loco: 0.12 }, { id: -2, seat: 6, loco: 0.5 }], { hasta: 50 }), hoy = () => { const s = elfos.ver().seats.find((y) => y.id === x.ME); return s ? s.stack - s.buyin : 0 }
   const mia = () => mesas.find((m) => m.gente().includes(x.ME))
   return {
     gente: () => mesas.flatMap((m) => m.gente()),
@@ -24,6 +26,11 @@ export function mesaDemo(x) {
       if (mia() && mia() !== m) x.fallo('Ya estás en otra mesa')
       m.sentar(n)
     },
+    mesaElfos: () => ({
+      estado: async () => ({ sentado: elfos.ver().seats.some((s) => s.id === x.ME), hoy: hoy(), tope: 60 }), hoy,
+      poker: async () => ({ ...elfos.ver(), libre: true, hoy: hoy(), tope: 60 }),
+      pokerSit: async (_, n) => { elfos.sentar(n); elfos.sigue() }, pokerSigue: async () => elfos.sigue(), pokerAct: async (...a) => elfos.actuar(...a), pokerLeave: async () => elfos.salir(),
+    }),
     pokerAct: async (...a) => mia() ? mia().actuar(...a) : x.fallo('Ahora no te toca'),
     pokerLeave: async () => mia()?.salir(),
     pokerSay: async (t) => mia()?.decir(t),
@@ -122,7 +129,7 @@ function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS, sb, bb, d
   const llena = () => { if (!t.seats.length) t.seats = BOTS.map((b) => nuevo(b.id, b.seat, bb * (30 + rnd(60)))) }
   function avanza() {
     if (t.stage === 'wait' || t.stage === 'show') {
-      if (Date.now() < t.next) return
+      if (id === 'elfos' ? t.next || !yo() : Date.now() < t.next) return // con los elfos, la siguiente mano la pide la persona
       t.seats.forEach((s) => { if (s.id !== ME && s.stack < 5 * t.bb) { s.stack += 50 * t.bb; s.buyin += 50 * t.bb } })
       if (t.seats.filter((s) => s.stack > 0).length > 1) reparte()
       return
@@ -158,6 +165,7 @@ function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS, sb, bb, d
       const quita = () => { t.seats = t.seats.filter((x) => !x.fuera) }
       if (['wait', 'show'].includes(t.stage)) quita(); else { s.id = 0; s.fuera = true; const i = setInterval(() => { if (['wait', 'show'].includes(t.stage)) { quita(); clearInterval(i) } }, 200) }
     },
+    sigue: () => { t.next = 0 },
     decir: (x) => { const s = yo(); if (s) dice(s, x) },
     avisar: () => { avisado = true },
   }
