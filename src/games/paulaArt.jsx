@@ -12,9 +12,11 @@ const SKIN = '#f6cfac', SKIN_D = '#e3ad86', INK = '#2a1a10', BLUSH = '#f59a9a'
 function Eyes({ mood, y = 50, color = INK }) {
   const L = 39, R = 61
   if (mood === 'happy') return <g stroke={color} strokeWidth="2.8" fill="none" strokeLinecap="round"><path d={`M${L - 6} ${y + 1} q6 -6 12 0`} /><path d={`M${R - 6} ${y + 1} q6 -6 12 0`} /></g>
+  if (mood === 'sleep') return <g stroke={color} strokeWidth="2.8" fill="none" strokeLinecap="round"><path d={`M${L - 6} ${y} q6 6 12 0`} /><path d={`M${R - 6} ${y} q6 6 12 0`} /></g>
+  if (mood === 'stir') return <g><path d={`M${L - 6} ${y} q6 5 12 0`} stroke={color} strokeWidth="2.8" fill="none" strokeLinecap="round" /><ellipse cx={R} cy={y} rx="5.4" ry="4.6" fill="#fff" stroke={color} strokeWidth="1.4" /><circle cx={R} cy={y + 0.8} r="2.5" fill={color} /><path d={`M${R - 6.4} ${y - 1.6} q6.4 -4.6 12.8 0`} stroke={color} strokeWidth="2.8" fill="none" strokeLinecap="round" /></g>
   if (mood === 'naughty') return <g><path d={`M${L - 6} ${y} q6 -5 12 0`} stroke={color} strokeWidth="2.8" fill="none" strokeLinecap="round" /><ellipse cx={R} cy={y} rx="3.6" ry="4.4" fill={color} /><circle cx={R + 1.3} cy={y - 1.6} r="1.3" fill="#fff" /><path d={`M${L - 7} ${y - 9} l12 3 M${R + 7} ${y - 9} l-12 3`} stroke={color} strokeWidth="2.2" strokeLinecap="round" /></g>
   if (mood === 'sad') return <g><path d={`M${L - 6} ${y - 7} l10 -3 M${R + 6} ${y - 7} l-10 -3`} stroke={color} strokeWidth="2" strokeLinecap="round" /><ellipse cx={L} cy={y} rx="3.4" ry="4" fill={color} /><ellipse cx={R} cy={y} rx="3.4" ry="4" fill={color} /><path d={`M${L - 1} ${y + 5} q-3 6 0 8 q3 -2 0 -8z`} fill="#8fd3ff" /></g>
-  if (mood === 'angry') return <g><path d={`M${L - 7} ${y - 8} l12 4 M${R + 7} ${y - 8} l-12 4`} stroke={color} strokeWidth="2.6" strokeLinecap="round" /><ellipse cx={L} cy={y} rx="3.4" ry="3.4" fill={color} /><ellipse cx={R} cy={y} rx="3.4" ry="3.4" fill={color} /></g>
+  if (mood === 'angry' || mood === 'shout') return <g><path d={`M${L - 7} ${y - 8} l12 4 M${R + 7} ${y - 8} l-12 4`} stroke={color} strokeWidth="2.6" strokeLinecap="round" /><ellipse cx={L} cy={y} rx="3.4" ry="3.4" fill={color} /><ellipse cx={R} cy={y} rx="3.4" ry="3.4" fill={color} /></g>
   if (mood === 'oops' || mood === 'hand') return <g><circle cx={L} cy={y} r="6" fill="#fff" stroke={color} strokeWidth="1.5" /><circle cx={R} cy={y} r="6" fill="#fff" stroke={color} strokeWidth="1.5" /><circle cx={L + (mood === 'hand' ? 0 : 0)} cy={y + (mood === 'hand' ? -1.5 : 0.5)} r="2.6" fill={color} /><circle cx={R} cy={y + (mood === 'hand' ? -1.5 : 0.5)} r="2.6" fill={color} /></g>
   if (mood === 'crave') return <g fill="#ff5a8a"><path d={`M${L} ${y + 4} l-5 -5 a3 3 0 0 1 5 -3 a3 3 0 0 1 5 3z`} /><path d={`M${R} ${y + 4} l-5 -5 a3 3 0 0 1 5 -3 a3 3 0 0 1 5 3z`} /></g>
   if (mood === 'dizzy') return <g stroke={color} strokeWidth="2.2" strokeLinecap="round"><path d={`M${L - 4} ${y - 4} l8 8 M${L + 4} ${y - 4} l-8 8`} /><path d={`M${R - 4} ${y - 4} l8 8 M${R + 4} ${y - 4} l-8 8`} /></g>
@@ -25,6 +27,9 @@ function Mouth({ mood, y = 63 }) {
   if (mood === 'sad' || mood === 'angry') return <path d={`M44 ${y + 3} q6 -6 12 0`} stroke="#7a2e1e" strokeWidth="2.4" fill="none" strokeLinecap="round" />
   if (mood === 'oops' || mood === 'hand') return <ellipse cx="50" cy={y + 1} rx="4.5" ry="5.5" fill="#7a1f2a" />
   if (mood === 'crave') return <g><path d={`M43 ${y} q7 6 14 0`} stroke="#7a2e1e" strokeWidth="2.2" fill="none" strokeLinecap="round" /><path d={`M55 ${y + 3} q-2 6 1 8 q3 -2 -1 -8z`} fill="#9fdcff" /></g>
+  if (mood === 'sleep') return <ellipse cx="50" cy={y + 1} rx="3.6" ry="3" fill="#7a1f2a" />
+  if (mood === 'stir') return <path d={`M43 ${y + 1} q4 3 7 0 q3 -3 7 0`} stroke="#7a2e1e" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+  if (mood === 'shout') return <g><ellipse cx="50" cy={y + 2} rx="9" ry="8.5" fill="#7a1f2a" /><path d={`M43 ${y - 3} q7 -4 14 0 l-1 2.6 h-12z`} fill="#fff" /><ellipse cx="50" cy={y + 7} rx="5" ry="3" fill="#ff7a86" /></g>
   if (mood === 'dizzy') return <path d={`M42 ${y + 2} q4 -4 8 0 q4 4 8 0`} stroke="#7a2e1e" strokeWidth="2.2" fill="none" strokeLinecap="round" />
   return <path d={`M44 ${y - 1} q6 5 12 0`} stroke="#7a2e1e" strokeWidth="2.4" fill="none" strokeLinecap="round" />
 }
@@ -375,6 +380,11 @@ function BustSvg({ k, mood, coat }) {
   )
 }
 export const bustSrc = (k, mood = 'idle', coat = false) => uri(`b-${k}-${mood}-${coat}`, <BustSvg k={k} mood={mood} coat={coat} />)
+// Cabeza suelta y melena suelta (va detrás del cuerpo) para muñecos de cuerpo entero dibujados en canvas
+const Solo = ({ children }) => <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 -10 120 120">{children}</svg>
+export const headSrc = (k, mood = 'idle') => uri(`h-${k}-${mood}`, <Solo><g transform="translate(60 40) scale(0.86) translate(-50 -50)"><Head p={{ ...(PEOPLE[k] || EXTRA[k]), back: null }} mood={mood} /></g></Solo>)
+export const maneSrc = (k) => ((PEOPLE[k] || EXTRA[k]).back ? uri(`mane-${k}`, <Solo><Mane p={PEOPLE[k] || EXTRA[k]} /></Solo>) : null)
+export const shirtOf = (k) => (PEOPLE[k] || EXTRA[k]).shirt
 export const paulaSrc = (mood = 'idle', outfit = 'teacher') => uri(`p-${mood}-${outfit}`, <PaulaSvg mood={mood} outfit={outfit} />)
 export const guiriSrc = (k, mood = 'wait') => uri(`g-${k}-${mood}`, <GuiriSvg k={k} mood={mood} />)
 export const marioSrc = (mood = 'idle') => uri(`m-${mood}`, <MarioSvg mood={mood} />)

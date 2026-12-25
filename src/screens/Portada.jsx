@@ -13,7 +13,7 @@ const ART = import.meta.glob('../assets/portadas/*.webp', { eager: true, query: 
 export const art = (k) => ART[`../assets/portadas/${k}.webp`]
 const TINT = {
   amor: ['#ffd0dc', '#b3204a'], arbol: ['#ffe27a', '#1d7a48'], bombero: ['#ffd45a', '#c2262e'], dosis: ['#a8f0e4', '#127a80'], embolio: ['#ffd45a', '#a5122c'],
-  equipaje: ['#ffd45a', '#1f4fa8'], jefe: ['#ffd45a', '#7a1f2e'], leo: ['#ffe9a0', '#5a3fa0'], memoria: ['#ffe27a', '#1d8a52'], paritorio: ['#ffd9ea', '#c23a7c'],
+  equipaje: ['#ffd45a', '#1f4fa8'], jefe: ['#ffd45a', '#7a1f2e'], leo: ['#ffe9a0', '#5a3fa0'], mario: ['#ffe066', '#3f5a2a'], memoria: ['#ffe27a', '#1d8a52'], paritorio: ['#ffd9ea', '#c23a7c'],
   paula: ['#ffe27a', '#1f7fb0'], plaza: ['#ffe27a', '#b3541e'], portero: ['#ffd98a', '#8a2440'], psico: ['#9ff2d8', '#23558f'], uvas: ['#ffd9f4', '#6a2aa8'],
 }
 export const bgOf = (k) => art(k) || nieve('rojo')

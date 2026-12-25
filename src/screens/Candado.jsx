@@ -18,6 +18,7 @@ const PISTAS = {
   leo: 'Es muy pequeño, pero ya manda más que un capitán.',
   jefe: 'Este examen no se aprueba copiando.',
   portero: 'Alguien nos ha echado a todos. Sin querer. Dice.',
+  mario: 'Un cuaderno, un pub y una corneta a las siete de la mañana.',
   embolio: 'Alguien quiere quedarse con los regalos del podio…',
   arbol: 'Hace falta mucho arte para que esto no se caiga.', uvas: 'Doce oportunidades. Una detrás de otra.',
   dosis: 'Ni mucho ni poco: lo justo.', paula: 'Silence, please!',

@@ -42,6 +42,14 @@ const TRACKS = {
   // piezas propias: sin melodía escrita, improvisan sobre los acordes
   estudio: { bpm: 74, bar: 8, beat: 2, key: 0, lead: 'piano', alt: 'marimba', drums: 'lofi', chords: 'Am7|Dm7|G7|Cmaj7|Fmaj7|Dm7|E7|Am7', gen: 0.42 },
   misterio: { bpm: 66, bar: 8, beat: 2, key: -3, lead: 'marimba', alt: 'flauta', drums: 'suave', chords: 'Am7|Am7|Fmaj7|E7|Dm7|Am7|Fmaj7|E7', gen: 0.34 },
+  cuaderno: { bpm: 138, bar: 8, beat: 2, key: -3, lead: 'piano', alt: 'caja', drums: 'marcha', // Cosas de Mario: épica de madrugada
+    mel: 'A4 E5 A5 E5 C5 E5 A4 E5 A4 E5 A5 E5 B4 E5 C5 E5 F4 C5 F5 C5 A4 C5 F4 C5 G4 D5 G5 D5 B4 D5 G4 D5 A4 E5 A5 E5 C6:2 B5:2 A5:2 E5:2 C5:2 E5:2 D5 F5 A5 F5 D5:2 F5:2 E5:2 G#5:2 B5:4',
+    chords: 'Am|Am|F|G|Am|Am|Dm|E' },
+  santuario: { bpm: 104, bar: 8, beat: 2, key: 0, lead: 'marimba', alt: 'piano', drums: 'bossa', chords: 'Dm7|G7|Cmaj7|Am7|Dm7|G7|Cmaj7|E7', gen: 0.5 },
+  diana: { bpm: 118, bar: 8, beat: 2, key: -2, lead: 'flauta', alt: 'chip', drums: 'marcha', // marcha propia, con aire de corneta
+    mel: 'C5:2 C5 C5 E5:2 C5:2 G5:3 E5 G5:4 F5:2 F5 F5 D5:2 B4:2 C5:3 D5 E5:4 C5:2 C5 C5 E5:2 C5:2 A5:3 G5 F5:2 E5:2 D5 E5 F5 D5 B4:2 G4:2 C5:4 -:2 G4 G4 '
+      + 'E5:2 D5 C5 G4:2 G4:2 A4 B4 C5 A4 G4:4 A4:2 C5:2 F5:3 E5 D5:4 -:2 G4 G4 E5:2 D5 C5 G4:2 G5:2 A5 G5 F5 E5 D5:2 A5:2 G5:2 F5 E5 D5:2 B4:2 C5:4 G4:2 C5:2',
+    chords: 'C|C|G|C|C|F|G|C|C|F C|F|G|C|F Dm|G|C' },
   aventura: { bpm: 112, bar: 8, beat: 2, key: 2, lead: 'marimba', alt: 'caja', drums: 'salto', chords: 'C|G|Am|F|C|G|F G|C', gen: 0.55 },
 }
 const DRUMS = { // k bombo suave · s escobilla · h cascabel · un carácter por paso del compás
