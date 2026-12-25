@@ -16,7 +16,7 @@ export const GESTOS = ['😎', '🤣', '😱', '😭', '🙏', '🍍', '¡Otra!'
 export const REGLAS = [
   ['🎯', 'Suma más que la banca sin pasarte de 21.', 'Las figuras valen 10 y el as, 1 u 11, lo que mejor te venga.'],
   ['👥', 'Jugáis todos a la vez y contra la banca.', 'No se compite entre vosotros: podéis ganar todos.'],
-  ['🂡', 'Blackjack: as y un 10 de salida.', 'Paga 3 a 2: con 10 apostadas, ganas 15.'],
+  ['🂡', 'Blackjack: as y un 10 de salida.', 'Paga 2 a 1: con 10 apostadas, ganas 20.'],
   ['✌️', 'Doblar', 'Pones otro tanto y te llevas una carta más, solo una.'],
   ['✂️', 'Separar', 'Si tus dos cartas valen lo mismo, haces dos manos poniendo otro tanto. A los ases les toca una carta a cada uno.'],
   ['🍍', 'La banca pide hasta 16 y se planta con 17.', 'Si empatas, recuperas lo tuyo.'],
