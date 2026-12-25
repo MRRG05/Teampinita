@@ -1,0 +1,44 @@
+/* Póker: lo añadido el 25-dic (mesas nuevas, ranking, cartas que se giran, % de ganar, tirar cosas). El resto está en casino.css */
+.pk-mesa { position: relative; }
+.pk-mesa.alta { background: linear-gradient(160deg, #8a4a12, #4a2107); box-shadow: inset 0 0 0 2px #f1a91c; }
+.pk-mesa.cerrada { background: rgba(0,0,0,.34); box-shadow: inset 0 0 0 2px rgba(255,255,255,.18); } .pk-mesa.cerrada > div:first-of-type b { color: #d9d3c4; }
+.pk-mesa > .pk-ciegas { float: right; margin: 0 0 4px 8px; padding: 4px 10px; border-radius: 99px; background: rgba(0,0,0,.35); color: #ffe9a8; font: 800 13px/1.2 system-ui; white-space: nowrap; }
+.pk-ciegas i { margin-right: 6px; color: #ffb45a; font-style: normal; }
+.pk-mesa > div:first-of-type b { display: block; font: 400 20px/1.15 'Lilita', system-ui; color: #ffd45a; } .pk-mesa > div:first-of-type small { color: #cfe8d8; font-size: 13.5px; } .pk-mesa.alta > div:first-of-type small { color: #ffe3c4; } .pk-mesa.gran > div:first-of-type small { color: #ffd9de; } .pk-mesa .pk-gente { clear: both; }
+
+.pk-logo { float: left; width: 66px; height: 66px; margin: 0 10px 6px 0; padding: 6px; border-radius: 50%; object-fit: contain; background: radial-gradient(circle at 50% 35%, #fff8e6, #f3d9a0); box-shadow: 0 0 0 3px #f1a91c, 0 3px 9px rgba(0,0,0,.45); } .pk-mesa.conlogo > :is(.pk-bot, .cs-ask) { clear: both; }
+.pk-ovalo.logo { display: grid; place-items: end center; } .pk-ovalo.logo img { width: 104px; margin-bottom: 24%; opacity: .92; }
+
+.pk-marca ol { margin: 0; padding: 0; list-style: none; } .pk-marca li { display: flex; align-items: center; gap: 9px; padding: 6px 4px; border-top: 1px solid #f0e3d3; } .pk-marca li.yo { background: #fff3cf; border-radius: 10px; }
+.pk-marca li > span:first-child { width: 20px; text-align: center; font: 400 17px 'Lilita', system-ui; color: #a86a10; } .pk-marca li b { flex: 1; min-width: 0; font-size: 15.5px; } .pk-marca li b small { display: block; font-weight: 600; font-size: 12.5px; color: #6b5548; }
+.pk-marca li em { font: 400 18px 'Lilita', system-ui; } .pk-marca em.mas { color: #157a45; } .pk-marca em.menos { color: #b3172e; }
+.pk-hitos { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 7px; margin: 4px 0 10px; } .pk-hitos div { display: grid; justify-items: center; gap: 1px; padding: 8px 4px; border-radius: 13px; background: #fdf1dc; text-align: center; } .pk-hitos i { font-size: 21px; font-style: normal; line-height: 1.1; } .pk-hitos small { font-size: 12px; color: #6b5548; } .pk-hitos b { font-size: 14.5px; } .pk-hitos em { font: 400 16px 'Lilita', system-ui; color: #a86a10; }
+.pk-todos { display: block; width: 100%; min-height: 44px; margin-top: 4px; border: 0; background: none; color: #a3182e; font: 800 15px system-ui; }
+
+/* Cartas de la mesa: caen boca abajo y se dan la vuelta */
+.pk-v { display: block; perspective: 340px; animation: pkvCae .38s calc(var(--i, 0) * .14s) cubic-bezier(.3,1.2,.5,1) both; } @keyframes pkvCae { from { transform: translateY(-70px) rotate(-16deg) scale(1.25); opacity: 0; } 40% { opacity: 1; } }
+.pk-v > span { display: block; position: relative; transform-style: preserve-3d; animation: pkvGira .42s calc(.3s + var(--i, 0) * .16s) cubic-bezier(.4,0,.3,1) both; } @keyframes pkvGira { from { transform: rotateY(180deg); } 55% { transform: rotateY(70deg) scale(1.12); } to { transform: none; } }
+.pk-v > span > img { backface-visibility: hidden; -webkit-backface-visibility: hidden; } .pk-v .dorso { position: absolute; inset: 0; transform: rotateY(180deg); }
+.pk-v.lenta { animation: none; z-index: 1; } .pk-v.lenta > span { animation: pkvLenta 1.15s both; } @keyframes pkvLenta { 0% { transform: rotateY(180deg) scale(1.12); } 45% { transform: rotateY(128deg) scale(1.3); } 60% { transform: rotateY(138deg) scale(1.3); } 100% { transform: none; } }
+.pk-v.espera { animation: pkvEspera .16s linear infinite alternate; } @keyframes pkvEspera { from { transform: translateX(-1px) rotate(-1deg); } to { transform: translateX(1px) rotate(1.2deg) scale(1.03); } }
+.pk-v.gris .pk-c { filter: brightness(.55); } .pk-v.bien .pk-c:not(.dorso) { box-shadow: 0 0 0 3px #ffd45a, 0 0 12px #ffd45a; } .pk-board .pk-v.bien { animation: pkBien .9s ease-in-out infinite alternate; } .pk-board .pk-v.ola { animation: pkOla 1.3s calc(var(--n, 0) * .13s) ease-in-out infinite; } @keyframes pkOla { 0%, 45%, 100% { transform: none; } 20% { transform: translateY(-13px) scale(1.08); } }
+.pk-board .pk-v:nth-child(2) { --n: 1; } .pk-board .pk-v:nth-child(3) { --n: 2; } .pk-board .pk-v:nth-child(4) { --n: 3; } .pk-board .pk-v:nth-child(5) { --n: 4; }
+
+.pk-pila { display: inline-flex; gap: 2px; height: 26px; } .pk-pila i { position: relative; width: 15px; } .pk-pila img { position: absolute; left: 0; width: 15px; height: 15px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+
+/* % de ganar: solo cuando ya nadie puede hacer nada */
+.pk-va { position: absolute; left: 50%; top: -25px; z-index: 3; translate: -50% 0; padding: 1px 8px; border-radius: 99px; background: #ffd45a; color: #4a2607; font: 400 16px/1.3 'Lilita', system-ui; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.5); animation: pkBump .4s; } .pk-va.bien { background: #3fd07f; color: #063319; } .pk-va.mal { background: #ff6a5a; color: #3a0505; } .pk-info .pk-va { position: static; translate: none; font-size: 20px; }
+
+/* Con alguien a por todas, el borde de la mesa arde */
+.pk-tapete.pk-arde .pk-ovalo::after { content: ''; position: absolute; inset: -12px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 4px #ff8a1f, 0 0 26px 9px #ff4a1a, inset 0 0 26px 5px rgba(255,90,26,.75); animation: pkFuego .55s ease-in-out infinite alternate; } @keyframes pkFuego { from { opacity: .45; } to { opacity: 1; } }
+.pk-sitio.seco .av { filter: grayscale(1) brightness(.75); animation: pkSeco .9s .7s cubic-bezier(.4,0,.6,1.4) both; } @keyframes pkSeco { to { transform: rotate(78deg) translateX(6px) scale(.9); } }
+.pk-sitio.tocable { cursor: pointer; }
+
+.pk-fx .fx-tiro { width: 40px; height: 40px; z-index: 3; } .pk-fx .fx-cae { position: absolute; top: 0; }
+.pk-fx .fx-mancha { position: absolute; width: 74px; height: 74px; margin: -37px 0 0 -37px; animation: fxMancha 2.6s both; } .pk-fx .fx-mancha.mia { width: 168px; height: 168px; margin: -84px 0 0 -84px; } @keyframes fxMancha { 0% { transform: scale(.2); opacity: 0; } 7% { transform: scale(1.18); opacity: 1; } 12%, 62% { transform: none; opacity: 1; } 100% { transform: translateY(26px) scaleY(1.2); opacity: 0; } }
+.pk-fx .fx-mancha.bota { width: 40px; height: 40px; margin: -20px 0 0 -20px; animation: fxBota .9s both; } @keyframes fxBota { 0% { transform: none; } 30% { transform: translate(18px, -42px) rotate(120deg); } 60% { transform: translate(34px, 0) rotate(230deg); } 100% { transform: translate(52px, 70px) rotate(420deg); opacity: 0; } }
+.fx-destello { position: absolute; inset: 0; opacity: 0; } .fx-cartel.farol::before { background: linear-gradient(90deg, rgba(110,50,190,0), #7a3fc4 22%, #9a5fe4 50%, #7a3fc4 78%, rgba(110,50,190,0)); } .fx-cartel.farol b { text-shadow: 0 3px 0 #2d0d5a; }
+
+.pk-tirar b { grid-column: 1 / -1; font-size: 15px; text-align: center; } .pk-gestos.pk-tirar { grid-template-columns: repeat(3, 1fr); } .pk-gestos.pk-tirar button { grid-column: auto; display: grid; justify-items: center; gap: 2px; padding: 7px 2px; font-size: 13px; font-weight: 800; } .pk-tirar img { width: 32px; height: 32px; }
+.pk-dejar small { display: block; margin-bottom: 6px; text-align: center; font-size: 13px; color: #f0cfd5; } .pk-dejar > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pk-dejar .pk-deja { font-size: 14px; padding: 0 4px; } .pk-aviso:has(+ .pk-dejar) { margin: 0 0 4px; }
+@media (prefers-reduced-motion: reduce) { .pk-v, .pk-v > span, .pk-va, .pk-sitio.seco .av, .pk-tapete.pk-arde .pk-ovalo::after, .pk-board .pk-v.bien, .pk-board .pk-v.ola { animation: none !important; } .fx-mancha { animation-name: fxQuieto !important; } }

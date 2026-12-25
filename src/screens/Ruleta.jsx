@@ -4,7 +4,7 @@ import { fanfarria } from '../fanfarria'
 import { epica } from '../games/epica'
 import { MuteBtn } from '../games/portada'
 import { sfx } from '../games/sfx'
-import { FUERA, RUEDA, colorDe, corto, marcar, nivelBote, quien } from '../casino'
+import { FUERA, RUEDA, colorDe, corto, nivelBote, quien } from '../casino'
 import { notify, useOcupado, useWakeLock } from '../ui'
 import Bote, { Reventon } from './Bote'
 import { Pin } from './CasinoHoy'
@@ -83,7 +83,7 @@ export default function Ruleta({ A, me, d, reload, setHold }) {
   }
   function acaba(r, now) {
     setRolling(false); setRes({ ...r, bets: now }); setLast(now); setHold(null)
-    if (r.bote) { marcar(me.id, 'bote', -1); return setBote(r.bote) }
+    if (r.bote) return setBote(r.bote)
     if (r.pays > r.stake) fanfarria.tachan(r.pays >= r.stake * 5); else sfx.bad()
   }
   const cell = (k, label, cls) => (
@@ -103,7 +103,7 @@ export default function Ruleta({ A, me, d, reload, setHold }) {
   useEffect(() => epica.nivel(nivel, rolling || bote > 0), [nivel, rolling, bote > 0])
   return (
     <>
-      {b && <Bote b={b} me={me} d={d} />}
+      {b && <Bote b={b} />}
       {nivel > 0 && <div className={`bo-calor n${nivel}`} aria-hidden="true" />}
       <div className={`cs-felt rl ${caliente ? `ardiente n${nivel}` : ''}`}>
         {caliente && <><div className="rl-hoguera">{!show && <Fuego nivel={nivel} aro={aro} />}</div><MuteBtn className="rl-son" /></>}

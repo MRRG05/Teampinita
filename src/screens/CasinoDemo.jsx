@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '../caras'
 import { LUJO, TIRADAS, GRATIS, RODILLO, RODILLO_B, TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga, premioTraga } from '../casino'
+import { blackjackDemo } from '../blackjackDemo'
 import { mesaDemo } from '../pokerDemo'
 import { DialogHost, notify } from '../ui'
 import { fmtShort } from '../util'
 import munecos from '../../supabase/022_munecos.sql?raw'
+import rasgos from '../../supabase/066_rasgos.sql?raw'
+import atuendos from '../../supabase/067_atuendos_lujo.sql?raw'
 import monedas from '../../supabase/028_monedas.sql?raw'
 import lujo from '../../supabase/035_lujo.sql?raw'
 import AnuncioCasino from './AnuncioCasino'
 import AnuncioExtras from './AnuncioExtras'
+import Novedades from './Novedades'
 import Casino from './Casino'
 import { AvisoBroma, CasinoHoy, casinoDot, useCasino } from './CasinoHoy'
 import Wall from './Wall'
@@ -17,7 +21,7 @@ import Wall from './Wall'
 const NAMES = ['Alvarito', 'Andrea Zapico', 'Antonio', 'Camille', 'Carmen', 'Claudia', 'Cristi', 'Esther', 'Mabel', 'Mario', 'Michel', 'Miguel', 'Pablo', 'Paula']
 const ICONS = ['⚡', '💉', '🚒', '🥐', '🏖️', '📣', '👶', '✈️', '💊', '🪖', '📜', '💻', '🧠', '🍎']
 const PRECIO = { santa: 50, reno: 50, cotillon: 60, elfo: 80, gafas: 100, cordobes: 130, pina: 200, corona: 400, nieve: 40, espumillon: 70, luces: 110, fuego: 180, oro: 300, polvoron: 30, cunado: 40, siesta: 40, gambas: 50, vip: 60, ludopata: 70, leyenda: 80, jeque: 150, lobo: 250, caramelo: 60, nevada: 60, noche: 100, neon: 140, dorado: 250, beso: 15, carbon: 25, tomate: 25, payaso: 30, rotulador: 40, limpiar: 10 }
-for (const [, id, precio] of (munecos + monedas + lujo).matchAll(/\('([a-z]+(?:-[a-z]+)?)','[a-z]+',(\d+)\)/g)) PRECIO[id] = +precio // las piezas del muñeco y las monedas, con los precios de verdad
+for (const [, id, precio] of (munecos + rasgos + atuendos + monedas + lujo).matchAll(/\('([a-z]+(?:-[a-z]+)?)','[a-z]+',(\d+)\)/g)) PRECIO[id] = +precio // las piezas del muñeco y las monedas, con los precios de verdad
 const ME = 12, dia = (i) => new Date(Date.UTC(2026, 11, 23 + i)).toISOString().slice(0, 10)
 const rnd = (n) => Math.floor(Math.random() * n), de = (a) => a[rnd(a.length)], hace = (m) => new Date(Date.now() - m * 60000).toISOString(), en = (h) => new Date(Date.now() + h * 3600000).toISOString()
 const medianoche = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return new Date(d - Date.now() < 600000 ? +d + 86400000 : +d).toISOString() }
@@ -49,7 +53,7 @@ function servidor(limpio) {
   const jugado = () => { dar('rasca', 2, 'juego'); dar('traga', 10, 'juego'); if (extra.racha % 5 === 3) dar('traga', 10, 'racha'); if (extra.racha % 5 === 0) dar('dorado', 1, 'racha') }
   jugado(); dar('rasca', 1, 'marca')
   let lleva = 26 // la barra del cofre
-  const bote = { hay: 895, minimo: 500, apuesta: 20, uno: 80, quedan: 20, ult: null, parte: 4, diario: 100, regalo: 500 }, alBote = (p) => { bote.hay += Math.floor(p / bote.parte); bote.uno = bote.hay < 500 ? null : 150 } // en el ensayo salta mucho más que de verdad
+  const bote = { hay: 895, minimo: 500, apuesta: 20, uno: 80, quedan: 20, ult: [{ id: 1, who: 7, n: 1128, at: hace(90) }], parte: 4, diario: 100, regalo: 0 }, alBote = (p) => { bote.hay += Math.floor(p / bote.parte); bote.uno = bote.hay < 500 ? null : 150 } // en el ensayo salta mucho más que de verdad
   const premios = [{ id: ++id, who: 8, r: ['pina', 'pina', 'pina'], pays: 250 }, { id: ++id, who: 13, r: ['cara', 'cara', 'cara'], pays: 200 }, { id: ++id, who: 3, r: ['campana', 'campana', 'campana'], pays: 160 }]
   // «¿Quién es más probable que…?»: preguntas solo para el ensayo; las de verdad son sorpresa
   const PREG = ['se coma el turrón que era para las visitas', 'se pierda yendo a un sitio que ya conoce', 'mande un mensaje al grupo que no era', 'diga «la última» y se quede tres horas más']
@@ -83,17 +87,21 @@ function servidor(limpio) {
   }, 6000)
   const cobrarme = (n) => (n > saldo() ? fallo('No te llegan las piñitas') : n)
   const poker = mesaDemo({ ME, saldo, fallo, mover: (aparta, gana) => { yo.en_juego += aparta; yo.mesas += gana } })
+  const blackjack = blackjackDemo({ ME, saldo, fallo, cuantos: +new URLSearchParams(location.search).get('gente') || 7, mover: (n) => { yo.mesas += n } })
   const get = () => structuredClone({
     on: true, rasca: boletos + extra.rasca, extra, bote, poker: poker.gente(), now: new Date().toISOString(), next: hoy < 10 ? { day: dia(hoy + 1), closes_at: medianoche() } : null, mesa: new Set(ocultas.map((b) => b.who)).size + (abiertas.length > 0),
     yo: { ...yo, saldo: saldo() }, gente, mias: abiertas,
     mesas: [{ day: dia(hoy), reveal_at: medianoche(), done: false, bets: vivas }, ...(pagadas ? [{ day: dia(hoy - 1), reveal_at: hace(300), done: true, bets: pagadas }] : [])].filter((m) => m.bets.length),
     ricos: gente.map((p) => (p.id === ME ? { id: ME, total: saldo() + yo.en_juego, apuestas: yo.apuestas + yo.retos + yo.mesas } : { id: p.id, total: otros[p.id].total, apuestas: otros[p.id].net })).sort((x, y) => y.total - x.total),
     retos: retos.map(({ ma, ...r }) => ({ ...r, lado: ['pares', 'moneda'].includes(r.game) ? ma[0] : null, move: r.a === ME ? ma : null })), jugados,
-    traga: { quedan: palancas + extra.traga, premios: premios.slice(0, 8), bonus: { lleva, tope: 30 } }, ruleta: { ultimas: tiradas.slice(0, 10) }, items: PRECIO, tengo, looks, bromas: bromas.slice(0, 8),
+    traga: { quedan: palancas + extra.traga, premios: premios.slice(0, 8), bonus: pronto ? null : { lleva, tope: 30 } }, ruleta: { ultimas: tiradas.slice(0, 10) }, items: PRECIO, tengo, looks, bromas: bromas.slice(0, 8),
   })
+  const estrenos = [], pronto = new URLSearchParams(location.search).has('pronto') // ?casino=1&pronto=1: la tragaperras aún sin su bonus
   const A = {
-    ...poker,
+    ...poker, ...blackjack,
     casino: async () => get(),
+    bingo: async () => ({ on: false }), carreras: async () => ({ on: false }),
+    estreno: async (juego) => { if (estrenos.includes(juego)) return 0; estrenos.push(juego); yo.mesas += 50; return 50 },
     quien: async () => structuredClone({ hoy: { day: dia(hoy), q: PREG[(hoy - 1) % PREG.length], closes_at: medianoche(), votos: votos.length + !!miVoto, yo: miVoto }, res: salio }),
     traga: async (stake) => {
       cobrarme(stake); if (palancas + extra.traga < 1) fallo('No te quedan tiradas. Gana más jugando, o espera a mañana.')
@@ -156,14 +164,15 @@ function servidor(limpio) {
   return { A, noche, hoy: () => dia(hoy) }
 }
 
-export default function CasinoDemo({ muneco = false }) {
-  const S = useMemo(() => servidor(muneco), []), { A } = S
+export default function CasinoDemo({ muneco = false, sala = 'apuestas' }) {
+  const S = useMemo(() => servidor(muneco || sala !== 'apuestas'), []), { A } = S
   const [me] = useState(() => { enEnsayo(); return { id: ME, name: 'Miguel', emoji: '💻' } })
   const [tab, setTab] = useState('casino')
-  const [ir, setIr] = useState(muneco ? { sala: 'tienda', editor: true } : { sala: 'apuestas' })
+  const [ir, setIr] = useState(muneco ? { sala: 'tienda', editor: true } : { sala })
   const [n, setN] = useState(0)
   const [d, load] = useCasino(A, `${tab}${n}`)
   useEffect(() => { const i = setInterval(load, 4000); return () => clearInterval(i) }, [load])
+  useEffect(() => { if (sala !== 'apuestas' && !muneco && d) setTimeout(() => document.querySelector('.cs-tabs')?.scrollIntoView(), 150) }, [!!d])
   function pasar() { S.noche(); setN(n + 1); setIr({ sala: 'apuestas' }); setTab('casino'); scrollTo(0, 0) }
   return (
     <div className="app">
@@ -181,7 +190,8 @@ export default function CasinoDemo({ muneco = false }) {
         </>}
       </main>
       <nav className="tabs">{[['hoy', '🎮', 'Hoy'], ['casino', '🎰', 'Casino'], ['muro', '💬', 'Muro']].map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); scrollTo(0, 0) }}><span>{i}{k === 'casino' && tab !== k && casinoDot(d, me) && <i className="tab-dot" />}</span>{l}</button>)}</nav>
-      {!muneco && <><AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} /><AnuncioExtras d={d} me={me} onOpen={() => setTab('casino')} /></>}
+      {!muneco && sala === 'apuestas' && <><AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} /><AnuncioExtras d={d} me={me} onOpen={() => setTab('casino')} /></>}
+      <Novedades d={d} me={me} pausa={tab !== 'hoy'} onOpen={(x) => { setIr(x.impostor ? null : x); setTab(x.impostor ? 'muro' : 'casino') }} />
       <DialogHost />
     </div>
   )
