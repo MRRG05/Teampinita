@@ -12,7 +12,7 @@ const PTS = [30, 20, 15, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1], DAYS = 11
 const rnd = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
 function liga(nights) {
   const R = rnd(2027), skill = NAMES.map(() => 0.35 + R() * 0.5), habit = NAMES.map((n) => (n === 'Miguel' ? 1 : 0.72 + R() * 0.28))
-  const days = [], st = { days: [], over: nights === DAYS, players: NAMES.map((name) => ({ name, days: [], wrote: 0, likes: 0, bets: 0, wear: null })) }
+  const days = [], st = { days: [], over: nights === DAYS, players: NAMES.map((name) => ({ name, days: [], wrote: 0, likes: 0, bets: 0, bj: name === 'Pablo' ? 997 : 0, wear: null })) }
   for (let i = 0; i < nights; i++) {
     const day = new Date(Date.UTC(2026, 11, 23 + i)).toISOString().slice(0, 10), two = i < 9
     st.days.push({ d: day, ok: true, two, nq: 3 })
