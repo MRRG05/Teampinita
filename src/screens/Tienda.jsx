@@ -64,7 +64,7 @@ export default function Tienda({ A, me, d, reload, victima: name, editor: abiert
       <div className="panel">
         {lujo && <BotonAtuendos d={d} me={me} onOpen={() => setEditor('ropa')} />}
         <div className={`cs-items ${kind}`}>
-          {Object.entries(TIENDA[kind].items).map(([k, name]) => {
+          {Object.entries(TIENDA[kind].items).filter(([k]) => d.items[k] != null).sort((a, b) => d.items[a[0]] - d.items[b[0]]).map(([k, name]) => {
             const has = d.tengo.includes(k), h = lujo ? LUJO[k] : kind
             return (
               <button key={k} className={`${sel === k ? 'sel' : ''} ${has ? 'has' : ''}`} aria-pressed={sel === k} onClick={() => { sfx.tap(); setSel(sel === k ? null : k) }}>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { crupier } from '../blackjack'
-import { Muneco } from '../caras'
+import { Avatar, Muneco } from '../caras'
 import { marcar, vistos } from '../casino'
 import { crupierSrc } from '../crupier'
 import { fanfarria } from '../fanfarria'
@@ -29,6 +29,7 @@ const NOTICIAS = [
   { k: 'traga', titular: 'TRAGAPERRAS MEJORADA', img: () => <img src={simboloSrc('bonus')} alt="" />, t: 'Tragaperras mejorada', s: (pronto) => (pronto ? 'Hoy a las 16:00 se abren la ronda bonus y el cofre.' : 'Con ronda bonus de tiradas gratis y un cofre que se llena al jugar.'), regalo: true, pronto: (d) => !d.traga?.bonus, ir: { sala: 'traga' } },
   { k: 'buzon', titular: 'BUZÓN DE PALABRAS', img: () => <i>📮</i>, t: 'Buzón de palabras', s: () => `Mete palabras para El impostor. ${cuandoImpostor()}`, ir: { impostor: true } },
   { k: 'atuendos', titular: 'ATUENDOS DE LUJO', img: (me) => <Muneco name={me.name} look={{ ...lookDe(me.name), broma: null, ropacol: null, ropa: 'ropa-lentejuelas' }} />, t: 'Atuendos nuevos', s: () => 'Cinco de lujo, de 500 a 1.000 piñitas, y más ojos, peinados, gafas y barbas.', ir: { sala: 'tienda', editor: 'ropa' } },
+  { k: 'adornos', titular: 'MARCOS Y TÍTULOS NUEVOS', img: (me) => <Avatar name={me.name} emoji={me.emoji} size={42} look={{ ...lookDe(me.name), broma: null, gorro: null, marco: 'marco-dragon' }} />, t: 'Marcos y títulos nuevos', s: () => '13 marcos y 19 títulos más en la tienda, desde 30 piñitas.', ir: { sala: 'tienda', seccion: 'marco' } },
 ]
 
 export default function Novedades({ d, me, pausa, onOpen }) {
