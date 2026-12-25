@@ -28,4 +28,4 @@ export const CIFRAS = {
   horas: [16, 17, 18, 19, 20, 21], // cuándo se resuelve cada turno (Miguel, 25-dic: 5 o 6 al día, de 15 a 21)
 }
 // Cuántos turnos dura la partida entera
-export const turnosEnTotal = () => (Math.round((Date.parse(CIFRAS.acaba) - Date.parse(CIFRAS.empieza)) / 864e5) + 1) * CIFRAS.horas.length
+export const turnosEnTotal = (F = CIFRAS) => (Math.round((Date.parse(F.acaba) - Date.parse(F.empieza)) / 864e5) + 1) * F.horas.length

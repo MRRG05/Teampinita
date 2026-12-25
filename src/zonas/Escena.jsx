@@ -3,9 +3,6 @@ import { faceSrc } from '../caras'
 import { sfx } from '../games/sfx'
 import { REFUERZO } from './arte'
 
-// Un fondo por sitio, pintado con la maqueta (scripts/tablero/pinta.mjs --escenas)
-const F = import.meta.glob('./arte/escenas/*.webp', { eager: true, query: '?url', import: 'default' })
-export const fondoDe = (d) => (globalThis.ZONAS_ESCENAS ? `${globalThis.ZONAS_ESCENAS}${d}.webp` : F[`./arte/escenas/${d}.webp`])
 const ALTO = 616 // del fondo, con 400 de ancho
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 

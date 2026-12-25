@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Ico } from './Tablero'
 import { CIFRAS as C, turnosEnTotal } from './config'
 import { la } from './mapa'
+import { fechas } from './sitio'
 
 export function Hoja({ titulo, onCierra, pie, children }) {
   useEffect(() => { const f = (e) => e.key === 'Escape' && onCierra(); addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [])
@@ -18,13 +19,14 @@ export function Hoja({ titulo, onCierra, pie, children }) {
 
 // El libro de instrucciones. Las cifras salen de config.js, así que no se quedan antiguas al cambiar el equilibrio
 export function Libro({ T, onCierra }) {
+  const F = fechas()
   return (
     <Hoja titulo="Libro de instrucciones" onCierra={onCierra}>
-      <p>Niñas contra niños por {T.lugar}. Gana quien tenga más puntos el {new Date(`${C.acaba}T12:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} a las {C.horas.at(-1)}:00. Son {turnosEnTotal()} turnos.</p>
+      <p>Niñas contra niños por {T.lugar}. Gana quien tenga más puntos {F ? `el ${new Date(`${F.acaba}T12:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} a las ${F.horas.at(-1)}:00. Son ${turnosEnTotal(F)} turnos` : 'cuando se acabe el último turno'}.</p>
       <h3>El turno</h3>
-      <p>Hay {C.horas.length} al día, a las {C.horas.slice(0, -1).join(', ')} y {C.horas.at(-1)} horas. Los dos equipos planean a la vez y en secreto, y a esa hora se descubre todo y se tiran los dados.</p>
+      <p>{F ? `Hay ${F.horas.length} al día, a las ${F.horas.slice(0, -1).join(', ')} y ${F.horas.at(-1)} horas.` : 'Hay varios al día, a horas fijas.'} Los dos equipos planean a la vez y en secreto, y a esa hora se descubre todo y se tiran los dados.</p>
       <p>Cada persona mueve su ficha. El líder, que cambia cada turno, pone los recursos y mueve a los refuerzos y a quien falte por elegir.</p>
-      <p>Si no entras a tiempo, tu ficha se mueve sola. Nadie tiene que estar pendiente cada hora.</p>
+      <p>Si no entras a tiempo, tu ficha se mueve sola. Nadie tiene que estar pendiente todo el rato.</p>
       <h3>El mapa</h3>
       <ul className="lista">
         <li>Hay 12 zonas en 4 distritos: {T.distritos.map((d, i) => <span key={d.n}>{i > 0 && (i === 3 ? ' y ' : ', ')}<b style={{ color: d.c }}>{d.n}</b></span>)}.</li>

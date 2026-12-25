@@ -1,11 +1,12 @@
 import { useRef } from 'react'
-import Escena, { carga, fondoDe } from './Escena'
+import Escena, { carga } from './Escena'
 import { Ico, nom } from './Tablero'
 import { combate } from './escena/combate'
 import { recogida } from './escena/recogida'
 import { son } from './escena/son'
 import { la } from './mapa'
 import { APOYOS, RECURSOS, esPicaro, otro } from './reglas'
+import { fondoDe } from './sitio'
 import { EQ, LOS, LOSM, NOMBRE, junta } from './textos'
 
 const figura = async (S, j, entra) => ({ ...(await carga(S.J[j])), eq: S.J[j].eq, extra: S.J[j].extra, n: nom(S.J[j]), picaro: esPicaro(S, j), entra })

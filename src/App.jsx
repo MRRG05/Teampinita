@@ -19,6 +19,7 @@ import { MisionDemo } from './screens/Mision'
 import { FraseDemo } from './screens/Frase'
 import Admin from './screens/Admin'
 import Arcade from './screens/Arcade'
+import EntradaZonas from './zonas/Entrada'
 import { AvisoTrofeos, Entrega, nuevos, useTrofeos } from './screens/Trofeos'
 import { markSeen } from './trofeos'
 import AnuncioCasino from './screens/AnuncioCasino'
@@ -230,6 +231,7 @@ function Main() {
       </header>
       <main key={tab}>
         {tab !== 'muro' && <AvisoTrofeos list={nuevo} onOpen={() => setEntrega(nuevo)} />}
+        {(tab === 'hoy' || tab === 'salon') && <EntradaZonas A={A} me={me} />}
         {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={setDay} trofeos={trofeos} goTrophies={() => setTab('yo')} onHack={setHack} casino={casino} goCasino={() => goCasino(null)} goRanking={() => setTab('ranking')} />}
         {tab !== 'casino' && <AvisoBroma d={casino} me={me} onOpen={goCasino} />}
         {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} trofeos={trofeos} />}

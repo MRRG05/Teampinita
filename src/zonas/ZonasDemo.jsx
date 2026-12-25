@@ -1,17 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { sfx } from '../games/sfx'
-import { Hoja } from './Libro'
-import { Cara } from './Tablero'
+import Equipos from './Equipos'
 import Zonas from './Zonas'
 import { gasta, piensa } from './bot'
 import { CIFRAS as C } from './config'
-import demo from './contenidoDemo'
 import { etapa } from './historia'
 import { creaMapa } from './mapa'
-import { PODER, lider, loQueVe, nueva, orden, personas, planVacio, resuelve, suyos } from './reglas'
+import { lider, loQueVe, nueva, personas, planVacio, resuelve } from './reglas'
+import { contenido, ponFechas } from './sitio'
 
 // Ensayo: /?zonas=1. Al otro equipo y a los compañeros los mueve el móvil. No sale nada de aquí: la partida se guarda solo en este navegador.
-const T = globalThis.ZONAS_CONTENIDO || demo, M = creaMapa(T.zonas), CLAVE = 'tp_ensayo_zonas_5', RIVAL = { ruido: 0.6, vueltas: 2 }
+ponFechas(C)
+const T = contenido(), M = creaMapa(T.zonas), CLAVE = 'tp_ensayo_zonas_5', RIVAL = { ruido: 0.6, vueltas: 2 }
 const YO = Math.max(0, T.gente.findIndex((g) => g[0] === 'Miguel'))
 const lee = () => { try { const d = JSON.parse(localStorage.getItem(CLAVE)); return d?.S?.o.length === M.zonas.length && d.S.J.length >= T.gente.length && d.S.pic && d.hist ? d : null } catch { return null } }
 // Un turno nuevo: casi todos los compañeros ya han elegido lo suyo. Falta alguna persona, y los refuerzos, que los mueve el líder
@@ -48,15 +48,12 @@ export default function ZonasDemo() {
   const otra = (y = yo) => { setRev(null); setD(empieza(y)); setN(n + 1); setEquipos(false); sfx.start() }
   // Cambia el pícaro de tu equipo, para probarlo cuando quieras
   const sePicaro = () => { const N = structuredClone(S), v = N.pic.quien[mio]; N.pos[v] = M.base[mio]; N.pic.quien[mio] = yo; N.pic.visto[mio] = false; setD(turno(N, yo, d.manda, d.hist)); setN(n + 1); setEquipos(false); sfx.star() }
-  const parejas = useMemo(() => Object.keys(PODER).map((p) => [p, ...[0, 1].map((e) => S.J.filter((j) => j.eq === e && j.pod === p))]), [S.J])
 
   return (
     <>
       <Zonas key={n} S={S} M={M} T={T} yo={yo} plan={plan} setPlan={(p) => pon({ plan: p })} manda={d.manda} ya={d.ya} hist={d.hist} repasa etapa={etapa(S.turno, 2)} cuento={d.cuento && !equipos} onContado={() => pon({ cuento: false })} rival={rival} revela={rev} onCierra={cierra} onEquipos={() => setEquipos(true)} />
       {equipos && (
-        <Hoja titulo="Equipos" onCierra={() => setEquipos(false)}>
-          <p>Cada ventaja la tiene una persona de cada equipo. El Muñeco y el Reno son refuerzos: los mueve el líder y nunca son pícaros.</p>
-          <ul className="pares">{parejas.map(([p, a, b]) => <li key={p}><b>{PODER[p]}</b>{[...a, ...b].map((j) => <div key={j.id}><Cara j={j} s={42} jefe={j.id === lider(S, j.eq).id} /><span><strong>{j.name}</strong>{T.motes[j.name] && <small>{T.motes[j.name]}.</small>}</span></div>)}</li>)}</ul>
+        <Equipos S={S} T={T} yo={yo} onCierra={() => setEquipos(false)}>
           <h3>Opciones del ensayo</h3>
           <p>Al otro equipo y a tus compañeros los mueve el móvil.</p>
           <label className="zo-si">Este turno<select id="zo-rango" disabled={!!rev} value={d.manda ? 1 : 0} onChange={(e) => pon({ manda: e.target.value === '1' })}><option value={1}>lideras tú</option><option value={0}>lidera otra persona</option></select></label>
@@ -64,7 +61,7 @@ export default function ZonasDemo() {
           {!rev && S.pic.quien[mio] !== yo && <button className="zo-btn papel" onClick={sePicaro}>Ser el pícaro este turno</button>}
           {!rev && <button className="zo-btn papel" onClick={() => { pon({ cuento: true }); setEquipos(false) }}>Ver otra vez al malo</button>}
           <button className="zo-btn papel" onClick={() => otra()}>Empezar otra partida</button>
-        </Hoja>
+        </Equipos>
       )}
     </>
   )

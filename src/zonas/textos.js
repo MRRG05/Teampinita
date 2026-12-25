@@ -2,6 +2,8 @@ import { la } from './mapa'
 
 export const NOMBRE = { comida: 'Comida', alcohol: 'Alcohol', energia: 'Energía', transporte: 'Transporte' }
 export const HACE = { comida: '+1 a cada dado', alcohol: 'un dado más, con riesgo', energia: 'repite el peor dado' }
+// Las ventajas (PODER, en reglas.js) dichas a quien la tiene
+export const TUYA = { carga: 'sumas 1 a tu dado cuando atacas', escudo: 'sumas 1 a tu dado cuando defiendes', repite: 'si sacas un 1, vuelves a tirar', desempate: 'si atacas, el empate es vuestro. Y si ganas por 0 o 1, robas un recurso', salta: 'puedes moverte dos zonas', cosecha: 'si no te mueves, tu zona da un recurso más', cura: 'si pierdes, te vas a una zona vuestra de al lado y no a la base', minimo: 'tu dado nunca baja de 3' }
 export const LOS = ['las niñas', 'los niños'], LOSM = ['Las niñas', 'Los niños'], EQ = ['Niñas', 'Niños']
 export const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`
 export const mayus = (t) => t.replace(/^./, (c) => c.toUpperCase())

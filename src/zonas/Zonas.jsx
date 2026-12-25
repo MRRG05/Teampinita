@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { sfx } from '../games/sfx'
 import { Batalla, Recoge } from './Combate'
-import { fondoDe } from './Escena'
 import { Hoja, Libro } from './Libro'
 import Tablero, { Antifaz, Cara, Ico, Vista, nom, pc } from './Tablero'
 import { CIFRAS as C } from './config'
@@ -9,7 +8,8 @@ import Malo, { Ojos } from './Malo'
 import { OBRA, cizana, intro } from './historia'
 import { la } from './mapa'
 import { APOYOS, PODER, RECURSOS, apoyables, atacables, ataques, completo, destino, destinos, distrito, en, enBus, esPicaro, gasto, libre, lider, opciones, orden, otro, pega, puedeExprimir, quemado, suyos, tropa } from './reglas'
-import { EQ, HACE, LOS, NOMBRE, a, junta, mayus, parte, plural, sucesos, zonasDe } from './textos'
+import { fondoDe } from './sitio'
+import { EQ, HACE, LOS, NOMBRE, TUYA, a, junta, mayus, parte, plural, sucesos, zonasDe } from './textos'
 import './zonas.css'
 
 const ICONO = { mover: 'M3 9.500h9v-5l9 7.500l-9 7.500v-5h-9z', atacar: 'M4 3l9 9l-2 2l-9 -9v-2zM20 3h-2l-9 9l2 2l9 -9zM6 13l5 5l-2 2l-1.500 -1.500l-3 3l-2 -2l3 -3l-1.500 -1.500zM18 13l-5 5l2 2l1.500 -1.500l3 3l2 -2l-3 -3l1.500 -1.500z', apoyar: 'M12 2l8 3v7q0 7 -8 10q-8 -3 -8 -10v-7zM8.500 8.500v5h7v-5z', exprimir: 'M3 8q9 -8 18 0l-1.500 2q-3 -2.500 -6 -2.800v13.800h-3v-13.800q-3 .3 -6 2.800z', casa: 'M2 12l10 -9l10 9h-3v9h-14v-9z', duda: 'M12 2q7 0 7 6q0 4 -5 6v3h-4v-5q5 -1 5 -4q0 -2.500 -3 -2.500q-3 0 -3.500 3h-3.800q.5 -6.500 7.300 -6.500zM10 19h4v4h-4z' }
@@ -38,7 +38,7 @@ function Repaso({ S, M, T, mio, etapa, para, pasos, i, setI, onFin }) {
 // ---------- pantalla ----------
 // manda: la persona lidera este turno. ya: quienes de su equipo ya han elegido, y no se les toca. hist: los dos últimos turnos.
 // revela: lo que ve su equipo del turno que se acaba de jugar { planes, batallas, libres, cobro, fin, botones … }, cuando ya han cerrado los dos
-export default function Zonas({ S, M, T, yo, plan, setPlan, manda, ya, hist = [], rival, revela, repasa, etapa = 0, cuento, onContado, onCierra, onEquipos }) {
+export default function Zonas({ S, M, T, yo, plan, setPlan, manda, ya, hist = [], rival, revela, repasa, etapa = 0, cuento, onContado, onCierra, onEquipos, onSalir }) {
   const [fase, setFase] = useState(0), [sel, setSel] = useState(null), [modo, setModo] = useState('mover'), [ficha, setFicha] = useState(null), [i, setI] = useState(-1), [hoja, setHoja] = useState(null), [foco, setFoco] = useState(null), [mas, setMas] = useState([]), [rep, setRep] = useState(repasa && hist.length ? 0 : null)
   const mio = S.J[yo].eq, jefe = lider(S, mio), activa = !revela, soyPic = esPicaro(S, yo), eres = useRef(null)
   const puedo = (j) => activa && j.eq === mio && (j.id === yo || (manda && !ya.includes(j.id)))
@@ -98,11 +98,12 @@ export default function Zonas({ S, M, T, yo, plan, setPlan, manda, ya, hist = []
     <div className="zo">
       <header className="zo-marca">
         {[0, 1].map((e) => <div key={e} className={`e${e}`}><h2>{EQ[e]}</h2><b>{M0.pts[e]}</b><small>{plural(zonasDe(M0, M, e), 'zona', 'zonas')}</small>{activa && !p && <em className={e === mio || rival ? '' : 'no'}>{e === mio ? 'Tu equipo' : rival ? 'Plan cerrado' : 'Planeando'}</em>}</div>)}
-        <button onClick={onEquipos} aria-label="Equipos y opciones del ensayo"><small>Turno</small><b>{p?.r ? p.r.S.turno : S.turno}</b></button>
+        <button onClick={onEquipos} aria-label="Los equipos"><small>Turno</small><b>{p?.r ? p.r.S.turno : S.turno}</b></button>
       </header>
 
       <Tablero S={p ? p.S : revela && !b && i >= 0 ? revela.fin : V} M={M} T={T} mio={mio} planes={p ? (p.tipo === 'mueve' ? p.r.planes : [null, null]) : revela ? (i < 0 ? revela.planes : [null, null]) : [0, 1].map((e) => (e === mio ? plan : null))} sel={sel} onZona={zona} onCara={coge} jefes={activa && !p ? [jefe.id] : []} letreros={letreros} validas={validas} marca={ficha?.z} foco={foco}>
         {pr && activa && !p && <button className={`zo-aviso ${pv ? 'visto' : ''}`} onClick={() => setHoja('picaro')} aria-label={`Pícaro rival: ${nom(pr)}`}><Antifaz /><span><b>{nom(pr)}</b>, {pv ? 'a la vista' : 'sin rastro'}</span></button>}
+        {onSalir && <button className="zo-salir" onClick={onSalir} aria-label="Salir de la partida">×</button>}
       </Tablero>
 
       <div className="zo-panel">
@@ -111,7 +112,7 @@ export default function Zonas({ S, M, T, yo, plan, setPlan, manda, ya, hist = []
 
         {revela ? <div className="zo-tira"><p><b>Se descubren los planes.</b> {bs.length ? `Hay ${plural(bs.length, 'batalla', 'batallas')}` : 'No hay batallas'}{revela.libres.length ? ` y ${plural(revela.libres.length, 'zona se toma', 'zonas se toman')} sin tirar.` : '.'}</p></div>
           : q ? <div className={`zo-orden ${pica ? 'pic' : ''}`}>
-            <p><Cara j={q} s={40} /><span>{ficha?.txt ? ficha.txt : <><b>{q.id === yo ? (pica ? 'Eres el pícaro.' : 'Tu ficha.') : `${nom(q)}${pica ? ' es vuestro pícaro' : ''}${q.extra ? '' : ' no ha elegido'}.`}</b> {pica ? (quemado(S, q.id) ? 'Te han visto: este turno toca esconderse.' : 'Nadie te ve hasta que ataques o apoyes.') : `${PODER[q.pod]}.`}</>}</span></p>
+            <p><Cara j={q} s={40} /><span>{ficha?.txt ? ficha.txt : <><b>{q.id === yo ? (pica ? 'Eres el pícaro.' : 'Tu ficha.') : `${nom(q)}${pica ? ' es vuestro pícaro' : ''}${q.extra ? '' : ' no ha elegido'}.`}</b> {pica ? (quemado(S, q.id) ? 'Te han visto: este turno toca esconderse.' : 'Nadie te ve hasta que ataques o apoyes.') : `${q.id === yo ? mayus(TUYA[q.pod]) : PODER[q.pod]}.`}</>}</span></p>
             <div role="group" aria-label={`Orden para ${nom(q)}`}>{ordenes.map(([k, n, si]) => <button key={k} className={k === 'exprimir' ? (orden(plan, q.id).k === k ? 'on' : '') : modo === k ? 'on' : ''} disabled={!si} onClick={() => { setFicha(null); if (k === 'exprimir') ordena(q.id, orden(plan, q.id).k === k ? null : { k }); else { sfx.tap(); setModo(k) } }}><Icono k={k} />{n}</button>)}</div>
             <div className="pie"><small>{guia}</small><button onClick={() => { setSel(null); setFicha(null) }}>Dejarlo</button></div></div>
           : F ? <div className="zo-tira zona"><Vista z={F} w={58} /><p><b>{F.n}</b> {datos}</p><button className="zo-btn papel" onClick={() => setFicha(null)}>Vale</button></div>

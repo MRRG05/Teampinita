@@ -147,6 +147,8 @@ export function authed(s) {
     impostorVoto: (game, quien) => guardar('impostor_voto', { ...a, p_game: game, p_a: quien }),
     impostorAdivina: (game, texto) => guardar('impostor_adivina', { ...a, p_game: game, p_texto: texto }),
     impostorMando: (game, que, v, arg = null) => guardar('impostor_mando', { ...a, p_game: game, p_que: que, p_v: v, p_arg: arg }),
+    zonas: () => call('get_zonas', a),
+    zonasAbrir: (si) => guardar('zonas_abrir', { ...a, p_si: si }),
     impostorPalabras: () => call('get_impostor_palabras', a),
     impostorPalabra: (word, cat) => guardar('impostor_palabra', { ...a, p_word: word, p_cat: cat }),
     impostorQuitar: (word) => guardar('impostor_quitar', { ...a, p_word: word }),

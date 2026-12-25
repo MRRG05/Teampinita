@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { faceSrc } from '../caras'
 import { corto } from '../casino'
 import { REFUERZO, icono } from './arte'
-import maqueta from './arte/tablero.webp'
 import { CIFRAS } from './config'
 import { H, VISTA } from './mapa'
 import { completo, destinos, en, esPicaro, orden, suyos } from './reglas'
+import { tablero } from './sitio'
 
 export const src = (j, mood = 'idle') => (j.extra ? REFUERZO[j.extra] : faceSrc(j.name, mood))
 export const nom = (j) => (j.extra === 'muneco' ? 'Muñeco' : corto(j.name))
@@ -19,7 +19,7 @@ export const Cara = ({ j, s = 38, mood, jefe }) => <span className={`zo-cara e${
 // Un trozo de la maqueta, centrado en la zona z
 export function Vista({ z, w = 64, h = w, ve = 104, className = '' }) {
   const k = w / ve
-  return <span className={`zo-vista ${className}`} aria-hidden="true" style={{ width: w, height: h, backgroundImage: `url(${maqueta})`, backgroundSize: `${VISTA.w * k}px ${VISTA.h * k}px`, backgroundPosition: `${-(z.x - VISTA.x) * k + w / 2}px ${-(z.y - 4 - VISTA.y) * k + h / 2}px` }} />
+  return <span className={`zo-vista ${className}`} aria-hidden="true" style={{ width: w, height: h, backgroundImage: `url(${tablero()})`, backgroundSize: `${VISTA.w * k}px ${VISTA.h * k}px`, backgroundPosition: `${-(z.x - VISTA.x) * k + w / 2}px ${-(z.y - 4 - VISTA.y) * k + h / 2}px` }} />
 }
 
 // Ficha de cartón de pie sobre su peana, como en los juegos de mesa
@@ -86,7 +86,7 @@ export default function Tablero({ S, M, T, mio, planes, sel, onZona, onCara, jef
   return (
     <div className="zo-mesa" ref={caja}>
       <div className="zo-hoja3d" ref={hoja}>
-        <img src={maqueta} alt="" draggable={false} />
+        <img src={tablero()} alt="" draggable={false} />
         <svg viewBox={`${VISTA.x} ${VISTA.y} ${VISTA.w} ${VISTA.h}`} role="group" aria-label="Tablero">
           <defs><clipPath id="zo-r"><circle r={R - 0.3} /></clipPath></defs>
           <text x="200" y="-52" className="rotulo">{T.titulo[0]}</text><text x="200" y="-37" className="rotulo dos">{T.titulo[1]}</text>

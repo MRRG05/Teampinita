@@ -1,0 +1,58 @@
+import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { sfx } from '../games/sfx'
+import { useAtras, useOcupado, useWakeLock } from '../ui'
+import Aprende from './Aprende'
+import Equipos from './Equipos'
+import Malo from './Malo'
+import Practica from './Practica'
+import { Cara, src } from './Tablero'
+import { intro } from './historia'
+import { creaMapa } from './mapa'
+import { nueva, personas } from './reglas'
+import { contenido, descifra, ponFechas, tablero } from './sitio'
+import { EQ, LOS, TUYA } from './textos'
+import './zonas.css'
+import './quintowar.css'
+
+// QuintoWar dentro de la app: portada con la historia, los equipos, las reglas y la partida de práctica.
+// x: lo que dice el servidor { abierto, manda, llave, plan }. Quien manda lo ve antes que nadie y lo abre desde aquí
+export default function QuintoWar({ A, me, x, onCambia, onClose }) {
+  const [listo, setListo] = useState(false), [err, setErr] = useState(''), [ve, setVe] = useState(null), [ocupado, setOcupado] = useState(false)
+  useEffect(() => { let vivo = true; ponFechas(x.plan); setErr(''); descifra(x.llave).then(() => vivo && setListo(true)).catch(() => vivo && setErr('No se ha podido cargar. Mira si tienes conexión.')); return () => { vivo = false } }, [x.llave, err === 'otra'])
+  useWakeLock(true); useOcupado(true); useAtras(true, () => (ve ? setVe(null) : onClose()))
+  const T = listo ? contenido() : null, M = useMemo(() => T && creaMapa(T.zonas), [T]), S = useMemo(() => T && nueva(M, T.gente), [T])
+  const yo = T ? Math.max(0, T.gente.findIndex((g) => g[0] === (me.hidden || me.tester ? 'Miguel' : me.name))) : 0
+  // La primera vez, el malo cuenta su plan antes que nada
+  useEffect(() => { if (!listo) return; let ya = true; try { ya = localStorage.getItem('tp_quintowar_malo'); localStorage.setItem('tp_quintowar_malo', '1') } catch { /* sin sitio donde guardar */ } if (!ya) setVe('malo') }, [listo])
+  const abre = (k) => { sfx.tap(); setVe(k) }
+  async function puerta(si) { setOcupado(true); setErr(''); try { await A.zonasAbrir(si); await onCambia(); if (si) sfx.level() } catch (e) { setErr(e.message) } finally { setOcupado(false) } }
+
+  const j = S?.J[yo], fecha = x.plan && new Date(`${x.plan.empieza}T12:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+  return createPortal(
+    <div className="qw">
+      {!listo ? <div className="zo-velo"><div className="qw-carga">{err && err !== 'otra' ? <><p>{err}</p><button className="zo-btn" onClick={() => setErr('otra')}>Otra vez</button></> : <p>Desplegando el mapa…</p>}<button className="zo-btn papel" onClick={onClose}>Volver</button></div></div>
+        : ve === 'practica' ? <Practica T={T} M={M} yo={yo} onSalir={() => abre(null)} />
+        : ve === 'aprende' ? <Aprende T={T} M={M} yo={yo} onFin={() => abre('practica')} onSalir={() => abre(null)} />
+        : (
+          <div className="qw-portada">
+            <div className="qw-mapa" style={{ backgroundImage: `url(${tablero()})` }} />
+            <button className="zo-salir" onClick={onClose} aria-label="Cerrar QuintoWar">×</button>
+            <header><h1>{T.titulo[0]}</h1><p>{T.titulo[1]}</p></header>
+            <div className="qw-bandos">
+              {[0, 1].map((e) => <button key={e} className={`e${e} ${e === j.eq ? 'mio' : ''}`} onClick={() => abre('equipos')}><h2>{EQ[e]}</h2><span>{personas(S, e).map((q) => <img key={q.id} src={src(q, 'happy')} alt={q.name} className={q.id === yo ? 'yo' : ''} />)}{S.J.filter((q) => q.eq === e && q.extra).map((q) => <img key={q.id} src={src(q)} alt={q.name} />)}</span></button>)}
+            </div>
+            <div className="qw-yo"><Cara j={j} s={54} /><p><b>Vas con {LOS[j.eq]}.</b> Tu ventaja: {TUYA[j.pod]}.</p></div>
+            <nav>
+              <button className="zo-btn grande" onClick={() => abre('practica')}>Partida de práctica</button>
+              <button className="zo-btn papel" onClick={() => abre('aprende')}>Cómo se juega, en un minuto</button>
+              <div className="zo-pie"><button className="zo-btn papel" onClick={() => abre('equipos')}>Los equipos</button><button className="zo-btn papel" onClick={() => abre('malo')}>El plan de «???»</button></div>
+            </nav>
+            <p className="qw-nota">{fecha ? `La guerra empieza el ${fecha}, a las ${x.plan.horas[0]}:00.` : 'La guerra de verdad empezará pronto.'} La práctica es contra el móvil y no cuenta para nada.</p>
+            {x.manda && <section className="qw-llave"><p><b>{x.abierto ? 'Abierto para todo el grupo.' : 'Cerrado: de momento solo lo ves tú.'}</b> {x.abierto ? 'Sale en «Hoy» y en el Salón.' : 'Al abrirlo saldrá en «Hoy» y en el Salón de cada móvil.'}</p>{err && <p role="alert">{err}</p>}<button className={`zo-btn ${x.abierto ? 'papel' : ''}`} disabled={ocupado} onClick={() => puerta(!x.abierto)}>{x.abierto ? 'Volver a esconderlo' : 'Abrir para todo el grupo'}</button></section>}
+          </div>
+        )}
+      {ve === 'equipos' && <Equipos S={S} T={T} yo={yo} jefes={false} onCierra={() => setVe(null)} />}
+      {ve === 'malo' && <Malo frases={intro(T)} fin="Seguir" onFin={() => setVe(null)} />}
+    </div>, document.body)
+}
