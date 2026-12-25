@@ -16,7 +16,7 @@ export function BotonEditor({ d, me, onOpen }) {
   return (
     <button className="panel ed-abre" onClick={() => { marcar(me.id, 'muneco', 1); onOpen() }}>
       <Avatar name={me.name} emoji={me.emoji} size={50} mood="happy" />
-      <span><b>Cambiar mi muñeco</b><small>Pelo, complementos, gafas, ropa…</small></span><Pin n={d.yo.saldo} />
+      <span><b>Cambiar mi muñeco</b><small>Pelo, ojos, piel, gafas, ropa…</small></span><Pin n={d.yo.saldo} />
     </button>
   )
 }
@@ -67,17 +67,17 @@ export default function Editor({ A, me, d, reload, onClose }) {
       <div className="ed-lista" key={tab}>
         {APARTADOS.find(([k]) => k === tab)[3].map((h) => {
           if (h === 'compcol' && !llevaComp(key, draft)) return null
-          const todas = opciones(key, h), op = [null, ...todas.filter((id) => !cerrada(id)), ...todas.filter(cerrada)], S = HUECOS[h]
+          const todas = opciones(key, h), op = [null, ...todas.filter((id) => !cerrada(id)), ...todas.filter(cerrada)], S = HUECOS[h], cerca = h === 'ojos' || h === 'gafas'
           return (
             <section key={h}>
               <h3>{S.name}</h3>
               <div className={S.color ? 'ed-cols' : 'ed-piezas'}>
                 {op.map((id) => {
-                  if (cerrada(id)) return <button key={id} className="cerrada" disabled aria-label="Bloqueado, próximamente">{S.color ? <i>🔒</i> : <><img src={munecoSrc(key, 'happy', { ...draft, [h]: id })} alt="" draggable={false} /><i>🔒</i><b>???</b></>}<em>Pronto</em></button>
+                  if (cerrada(id)) return <button key={id} className="cerrada" disabled aria-label="Bloqueado, próximamente">{S.color ? <i>🔒</i> : <><img src={munecoSrc(key, 'happy', { ...draft, [h]: id }, cerca)} alt="" draggable={false} /><i>🔒</i><b>???</b></>}<em>Pronto</em></button>
                   const on = (draft[h] || null) === id, has = !id || d.tengo.includes(id), p = piezaDe(id), name = p?.name || 'El de siempre'
                   return (
                     <button key={id || 'serie'} className={`${on ? 'sel' : ''} ${id && has ? 'has' : ''}`} aria-pressed={on} aria-label={`${name}${!has && d.items[id] ? `, ${d.items[id]} piñitas` : ''}`} onClick={() => pon(h, id)}>
-                      {S.color ? <i style={id ? { background: muestra(p.k) } : undefined} className={id ? '' : 'serie'} /> : <img src={munecoSrc(key, 'happy', { ...draft, [h]: id })} alt="" draggable={false} />}
+                      {S.color ? <i style={id ? { background: muestra(p.k) } : undefined} className={id ? '' : 'serie'} /> : <img src={munecoSrc(key, 'happy', { ...draft, [h]: id }, cerca)} alt="" draggable={false} />}
                       {!S.color && <b>{name}</b>}
                       {!id ? <em>{S.color ? 'El mío' : 'De serie'}</em> : has ? <em>Tuyo</em> : d.items[id] ? <Pin n={d.items[id]} /> : <em>Gratis</em>}
                     </button>
