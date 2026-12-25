@@ -17,5 +17,5 @@ export const MEDALS = ['🥇', '🥈', '🥉', '🎖️', '🎖️']
 // Lo mismo que tp_dia() en la base de datos: a qué día de juego pertenece un momento.
 const CAMBIO = Date.parse('2026-12-24T22:00:00+01:00')
 export const diaJuego = (ts) => { const t = +new Date(ts); return madridDay(new Date(t >= CAMBIO ? t + 2 * 3600e3 : t)) }
-// La identidad del malo de la liga se descubre al abrirse el juego del 2 de enero
-export const maloOculto = () => Date.now() < Date.parse('2027-01-01T22:00:00+01:00')
+// La identidad del malo de la liga se descubre al abrirse la batalla final, la del 6 de enero
+export const maloOculto = () => Date.now() < Date.parse('2027-01-05T22:00:00+01:00')

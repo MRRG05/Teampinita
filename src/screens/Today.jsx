@@ -79,7 +79,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
         {data.season_over ? (<>
           <div className="emoji-xl">🏆</div>
           <h2>¡Se acabó la liga!</h2>
-          <p>Mira el <b>Ranking</b> para ver el podio final. ¡Nos vemos en la comida!</p>
+          <p>Mira el <b>Ranking</b> para ver el podio final. ¡Nos vemos en la entrega de regalos!</p>
         </>) : (<>
           <div className="emoji-xl">⏳</div>
           <h2>Hoy no hay juego</h2>

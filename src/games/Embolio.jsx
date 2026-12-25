@@ -9,7 +9,7 @@ import { pinaSVG, miguelSVG } from './jefeArt'
 import { emboliomanSVG } from './emboliomanArt'
 import { bustSrc } from './paulaArt'
 
-// JEFE FINAL DE LA LIGA (2 de enero): LA VENGANZA DE EMBOLIOMAN.
+// JEFE FINAL DE LA LIGA (6 de enero): LA VENGANZA DE EMBOLIOMAN.
 // El malo del día de Esther vuelve y roba los regalos del podio. Piñita va a por él… y no va sola:
 // cada amigo del Team Piñita cae como ayuda (manguera de Antonio, anestesia de Andrea, cigüeñas de Cristina…).
 // Arrastra la piñita por abajo; dispara sola, pero las bolas de nieve apenas le hacen nada: el daño de verdad

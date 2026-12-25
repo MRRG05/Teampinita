@@ -5,10 +5,10 @@ import './cine.css'
 
 // El cine del Salón: todos los vídeos del malo ya estrenados (public/serie/<día>.mp4 con su carátula .jpg).
 // Cada uno aparece solo cuando llega su hora de hype, aunque el archivo se haya subido antes. Si un día no tiene vídeo, no sale.
-const PRIMERO = '2026-12-22', DIAS = 14
+const PRIMERO = '2026-12-22', DIAS = 16
 // Títulos: añadir el de cada capítulo cuando ya se haya estrenado (el repositorio es público). Sin título sale «Capítulo N».
 const TITULOS = { '2026-12-22': 'El tráiler', '2026-12-23': 'El primer plan', '2026-12-24': 'La botica y el robo' }
-const estreno = (day) => Date.parse(`${day}T${day === '2027-01-02' ? '13:00' : '21:00'}:00+01:00`) // el último día no hay hora de hype: los juegos cierran a las 13:00
+const estreno = (day) => Date.parse(`${day}T21:00:00+01:00`)
 const CAPS = Array.from({ length: DIAS }, (_, i) => {
   const day = new Date(Date.parse(`${PRIMERO}T12:00:00Z`) + i * 86400000).toISOString().slice(0, 10)
   return { day, n: i + 1, titulo: TITULOS[day] || `Capítulo ${i + 1}` }
