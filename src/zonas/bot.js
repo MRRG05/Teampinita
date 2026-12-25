@@ -47,7 +47,7 @@ function mesa(S, M, gusto) {
       if (a && b) v -= 0.45 * (a * (1 - p) - b * (1 - q))
     }
     for (const d of dis) { let g = 1, h = 1; for (const z of d) { g *= Math.max(0, (1 + pz[z]) / 2); h *= Math.max(0, (1 - pz[z]) / 2) } v += 1.7 * C.puntoDistrito * (g - h) }
-    pl[yo].forEach((o, i) => { const p = pos[yo][i], z = o.k === 0 ? o.z : p; if (base(z)) v -= 0.35; if (o.bus) v -= 0.8; if (o.k === 2 && !va(pl, 1 - yo, p)) v += 0.45 * (C.exprimir - 1); else if (o.k === 0 && z === p && !base(z)) v += Q[yo][i].pod === 'cosecha' ? 0.4 : -0.02 })
+    pl[yo].forEach((o, i) => { const p = pos[yo][i], z = o.k === 0 ? o.z : p; if (base(z)) v -= 0.35; if (o.bus) v -= 0.8; if (o.k === 2) { if (!va(pl, 1 - yo, p) && !pl[yo].some((x, k) => k < i && x.k === 2 && pos[yo][k] === p)) v += 0.45 * (C.exprimir - 1) + M.zonas[p].v * C.puntosExprimir } else if (o.k === 0 && z === p && !base(z)) v += Q[yo][i].pod === 'cosecha' ? 0.4 : -0.02 })
     return v
   }
   return { Q, pos, ops, cabe, nota }

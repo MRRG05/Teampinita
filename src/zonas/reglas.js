@@ -166,16 +166,18 @@ export function resuelve(S0, M, planes, rnd = Math.random) {
   }
   // Producción y puntos
   const cobro = [0, 1].map((e) => {
-    const c = { zonas: 0, mantener: 0, distritos: [], robadas: 0, rec: {}, de: {} }, da = (r, n, z) => { const q = Math.min(n, C.tope - S.rec[e][r]); if (q > 0) { S.rec[e][r] += q; c.rec[r] = (c.rec[r] || 0) + q; (c.de[r] ||= []).push(z) } }
+    const c = { zonas: 0, mantener: 0, exprimidas: 0, distritos: [], robadas: 0, rec: {}, de: {} }, da = (r, n, z) => { const q = Math.min(n, C.tope - S.rec[e][r]); if (q > 0) { S.rec[e][r] += q; c.rec[r] = (c.rec[r] || 0) + q; (c.de[r] ||= []).push(z) } }
     M.zonas.forEach((q, z) => {
       if (S.o[z] !== e || q.base != null) return
       c.zonas++; c.mantener += q.v; if (S0.o[z] === otro(e)) c.robadas++
       const quietos = suyos(S0, e).filter((j) => S0.pos[j.id] === z && !mueve(j.id)), ex = quietos.some((j) => orden(planes[e], j.id).k === 'exprimir'), at = atacada[z][otro(e)]
       if (ex && at) return
+      // El pícaro solo exprime recursos: unos puntos de más le delatarían
+      if (quietos.some((j) => orden(planes[e], j.id).k === 'exprimir' && !pica(j.id))) c.exprimidas += q.v * C.puntosExprimir
       da(q.t, (ex ? C.exprimir : 1) + (quietos.some((j) => j.pod === 'cosecha' && S.pos[j.id] === z) ? 1 : 0), z)
     })
     for (const di of new Set(M.zonas.filter((q) => q.di != null).map((q) => q.di))) if (completo(S, M, di, e)) c.distritos.push(di)
-    c.pts = c.mantener + c.distritos.length * C.puntoDistrito + c.robadas * C.puntoRobo; S.pts[e] += c.pts; return c
+    c.pts = c.mantener + c.exprimidas + c.distritos.length * C.puntoDistrito + c.robadas * C.puntoRobo; S.pts[e] += c.pts; return c
   })
   // El pícaro que ataca o apoya queda a la vista. Con el cambio de pícaro, el de antes reaparece en su base
   for (const e of [0, 1]) {

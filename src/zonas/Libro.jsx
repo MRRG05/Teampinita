@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Ico } from './Tablero'
-import { CIFRAS as C } from './config'
+import { CIFRAS as C, turnosEnTotal } from './config'
 import { la } from './mapa'
 
 export function Hoja({ titulo, onCierra, pie, children }) {
@@ -20,10 +20,11 @@ export function Hoja({ titulo, onCierra, pie, children }) {
 export function Libro({ T, onCierra }) {
   return (
     <Hoja titulo="Libro de instrucciones" onCierra={onCierra}>
-      <p>Niñas contra niños por {T.lugar}. Gana quien tenga más puntos cuando acaben las Navidades.</p>
+      <p>Niñas contra niños por {T.lugar}. Gana quien tenga más puntos el {new Date(`${C.acaba}T12:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} a las {C.horas.at(-1)}:00. Son {turnosEnTotal()} turnos.</p>
       <h3>El turno</h3>
       <p>Hay {C.horas.length} al día, a las {C.horas.slice(0, -1).join(', ')} y {C.horas.at(-1)} horas. Los dos equipos planean a la vez y en secreto, y a esa hora se descubre todo y se tiran los dados.</p>
       <p>Cada persona mueve su ficha. El líder, que cambia cada turno, pone los recursos y mueve a los refuerzos y a quien falte por elegir.</p>
+      <p>Si no entras a tiempo, tu ficha se mueve sola. Nadie tiene que estar pendiente cada hora.</p>
       <h3>El mapa</h3>
       <ul className="lista">
         <li>Hay 12 zonas en 4 distritos: {T.distritos.map((d, i) => <span key={d.n}>{i > 0 && (i === 3 ? ' y ' : ', ')}<b style={{ color: d.c }}>{d.n}</b></span>)}.</li>
@@ -37,7 +38,7 @@ export function Libro({ T, onCierra }) {
       <ul className="lista">
         <li><b>Mover.</b> Va a una zona de al lado, para atacarla, ocuparla o reforzarla.</li>
         <li><b>Apoyar.</b> Se queda defendiendo y presta su dado a una zona de al lado.{Number.isFinite(C.topeApoyo) ? ` Cada zona admite ${C.topeApoyo} apoyos por equipo.` : ''} Si le atacan, el apoyo se corta.</li>
-        <li><b>Exprimir.</b> Su zona da {C.exprimir === 2 ? 'el doble' : 'el triple'} de recursos. Si le atacan, no da nada y su dado baja {C.penaExprimir}.</li>
+        <li><b>Exprimir.</b> Se queda y su zona da {C.exprimir === 2 ? 'el doble' : 'el triple'} de recursos{C.puntosExprimir ? ' y de puntos' : ''}. Si le atacan, no da recursos ni puntos de más, y su dado baja {C.penaExprimir}.</li>
       </ul>
       <p>Quien no tiene orden vigila su zona.</p>
       <h3>El pícaro</h3>
@@ -67,7 +68,7 @@ export function Libro({ T, onCierra }) {
         <li>Si os cruzáis por el camino no chocáis.</li>
       </ul>
       <h3>Los puntos de cada turno</h3>
-      <ul className="lista"><li>1 por zona, y 2 por cada zona VIP.</li><li>{C.puntoDistrito} más por cada distrito completo.</li></ul>
+      <ul className="lista"><li>1 por zona, y 2 por cada zona VIP. El doble si la exprimís.</li><li>{C.puntoDistrito} más por cada distrito completo.</li></ul>
       {C.remontada > 0 && <><h3>La remontada</h3><p>El equipo que vaya {C.remontada} puntos o más por detrás tira un dado más cuando ataca.</p></>}
     </Hoja>
   )

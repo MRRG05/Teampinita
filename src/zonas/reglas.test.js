@@ -111,6 +111,13 @@ test('exprimir da el doble, y si atacan la zona no da nada y defiende con un pun
   const T = pon({ [Camille]: BT, [Michel]: CC }, { [BT]: 0, [CC]: 1 }), r = juega(T, { ord: { [Camille]: exprime } }, { ord: { [Michel]: a(BT) } }, 4, 4) // 4 contra 4-1+1
   assert.equal(r.batallas[0].td, 4); assert.equal(r.S.o[BT], 0); assert.equal(r.S.rec[0].comida, 1, 'no produce')
 })
+test('exprimir da también el doble de puntos, si no atacan la zona y no lo hace el pícaro', () => {
+  const da = (S, p1 = {}, ...l) => juega(S, { ord: { [Camille]: exprime } }, p1, ...l).cobro[0]
+  assert.equal(da(pon({ [Camille]: PI }, { [PI]: 0 })).pts, 2); assert.equal(da(pon({ [Camille]: ME }, { [ME]: 0 })).pts, 4)
+  assert.equal(juega(pon({ [Camille]: PI, [Carmen]: PI }, { [PI]: 0 }), { ord: { [Camille]: exprime, [Carmen]: exprime } }, {}).cobro[0].pts, 2)
+  assert.equal(da(pon({ [Camille]: BT, [Michel]: CC }, { [BT]: 0, [CC]: 1 }), { ord: { [Michel]: a(BT) } }, 2, 6).pts, 1)
+  assert.equal(da(pon({ [Camille]: PI }, { [PI]: 0 }, pic(Camille))).pts, 1)
+})
 test('no se exprime en la base ni en zonas ajenas', () => { assert.ok(pega(S1, M, plan({ ord: { [Camille]: exprime } }), 0)) })
 test('de cada recurso se guardan 4 como mucho', () => {
   const S = pon({}, { [PI]: 0, [BT]: 0, [CC]: 0 }); S.rec[0].comida = 3; assert.equal(juega(S, {}, {}).S.rec[0].comida, 4)

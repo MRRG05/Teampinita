@@ -40,8 +40,8 @@ export default function ZonasDemo() {
   useEffect(() => { setRival(false); const t = setTimeout(() => setRival(true), 9000); return () => clearTimeout(t) }, [S.turno])
 
   function cierra(p) {
-    // De líder va lo que has puesto. Si no, el móvil hace de líder: mueve a quien falta y pone los recursos
-    const mia = d.manda ? p : gasta(S, M, piensa(S, M, mio, Math.random, { plan: { ...p, fijo: { ...p.fijo, [yo]: 1 } }, vueltas: 2 }), mio)
+    // Las fichas de quienes no han elegido se mueven solas. Si no lideras, el móvil pone también los recursos
+    const todas = piensa(S, M, mio, Math.random, { plan: p, vueltas: 2 }), mia = d.manda ? todas : gasta(S, M, todas, mio)
     const planes = [0, 1].map((e) => (e === mio ? mia : piensa(S, M, e, Math.random, RIVAL))), r = resuelve(S, M, planes), ve = loQueVe(S, planes, r, mio), j = lider(r.S, mio), sigue = (manda) => () => { sfx.go(); setRev(null); setD(turno(r.S, yo, manda, [...d.hist, ve].slice(-2))) }
     setRev({ ...ve, botones: j.id === yo ? [{ txt: 'Te toca liderar', fn: sigue(true) }] : [{ txt: `Que lidere ${j.name.split(' ')[0]}`, papel: true, fn: sigue(false) }, { txt: 'Liderar yo', fn: sigue(true) }], pie: j.id === yo ? '' : `Ahora le toca liderar a ${j.name}. En el ensayo puedes elegir.` })
   }
