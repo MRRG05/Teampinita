@@ -37,6 +37,9 @@ export const E2 = {
       caja(0, 0, 0, 27, 9, 19, '#24517f'); en(0, 9, 0, 0, () => bloque(26, 8, 18, '#e9d8b4', { plantas: 1, marco: '#fff', vh: 4 })); azotea(26, 17, 18, { trastos: 0, c: '#24517f' }); toldo(0, 9.6, 9.6, 26, 4.6, '#2b6fc2'); for (const x of [-8.5, 8.5]) ventana(x, 1.6, 9.7, 6, 5.4, { e: 1, marco: '#d9a441' }); caja(0, 0, 9.8, 6, 8, 0.8, '#5a3420'); for (const x of [-1.4, 1.4]) caja(x, 2.4, 10.2, 1.9, 4.4, 0.5, '#ffd27a', { e: 0.9 })
       en(0, 18.4, 0, 0.3, () => { cil(0, 0, 0, 9.4, 9.4, 1.2, '#7a4a28', {}, 28); cil(0, 1.2, 0, 7.6, 8.2, 2.6, '#e8f4f8', {}, 28); cil(0, 3.8, 0, 7.8, 8.4, 6, '#d98324', { e: 0.45, v: 0 }, 28); for (let i = 0; i < 12; i++) { const a = i * 0.5236; caja(Math.cos(a) * 8, 1.2, Math.sin(a) * 8, 0.6, 11.2, 0.6, '#ffc873', { e: 0.45, r: [0, -a, 0] }) } aro(0, 12.6, 0, 8.4, 0.55, '#f4fbfd', { ...ACOSTADO, e: 0.4 }); for (const [x, z, r] of [[-2.6, -1.4, 0.4], [2.8, 0.6, 1], [-0.6, 3.4, 0.1]]) caja(x, 8.2, z, 4.6, 4.4, 4.6, '#e3f3fa', { e: 0.4, r: [0.2, r, 0.12] }); cil(6.5, 11, 3, 2.9, 2.9, 0.7, '#f28a1e', { r: [1.2, 0.5, 0.3] }, 20); cil(6.5, 11.3, 3.3, 2.3, 2.3, 0.7, '#ffd08a', { r: [1.2, 0.5, 0.3] }, 20) })
     })
+    // Cartel sobre el toldo y tablón en el césped: solo salen si se pasan sus rótulos
+    en(0, 17, 8.6, [-0.42, 0, 0], () => { if (lamina('taberna-cartel', 0, 0.3, 0.9, 27, { e: 0.6 })) caja(0, 0, 0, 28, 8.6, 1.4, '#d9a441', { e: 0.3 }) })
+    en(20.5, 0, 17.5, [-0.35, -0.08, 0], () => { if (lamina('taberna-tablon', 0, 3, 0, 15, { e: 0.6 })) for (const x of [-5, 5]) caja(x, 0, -0.6, 0.9, 5, 0.9, '#5a3420') })
     bandera(-31, 0, -8, 21, '#2b6fc2'); bandera(28, 0, -10, 21, '#2b6fc2'); entrada('#d8c7a3'); for (const x of [-14, 14]) { cil(x, 0, 12, 1.8, 1.8, 4, '#8a5a34'); for (const y of [0.8, 3]) aro(x, y, 12, 1.85, 0.2, '#4a4038', ACOSTADO) }
   },
   // Italiano: toldo tricolor y un plato de espaguetis en el tejado
