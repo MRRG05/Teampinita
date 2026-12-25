@@ -21,7 +21,7 @@ export default function Welcome({ A, me, onClose }) {
           <li>En cada juego tienes <b>una partida de prueba</b> y <b>3 intentos que cuentan</b>. Vale el mejor.</li>
           <li>Se puede jugar <b>hasta las 21:00</b> del día siguiente. Si un día no juegas, 0 puntos.</li>
           <li>El ranking se actualiza a las <b>12:00, 16:00 y 18:00</b>, y el podio del día se destapa en la gala de <b>las 22:00</b>.</li>
-          <li>El <b>2 de enero</b>, los <b>5 primeros</b> se llevan regalo en la comida. 🎁</li>
+          <li>El <b>6 de enero</b> acaba la liga y los <b>5 primeros</b> se llevan regalo. 🎁</li>
         </ol>
         {iosBrowser
           ? <><p className="welcome-sub">📲 Instálala para tener los avisos:</p><InstallBanner /></>
