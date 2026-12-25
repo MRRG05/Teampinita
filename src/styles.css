@@ -98,6 +98,16 @@ main { padding: 0 12px; }
 
 /* juegos */
 .playing { position: fixed; inset: 0; z-index: 50; background: radial-gradient(circle at 50% 20%, #1f6b45, #0d3321); color: #fff; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); touch-action: none; user-select: none; -webkit-user-select: none; }
+.dm-bar { display: flex; align-items: center; gap: 6px; }
+.playing-bar.dm-bar { padding: 3px 6px; font-size: 13px; }
+.dm-bar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-bar button { border: 0; border-radius: 9px; height: 32px; min-width: 40px; padding: 0 10px; background: rgba(255,255,255,.18); color: #fff; font-weight: 700; font-size: 13px; }
+.dm-bar button:disabled { opacity: .35; }
+.dm-menu { padding-top: calc(16px + env(safe-area-inset-top)); }
+.dm-menu h1 { font-size: 26px; margin: 0; }
+.dm-partes { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 12px 0; }
+.dm-partes .btn { color: var(--ink); padding: 8px 10px; min-height: 58px; font-size: 14.5px; line-height: 1.2; }
+.dm-partes small { margin-right: 6px; opacity: .55; }
 .playing-bar { text-align: center; padding: 8px; font-weight: 700; background: rgba(0,0,0,.25); font-size: 14px; }
 .game { flex: 1; display: flex; flex-direction: column; padding: 10px; min-height: 0; }
 .hud { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; font-size: 18px; padding: 6px 8px 10px; }

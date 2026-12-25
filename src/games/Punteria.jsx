@@ -89,7 +89,7 @@ export default function Punteria({ seed, theme, onFinish }) {
   }
 
   if (!started) return (
-    <Ready title="Puntería de bolas" icon="🎯" variant="aurora" music="joy" cover={{ bg: nieve('verde'), tint: ['#c8ffd8', '#14704e'], time: '2:15 min', props: ['❄️', '⭐', '🔔'] }} onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || 'Puntería de bolas'} icon="🎯" variant="aurora" music="joy" cover={{ bg: nieve('verde'), tint: ['#c8ffd8', '#14704e'], time: '2:15 min', props: ['❄️', '⭐', '🔔'] }} onGo={() => setStarted(true)}>
       <p><b>3 oleadas de {WAVE_TIME} s</b>: bolas quietas, bolas que se mueven y lluvia dorada.</p>
       <p>Toca cada <b>bola</b> {good || ''} antes de que se apague. Encadena aciertos para sumar <b>racha 🔥</b>.</p>
       <p>¡Ojo con el <b style={{ fontSize: 24 }}>{bad}</b>! Resta 150 y corta la racha.</p>
