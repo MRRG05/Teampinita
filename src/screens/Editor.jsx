@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Avatar, Muneco, faceKey } from '../caras'
 import { marcar, vistos } from '../casino'
 import { sfx } from '../games/sfx'
-import { APARTADOS, HUECOS, deSerie, llevaComp, muestra, munecoSrc, piezaDe } from '../muneco'
+import { APARTADOS, HUECOS, deSerie, esLujo, llevaComp, muestra, munecoSrc, piezaDe } from '../muneco'
 import { ask, notify, useOcupado } from '../ui'
 import { Pin } from './CasinoHoy'
 import './editor.css'
@@ -21,14 +21,25 @@ export function BotonEditor({ d, me, onOpen }) {
   )
 }
 
+// En la sección de lujo de la tienda: los atuendos caros, que se prueban y se compran en el editor
+export function BotonAtuendos({ d, me, onOpen }) {
+  const key = faceKey(me.name), ids = key ? opciones(key, 'ropa').filter((id) => esLujo(id) && d.items[id]) : []
+  if (!ids.length || !puedeEditar(d, me)) return null
+  return (
+    <button className="ed-atuendos" onClick={onOpen}>
+      <b>Atuendos de lujo</b><span>{ids.map((id) => <img key={id} src={munecoSrc(key, 'happy', { ...suyo(d.looks[me.name]), ropacol: null, ropa: id })} alt="" draggable={false} />)}</span><small>Desde {Math.min(...ids.map((id) => d.items[id]))} piñitas. Toca para probártelos</small>
+    </button>
+  )
+}
+
 const suyo = (look) => Object.fromEntries(Object.keys(HUECOS).filter((h) => look?.[h]).map((h) => [h, look[h]]))
 const opciones = (key, h) => Object.keys(HUECOS[h].items).filter((k) => k !== 'nada' || deSerie(key, h)).map((k) => `${h}-${k}`)
 
 // Editor del muñeco: se prueba todo lo que se quiera y se paga al final solo lo que aún no es de uno.
-export default function Editor({ A, me, d, reload, onClose }) {
+export default function Editor({ A, me, d, reload, onClose, inicio = 'pelo' }) {
   const key = faceKey(me.name), mine = useMemo(() => suyo(d.looks[me.name]), [d.looks, me.name])
   const [draft, setDraft] = useState(mine)
-  const [tab, setTab] = useState('pelo')
+  const [tab, setTab] = useState(inicio)
   const [busy, setBusy] = useState(false)
   useOcupado(true)
   const falta = Object.values(draft).filter((id) => id && !d.tengo.includes(id) && d.items[id] > 0), total = falta.reduce((a, id) => a + d.items[id], 0)
@@ -41,7 +52,7 @@ export default function Editor({ A, me, d, reload, onClose }) {
     let queda = d.yo.saldo; const out = {}
     for (const h of Object.keys(HUECOS).sort(() => Math.random() - 0.5)) {
       if (Math.random() < (h === 'piel' || h === 'barba' ? 0.8 : 0.35) || (h === 'compcol' && !llevaComp(key, out))) continue
-      const o = opciones(key, h).filter((id) => !cerrada(id)).filter((id) => d.tengo.includes(id) || d.items[id] <= queda), id = o[Math.floor(Math.random() * o.length)]
+      const o = opciones(key, h).filter((id) => !cerrada(id)).filter((id) => d.tengo.includes(id) || (d.items[id] <= queda && !esLujo(id))), id = o[Math.floor(Math.random() * o.length)]
       if (id) { out[h] = id; if (!d.tengo.includes(id)) queda -= d.items[id] }
     }
     sfx.star(); setDraft(out)
@@ -65,13 +76,14 @@ export default function Editor({ A, me, d, reload, onClose }) {
       </div>
       <div className="ed-tabs">{APARTADOS.map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} aria-pressed={tab === k} onClick={() => setTab(k)}><i>{i}</i>{l}</button>)}</div>
       <div className="ed-lista" key={tab}>
-        {APARTADOS.find(([k]) => k === tab)[3].map((h) => {
+        {(tab !== 'ropa' ? APARTADOS.find(([k]) => k === tab)[3] : inicio === 'ropa' ? ['lujo', 'ropacol', 'ropa'] : ['ropacol', 'ropa', 'lujo']).map((s) => {
+          const lujo = s === 'lujo', h = lujo ? 'ropa' : s
           if (h === 'compcol' && !llevaComp(key, draft)) return null
-          const todas = opciones(key, h), op = [null, ...todas.filter((id) => !cerrada(id)), ...todas.filter(cerrada)], S = HUECOS[h], cerca = h === 'ojos' || h === 'gafas'
+          const todas = opciones(key, h).filter((id) => esLujo(id) === lujo), op = [...(lujo ? [] : [null]), ...todas.filter((id) => !cerrada(id)), ...todas.filter(cerrada)], S = HUECOS[h], cerca = h === 'ojos' || h === 'gafas'
           return (
-            <section key={h}>
-              <h3>{S.name}</h3>
-              <div className={S.color ? 'ed-cols' : 'ed-piezas'}>
+            <section key={s}>
+              <h3>{lujo ? '💎 Atuendos de lujo' : S.name}</h3>
+              <div className={S.color ? 'ed-cols' : `ed-piezas ${lujo ? 'lujo' : ''}`}>
                 {op.map((id) => {
                   if (cerrada(id)) return <button key={id} className="cerrada" disabled aria-label="Bloqueado, próximamente">{S.color ? <i>🔒</i> : <><img src={munecoSrc(key, 'happy', { ...draft, [h]: id }, cerca)} alt="" draggable={false} /><i>🔒</i><b>???</b></>}<em>Pronto</em></button>
                   const on = (draft[h] || null) === id, has = !id || d.tengo.includes(id), p = piezaDe(id), name = p?.name || 'El de siempre'
