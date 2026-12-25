@@ -9,12 +9,13 @@ import { CasinoHoy } from './CasinoHoy'
 import { HypeHour } from './Hype'
 import { MisionCard, useMision } from './Mision'
 import { FraseCard, useFrase } from './Frase'
+import { MascotaCard } from './MascotaHoy'
 import { ask, notify, SinAtras, useOcupado, useWakeLock } from '../ui'
 import { RastroDelMalo } from '../hackeo'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
-export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack, casino, goCasino, goRanking }) {
+export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack, casino, goCasino, goRanking, mascota, goMascota }) {
   const [data, setData] = useState(null)
   // La portada espera a saber si antes toca la gala de ESTE día (App va un paso por detrás cuando entra el día nuevo)
   const dayKey = data?.today?.day || (data?.season_over ? 'final' : null)
@@ -212,6 +213,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
 
       <TodoStrip data={data} tester={me.tester} />
       {extras}
+      <MascotaCard d={mascota} me={me} onOpen={goMascota} />
       {fraseCard}
       <RastroDelMalo hoy={t} onVer={onHack} />
 
