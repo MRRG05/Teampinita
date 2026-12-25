@@ -165,14 +165,14 @@ function servidor(limpio) {
 }
 
 export default function CasinoDemo({ muneco = false, sala = 'apuestas' }) {
-  const S = useMemo(() => servidor(muneco || sala === 'blackjack'), []), { A } = S
+  const S = useMemo(() => servidor(muneco || sala !== 'apuestas'), []), { A } = S
   const [me] = useState(() => { enEnsayo(); return { id: ME, name: 'Miguel', emoji: '💻' } })
   const [tab, setTab] = useState('casino')
   const [ir, setIr] = useState(muneco ? { sala: 'tienda', editor: true } : { sala })
   const [n, setN] = useState(0)
   const [d, load] = useCasino(A, `${tab}${n}`)
   useEffect(() => { const i = setInterval(load, 4000); return () => clearInterval(i) }, [load])
-  useEffect(() => { if (sala === 'blackjack' && d) setTimeout(() => document.querySelector('.cs-tabs')?.scrollIntoView(), 150) }, [!!d])
+  useEffect(() => { if (sala !== 'apuestas' && !muneco && d) setTimeout(() => document.querySelector('.cs-tabs')?.scrollIntoView(), 150) }, [!!d])
   function pasar() { S.noche(); setN(n + 1); setIr({ sala: 'apuestas' }); setTab('casino'); scrollTo(0, 0) }
   return (
     <div className="app">

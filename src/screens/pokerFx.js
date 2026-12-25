@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { fanfarria } from '../fanfarria'
 import { synth } from '../games/sfx'
-import { DORSO, HECHO } from '../poker'
+import { DORSO, HECHO, TIROS, esFarol, nombreMano } from '../poker'
 import { PINITA } from '../tiendaArt'
 
 // Animaciones de la mesa de póker. Compara cada foto de la mesa con la anterior y pinta encima lo que ha pasado; no manda nada ni cambia el juego.
@@ -11,6 +11,16 @@ export const son = {
   carta: () => synth.noise(0.07, 0.13, 6000, 1400),
   ficha: (i = 0) => { synth.tone(2500 + (i % 3) * 320, 0.05, 'triangle', 0.05); synth.tone(4100, 0.03, 'sine', 0.025, null, 0.015) },
   turno: () => { synth.tone(784, 0.22, 'triangle', 0.13); synth.tone(1175, 0.5, 'triangle', 0.12, null, 0.13); synth.tone(2350, 0.4, 'sine', 0.03, null, 0.13) },
+  // Lo que se tira: silba al volar y chafa al llegar
+  tiro: () => synth.tone(900, 0.35, 'sine', 0.06, 320),
+  chof: () => { synth.noise(0.22, 0.34, 1500, 160); synth.tone(170, 0.16, 'sine', 0.26, 60) },
+  toc: () => { synth.tone(240, 0.09, 'square', 0.12, 130); synth.tone(180, 0.12, 'square', 0.08, 90, 0.16) },
+  chinchin: () => [2093, 2637, 3136].forEach((f, i) => synth.tone(f, 0.7, 'sine', 0.07, null, i * 0.05)),
+  muac: () => { synth.tone(500, 0.12, 'sine', 0.16, 1300); synth.noise(0.05, 0.12, 5000, 2500) },
+  trueno: () => { synth.noise(1.3, 0.42, 3000, 80); synth.tone(64, 1.2, 'sine', 0.36, 30) },
+  jaja: () => [660, 590, 660, 590, 494].forEach((f, i) => synth.tone(f, 0.12, 'sawtooth', 0.05, f * 0.9, i * 0.13)),
+  suben: () => [392, 523, 659, 784].forEach((f, i) => synth.tone(f, 0.3, 'triangle', 0.1, null, i * 0.11)),
+  pasada: (i) => synth.tone(523 * 2 ** ([0, 2, 4, 5, 7][i] / 12), 0.3, 'triangle', 0.12),
   todo: () => { synth.noise(0.7, 0.32, 7000, 300); synth.tone(82, 0.7, 'sine', 0.34, 40); [220, 277, 330].forEach((f, i) => synth.tone(f, 0.6, 'sawtooth', 0.03, f * 1.5, 0.05 * i)) },
 }
 // Segundos que tarda en llegarle la segunda carta a cada uno, empezando por la izquierda de quien reparte
@@ -47,13 +57,40 @@ export function crearFx(capa, tapete) {
       const c = capa.current; if (!c) return
       const e = document.createElement('div'); e.className = `fx-flota ${cls}`; e.textContent = txt; e.style.left = `${Math.max(15, Math.min(85, x))}%`; e.style.top = `${y}%`; c.append(e); setTimeout(() => e.remove(), 1500)
     },
+    // Caen cosas por toda la mesa: picas, piñitas…
+    lluvia(srcs, n = 22, ms = 1500) {
+      const c = capa.current; if (!c || quieto()) return
+      const h = c.clientHeight
+      for (let i = 0; i < n; i++) {
+        const e = document.createElement('img'), s = 16 + Math.random() * 20
+        e.src = srcs[i % srcs.length]; e.alt = ''; e.className = 'fx-cae'; e.style.width = `${s}px`; e.style.left = `${Math.random() * 96}%`; c.append(e)
+        const g = Math.random() * 360, a = e.animate([{ transform: `translateY(-50px) rotate(${g}deg)`, opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.8 }, { transform: `translateY(${h}px) rotate(${g + (Math.random() - 0.5) * 500}deg)`, opacity: 0 }], { duration: ms * (0.8 + Math.random() * 0.5), delay: Math.random() * ms * 0.6, easing: 'cubic-bezier(.4,.1,.8,.7)', fill: 'backwards' })
+        a.onfinish = a.oncancel = () => e.remove()
+      }
+    },
+    destello(color = '#fff', veces = 1) {
+      const c = capa.current; if (!c || quieto()) return
+      const e = document.createElement('div'); e.className = 'fx-destello'; e.style.background = color; c.append(e)
+      e.animate([{ opacity: 0 }, { opacity: 0.5, offset: 0.12 }, { opacity: 0 }], { duration: 480, iterations: veces }).onfinish = () => e.remove()
+    },
+    // Tira algo de un sitio a otro. mio: me ha caído a mí, y la mancha es más grande
+    tira(k, de, a, seat, mio) {
+      const x = TIROS[k], c = capa.current; if (!x || !c) return
+      son.tiro()
+      F.vuela(x.src, 'fx-tiro', de, a, { ms: 620, arco: 90, giro: x.suave ? 0 : 540, fin: () => {
+        ({ beso: son.muac, brindis: son.chinchin, pina: son.toc, carbon: son.toc })[k]?.() ?? son.chof()
+        if (mio) navigator.vibrate?.(x.suave ? 30 : [50, 30, 50])
+        if (!x.suave && !quieto()) (mio ? tapete.current : tapete.current?.querySelector(`[data-s="${seat}"] .pk-cara`))?.animate([0, -9, 8, -5, 3, 0].map((d) => ({ transform: `translate(${d}px, ${-d / 3}px) rotate(${d}deg)` })), { duration: 380 })
+        const e = document.createElement('img'); e.src = x.mancha || x.src; e.alt = ''; e.className = `fx-mancha ${x.rebota ? 'bota' : ''} ${mio ? 'mia' : ''}`; e.style.left = `${a[0]}%`; e.style.top = `${a[1]}%`; c.append(e); setTimeout(() => e.remove(), x.rebota ? 900 : 2600)
+      } })
+    },
     tiembla() { if (!quieto()) tapete.current?.animate([0, -7, 6, -5, 4, -2, 0].map((x) => ({ transform: `translate(${x}px, ${x / 2}px)` })), { duration: 420 }) },
   }
   return F
 }
 
 export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra }) {
-  const prev = useRef(null), visto = useRef(0)
+  const prev = useRef(null), visto = useRef(0), tirado = useRef({})
   const C = useRef(null)
   C.current = { sitio, nombre, alfombra }
   const api = useRef(null)
@@ -69,6 +106,23 @@ export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra }) {
     if (vip) { F.cartel(`¡Abran paso a ${nombre(vip)}!`, 'gala', 2600); fanfarria.tachan(false) }
     if (!p || p.id !== t.id || hueco > 9000) return // recién llegado, o el móvil estaba en otra cosa: no se repasa lo perdido
     const S = (s) => sitio(s.seat), BOTE = [50, 30], juega = !['wait', 'show'].includes(t.stage), otra = t.hand !== p.hand
+    // Lo que ha tirado cada uno, una sola vez
+    t.seats.forEach((s) => {
+      if (!s.tiro || tirado.current[s.id] === s.tiro.n) return
+      tirado.current[s.id] = s.tiro.n
+      const a = t.seats.find((x) => x.seat === s.tiro.a); if (!a) return
+      const mio = a.id === meId, P = (q) => (q.id === meId ? [50, 88] : S(q).cara)
+      F.tira(s.tiro.k, P(s), P(a), a.seat, mio)
+      if (mio) setTimeout(() => F.flota(`De ${nombre(s)}`, 'no', [50, 74]), 640)
+    })
+    if (t.bb > p.bb) { F.cartel(`¡Suben las ciegas! ${t.sb} y ${t.bb}`, 'gala', 2600); son.suben() }
+    // Alguien enseña sus cartas sin tener por qué
+    if (!otra && t.last?.ensena) for (const [seat, x] of Object.entries(t.last.ensena)) {
+      if (p.last?.ensena?.[seat]) continue
+      const gano = t.last.solo && t.last.seats.some((y) => y.seat === +seat && y.win > 0), s = { seat: +seat, id: x.id }, mio = x.id === meId
+      if (gano && esFarol(x.cards, t.last.board)) { F.cartel(mio ? '¡Les has colado un farol!' : `¡${nombre(s)} iba de farol!`, 'farol', 2600); son.jaja(); F.tiembla() }
+      else { son.carta(); F.flota(nombreMano([...x.cards, ...t.last.board]), gano ? 'sube' : '', mio ? [50, 84] : S(s).cara) }
+    }
     if (otra && juega) {
       const o = orden(t), mazo = t.seats.some((s) => s.seat === t.button) ? S({ seat: t.button }).cara : [50, 30]
       for (let v = 0; v < 2; v++) o.forEach((s, i) => F.vuela(DORSO, 'fx-carta', mazo, S(s).cara, { ms: VUELO * 1000, delay: (i + v * o.length) * paso(o.length) * 1000, giro: 360, fin: son.carta }))
