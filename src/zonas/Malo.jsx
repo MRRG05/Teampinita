@@ -35,10 +35,11 @@ export default function Malo({ frases, etapa = 0, fin = 'A jugar', onFin }) {
   }, [])
   useEffect(() => { setLetras(0); let i = 0; const p = setInterval(() => { i++; setLetras(i); if (i % 3 === 0) synth.tone(l.q === 'm' ? 92 : 330, 0.03, 'triangle', 0.03); if (i >= l.t.length) clearInterval(p) }, 32); return () => clearInterval(p) }, [n])
   const toca = () => { sfx.tap(); if (letras < l.t.length - 2) setLetras(l.t.length); else if (n + 1 < frases.length) setN(n + 1); else onFin() }
+  const atras = (e) => { e.stopPropagation(); sfx.tap(); setN(n - 1) }
   return (
     <div className="zo-velo malo" role="dialog" aria-modal="true" aria-label="El plan del malo" onClick={toca}>
       <div className="hk-tele"><canvas ref={tele} /><canvas ref={obra} /><div className={`hk-caja ${l.q}`} key={n}><b>{l.q === 'm' ? '???' : 'El becario'}</b><p aria-label={l.t}>{l.t.slice(0, letras)}<span aria-hidden="true">{l.t.slice(letras)}</span></p></div>
-        <button className="zo-btn papel" onClick={(e) => { e.stopPropagation(); onFin() }}>{n + 1 < frases.length ? 'Saltar' : fin}</button></div>
+        <div className="zo-pie">{n > 0 && <button className="zo-btn papel" onClick={atras}>Atrás</button>}<button className="zo-btn papel" onClick={(e) => { e.stopPropagation(); onFin() }}>{n + 1 < frases.length ? 'Saltar' : fin}</button></div></div>
     </div>
   )
 }

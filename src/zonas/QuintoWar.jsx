@@ -9,7 +9,9 @@ import Fechas from './Fechas'
 import Guerra, { cuando } from './Guerra'
 import Malo from './Malo'
 import Practica from './Practica'
-import { Cara, src } from './Tablero'
+import { Cara, gorro, src } from './Tablero'
+import Tumbado from './Tumbado'
+import { prepara } from './figuras'
 import { intro } from './historia'
 import { creaMapa } from './mapa'
 import { sal } from './pantalla'
@@ -26,6 +28,7 @@ export default function QuintoWar({ A, me, x, onCambia, onClose }) {
   useEffect(() => { let vivo = true; setErr(''); descifra(x.llave).then(() => vivo && setListo(true)).catch(() => vivo && setErr('No se ha podido cargar. Mira si tienes conexión.')); return () => { vivo = false } }, [x.llave, err === 'otra'])
   ponFechas(x.plan)
   useEffect(() => sal, [])
+  useEffect(() => { if (S) prepara(S.J.filter((j) => !j.extra).map((j) => [j]), true) }, [listo])
   useWakeLock(true); useOcupado(true); useAtras(true, () => (carta ? setCarta(null) : ve ? setVe(null) : onClose()))
   const T = listo ? contenido() : null, M = useMemo(() => T && creaMapa(T.zonas), [T]), S = useMemo(() => T && nueva(M, T.gente), [T])
   const yo = T ? Math.max(0, T.gente.findIndex((g) => g[0] === (me.hidden || me.tester ? 'Miguel' : me.name))) : 0
@@ -39,16 +42,16 @@ export default function QuintoWar({ A, me, x, onCambia, onClose }) {
   return createPortal(
     <div className="qw">
       {!listo ? <div className="zo-velo"><div className="qw-carga">{err && err !== 'otra' ? <><p>{err}</p><button className="zo-btn" onClick={() => setErr('otra')}>Otra vez</button></> : <p>Desplegando el mapa…</p>}<button className="zo-btn papel" onClick={onClose}>Volver</button></div></div>
-        : ve === 'practica' ? <Practica T={T} M={M} yo={yo} onSalir={() => abre(null)} />
-        : ve === 'guerra' ? <Guerra A={A} T={T} M={M} me={me} plan={x.plan} onSalir={sale} />
-        : ve === 'aprende' ? <Aprende T={T} M={M} yo={yo} onFin={() => abre('practica')} onSalir={() => abre(null)} />
+        : ve === 'practica' ? <Tumbado><Practica T={T} M={M} yo={yo} onSalir={() => abre(null)} /></Tumbado>
+        : ve === 'guerra' ? <Tumbado><Guerra A={A} T={T} M={M} me={me} plan={x.plan} onSalir={sale} /></Tumbado>
+        : ve === 'aprende' ? <Tumbado><Aprende T={T} M={M} yo={yo} onFin={() => abre('practica')} onSalir={() => abre(null)} /></Tumbado>
         : (
           <div className="qw-portada">
             <div className="qw-mapa" style={{ backgroundImage: `url(${tablero()})` }} />
             <button className="zo-salir" onClick={onClose} aria-label="Cerrar QuintoWar">×</button>
             <header><h1>{T.titulo[0]}</h1><p>{T.titulo[1]}</p></header>
             <div className="qw-bandos">
-              {[0, 1].map((e) => <section key={e} className={`e${e} ${e === j.eq ? 'mio' : ''}`}><h2>{EQ[e]}</h2><span>{suyos(S, e).map((q) => <button key={q.id} className={q.id === yo ? 'yo' : ''} onClick={() => { sfx.tap(); setCarta(q) }} aria-label={`Carta de ${q.name}`}><img src={src(q, 'happy')} alt="" /></button>)}</span></section>)}
+              {[0, 1].map((e) => <section key={e} className={`e${e} ${e === j.eq ? 'mio' : ''}`}><h2>{EQ[e]}</h2><span>{suyos(S, e).map((q) => <button key={q.id} className={q.id === yo ? 'yo' : ''} onClick={() => { sfx.tap(); setCarta(q) }} aria-label={`Carta de ${q.name}`}><img src={src(q, 'happy')} alt="" />{gorro(q) && <img className="gorro" src={gorro(q)} alt="" />}</button>)}</span></section>)}
             </div>
             <button className="qw-yo" onClick={() => { sfx.tap(); setCarta(j) }}><Cara j={j} s={58} /><span><small>Vas con {LOS[j.eq]}. Tu habilidad:</small><b><Don k={j.pod} s={20} />{DON[j.pod][0]}</b>{mayus(TUYA[j.pod])}.</span></button>
             <nav>

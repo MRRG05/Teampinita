@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { sfx } from '../games/sfx'
 import Equipos from './Equipos'
+import Tumbado from './Tumbado'
 import Zonas from './Zonas'
 import { gasta, piensa } from './bot'
 import { CIFRAS as C } from './config'
@@ -12,7 +13,7 @@ import { LOS } from './textos'
 
 // Ensayo: /?zonas=1. Al otro equipo y a los compañeros los mueve el móvil. No sale nada de aquí: la partida se guarda solo en este navegador.
 ponFechas(C)
-const T = contenido(), M = creaMapa(T.zonas), CLAVE = 'tp_ensayo_zonas_5', RIVAL = { ruido: 0.6, vueltas: 2 }
+const T = contenido(), M = creaMapa(T.zonas), CLAVE = 'tp_ensayo_zonas_6', RIVAL = { ruido: 0.6, vueltas: 2 }
 const YO = Math.max(0, T.gente.findIndex((g) => g[0] === 'Miguel'))
 const lee = () => { try { const d = JSON.parse(localStorage.getItem(CLAVE)); return d?.S?.o.length === M.zonas.length && d.S.J.length >= T.gente.length && d.S.pic && (d.hist || d.dos) ? d : null } catch { return null } }
 // Un turno nuevo: casi todos los compañeros ya han elegido lo suyo. Falta alguna persona, y los refuerzos, que los mueve el líder
@@ -44,7 +45,8 @@ function paraDos(ve, S, e) {
 }
 const Pregunta = ({ titulo, children }) => <div className="zo-velo tapa"><div className="zo-carta cierre" role="dialog" aria-label={titulo}><h3>{titulo}</h3>{children}</div></div>
 
-export default function ZonasDemo() {
+export default function ZonasDemo() { return <Tumbado><Ensayo /></Tumbado> }
+function Ensayo() {
   const [d, setD] = useState(() => lee() || empieza(YO)), [rev, setRev] = useState(null), [equipos, setEquipos] = useState(false), [rival, setRival] = useState(false), [n, setN] = useState(0), [dentro, setDentro] = useState(false), [habia] = useState(() => !!lee())
   const { S, yo, plan, dos } = d, mio = S.J[yo].eq
   const pon = (x) => setD((a) => ({ ...a, ...x }))

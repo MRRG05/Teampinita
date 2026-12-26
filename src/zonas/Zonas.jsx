@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { sfx } from '../games/sfx'
+import Aprende from './Aprende'
 import { Choque, useApertura } from './Apertura'
 import Carta, { Don } from './Carta'
 import { Batalla, Recoge } from './Combate'
+import { prepara } from './figuras'
 import { Hoja, Libro } from './Libro'
 import Tablero, { Antifaz, Cara, Ico, Vista, nom, pc } from './Tablero'
 import { CIFRAS as C } from './config'
@@ -21,8 +23,9 @@ const Icono = ({ k, s = 22 }) => <svg viewBox="0 0 24 24" width={s} height={s} a
 // hist: los últimos turnos tal y como los ve este equipo (loQueVe). Primero el marcador y luego cada turno sobre el mapa: qué se movió y cómo quedó
 export function pasosRepaso(S, hist) { return [{ S, tipo: 'marca', ms: 4200 }, ...hist.flatMap((h) => [{ S: h.S, r: h, tipo: 'mueve', ms: 2600 }, { S: h.fin, r: h, tipo: 'queda', ms: 4200 }]), { S, tipo: 'malo', ms: 0 }] }
 function Repaso({ S, M, T, mio, etapa, para, pasos, i, setI, onFin }) {
-  const p = pasos[i], d = S.pts[mio] - S.pts[otro(mio)], fin = i === pasos.length - 1
-  useEffect(() => { if (fin || para) return; const t = setTimeout(() => setI(i + 1), p.ms); return () => clearTimeout(t) }, [i, para])
+  // Pasa sola hasta que alguien vuelve atrás: desde ahí manda quien lee
+  const p = pasos[i], d = S.pts[mio] - S.pts[otro(mio)], fin = i === pasos.length - 1, [mano, setMano] = useState(false)
+  useEffect(() => { if (fin || para || mano) return; const t = setTimeout(() => setI(i + 1), p.ms); return () => clearTimeout(t) }, [i, para, mano])
   const s = p.r && sucesos(M, p.r), cambian = s?.filter((x) => x.cambia) || [], dis = [0, 1].map((e) => T.distritos.filter((_, k) => completo(S, M, k, e)).map((q) => q.n))
   return (
     <div className="zo-repaso" onClick={() => (fin ? onFin() : setI(i + 1))}>
@@ -32,7 +35,7 @@ function Repaso({ S, M, T, mio, etapa, para, pasos, i, setI, onFin }) {
           : p.tipo === 'mueve' ? <div><h3>Turno {p.S.turno}: los movimientos</h3><p>Las flechas rosas son de las niñas y las azules, de los niños.</p></div>
           : <div><h3>Turno {p.r.S.turno}: así quedó</h3><ul>{cambian.slice(0, 3).map((x) => <li key={x.z} className={`e${x.eq ?? 'x'}`}><b>{M.zonas[x.z].n}.</b> {x.txt}</li>)}{cambian.length > 3 ? <li>Y {plural(cambian.length - 3, 'zona más cambió', 'zonas más cambiaron')} de manos.</li> : !cambian.length && <li>Ninguna zona cambió de manos.</li>}</ul></div>}
       </div>
-      <div className="zo-pie"><ol className="puntitos" aria-hidden="true">{pasos.map((_, k) => <li key={k} className={k <= i ? 'on' : ''} />)}</ol>{!fin && <button className="zo-btn papel" onClick={(e) => { e.stopPropagation(); onFin() }}>Saltar</button>}<button className="zo-btn" onClick={(e) => { e.stopPropagation(); sfx.tap(); fin ? onFin() : setI(i + 1) }}>{fin ? 'A jugar' : 'Siguiente'}</button></div>
+      <div className="zo-pie"><ol className="puntitos" aria-hidden="true">{pasos.map((_, k) => <li key={k} className={k <= i ? 'on' : ''} />)}</ol>{!fin && <button className="zo-btn papel pasa" onClick={(e) => { e.stopPropagation(); onFin() }}>Saltar</button>}{i > 0 && <button className="zo-btn papel" onClick={(e) => { e.stopPropagation(); sfx.tap(); setMano(true); setI(i - 1) }}>Atrás</button>}<button className="zo-btn" onClick={(e) => { e.stopPropagation(); sfx.tap(); fin ? onFin() : setI(i + 1) }}>{fin ? 'A jugar' : 'Siguiente'}</button></div>
     </div>
   )
 }
@@ -97,6 +100,8 @@ export default function Zonas({ S, M, T, yo, plan, setPlan, manda, ya, hist = []
 
   const F = ficha?.z != null ? M.zonas[ficha.z] : null, bs = revela?.batallas || [], b = revela && i >= 0 && bs[i], tipos = revela ? RECURSOS.filter((r) => revela.cobro[mio].rec[r]) : [], k = i - bs.length, conRec = manda && activa && fase === 1 && !p
   const datos = F && (F.base != null ? 'No se puede conquistar. Aquí vuelve quien pierde.' : `${F.v > 1 ? 'Zona VIP: 2 puntos' : '1 punto'} por turno y ${NOMBRE[F.t].toLowerCase()}. ${S.o[ficha.z] == null ? 'No es de nadie.' : `Es de ${LOS[S.o[ficha.z]]}${en(S, ficha.z, S.o[ficha.z]).length ? `, con ${en(S, ficha.z, S.o[ficha.z]).length} dentro` : C.dadosBarrio ? ' y solo está el barrio' : ', sin nadie dentro'}.`} ${T.distritos[F.di].n}: tenéis ${distrito(M, F.di).filter((z) => S.o[z] === mio).length} de 3.`)
+  // Los muñecos de las batallas se van pintando mientras se ve el turno
+  useEffect(() => { if (revela) prepara([...new Set(bs.flatMap((q) => [...q.A, ...q.D]).filter((t) => t.j != null).map((t) => t.j))].map((j) => [S.J[j], esPicaro(S, j)])) }, [revela])
   const enJuego = conRec ? [...new Set([...Object.keys(A).filter((z) => S.o[z] === otro(mio) && !libreZ(z)).map(Number), ...Object.keys(plan.ap).map(Number), ...mas])] : []
   const ordenes = !q ? [] : pica ? [['mover', 'Colarse', true], ['atacar', 'Atacar', atacables(S, M, q.id).length], ['apoyar', 'Apoyar', apoyables(S, M, q.id).length], ['exprimir', 'Exprimir', puedeExprimir(S, M, q.id)]] : [['mover', 'Mover', true], ['apoyar', 'Apoyar', apoyables(S, M, q.id).length], ['exprimir', `Exprimir ×${C.exprimir}`, puedeExprimir(S, M, q.id)]]
   const guia = !q ? '' : modo === 'apoyar' ? `Toca la zona a la que ${q.id === yo ? 'prestas tu' : 'presta su'} dado${pica ? '. Se te verá' : ''}.` : modo === 'atacar' ? 'Toca la zona que atacas. Se te verá.' : pica ? 'Toca a dónde te cuelas. No se enteran.' : `Toca la zona a la que ${q.id === yo ? 'vas, o la tuya para quedarte' : 'va, o la suya para que se quede'}.`
@@ -112,11 +117,12 @@ export default function Zonas({ S, M, T, yo, plan, setPlan, manda, ya, hist = []
       <Tablero S={p ? p.S : revela && !b && i >= 0 ? revela.fin : V} M={M} T={T} mio={mio} yo={yo} busca={busca} planes={ap.fase ? [null, null] : p ? (p.tipo === 'mueve' ? p.r.planes : [null, null]) : revela ? (i < 0 ? revela.planes : [null, null]) : [0, 1].map((e) => (e === mio ? plan : null))} sel={sel} onZona={zona} onCara={coge} jefes={activa && !p ? [jefe.id] : []} letreros={ap.fase ? {} : letreros} validas={ap.fase ? null : validas} marca={ficha?.z} foco={foco} entra={ap.fase}>
         {pr && activa && !p && <button className={`zo-aviso ${pv ? 'visto' : ''}`} onClick={() => setHoja('picaro')} aria-label={`Pícaro rival: ${nom(pr)}`}><Antifaz /><span><b>{nom(pr)}</b>, {pv ? 'a la vista' : 'sin rastro'}</span></button>}
         {onSalir && <button className="zo-salir" onClick={onSalir} aria-label="Salir de la partida">×</button>}
+        <button className="zo-normas" onClick={() => { sfx.tap(); setHoja('normas') }} aria-label="Las normas del juego"><svg viewBox="0 0 28 24" width="25" aria-hidden="true"><path d="M14 5Q8 1 2 3v16q6 -2 12 2q6 -4 12 -2V3q-6 -2 -12 2z" fill="#b02a54" stroke="#33210f" strokeWidth="2" strokeLinejoin="round" /><path d="M14 5v16M5.5 7q3 -.4 5.500 1M5.500 11q3 -.4 5.500 1M22.500 7q-3 -.4 -5.500 1M22.500 11q-3 -.4 -5.500 1" fill="none" stroke="#fff6dc" strokeWidth="1.600" strokeLinecap="round" /></svg><span>Normas</span></button>
       </Tablero>
 
       <div className="zo-panel">
         {p ? <Repaso S={S} M={M} T={T} mio={mio} etapa={etapa} para={cuento || !!ap.fase} pasos={pasos} i={rep} setI={setRep} onFin={() => setRep(null)} /> : <>
-        <div className="zo-rec">{RECURSOS.map((r) => <span key={r} className={queda(r) ? '' : 'cero'} title={NOMBRE[r]}><Ico k={r} s={21} /><b aria-label={NOMBRE[r]}>{activa ? queda(r) : S.rec[mio][r]}</b></span>)}{activa && hist.length > 0 && <button onClick={() => { sfx.tap(); setSel(null); setFicha(null); setRep(0) }}>¿Cómo vamos?</button>}<button onClick={() => setHoja('libro')}>Libro</button></div>
+        <div className="zo-rec">{RECURSOS.map((r) => <span key={r} className={queda(r) ? '' : 'cero'} title={NOMBRE[r]}><Ico k={r} s={21} /><b aria-label={NOMBRE[r]}>{activa ? queda(r) : S.rec[mio][r]}</b></span>)}{activa && hist.length > 0 && <button onClick={() => { sfx.tap(); setSel(null); setFicha(null); setRep(0) }}>¿Cómo vamos?</button>}</div>
 
         {revela ? <div className="zo-tira"><p><b>Se descubren los planes.</b> {bs.length ? `Hay ${plural(bs.length, 'batalla', 'batallas')}` : 'No hay batallas'}{revela.libres.length ? ` y ${plural(revela.libres.length, 'zona se toma', 'zonas se toman')} sin tirar.` : '.'}</p></div>
           : q ? <div className={`zo-orden ${pica ? 'pic' : ''}`}>
@@ -145,7 +151,8 @@ export default function Zonas({ S, M, T, yo, plan, setPlan, manda, ya, hist = []
       {ap.fase && ap.fase !== 'espera' && <Choque S={S} T={T} fase={ap.fase} onSalta={ap.salta} />}
       {carta && <Carta j={carta} T={T} tu={carta.id === yo} jefe={activa && carta.id === lider(S, carta.eq).id} donde={ubica(carta)} onBusca={sabe(carta) ? () => localiza(carta) : null} onCierra={() => setCarta(null)} />}
       {cuento && <Malo frases={intro(T)} etapa={etapa} onFin={onContado} />}
-      {hoja === 'libro' && <Libro T={T} S={S} onCierra={() => setHoja(null)} />}
+      {hoja === 'normas' && <div className="zo-velo de-normas"><Aprende T={T} M={M} yo={yo} libro onLibro={() => { sfx.tap(); setHoja('libro') }} onFin={() => setHoja(null)} onSalir={() => setHoja(null)} /></div>}
+      {hoja === 'libro' && <Libro T={T} S={S} onCierra={() => setHoja('normas')} />}
       {hoja === 'picaro' && <Hoja titulo="Los pícaros" onCierra={() => setHoja(null)}>
         <ul className="zo-picaros">{[mio, otro(mio)].map((e) => { const j = S.J[S.pic.quien[e]]; return <li key={e}><Cara j={j} s={56} /><p><b>{j.name}</b>, {e === mio ? 'el vuestro' : 'el suyo'}. {S.pic.visto[e] ? 'Se dejó ver el turno pasado, así que este le toca esconderse.' : e === mio ? 'El rival no sabe dónde está.' : 'No sabéis dónde está.'}</p></li> })}</ul>
         <p>Cada equipo tiene un pícaro, y su ficha desaparece del mapa del rival. Se cuela por cualquier zona sin pelear y nadie se entera.</p><p>Solo se descubre si ataca o apoya. Después tiene que pasar un turno escondido. Si exprime, da recursos pero no puntos, que le delatarían.</p><p>Cambia cada {C.turnosPicaro} turnos, por sorteo, y no se repite hasta que lo haya sido todo el equipo.</p>

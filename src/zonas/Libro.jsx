@@ -30,7 +30,7 @@ export function Libro({ T, onCierra }) {
       <h3>El mapa</h3>
       <ul className="lista">
         <li>Hay 12 zonas en 4 distritos: {T.distritos.map((d, i) => <span key={d.n}>{i > 0 && (i === 3 ? ' y ' : ', ')}<b style={{ color: d.c }}>{d.n}</b></span>)}.</li>
-        <li>Cada distrito es una columna y da su recurso.</li>
+        <li>Cada distrito es una fila del mapa y da su recurso.</li>
         <li>Las bases: {la(T.zonas.find((z) => z.base === 0))} para ellas y {la(T.zonas.find((z) => z.base === 1))} para ellos.</li>
         <li>Las 2 zonas VIP, {T.zonas.filter((z) => z.v > 1).map((z) => la(z)).join(' y ')}, llevan el borde dorado.</li>
         <li>Si os vais de una zona sigue siendo vuestra, pero vacía. {C.dadosBarrio ? 'Aun así, el barrio la defiende.' : 'El rival puede quedársela sin tirar.'}</li>

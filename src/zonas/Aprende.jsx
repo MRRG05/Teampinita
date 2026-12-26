@@ -5,6 +5,7 @@ import { DON, Don } from './Carta'
 import { CIFRAS as C } from './config'
 import { nueva, personas, suyos } from './reglas'
 import { NOMBRE, TUYA, mayus } from './textos'
+import './quintowar.css'
 
 // Las reglas en un minuto: ocho láminas, casi todas sobre el tablero de verdad con una partida de ejemplo.
 // El mapa es igual del revés, así que el ejemplo de un equipo vale para el otro: girado, la zona z es la 13 - z
@@ -23,10 +24,11 @@ function ejemplo(M, T, yo) {
   return { S, e, g, l, r, pl: (a, b) => (e ? [b && plan(b), a && plan(a)] : [a && plan(a), b && plan(b)]), nos, ellos }
 }
 
-export default function Aprende({ T, M, yo, onFin, onSalir }) {
+// libro: se abre a mitad de una partida, y en vez de llevar a la práctica vuelve al juego. onLibro: abre las instrucciones enteras
+export default function Aprende({ T, M, yo, libro, onLibro, onFin, onSalir }) {
   const [i, setI] = useState(0), X = useMemo(() => ejemplo(M, T, yo), [M, yo]), { S, e } = X, vip = M.zonas.filter((z) => z.v > 1).map((z) => z.n).join(' y ')
   const L = useMemo(() => [
-    { t: 'Conquistad el barrio', p: <>Cada zona vuestra da <b>1 punto</b> por turno. {vip} dan <b>2</b>. Si tenéis las tres de una columna, <b>{C.puntoDistrito} más</b>. Gana quien tenga más puntos al final.</>, v: 'mapa', pl: X.pl(), foco: TODO },
+    { t: 'Conquistad el barrio', p: <>Cada zona vuestra da <b>1 punto</b> por turno. {vip} dan <b>2</b>. Si tenéis las tres de una fila, <b>{C.puntoDistrito} más</b>. Gana quien tenga más puntos al final.</>, v: 'mapa', pl: X.pl(), foco: TODO },
     { t: 'Cada persona mueve su ficha', p: <><b>Mover:</b> vas a la zona de al lado. <b>Apoyar:</b> te quedas y prestas tu dado a la de al lado. <b>Exprimir:</b> te quedas y tu zona da el doble.</>, v: 'mapa', pl: X.pl(X.nos), foco: { z: X.g(10), zoom: 1.42 } },
     { t: 'Todo a la vez y en secreto', p: <>Los dos equipos eligen sin verse. A la hora del turno se descubren los dos planes y empiezan las batallas.</>, v: 'mapa', pl: X.pl(X.nos, X.ellos), foco: TODO },
     { t: 'Tienes una habilidad', p: <>Es tuya y funciona sola: no hay que hacer nada. En el otro equipo hay alguien con la misma. <b>Toca cualquier ficha</b> para ver su carta.</>, v: 'don' },
@@ -39,7 +41,7 @@ export default function Aprende({ T, M, yo, onFin, onSalir }) {
   const A = [[yo, 5], [X.l[0].id, 3]], D = [[X.r[0].id, 4]]
   return (
     <div className="qw-lamina">
-      <header><ol className="puntitos" aria-hidden="true">{L.map((_, k) => <li key={k} className={k <= i ? 'on' : ''} />)}</ol><button className="zo-salir" onClick={onSalir} aria-label="Cerrar">×</button></header>
+      <header><ol className="puntitos pasos">{L.map((l, k) => <li key={k} className={k === i ? 'on' : ''}><button onClick={() => ir(k)} aria-label={`${k + 1}: ${l.t}`}>{k + 1}</button></li>)}</ol><button className="zo-salir" onClick={onSalir} aria-label="Cerrar">×</button></header>
       <div className={`qw-ve ${x.v}`} key={x.v === 'mapa' ? 'm' : i}>
         {x.v === 'mapa' && <Tablero S={S} M={M} T={T} mio={e} planes={x.pl} onZona={() => {}} onCara={() => {}} foco={x.foco} />}
         {x.v === 'dados' && <div className="qw-pelea">
@@ -52,7 +54,7 @@ export default function Aprende({ T, M, yo, onFin, onSalir }) {
         {x.pic && <span className="qw-pic"><Antifaz s={34} />Solo lo veis vosotros</span>}
       </div>
       <div className="qw-texto"><h2>{x.t}</h2><p>{x.p}</p></div>
-      <div className="zo-pie">{i > 0 && <button className="zo-btn papel" onClick={() => ir(i - 1)}>Atrás</button>}<button className="zo-btn" onClick={() => ir(i + 1)}>{fin ? 'A practicar' : 'Siguiente'}</button></div>
+      <div className="zo-pie">{i > 0 ? <button className="zo-btn papel" onClick={() => ir(i - 1)}>Atrás</button> : onLibro && <button className="zo-btn papel" onClick={onLibro}>Libro entero</button>}<button className="zo-btn" onClick={() => ir(i + 1)}>{fin ? (libro ? 'Volver al juego' : 'A practicar') : 'Siguiente'}</button></div>
     </div>
   )
 }

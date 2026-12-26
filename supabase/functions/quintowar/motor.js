@@ -531,21 +531,21 @@ var contenidoDemo_default = {
   lugar: "la ciudad",
   distritos: [{ n: "Restaurantes", a: "los", c: "#a8501c" }, { n: "Ciudad", a: "la", c: "#0f6b78" }, { n: "Deporte", a: "el", c: "#3d7424" }, { n: "Alcohol", a: "el", c: "#6b3fa0" }],
   zonas: [
-    // cada distrito es una columna y da un solo recurso
-    { n: "Pastelería", a: "la", base: 0, d: "pasteleria", x: 200, y: 46 },
-    Z("Trattoria", "la", "trattoria", "comida", 0, 1, 52, 134),
-    Z("Casco antiguo", "el", "iglesia", "transporte", 1, 1, 150, 156),
-    Z("Pádel", "el", "padel", "energia", 2, 1, 250, 149),
-    Z("Café con libros", "el", "libros", "alcohol", 3, 1, 349, 138),
-    Z("Kebab", "el", "kebab", "comida", 0, 1, 50, 276),
-    Z("Metro", "el", "estacion", "transporte", 1, 2, 151, 284),
-    Z("Campus", "el", "campus", "energia", 2, 2, 249, 276),
-    Z("Cervecería", "la", "cerveceria", "alcohol", 3, 1, 350, 284),
-    Z("Pizzería", "la", "pizzalarga", "comida", 0, 1, 51, 422),
-    Z("Barrio nuevo", "el", "torre", "transporte", 1, 1, 150, 411),
-    Z("Gimnasio", "el", "fitness", "energia", 2, 1, 250, 404),
-    Z("Bar de carretera", "el", "motero", "alcohol", 3, 1, 348, 426),
-    { n: "Taberna", a: "la", base: 1, d: "taberna", x: 200, y: 514 }
+    // cada distrito es una fila y da un solo recurso
+    { n: "Pastelería", a: "la", base: 0, d: "pasteleria", x: 50, y: 200 },
+    Z("Trattoria", "la", "trattoria", "comida", 0, 1, 148, 52),
+    Z("Casco antiguo", "el", "iglesia", "transporte", 1, 1, 173, 150),
+    Z("Pádel", "el", "padel", "energia", 2, 1, 165, 250),
+    Z("Café con libros", "el", "libros", "alcohol", 3, 1, 153, 349),
+    Z("Kebab", "el", "kebab", "comida", 0, 1, 306, 50),
+    Z("Metro", "el", "estacion", "transporte", 1, 2, 314, 151),
+    Z("Campus", "el", "campus", "energia", 2, 2, 306, 249),
+    Z("Cervecería", "la", "cerveceria", "alcohol", 3, 1, 314, 350),
+    Z("Pizzería", "la", "pizzalarga", "comida", 0, 1, 467, 51),
+    Z("Barrio nuevo", "el", "torre", "transporte", 1, 1, 455, 150),
+    Z("Gimnasio", "el", "fitness", "energia", 2, 1, 447, 250),
+    Z("Bar de carretera", "el", "motero", "alcohol", 3, 1, 472, 348),
+    { n: "Taberna", a: "la", base: 1, d: "taberna", x: 570, y: 200 }
   ],
   // eq 0 niñas, 1 niños. Las parejas de ventajas, en PODER (reglas.js)
   gente: [
@@ -568,8 +568,8 @@ var contenidoDemo_default = {
 };
 
 // src/zonas/mapa.js
-var W = 400;
-var H = 560;
+var W = 620;
+var H = 400;
 var CALLE = 5.5;
 function corta(pol, a, b, m = 0) {
   const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy), mx = (a.x + b.x) / 2 - dx / l * m, my = (a.y + b.y) / 2 - dy / l * m;
@@ -614,7 +614,7 @@ function creaMapa(zonas) {
   const borde = zonas.map((a) => redondea(zonas.reduce((p, b) => a === b ? p : corta(p, a, b, CALLE), marco(CALLE))));
   return { zonas, vec, borde, cruces, d: borde.map(traza), base: [0, 1].map((e) => zonas.findIndex((z) => z.base === e)) };
 }
-var VISTA = { x: -27, y: -92, w: W + 54, h: H + 130 };
+var VISTA = { x: -16, y: -16, w: W + 32, h: H + 32 };
 
 // src/zonas/servidor.js
 var MAPA = creaMapa(contenidoDemo_default.zonas);

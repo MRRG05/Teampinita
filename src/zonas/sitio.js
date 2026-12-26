@@ -17,7 +17,7 @@ let hecho = null
 export function descifra(llave) {
   return (hecho ||= (async () => {
     const k = await crypto.subtle.importKey('raw', Uint8Array.from(atob(llave), (c) => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt'])
-    const baja = async (n) => { const r = await fetch(`/qw/${n}.bin`); if (!r.ok) throw new Error('No se ha podido cargar QuintoWar'); const x = new Uint8Array(await r.arrayBuffer()); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: x.slice(0, 12) }, k, x.slice(12)) }
+    const baja = async (n) => { const r = await fetch(`/qw/${n}.bin?v=2`); if (!r.ok) throw new Error('No se ha podido cargar QuintoWar'); const x = new Uint8Array(await r.arrayBuffer()); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: x.slice(0, 12) }, k, x.slice(12)) }
     const imagen = async (n) => URL.createObjectURL(new Blob([await baja(n)], { type: 'image/webp' }))
     const [t, m] = await Promise.all([baja('contenido'), imagen('tablero')])
     sitio.T = JSON.parse(new TextDecoder().decode(t)); sitio.tablero = m; sitio.fondos = {}
