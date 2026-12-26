@@ -13,8 +13,8 @@ const CAPS = Array.from({ length: DIAS }, (_, i) => {
   const day = new Date(Date.parse(`${PRIMERO}T12:00:00Z`) + i * 86400000).toISOString().slice(0, 10)
   return { day, n: i + 1, titulo: TITULOS[day] || `Capítulo ${i + 1}` }
 })
-// Capítulo especial, fuera de la numeración: sale en cuanto está subido (public/serie/quintowar.*) y va detrás del 5
-export const ESPECIAL = { day: 'quintowar', n: 5.5, titulo: 'QuintoWar', pie: 'Capítulo especial' }
+// Capítulo especial, fuera de la numeración y con hora propia (public/serie/quintowar.*). Va detrás del 5
+export const ESPECIAL = { day: 'quintowar', n: 5.5, titulo: 'QuintoWar', pie: 'Capítulo especial', desde: Date.parse('2026-12-26T13:00:00+01:00') }
 CAPS.splice(5, 0, ESPECIAL)
 
 export default function Cine() {
@@ -23,7 +23,7 @@ export default function Cine() {
   const [ver, setVer] = useState(null)
   useEffect(() => { const i = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(i) }, [])
   useAtras(!!ver, () => setVer(null)) // aquí y no en la sala, para que siga puesto al pasar de un vídeo a otro
-  const caps = CAPS.filter((c) => (c.pie || now >= estreno(c.day)) && !sin.includes(c.day))
+  const caps = CAPS.filter((c) => now >= (c.desde || estreno(c.day)) && !sin.includes(c.day))
   if (!caps.length) return null
   const sig = ver && caps.find((c) => c.n > ver.n)
   return (
