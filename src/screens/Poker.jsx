@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Avatar, faceSrc } from '../caras'
 import { corto, quien } from '../casino'
 import Confeti from '../confeti'
-import { CON_CRUPIER, crupierSrc, frase } from '../crupier'
+import { CON_CRUPIER, crupierSrc, frase, pulla } from '../crupier'
 import { ELFOS, FICHAS_ELFOS, aOjo, consejo, deDiez, elfoSrc, mesaElfos } from '../elfos'
 import { fanfarria } from '../fanfarria'
 import { sfx } from '../games/sfx'
@@ -174,7 +174,11 @@ const PREMIO = ['minima', , , , 'escalera', 'palo', 'full', 'poker', 'real'] // 
 function Crupier({ t, fin, ganan, nombre, mira }) {
   const [f, setF] = useState(null), [ojos, setOjos] = useState(false), hasta = useRef(0), antes = useRef(null), racha = useRef({}), show = t.stage === 'show', last = show ? t.last : null
   // Con espera, solo habla si está callado
-  const dice = (que, semilla, n, { ms = 3600, espera } = {}) => { if (espera && Date.now() < hasta.current) return; hasta.current = Date.now() + ms; setF({ ...frase(que, semilla, n), k: `${que}${semilla}` }) }
+  const suelta = (x, k, { ms = 3600, espera } = {}) => { if (!x || (espera && Date.now() < hasta.current)) return; hasta.current = Date.now() + ms; setF({ ...x, k }) }
+  const dice = (que, semilla, n, op) => suelta(frase(que, semilla, ...[].concat(n)), `${que}${semilla}`, op)
+  // De vez en cuando se mete con quien está sentado, o pica a dos
+  const pica = (h, op) => suelta(pulla(h, ahora.current.filter((s) => s.id).map((s) => ({ n: nombre(s), fichas: s.stack + s.bet }))), `pulla${h}`, { ms: 4800, espera: true, ...op }), ahora = useRef(t.seats)
+  ahora.current = t.stage === 'wait' ? t.seats : t.seats.filter((s) => s.status !== 'out')
   useEffect(() => { if (!f) return; const i = setTimeout(() => setF(null), Math.max(0, hasta.current - Date.now())); return () => clearTimeout(i) }, [f])
   useEffect(() => { let j; const i = setInterval(() => { setOjos(true); j = setTimeout(() => setOjos(false), 150) }, 3700); return () => { clearInterval(i); clearTimeout(j) } }, [])
   useEffect(() => {
@@ -185,7 +189,7 @@ function Crupier({ t, fin, ganan, nombre, mira }) {
     if (t.bb > p.bb) dice('suben', t.hand)
     else if (todo && misma) dice('todo', t.hand + todo.seat, nombre(todo))
     else if (sube) dice('sube', t.hand + sube.seat, nombre(sube))
-    else if (sale) { const q = asoma(t.board, p.board.length), h = t.hand + t.board.length; if (q && h % 2) dice(q, h >> 1, '', { espera: true }); else if (h % 3 === 0) dice('mesa', h, '', { espera: true }) }
+    else if (sale) { const q = asoma(t.board, p.board.length), h = t.hand + t.board.length; if (q && h % 2) dice(q, h >> 1, '', { espera: true }); else if (h % 3 === 0) dice('mesa', t.hand * 3 + t.board.length, '', { espera: true }) }
     else if (vuela) dice('tiran', vuela.tiro.n + t.hand, '', { espera: true })
     const ens = Object.entries((show && t.last.ensena) || {}).find(([k]) => !p.last?.ensena?.[k])
     if (ens && t.last.solo && t.last.seats.some((x) => x.seat === +ens[0] && x.win > 0) && esFarol(ens[1].cards, t.last.board)) dice('farol', t.hand, nombre(ens[1]))
@@ -196,8 +200,10 @@ function Crupier({ t, fin, ganan, nombre, mira }) {
     const pelado = !last.solo && last.seats.find((x) => x.net < 0 && t.seats.some((s) => s.id === x.id && s.stack === 0)), g = ganan[0], h = last.hand, ts = []
     const que = g && !last.solo && PREMIO[Math.floor(rango([...g.cards, ...last.board]) / 1e6)]
     racha.current = { id: ganan.length === 1 ? g.id : 0, n: ganan.length === 1 && racha.current.id === g.id ? racha.current.n + 1 : 1 }
+    const pierde = ganan.length === 1 && !last.solo && last.seats.reduce((a, x) => (x.net < a.net ? x : a)), pica2 = pierde && h % 2 === 0 && pierde.net <= -12 * t.bb
     if (ganan.length > 1) dice('empate', h)
     else if (que) dice(que, h, nombre(g))
+    else if (pica2) dice('venganza', h >> 1, [nombre(g), nombre(pierde), -pierde.net], { ms: 4600 })
     else if (pelado && h % 2) dice('pelado', h >> 1, nombre(pelado))
     else if (g && racha.current.n > 2) dice('racha', h, nombre(g))
     else if (g) dice(last.solo ? 'solo' : 'gana', h, nombre(g))
@@ -211,17 +217,20 @@ function Crupier({ t, fin, ganan, nombre, mira }) {
     const ts = [['lento', 0.45], ['dormido', 0.78]].map(([q, x]) => { const queda = t.left - t.secs * (1 - x); return queda > 0 && setTimeout(() => dice(q, t.hand + turno.seat, nombre(turno)), queda * 1000) })
     return () => ts.forEach(clearTimeout)
   }, [t.hand, t.stage, t.turn, t.cur])
+  // Recién repartidas las cartas, a veces toca pulla: una de cada tres manos, o de cada dos si hay mucha gente, que duran más
+  const pre = t.stage === 'pre'
+  useEffect(() => { if (!pre || (t.seats.length > 6 ? t.hand % 2 === 0 : t.hand % 3)) return; const i = setTimeout(() => pica(t.hand), 2700); return () => clearTimeout(i) }, [t.hand, pre])
   // Sin partida: espera, y va soltando cosas
   useEffect(() => {
     if (t.stage !== 'wait') return
     let n = 0
-    const habla = () => { dice(n % 2 ? 'espera' : 'tramais', n >> 1, '', { ms: 5000 }); n++ }, a = setTimeout(habla, 900), i = setInterval(habla, 9000)
+    const habla = () => { if (n % 4 === 3) pica(n, { espera: false }); else dice(n % 2 ? 'espera' : 'tramais', n >> 1, '', { ms: 5000 }); n++ }, a = setTimeout(habla, 900), i = setInterval(habla, 9000)
     return () => { clearTimeout(a); clearInterval(i) }
   }, [t.stage === 'wait'])
-  const pre = t.stage === 'pre', x = turno && !show ? mira(turno.seat) : 50, quieta = !f || f.cara === 'normal', cara = quieta ? (ojos ? 'pestaneo' : x < 38 ? 'izq' : x > 62 ? 'der' : 'normal') : f.cara
+  const x = turno && !show ? mira(turno.seat) : 50, quieta = !f || f.cara === 'normal', cara = quieta ? (ojos ? 'pestaneo' : x < 38 ? 'izq' : x > 62 ? 'der' : 'normal') : f.cara
   return (
     <div className="pk-crupier">
-      <span key={f?.m ? `m${f.k}` : 'x'} className={f?.m ? `dp-${f.m}` : ''}><img key={pre ? t.hand : 'x'} className={pre ? 'reparte' : ''} src={crupierSrc(cara, f?.w, f?.g || '')} alt="El crupier" draggable={false} /></span>
+      <span key={f?.m ? `m${f.k}` : 'x'} className={f?.m ? `dp-${f.m}` : ''}><img key={pre ? t.hand : 'x'} className={pre ? 'reparte' : ''} src={crupierSrc(cara, f?.p, f?.g || '')} alt="El crupier" draggable={false} /></span>
       {f && <p key={f.k}>{f.txt}</p>}
     </div>
   )
