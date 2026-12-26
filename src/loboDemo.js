@@ -1,4 +1,4 @@
-// Servidor de mentira del ensayo de El Lobo (/?lobo=1): las mismas reglas que 096_lobo.sql, en la memoria del móvil. Los demás eligen y votan solos.
+// Servidor de mentira del ensayo de El Lobo (/?lobo=1): las mismas reglas que 096_lobo.sql y 097_lobo_prisa.sql, en la memoria del móvil. Los demás eligen y votan solos.
 const al = (a) => a[Math.floor(Math.random() * a.length)], barajar = (a) => a.map((x) => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1])
 const cuenta = (a) => a.reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map())
 const unico = (a) => { const c = [...cuenta(a)].sort((x, y) => y[1] - x[1]); return c.length && (c.length === 1 || c[0][1] > c[1][1]) ? c[0][0] : null } // el más votado, si no hay empate
@@ -37,7 +37,13 @@ export function servidorLobo({ gente, ME, papel }) {
     g.sucesos.push({ t: 'noche', r: g.ronda, dedo: caen.includes(dedo) ? null : dedo, at: en(5000), caen: caer(caen) })
     seguir('dia'); sube()
   }
-  const miraNoche = () => { if (g.estado === 'noche' && g.fijada && vivos().every((x) => x.hecho)) amanecer() }
+  const faltan = () => (g.estado === 'noche' ? vivos().filter((x) => !x.hecho) : [])
+  const miraNoche = () => {
+    if (g.estado !== 'noche') return
+    const f = faltan()
+    if (!f.length && g.fijada) amanecer()
+    else if (f.length <= 2) g.limite = en(Math.min(new Date(g.limite) - Date.now(), g.fijada && f.some((x) => tarea(x) === 'bruja') ? 35000 : 20000))
+  }
   const fijar = (presa) => {
     g.presa = presa; g.fijada = true; vivos().forEach((x) => { if (x.rol === 'lobo') x.hecho = true }); sube()
     const b = vivos().find((x) => tarea(x) === 'bruja')
@@ -54,7 +60,7 @@ export function servidorLobo({ gente, ME, papel }) {
     miraNoche()
   }
   const anochecer = () => {
-    g.p.forEach((x) => Object.assign(x, { hecho: false, elige: null, salva: false, mata: null })); Object.assign(g, { estado: 'noche', presa: null, fijada: false, limite: en(g.ronda === 1 ? 110000 : 75000) })
+    g.p.forEach((x) => Object.assign(x, { hecho: false, elige: null, salva: false, mata: null })); Object.assign(g, { estado: 'noche', presa: null, fijada: false, limite: en(g.ronda === 1 ? 90000 : 60000) })
     const r = g.ronda, sigue = () => g.estado === 'noche' && g.ronda === r, lobos = vivos().filter((x) => x.rol === 'lobo'), yo = p(ME), manda = lobos.find((x) => x.id === ME)
     vivos().filter((x) => x.id !== ME && !['lobo', 'bruja'].includes(tarea(x))).forEach((x) => luego(() => { if (sigue() && !x.hecho) elegir(x, al(vivos().filter((y) => y !== x)).id) }, 1500 + Math.random() * 6000))
     // la manada propone una presa y, si quien prueba es lobo, acaba yendo a por la que diga
@@ -96,14 +102,14 @@ export function servidorLobo({ gente, ME, papel }) {
       const now = en(0)
       if (!g) return { on: true, now }
       reloj()
-      if (con === g.id && v === g.v) return { igual: true, mando: true, now }
+      if (con === g.id && v === g.v) return { igual: true, mando: true, now, faltan: faltan().length || null, limite: g.limite }
       const yo = p(ME), fin = g.estado === 'fin', todo = fin || (yo?.muerto && (yo.rol !== 'cazador' || yo.tiro)), t = yo?.rol && tarea(yo), es = (r) => yo.rol === r
       return structuredClone({ on: true, now, mando: true, juego: {
-        id: g.id, v: g.v, gv: g.v, estado: g.estado, host: ME, quiere: g.quiere, bruja: g.bruja, cazador: g.cazador, ronda: g.ronda, limite: g.limite, turno: g.turno, avisado: !!g.avisado, papeles: g.estado === 'sala' ? reparto(g.p.length) : g.papeles,
+        id: g.id, v: g.v, gv: g.v, estado: g.estado, host: ME, quiere: g.quiere, bruja: g.bruja, cazador: g.cazador, ronda: g.ronda, limite: g.limite, faltan: faltan().length || null, turno: g.turno, avisado: !!g.avisado, papeles: g.estado === 'sala' ? reparto(g.p.length) : g.papeles,
         gente: g.p.map((x) => ({ ...gente.find((q) => q.id === x.id), muerto: x.muerto, rol: todo || x.muerto || x.id === ME || (yo?.rol === 'lobo' && x.rol === 'lobo') ? x.rol : null, pts: fin ? x.pts : null })),
         sucesos: g.sucesos, votaron: g.votos.map((q) => q.p),
         yo: yo?.rol ? { rol: yo.rol, tarea: t, hecho: yo.hecho, elige: yo.elige, visto: es('vidente') ? yo.visto : null, voto: g.votos.find((q) => q.p === ME)?.a, manada: es('lobo') && g.estado === 'noche' ? vivos().filter((x) => x.rol === 'lobo').map((x) => ({ p: x.id, a: x.elige })) : null,
-          fijada: g.fijada, presa: g.fijada && (es('lobo') || (t === 'bruja' && yo.vida)) ? g.presa : null, vida: yo.vida, veneno: yo.veneno, salva: yo.salva, mata: yo.mata } : null,
+          fijada: g.fijada, presa: g.fijada && (es('lobo') || t === 'bruja') ? g.presa : null, vida: yo.vida, veneno: yo.veneno, salva: yo.salva, mata: yo.mata } : null,
         fin: fin ? { ganan: g.ganan, cronica: g.cronica } : null, marcador: fin || g.estado === 'sala' ? [...puntos].map(([q, m]) => ({ ...gente.find((x) => x.id === q), ...m })).sort((a, b) => b.pts - a.pts) : null,
       } })
     },

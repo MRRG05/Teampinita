@@ -50,7 +50,10 @@ function useLobo(A, inicial) {
     if (r.now && rtt < off.current.rtt) off.current = { rtt, d: new Date(r.now) - (t0 + rtt / 2) }
     setMal(false)
     const ya = cur.current?.juego
-    if (r.igual) { if (cur.current?.mando !== r.mando) setX(cur.current = { ...cur.current, mando: r.mando }) }
+    if (r.igual) {
+      const otro = ya && 'faltan' in r && (r.faltan !== ya.faltan || r.limite !== ya.limite)
+      if (otro || cur.current?.mando !== r.mando) setX(cur.current = { ...cur.current, mando: r.mando, ...(otro && { juego: { ...ya, faltan: r.faltan, limite: r.limite } }) })
+    }
     else if (!(ya && r.juego && r.juego.id === ya.id && r.juego.v < ya.v)) { if (r.juego?.v !== ya?.v || r.juego?.id !== ya?.id) cambio.current = Date.now(); setX(cur.current = r) }
     // si la noche se acaba antes de la próxima pregunta, se pregunta justo entonces
     const j = cur.current?.juego, ms = ritmo(j, Date.now() - cambio.current) * (0.85 + Math.random() * 0.3), queda = j?.limite ? new Date(j.limite) - Date.now() - off.current.d : Infinity
@@ -78,9 +81,9 @@ export default function Lobo({ A, me, inicial, onClose }) {
   const [visto, setVisto] = useState(() => ({ id: j?.id, n: j?.sucesos.length || 0 }))
   const vistos = visto.id === j?.id ? visto.n : 0, nuevo = j?.sucesos[vistos]
   const fase = normas ? 'normas' : nuevo ? 'destapa' : j ? j.estado : 'nada'
-  useEffect(() => { ref.current?.scrollTo(0, 0) }, [fase, j?.id, j?.ronda, vistos])
-  useEffect(() => { if (fase === 'noche') aullar(1 + (j.ronda % 4)) }, [fase, j?.id, j?.ronda])
   const yo = j?.gente.find((g) => g.id === me.id)
+  useEffect(() => { ref.current?.scrollTo(0, 0) }, [fase, j?.id, j?.ronda, vistos])
+  useEffect(() => { if (fase === 'noche') { aullar(1 + (j.ronda % 4)); if (!yo?.muerto) navigator.vibrate?.([80, 60, 80]) } }, [fase, j?.id, j?.ronda])
   const P = { A, j, me, yo, vivo: !!yo && !yo.muerto, busy, hace, manda, mando: x?.mando, hora }
   const deDia = ['dia', 'votar', 'ocaso'].includes(fase)
   return (
@@ -88,7 +91,7 @@ export default function Lobo({ A, me, inicial, onClose }) {
       <SinAtras />
       <div className="im-top">
         <button onClick={() => (normas ? setNormas(false) : onClose())} aria-label={normas ? 'Volver' : 'Salir'}>{normas ? '←' : '✕'}</button>
-        <span>{mal ? 'Sin conexión. Reintentando…' : fase === 'noche' ? <>Noche {j.ronda} · <Reloj limite={j.limite} hora={hora} /></> : deDia ? `Día ${j.ronda}` : null}</span>
+        <span>{mal ? 'Sin conexión. Reintentando…' : fase === 'noche' ? `Noche ${j.ronda}${j.faltan ? ` · ${j.faltan === 1 ? 'Falta 1' : `Faltan ${j.faltan}`}` : ''}` : deDia ? `Día ${j.ronda}` : null}</span>
         {!normas && <button onClick={() => setNormas(true)} aria-label="Cómo se juega">?</button>}
         <MuteBtn className="im-mute" />
       </div>
@@ -182,7 +185,7 @@ const Rueda = ({ gente, sel, sello, notas = {}, disabled, onPick }) => (
 
 // La noche: todos destapan, todos eligen a alguien y todos vuelven a tapar, así que desde fuera no se sabe quién es quién
 function Noche(P) {
-  const { j, vivo, manda, mando, busy } = P, [ver, setVer] = useState(false)
+  const { j, vivo, manda, mando, busy } = P, [ver, setVer] = useState(false), [plan, setPlan] = useState({ salva: false, mata: null })
   useEffect(() => { const f = () => setVer(false); window.addEventListener('blur', f); return () => window.removeEventListener('blur', f) }, [])
   const anula = async () => { if (await ask('¿Acabamos la partida sin terminar? Nadie suma puntos.', { ok: 'Acabarla' })) manda('anular') }
   return (
@@ -191,10 +194,10 @@ function Noche(P) {
         <h2 className="im-h">Es de noche</h2>
         <Fantasma {...P} />
       </> : !ver ? <>
-        <h2 className="im-h">{j.ronda === 1 ? 'Mira quién eres' : 'El pueblo duerme'}</h2>
-        <button className="lo-tapa" onClick={() => { sfx.flip(); setVer(true) }}><i>🌙</i><b>Destapar</b><small>Que nadie vea tu pantalla</small></button>
-        <p className="im-nota">Todos tenéis que elegir a alguien, también los aldeanos. Así nadie sabe quién es quién.</p>
-      </> : <Secreto {...P} onTapar={() => { sfx.flip(); setVer(false) }} />}
+        <h2 className="im-h">{j.yo.hecho ? 'Ya has elegido' : 'Te toca elegir'}</h2>
+        <button className={`lo-tapa ${j.yo.hecho ? '' : 'falta'}`} onClick={() => { sfx.flip(); setVer(true) }}><i>🌙</i><b>Destapar</b><small>Que nadie vea tu pantalla</small></button>
+        <p className="im-nota">{j.yo.hecho ? 'Amanece en cuanto terminéis todos.' : 'Hasta que no elijáis todos no amanece. También los aldeanos: así nadie sabe quién es quién.'}</p>
+      </> : <Secreto {...P} plan={plan} setPlan={setPlan} onTapar={() => { sfx.flip(); setVer(false) }} />}
       {mando && !ver && <button className="im-btn" disabled={busy} onClick={anula}>Acabar partida</button>}
     </div>
   )
@@ -206,21 +209,21 @@ const TAREA = {
   aldeano: { t: '¿De quién sospechas?', b: (n) => `Sospecho de ${n}`, s: '¿Lobo?' },
 }
 function Secreto(P) {
-  const { A, j, me, busy, hace, onTapar } = P, Y = j.yo, R = ROLES[Y.rol], T = TAREA[Y.tarea], [sel, setSel] = useState(Y.elige)
+  const { A, j, me, busy, hace, hora, onTapar } = P, Y = j.yo, R = ROLES[Y.rol], T = TAREA[Y.tarea], [sel, setSel] = useState(Y.elige)
   const vivos = j.gente.filter((g) => !g.muerto && g.id !== me.id), sos = Y.rol === 'lobo' ? vivos.filter((g) => g.rol !== 'lobo') : vivos
   const amigos = Y.rol === 'lobo' ? vivos.filter((g) => g.rol === 'lobo') : []
   const notas = {}; (Y.manada || []).forEach((m) => { if (m.p !== me.id && m.a) notas[m.a] = notas[m.a] ? `${notas[m.a]}, ${nom(j, m.p)}` : nom(j, m.p) })
   const ve = Y.rol === 'vidente' && Y.hecho && Y.visto[Y.visto.length - 1]
   return (
     <>
-      <div className="lo-soy"><i>{R.i}</i><span><b>{R.eres}</b><small>{amigos.length ? `Con ${lista(amigos.map((g) => corto(g.name)))}` : R.hace}</small></span></div>
+      <div className="lo-soy"><i>{R.i}</i><span><b>{R.eres}</b><small>{amigos.length ? `Con ${lista(amigos.map((g) => corto(g.name)))}` : R.hace}</small></span>{!Y.hecho && <em><Reloj limite={j.limite} hora={hora} /></em>}</div>
       {Y.tarea === 'bruja' ? <Bruja {...P} vivos={vivos} /> : Y.hecho ? <>
         <h2 className="im-h">{Y.rol === 'lobo' ? (Y.presa ? `Vais a por ${nom(j, Y.presa)}` : 'Esta noche, nadie') : ve ? `${nom(j, ve.id)}: ${ROLES[ve.rol].uno}` : 'Anotado'}</h2>
         {(ve || Y.presa || Y.elige) && <Muneco name={quien(j, ve?.id || Y.presa || Y.elige).name} className="lo-uno" mood="idle" />}
         <p className="im-nota">{ve ? 'Lo tienes apuntado en tu carta.' : Y.rol === 'lobo' ? 'Está decidido.' : `Sospechas de ${nom(j, Y.elige)}. Por la mañana se sabrá a quién señalan más los aldeanos.`}</p>
       </> : <>
         <h2 className="im-h">{T.t}</h2>
-        {amigos.length > 0 && <p className="im-nota">{Y.elige ? 'Tenéis que elegir todos a la misma persona.' : 'Poneos de acuerdo: aquí ves a quién va eligiendo cada uno.'}</p>}
+        {amigos.length > 0 && <p className="im-nota">{Y.elige ? 'Tenéis que elegir todos a la misma persona. Si se acaba el tiempo, decide la mayoría.' : 'Poneos de acuerdo: aquí ves a quién va eligiendo cada uno.'}</p>}
         <Rueda gente={sos} sel={sel} sello={T.s} notas={notas} disabled={busy} onPick={setSel} />
         <button className="cs-go lo-fijo" disabled={busy || !sel || (Y.rol === 'lobo' && sel === Y.elige)} onClick={() => hace(() => A.loboElige(j.id, j.ronda, sel))}>{!sel ? 'Elige a alguien' : Y.rol === 'lobo' && sel === Y.elige ? 'Esperando a la manada' : T.b(nom(j, sel))}</button>
       </>}
@@ -229,24 +232,33 @@ function Secreto(P) {
   )
 }
 
-function Bruja({ A, j, busy, hace, vivos, me }) {
-  const Y = j.yo, [salva, setSalva] = useState(false), [mata, setMata] = useState(null), [elige, setElige] = useState(false)
-  if (Y.hecho) return <><h2 className="im-h">Hecho</h2><p className="im-nota">{lista([Y.salva && `Salvas a ${Y.presa === me.id ? 'tu propia vida' : nom(j, Y.presa) || 'la presa'}`, Y.mata && `${Y.salva ? 'envenenas' : 'Envenenas'} a ${nom(j, Y.mata)}`].filter(Boolean)) || 'Guardas tus pociones para otra noche'}.</p></>
-  if (!Y.fijada) return <><h2 className="im-h">Los lobos están eligiendo</h2><p className="im-puntos"><u /><u /><u /></p><p className="im-nota">En cuanto acaben, sabrás a por quién van. Puedes tapar y volver a mirar en un rato.</p></>
+// Puede ir pensando el veneno mientras los lobos eligen. Nada cuenta hasta el botón amarillo, que dice lo que va a pasar.
+// plan vive en Noche: si tapa la pantalla y vuelve, sigue ahí lo que tenía elegido.
+function Bruja({ A, j, busy, hace, vivos, me, plan, setPlan }) {
+  const Y = j.yo, { salva, mata } = plan, [elige, setElige] = useState(false), presa = Y.presa === me.id ? 'tu vida' : nom(j, Y.presa)
+  const hago = (s, m) => [s && (Y.presa === me.id ? 'salvar tu vida' : `salvar a ${presa}`), m && `matar a ${nom(j, m)}`].filter(Boolean).join(' y ')
+  if (Y.hecho) return <><h2 className="im-h">Hecho</h2><p className="im-lema">{Y.salva || Y.mata ? `Has decidido ${hago(Y.salva, Y.mata)}.` : 'Esta noche no usas ninguna poción.'}</p></>
   if (elige) return <>
-    <h2 className="im-h">¿A quién envenenas?</h2>
-    <Rueda gente={vivos} sel={mata} sello="Veneno" disabled={busy} onPick={setMata} />
-    <div className="im-btns"><button className="im-btn" onClick={() => { setMata(null); setElige(false) }}>A nadie</button><button className="im-btn" disabled={!mata} onClick={() => setElige(false)}>Listo</button></div>
+    <h2 className="im-h">¿A quién matas?</h2>
+    <Rueda gente={vivos} sel={mata} sello="Veneno" disabled={busy} onPick={(id) => { setPlan({ ...plan, mata: id }); setElige(false) }} />
+    <button className="im-btn" onClick={() => { setPlan({ ...plan, mata: null }); setElige(false) }}>A nadie</button>
   </>
   return <>
-    <h2 className="im-h">{!Y.vida ? 'Te queda el veneno' : Y.presa === me.id ? '¡Vienen a por ti!' : Y.presa ? `Van a por ${nom(j, Y.presa)}` : 'Esta noche no van a por nadie'}</h2>
-    {Y.presa && <Muneco name={quien(j, Y.presa).name} className="lo-uno" mood="idle" />}
-    {!Y.vida && <p className="im-nota">Como ya gastaste la poción de vida, no sabes a por quién van.</p>}
-    <div className="lo-pociones">
-      <button className={salva ? 'on vida' : 'vida'} aria-pressed={salva} disabled={busy || !Y.vida || !Y.presa} onClick={() => { sfx.tap(); setSalva(!salva) }}><i>💚</i><b>{!Y.vida ? 'Gastada' : salva ? 'La salvas' : 'Salvar'}</b></button>
-      <button className={mata ? 'on' : ''} aria-pressed={!!mata} disabled={busy || !Y.veneno} onClick={() => { sfx.tap(); setElige(true) }}><i>☠️</i><b>{!Y.veneno ? 'Gastada' : mata ? `A ${nom(j, mata)}` : 'Envenenar'}</b></button>
+    <div className="im-caja lo-duda">
+      <h3>1. {!Y.fijada ? 'Los lobos están eligiendo…' : !Y.presa ? 'Esta noche no van a por nadie' : Y.presa === me.id ? '¡Vienen a por ti!' : `Van a por ${presa}`}</h3>
+      {!Y.fijada ? <p>Espera aquí: en cuanto elijan, podrás salvar a esa persona.</p> : Y.presa && <>
+        <div className="lo-victima"><Muneco name={quien(j, Y.presa).name} mood="idle" /><b>{!Y.vida ? 'Ya gastaste la poción de vida.' : Y.presa === me.id ? '¿Te salvas?' : `¿Salvas a ${presa}?`}</b></div>
+        {Y.vida && <div className="lo-sino">{[[true, '💚 Sí'], [false, 'No']].map(([k, t]) => <button key={t} className={salva === k ? 'on' : ''} aria-pressed={salva === k} disabled={busy} onClick={() => { sfx.tap(); setPlan({ ...plan, salva: k }) }}>{t}</button>)}</div>}
+      </>}
     </div>
-    <button className="cs-go" disabled={busy} onClick={() => hace(() => A.loboBruja(j.id, j.ronda, salva, mata))}>{salva || mata ? 'Usar' : 'No hacer nada'}</button>
+    <div className="im-caja lo-duda">
+      <h3>2. ¿Quieres matar a alguien?</h3>
+      {!Y.veneno ? <p>Ya gastaste el veneno.</p> : <>
+        <p>A quien quieras, da igual a por quién vayan los lobos.</p>
+        <div className="lo-sino"><button className={mata ? 'on' : ''} aria-pressed={!!mata} disabled={busy} onClick={() => { sfx.tap(); setElige(true) }}>☠️ {mata ? `Sí, a ${nom(j, mata)}` : 'Sí, elegir'}</button><button className={mata ? '' : 'on'} aria-pressed={!mata} disabled={busy} onClick={() => { sfx.tap(); setPlan({ ...plan, mata: null }) }}>No</button></div>
+      </>}
+    </div>
+    <button className="cs-go" disabled={busy || !Y.fijada} onClick={() => hace(() => A.loboBruja(j.id, j.ronda, salva, mata))}>{!Y.fijada ? 'Esperando a los lobos' : salva || mata ? `Confirmar: ${hago(salva, mata)}` : 'Confirmar: no hacer nada'}</button>
   </>
 }
 
