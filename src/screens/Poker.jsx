@@ -172,12 +172,19 @@ const PREMIO = ['minima', , , , 'escalera', 'palo', 'full', 'poker', 'real'] // 
 
 // El crupier: mira a quien le toca, parpadea, reacciona a lo que va pasando y suelta una frase. En los tiempos muertos, siempre la misma, y a repartir
 function Crupier({ t, fin, ganan, nombre, mira }) {
-  const [f, setF] = useState(null), [ojos, setOjos] = useState(false), hasta = useRef(0), antes = useRef(null), racha = useRef({}), show = t.stage === 'show', last = show ? t.last : null
-  // Con espera, solo habla si está callado
-  const suelta = (x, k, { ms = 3600, espera } = {}) => { if (!x || (espera && Date.now() < hasta.current)) return; hasta.current = Date.now() + ms; setF({ ...x, k }) }
+  const [f, setF] = useState(null), [ojos, setOjos] = useState(false), hasta = useRef(0), desde = useRef(0), cola = useRef(), antes = useRef(null), racha = useRef({}), show = t.stage === 'show', last = show ? t.last : null
+  // Cada frase dura lo que se tarda en leerla. Con espera, solo habla si está callado; si no, deja al menos tres segundos y medio a la anterior
+  const suelta = (x, k, { ms, espera } = {}) => {
+    const ya = Date.now(), falta = desde.current + 3500 - ya
+    if (!x || (espera && ya < hasta.current)) return
+    const pon = () => { desde.current = Date.now(); hasta.current = desde.current + (ms || 3800 + x.txt.length * 45); setF({ ...x, k }) }
+    clearTimeout(cola.current)
+    if (falta > 0) cola.current = setTimeout(pon, falta); else pon()
+  }
+  useEffect(() => () => clearTimeout(cola.current), [])
   const dice = (que, semilla, n, op) => suelta(frase(que, semilla, ...[].concat(n)), `${que}${semilla}`, op)
   // De vez en cuando se mete con quien está sentado, o pica a dos
-  const pica = (h, op) => suelta(pulla(h, ahora.current.filter((s) => s.id).map((s) => ({ n: nombre(s), fichas: s.stack + s.bet }))), `pulla${h}`, { ms: 4800, espera: true, ...op }), ahora = useRef(t.seats)
+  const pica = (h, op) => suelta(pulla(h, ahora.current.filter((s) => s.id).map((s) => ({ n: nombre(s), fichas: s.stack + s.bet }))), `pulla${h}`, { espera: true, ...op }), ahora = useRef(t.seats)
   ahora.current = t.stage === 'wait' ? t.seats : t.seats.filter((s) => s.status !== 'out')
   useEffect(() => { if (!f) return; const i = setTimeout(() => setF(null), Math.max(0, hasta.current - Date.now())); return () => clearTimeout(i) }, [f])
   useEffect(() => { let j; const i = setInterval(() => { setOjos(true); j = setTimeout(() => setOjos(false), 150) }, 3700); return () => { clearInterval(i); clearTimeout(j) } }, [])
@@ -203,7 +210,7 @@ function Crupier({ t, fin, ganan, nombre, mira }) {
     const pierde = ganan.length === 1 && !last.solo && last.seats.reduce((a, x) => (x.net < a.net ? x : a)), pica2 = pierde && h % 2 === 0 && pierde.net <= -12 * t.bb
     if (ganan.length > 1) dice('empate', h)
     else if (que) dice(que, h, nombre(g))
-    else if (pica2) dice('venganza', h >> 1, [nombre(g), nombre(pierde), -pierde.net], { ms: 4600 })
+    else if (pica2) dice('venganza', h >> 1, [nombre(g), nombre(pierde), -pierde.net])
     else if (pelado && h % 2) dice('pelado', h >> 1, nombre(pelado))
     else if (g && racha.current.n > 2) dice('racha', h, nombre(g))
     else if (g) dice(last.solo ? 'solo' : 'gana', h, nombre(g))
@@ -224,7 +231,7 @@ function Crupier({ t, fin, ganan, nombre, mira }) {
   useEffect(() => {
     if (t.stage !== 'wait') return
     let n = 0
-    const habla = () => { if (n % 4 === 3) pica(n, { espera: false }); else dice(n % 2 ? 'espera' : 'tramais', n >> 1, '', { ms: 5000 }); n++ }, a = setTimeout(habla, 900), i = setInterval(habla, 9000)
+    const habla = () => { if (n % 4 === 3) pica(n, { espera: false }); else dice(n % 2 ? 'espera' : 'tramais', n >> 1, '', { ms: 6000 }); n++ }, a = setTimeout(habla, 900), i = setInterval(habla, 9000)
     return () => { clearTimeout(a); clearInterval(i) }
   }, [t.stage === 'wait'])
   const x = turno && !show ? mira(turno.seat) : 50, quieta = !f || f.cara === 'normal', cara = quieta ? (ojos ? 'pestaneo' : x < 38 ? 'izq' : x > 62 ? 'der' : 'normal') : f.cara
