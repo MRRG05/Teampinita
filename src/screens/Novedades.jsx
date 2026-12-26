@@ -23,6 +23,7 @@ const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta
 // Lo nuevo, de más a menos importante. Para anunciar otra cosa, se añade aquí con su clave: solo saldrá lo que cada persona no haya visto
 // pronto: todavía no se ha abierto. Se cuenta como adelanto y, cuando se abra, vuelve a salir ya como noticia
 const NOTICIAS = [
+  { k: 'trivial-reloj', titular: 'TRIVIAL A CONTRARRELOJ', img: () => <i>⏱️</i>, boton: 'Ir al trivial', t: 'Se acabó buscar en internet', s: () => 'Las preguntas están ocultas hasta que las abres y tienes 20 segundos para cada una.', desde: Date.parse('2026-12-26T22:00:00+01:00'), ir: { trivial: true } },
   { k: 'video-quintowar', titular: 'VÍDEO DEL MALO', foto: '/serie/quintowar.jpg', img: () => <img src="/serie/quintowar.jpg" alt="" />, boton: 'Ver el vídeo', t: 'Capítulo especial', s: () => 'Niñas contra niños. Menos de un minuto, con sonido.', video: ESPECIAL, desde: ESPECIAL.desde },
   { k: 'manada', titular: '¡AUUUUUH!', foto: GRITOS['¡AUUUUUH!'].src, boton: 'Ir al póker', img: () => <img src={GRITOS['¡AUUUUUH!'].src} alt="" />, t: 'Aullidos en el póker', s: () => 'Aúlla y que se sume la manada, pon caras nuevas, dile algo a quien quieras y tira la chancla.', ir: { sala: 'poker' } },
   { k: 'elfos', titular: 'PÓKER CON LA L', foto: LOGOS.elfos, boton: 'Ir a la Mesa L', img: () => <img src={LOGOS.elfos} alt="" />, t: 'Mesa L (prácticas)', s: () => 'Tú contra dos elfos, barato y sin prisa. Y si estás sin piñitas, la casa te presta 20 fichas.', ir: { sala: 'poker', mesa: 'elfos' } },

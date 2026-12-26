@@ -97,7 +97,7 @@ export default function Ranking({ A, me, onGala, trofeos }) {
         <h3>¿Cómo se puntúa?</h3>
         <p>En cada juego: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 · 7º 8 … hasta 1 punto.</p>
         <p>Casi todos los días hay 2 juegos y cada uno puntúa por separado.</p>
-        <p>+2 por cada juego jugado · Trivial diario de 3 preguntas: +2 por acierto · si no juegas, 0.</p>
+        <p>+2 por cada juego jugado · Trivial diario de 3 preguntas con reloj: +2 por acierto · si no juegas, 0.</p>
         <p>Se juega hasta las 21:00. El ranking se actualiza a las 12:00, 16:00 y 18:00, y el podio del día se destapa a las 22:00, cuando se abre el día siguiente.</p>
         <p>Cuenta tu mejor intento de los 3. La partida de prueba no cuenta.</p>
         {b.bonuses.length > 0 && <><h3>Puntos extra</h3>{b.bonuses.map((x, i) => <p key={i}>{x.name}: {x.points > 0 ? '+' : ''}{x.points} · {x.reason}</p>)}</>}
