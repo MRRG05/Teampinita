@@ -15,6 +15,8 @@
 .gran .pk-crupier { width: 76px; margin-left: -38px; } .gran .pk-crupier p { max-width: 176px; font-size: 13px; }
 /* Cómo se mueve según lo que dice */
 .dp-asiente { animation: dpAsiente .32s ease-in-out 4 alternate; } @keyframes dpAsiente { to { transform: translateY(5px) scaleY(.95); } }
+.dp-pinta { animation: dpPinta .38s cubic-bezier(.3,1.5,.5,1); } @keyframes dpPinta { from { transform: scaleX(-.1) translateY(4px); } }
+.pk-crupier > .dp-cuelga { transform-origin: 50% 50%; animation: dpCuelga 1.1s ease-in-out infinite alternate; } @keyframes dpCuelga { from { transform: rotate(174deg); } to { transform: rotate(186deg); } }
 .dp-inclina { animation: dpInclina 1.7s ease-in-out; } @keyframes dpInclina { 30%, 65% { transform: rotate(-13deg) translateY(6px); } }
 .dp-salta { animation: dpSalta .34s ease-out 6 alternate; } @keyframes dpSalta { from { transform: scale(1.06, .93); } to { transform: translateY(-9px) scale(.97, 1.05); } }
 .dp-tiembla { animation: dpTiembla .09s linear 20 alternate; } @keyframes dpTiembla { from { transform: translateX(-2px); } to { transform: translateX(2px); } }

@@ -189,7 +189,7 @@ function Crupier({ t, fin, ganan, nombre, mira }) {
     if (t.bb > p.bb) dice('suben', t.hand)
     else if (todo && misma) dice('todo', t.hand + todo.seat, nombre(todo))
     else if (sube) dice('sube', t.hand + sube.seat, nombre(sube))
-    else if (sale) { const q = asoma(t.board, p.board.length), h = t.hand + t.board.length; if (q && h % 2) dice(q, h >> 1, '', { espera: true }); else if (h % 3 === 0) dice('mesa', t.hand * 3 + t.board.length, '', { espera: true }) }
+    else if (sale) { const q = asoma(t.board, p.board.length), h = t.hand + t.board.length; if (q && h % 2) dice(q, h >> 1, '', { espera: true }); else if (h % 3 === 0) dice('mesa', t.hand * 5 + t.board.length, '', { espera: true }) }
     else if (vuela) dice('tiran', vuela.tiro.n + t.hand, '', { espera: true })
     const ens = Object.entries((show && t.last.ensena) || {}).find(([k]) => !p.last?.ensena?.[k])
     if (ens && t.last.solo && t.last.seats.some((x) => x.seat === +ens[0] && x.win > 0) && esFarol(ens[1].cards, t.last.board)) dice('farol', t.hand, nombre(ens[1]))
@@ -230,7 +230,7 @@ function Crupier({ t, fin, ganan, nombre, mira }) {
   const x = turno && !show ? mira(turno.seat) : 50, quieta = !f || f.cara === 'normal', cara = quieta ? (ojos ? 'pestaneo' : x < 38 ? 'izq' : x > 62 ? 'der' : 'normal') : f.cara
   return (
     <div className="pk-crupier">
-      <span key={f?.m ? `m${f.k}` : 'x'} className={f?.m ? `dp-${f.m}` : ''}><img key={pre ? t.hand : 'x'} className={pre ? 'reparte' : ''} src={crupierSrc(cara, f?.p, f?.g || '')} alt="El crupier" draggable={false} /></span>
+      <span key={f?.m || f?.p ? `m${f.k}` : 'x'} className={f?.m ? `dp-${f.m}` : f?.p ? 'dp-pinta' : ''}><img key={pre ? t.hand : 'x'} className={pre ? 'reparte' : ''} src={crupierSrc(cara, f?.p, f?.g || '')} alt="El crupier" draggable={false} /></span>
       {f && <p key={f.k}>{f.txt}</p>}
     </div>
   )
