@@ -1,0 +1,52 @@
+// Fútbol con apuestas del casino. El servidor (supabase/095_futbol.sql) decide quién juega, las cuotas, el marcador y quién mete cada gol; con eso y una
+// semilla, cada móvil se inventa aquí el mismo partido (futbolPartido.js) y lo enseña según la hora del servidor.
+import { azar } from './carrerasPista'
+
+// Segundos desde que empieza el turno, los mismos que en la base de datos
+export const APUESTA = 95, SAQUE = 101, PAGO = 210, TURNO = 240
+export const PREMIO_MAX = 1000, MAX_APUESTAS = 3, REGALOS = 15
+
+// Los equipos: la camiseta (c, y c2 si lleva dibujo), el pantalón y la familia de color, para que no jueguen dos que se confundan
+export const EQUIPOS = [
+  { name: 'Real Polvorón', abr: 'POL', escudo: '👑', c: '#f7f3ea', c2: '#e3b341', dibujo: 'banda', p: '#f7f3ea', fam: 'blanco' },
+  { name: 'Atlético Zambomba', abr: 'ZAM', escudo: '🥁', c: '#e0243a', c2: '#ffffff', dibujo: 'rayas', p: '#24408e', fam: 'rojo' },
+  { name: 'Unión Montequinto', abr: 'MON', escudo: '🌳', c: '#12924f', c2: '#ffffff', dibujo: 'rayas', p: '#ffffff', fam: 'verde' },
+  { name: 'Inter de Triana', abr: 'TRI', escudo: '🌉', c: '#2563d8', c2: '#12131c', dibujo: 'rayas', p: '#12131c', fam: 'azul' },
+  { name: 'Rayo Mazapán', abr: 'MAZ', escudo: '⚡', c: '#ffcf33', c2: '#d5312f', dibujo: 'banda', p: '#d5312f', fam: 'amarillo' },
+  { name: 'Deportivo Turrón', abr: 'TUR', escudo: '🍫', c: '#7b4524', c2: '#f3dcb0', dibujo: 'aros', p: '#f3dcb0', fam: 'marron' },
+  { name: 'Athletic Cuñado', abr: 'CUÑ', escudo: '🧔', c: '#7a3fc9', c2: '#ffffff', dibujo: 'liso', p: '#ffffff', fam: 'morado' },
+  { name: 'Sporting Pestiño', abr: 'PES', escudo: '🍯', c: '#f58220', c2: '#5a2a0a', dibujo: 'aros', p: '#5a2a0a', fam: 'amarillo' },
+  { name: 'Racing Rebujito', abr: 'REB', escudo: '🍸', c: '#8fe04a', c2: '#ffffff', dibujo: 'mitad', p: '#1d6b38', fam: 'verde' },
+  { name: 'Club Deportivo Gambón', abr: 'GAM', escudo: '🦐', c: '#ff7f8a', c2: '#ffffff', dibujo: 'liso', p: '#b3263a', fam: 'rojo' },
+  { name: 'Olímpico Resaca', abr: 'RES', escudo: '🥴', c: '#434b66', c2: '#19d3c5', dibujo: 'banda', p: '#19d3c5', fam: 'negro' },
+  { name: 'Recreativo Siesta', abr: 'SIE', escudo: '😴', c: '#7cc4f2', c2: '#ffffff', dibujo: 'rayas', p: '#ffffff', fam: 'azul' },
+]
+// Los porteros, de otro color: el primero de estos que no se parezca a ninguno de los dos equipos
+const GUANTES = [['#d8ff3a', '#1b1c26', 'lima'], ['#ff5fb0', '#1b1c26', 'rosa'], ['#ffa62b', '#1b1c26', 'amarillo'], ['#5de0e6', '#123a55', 'celeste'], ['#a06bff', '#1b1c26', 'morado']]
+const ESTADIOS = [
+  { name: 'Estadio Benito Villaturrón', amb: 'noche' }, { name: 'Ramón Sánchez-Polvorón', amb: 'nevada' }, { name: 'Municipal de Montequinto', amb: 'dia' },
+  { name: 'La Rosaleda del Roscón', amb: 'tarde' }, { name: 'Nuevo Zambombéu', amb: 'noche' }, { name: 'Coliseo de la Gamba', amb: 'nevada' },
+]
+// Todo esto sale del número de partido: en todos los móviles, lo mismo
+export function cartel(slot) {
+  const r = azar(slot * 53 + 11), a = EQUIPOS[Math.floor(r() * EQUIPOS.length)], otros = EQUIPOS.filter((e) => e.fam !== a.fam), b = otros[Math.floor(r() * otros.length)]
+  const libres = GUANTES.filter((g) => g[2] !== a.fam && g[2] !== b.fam && !(g[2] === 'rosa' && [a, b].some((e) => e.abr === 'GAM')) && !(g[2] === 'lima' && [a, b].some((e) => ['REB', 'MAZ'].includes(e.abr))) && !(g[2] === 'celeste' && [a, b].some((e) => e.abr === 'SIE')))
+  return { eq: [null, a, b], guantes: [null, libres[0], libres[1]], ...ESTADIOS[Math.floor(r() * ESTADIOS.length)] }
+}
+
+export const eqDe = (n) => (n < 6 ? 1 : 2), rolDe = (n) => (n - 1) % 5
+export const ROL = ['Portería', 'Defensa', 'Medio', 'Medio', 'Delantera']
+export const FORMA = [null, '🥶 Ni ha calentado', '😐 Va tirando', '🙂 Está bien', '💪 Está fuerte', '🔥 Está que se sale']
+
+export const TIPOS = {
+  gana: { icon: '🏆', name: 'Quién gana', ask: '¿Quién gana el partido?' },
+  marcador: { icon: '🔢', name: 'Resultado', ask: '¿Cómo queda exactamente?' },
+  gol: { icon: '⚽', name: 'Goleador', ask: '¿Quién mete al menos un gol?' },
+}
+// nom(n): el nombre del dorsal n
+export const decirApuesta = (b, k, nom) => (b.kind === 'gana' ? (b.a ? `Gana el ${k.eq[b.a].name}` : 'Empate') : b.kind === 'marcador' ? `${k.eq[1].abr} ${b.a} - ${b.b} ${k.eq[2].abr}` : `Marca ${nom(b.a)}`)
+// ¿Acierta con estos goles? a y b: los dorsales que han marcado de cada equipo. La misma cuenta que fb_pagar
+export const acierta = (x, { a, b }) => (x.kind === 'gana' ? x.a === (a.length > b.length ? 1 : a.length < b.length ? 2 : 0) : x.kind === 'marcador' ? a.length === x.a && b.length === x.b : a.includes(x.a) || b.includes(x.a))
+// A mitad de partido: 1, ganada ya (un goleador que ha marcado no se puede perder); 0, perdida ya (un marcador que se ha pasado)
+export const segura = (x, m) => (x.kind === 'gol' && acierta(x, m) ? 1 : x.kind === 'marcador' && (m.a.length > x.a || m.b.length > x.b) ? 0 : null)
+export { premio, regalo } from './carreras'
