@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from '../caras'
 import { corto, fmtCuota, quien } from '../casino'
-import { EN_COPA, LIGA, MAX_APUESTAS, PREMIO_MAX, TORNEO, TURNO, premio } from '../futbol'
+import { COMIENZA, EN_COPA, LIGA, MAX_APUESTAS, PREMIO_MAX, PREVIA, TORNEO, TURNO, hora, premio } from '../futbol'
 import { club } from '../futbolClubes'
 import { HIMNO, himno } from '../futbolSon'
 import { isMuted, sfx } from '../games/sfx'
@@ -12,9 +12,7 @@ import './copa.css'
 // La liga y la copa del fútbol: la clasificación, el cuadro, las apuestas al campeón y las dos escenas sin partido (la previa y la entrega)
 export const Escudo = ({ e, size = 44 }) => <span className={`fb-escudo ${e.dibujo}`} style={{ '--c': e.c, '--c2': e.c2, '--s': `${size}px` }}><i>{e.escudo}</i></span>
 export const falta = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} h ${m ? `${m} min` : ''}`.trim() : s >= 600 ? `${m} min` : `${m}:${String(s % 60).padStart(2, '0')}` }
-const hora = (slot) => new Date(slot * TURNO * 1000).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })
 const fecha = (dia) => new Date(`${dia}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' })
-export const COMIENZA = 92 // la liga empieza 92 turnos antes de las 20:00
 
 // Apostar a quién gana la liga o la copa. ops: [[club, cuota], …]
 export function MesaLarga({ kind, titulo, nota, ops, apuestas, clubes, d, me, saldo, quedan, apostar }) {
@@ -64,12 +62,12 @@ export function Liga({ l, d, me, ahora, saldo, quedan, apostar }) {
         {mio > 0 && <div className="fl-mio"><Escudo e={K(mio)} size={58} /><span><small>Tu club</small><b>{K(mio).name}</b><small>{van ? `Va en el puesto ${mia + 1}` : 'Hoy empieza de cero'}{rival ? `. Juega contra ${K(rival).name} a las ${hora(l.h - COMIENZA + sig)}` : van >= 91 ? (mia < EN_COPA ? '. ¡Clasificado para la copa!' : '. Mañana será otro día') : ''}</small></span></div>}
         <table className="fl-tabla"><thead><tr><th>#</th><th>Club</th><th title="Partidos jugados">PJ</th><th title="Ganados, empatados y perdidos">G-E-P</th><th title="Diferencia de goles">DG</th><th>Pts</th></tr></thead>
           <tbody>{l.tabla.map(([e, pj, g, x, p, gf, gc, pts], i) => { const k = K(e), dg = gf - gc; return <tr key={e} className={`${van && i < EN_COPA ? 'pasa' : ''} ${van && i === EN_COPA - 1 ? 'corte' : ''} ${e === mio ? 'yo' : ''}`}><td>{van ? i + 1 : '·'}</td><td><Escudo e={k} size={26} /><span><b>{k.name}</b><small>{k.cap}</small></span></td><td>{pj}</td><td>{g}-{x}-{p}</td><td>{dg > 0 ? '+' : ''}{dg}</td><td><b>{pts}</b></td></tr> })}</tbody></table>
-        <p className="fl-pie">Los {EN_COPA} primeros juegan {TORNEO} a las 20:00</p>
+        <p className="fl-pie">Los {EN_COPA} primeros juegan {TORNEO} a las {hora(l.h)}</p>
       </div>
       {l.goles.length > 0 && <div className="panel"><h3>⚽ Pichichis de hoy</h3><p className="hint">Cuentan los goles con cualquier camiseta, no solo con la de su club.</p>{l.goles.map(([q, n], i) => { const p = quien(d, q); return <div key={q} className="cs-line"><Avatar name={p.name} emoji={p.emoji} size={34} mood={i ? 'idle' : 'happy'} /><span><b>{corto(p.name)}</b></span><span className="cs-pot">{n} {n > 1 ? 'goles' : 'gol'}</span></div> })}</div>}
       {l.enjuego && <div className="panel"><h3>Apuestas a campeón de liga</h3>{l.enjuego.length ? <Largas apuestas={l.enjuego} clubes={l.clubes} d={d} me={me} /> : <p className="hint">Hoy nadie se ha mojado.</p>}</div>}
       {abierta > 0 && <div className="cs-felt cr fb"><div className="cs-close"><b>🎟️ Liga {hoy ? 'de hoy' : 'de mañana'}</b><span>Cierra en {falta(abierta)}</span></div>
-        <MesaLarga kind="liga" titulo="¿Quién va a ganar la liga?" nota="Nadie sabe cómo va a venir cada club, así que todos pagan lo mismo. Se cobra a las 19:56." ops={l.clubes.map((_, i) => [i + 1, l.larga.cuota])} apuestas={l.larga.apuestas} {...{ clubes: l.clubes, d, me, saldo, quedan }} apostar={(kind, a, stake) => apostar(kind, a, null, stake, l.larga.slot)} /></div>}
+        <MesaLarga kind="liga" titulo="¿Quién va a ganar la liga?" nota={`Nadie sabe cómo va a venir cada club, así que todos pagan lo mismo. Se cobra a las ${hora(l.larga.slot)}.`} ops={l.clubes.map((_, i) => [i + 1, l.larga.cuota])} apuestas={l.larga.apuestas} {...{ clubes: l.clubes, d, me, saldo, quedan }} apostar={(kind, a, stake) => apostar(kind, a, null, stake, l.larga.slot)} /></div>}
       {vieja && <div className="panel"><h3>Campeones de liga</h3><Historia l={l} d={d} i={1} /></div>}
     </>
   )
@@ -82,8 +80,8 @@ export function Copa({ l, q, d, me, ahora, saldo, quedan, apostar }) {
   return (
     <>
       <div className="cs-felt cr fb copa">
-        <Rotulo sub={quedanMs > 0 ? `Hoy a las 20:00 · Faltan ${falta(quedanMs)}` : dentro ? 'En juego' : q?.copa ? `La ha ganado el ${club(q.copa, l.clubes, d).name}` : 'Mañana, a las 20:00'} />
-        {!q && <><Escena modo="previa" clubes={l.tabla.slice(0, EN_COPA).map((t) => club(t[0], l.clubes, d))} d={d} /><p className="cs-ask">{l.res.length ? 'Si la liga acabara ahora, estos serían los ocho' : `Una vez al día, siempre a las 20:00: los ocho primeros de la ${LIGA}, a vida o muerte`}</p></>}
+        <Rotulo sub={quedanMs > 0 ? `Hoy a las ${hora(l.h)} · Faltan ${falta(quedanMs)}` : dentro ? 'En juego' : q?.copa ? `La ha ganado el ${club(q.copa, l.clubes, d).name}` : `Mañana, a las ${hora(l.h)}`} />
+        {!q && <><Escena modo="previa" clubes={l.tabla.slice(0, EN_COPA).map((t) => club(t[0], l.clubes, d))} d={d} /><p className="cs-ask">{l.res.length ? 'Si la liga acabara ahora, estos serían los ocho' : `Una vez al día, siempre a las ${hora(l.h)}: los ocho primeros de la ${LIGA}, a vida o muerte`}</p></>}
         {q && <Cuadro {...{ q, d, me }} clubes={l.clubes} />}
         {abierta && <MesaLarga kind="copa" titulo="¿Quién levanta la Piña de Plata?" ops={q.cuartos.map((e, i) => [e, q.cuotas[i]])} apuestas={q.apuestas} {...{ clubes: l.clubes, d, me, saldo, quedan }} apostar={(kind, a, stake) => apostar(kind, a, null, stake, q.h + 7)} />}
         {q && !abierta && q.apuestas.length > 0 && <><p className="cs-ask">Apuestas a campeón</p><Largas apuestas={q.apuestas} gana={q.copa} clubes={l.clubes} d={d} me={me} /></>}
@@ -91,8 +89,8 @@ export function Copa({ l, q, d, me, ahora, saldo, quedan, apostar }) {
       {l.historia.some((x) => x[2]) && <div className="panel"><h3>Palmarés</h3><Historia l={l} d={d} i={2} /></div>}
       <div className="panel rules"><h3>¿Cómo va?</h3>
         <p>Cada persona capitanea un club y juega siempre de delantera en él. El resto del equipo se sortea en cada partido.</p>
-        <p>De 13:52 a 19:56 se juega la {LIGA}, todos contra todos. A las 19:56 se conoce el cuadro, y hasta las 20:01 se puede apostar a quién levanta la copa.</p>
-        <p>A las 20:00 empieza: cuatro cuartos, dos semifinales y la final, uno detrás de otro. A las 20:28 se entrega la copa. Si empatan hay penaltis, y ahí cada uno pasa la mitad de las veces.</p>
+        <p>De {hora(l.h - COMIENZA)} a {hora(l.h - PREVIA)} se juega la {LIGA}, todos contra todos. A las {hora(l.h - PREVIA)} se conoce el cuadro, y hasta que se cierran las apuestas del primer cuarto se puede apostar a quién levanta la copa.</p>
+        <p>A las {hora(l.h)} empieza: cuatro cuartos, dos semifinales y la final, uno detrás de otro. A las {hora(l.h + 7)} se entrega la copa. Si empatan hay penaltis, y ahí cada uno pasa la mitad de las veces.</p>
         <p>Las apuestas a resultado y a goleador cuentan solo el partido, sin los penaltis.</p></div>
     </>
   )

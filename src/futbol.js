@@ -25,6 +25,8 @@ export const EQUIPOS = [
   { name: 'Olímpico Resaca', abr: 'RES', escudo: '🥴', c: '#434b66', c2: '#19d3c5', dibujo: 'banda', p: '#19d3c5', fam: 'negro' },
   { name: 'Recreativo Siesta', abr: 'SIE', escudo: '😴', c: '#7cc4f2', c2: '#ffffff', dibujo: 'rayas', p: '#ffffff', fam: 'azul' },
 ]
+// En turnos: la previa son los 5 de antes de la copa, y la liga empieza 96 antes. La hora de la copa la dice el servidor (c.h)
+export const PREVIA = 5, COMIENZA = 96, hora = (slot) => new Date(slot * TURNO * 1000).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })
 export const LIGA = 'Liga Polvorón', TORNEO = 'La Piñampions', EN_COPA = 8 // los que pasan de una a otra
 export const RONDA = { cuartos: 'Cuartos de final', semis: 'Semifinal', final: 'La gran final', previa: 'La previa', gala: 'Entrega de la copa', liga: LIGA, amistoso: 'Amistoso' }
 const rgb = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255] }, distan = (a, b) => { const [x, y] = [rgb(a), rgb(b)]; return Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) }
