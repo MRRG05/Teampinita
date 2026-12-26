@@ -193,7 +193,7 @@ export default function CasinoDemo({ muneco = false, sala = 'apuestas' }) {
       </main>
       <nav className="tabs">{[['hoy', '🎮', 'Hoy'], ['casino', '🎰', 'Casino'], ['muro', '💬', 'Muro']].map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); scrollTo(0, 0) }}><span>{i}{k === 'casino' && tab !== k && casinoDot(d, me) && <i className="tab-dot" />}</span>{l}</button>)}</nav>
       {!muneco && sala === 'apuestas' && <><AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} /><AnuncioExtras d={d} me={me} onOpen={() => setTab('casino')} /></>}
-      <Novedades d={d} me={me} pausa={tab !== 'hoy'} onOpen={(x) => { setIr(x.impostor ? null : x); setTab(x.impostor ? 'muro' : 'casino') }} />
+      <Novedades d={d} me={me} pausa={tab !== 'hoy'} onOpen={(x) => { const salon = x.impostor || x.lobo; setIr(salon ? null : x); setTab(salon ? 'muro' : 'casino') }} />
       <DialogHost />
     </div>
   )
