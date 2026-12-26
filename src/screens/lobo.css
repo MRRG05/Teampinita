@@ -8,6 +8,9 @@
 .lo-rueda { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); } .lo-rueda small { display: block; padding: 3px 2px 1px; color: #fff; background: #7a2b8f; border-radius: 8px; margin: 3px 2px 2px; font-size: 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
 .lo-fijo { position: sticky; bottom: 6px; z-index: 4; }
 .lo-uno.mn { width: 128px; aspect-ratio: 1; margin: -4px 0; }
+.lo-fijo:disabled { opacity: 1; background: #8d8478; color: #2b2540; }
+.lo-union { width: 100%; margin: 0; padding: 9px 13px; border-radius: 14px; background: #ffdce8; color: #7a1f45; font-size: 14.5px; line-height: 1.35; } .lo-carta.alta { height: 98px; } .lo-carta.chica .im-cara .lo-amor { color: #b3174f; }
+.lo-frascos { margin: 0; font-size: 19px; } .lo-frascos b { font-size: 16px; } .lo-frascos small { display: block; color: #ded9ff; font-size: 13.5px; }
 .lo-duda { padding: 11px 13px 13px; } .im-caja.lo-duda h3 { font-size: 21px; } .lo-duda p { margin: 0 0 8px; color: #ded9ff; font-size: 14.5px; } .lo-victima { display: flex; align-items: center; justify-content: center; gap: 8px; } .lo-victima .mn { width: 74px; aspect-ratio: 1; } .lo-victima b { font-size: 17px; }
 .lo-sino { display: flex; gap: 8px; } .lo-sino button { flex: 1; min-width: 0; min-height: 48px; padding: 8px 6px; border: 3px solid transparent; border-radius: 14px; background: rgba(255,255,255,.14); color: #fff; font-weight: 800; font-size: 16.5px; } .lo-sino .on { border-color: #ffd45a; background: #fff1c4; color: #23304a; }
 .lo-gente > span { position: relative; display: grid; justify-items: center; gap: 4px; width: 62px; } .lo-gente b { font-size: 13px; } .lo-gente em { top: -9px; font-size: 21px; } .lo-gente .yo b { color: #ffd45a; } .lo-gente .rip .av { filter: grayscale(1) brightness(.62); } .lo-gente .rip b { opacity: .75; text-decoration: line-through; }

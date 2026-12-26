@@ -8,7 +8,7 @@ import './casino.css'
 // Ensayo de El Lobo sin guardar nada: /?lobo=1. Los demás juegan solos y el mando lo lleva quien prueba.
 const NAMES = ['Alvarito', 'Andrea Zapico', 'Antonio', 'Camille', 'Carmen', 'Claudia', 'Cristi', 'Esther', 'Mabel', 'Mario', 'Michel', 'Miguel', 'Pablo', 'Paula']
 const GENTE = NAMES.map((name, i) => ({ id: i + 1, name, emoji: '🎄' })), ME = GENTE[11]
-const PAPELES = [['suerte', 'A suertes'], ['lobo', '🐺 Lobo'], ['vidente', '🔮 Vidente'], ['bruja', '🧪 Bruja'], ['cazador', '🏹 Cazador'], ['aldeano', '🏡 Aldeano']]
+const PAPELES = [['suerte', 'A suertes'], ['lobo', '🐺 Lobo'], ['vidente', '🔮 Vidente'], ['bruja', '🧪 Bruja'], ['cazador', '🏹 Cazador'], ['cupido', '💘 Cupido'], ['aldeano', '🏡 Aldeano']]
 
 export default function LoboDemo() {
   const [papel, setPapel] = useState('suerte'), ref = useRef(papel); ref.current = papel

@@ -14,8 +14,9 @@ import './lobo.css'
 export const ROLES = {
   lobo: { i: '🐺', uno: 'lobo', varios: 'lobos', eres: 'Eres lobo', hace: 'Devora de noche y disimula de día' },
   vidente: { i: '🔮', uno: 'vidente', varios: 'videntes', eres: 'Eres vidente', hace: 'Cada noche miras una carta' },
-  bruja: { i: '🧪', uno: 'bruja', varios: 'brujas', eres: 'Eres la bruja', hace: 'Una poción salva y otra mata' },
+  bruja: { i: '🧪', uno: 'bruja', varios: 'brujas', eres: 'Eres la bruja', hace: 'Tienes pociones para salvar y para matar' },
   cazador: { i: '🏹', uno: 'cazador', varios: 'cazadores', eres: 'Eres cazador', hace: 'Si caes, te llevas a alguien' },
+  cupido: { i: '💘', uno: 'cupido', varios: 'cupidos', eres: 'Eres Cupido', hace: 'La primera noche unes a dos' },
   aldeano: { i: '🏡', uno: 'aldeano', varios: 'aldeanos', eres: 'Eres aldeano', hace: 'Tu arma es el voto' },
 }
 const ORDEN = Object.keys(ROLES)
@@ -150,6 +151,7 @@ function Sala({ A, j, me, yo, busy, hace, manda, mando }) {
         <div className="im-caja">
           <Opcion t="Lobos" v={j.quiere} busy={busy} op={[[0, 'Auto'], [1, '1'], [2, '2'], [3, '3'], [4, '4']]} onPick={(v) => manda('opciones', { quiere: v })} />
           <Opcion t="Bruja (desde 6 personas)" v={j.bruja} busy={busy} op={[[true, 'Sí'], [false, 'No']]} onPick={(v) => manda('opciones', { bruja: v })} />
+          <Opcion t="Cupido (desde 8 personas)" v={j.cupido} busy={busy} op={[[true, 'Sí'], [false, 'No']]} onPick={(v) => manda('opciones', { cupido: v })} />
           <Opcion t="Cazador (desde 7 personas)" v={j.cazador} busy={busy} op={[[true, 'Sí'], [false, 'No']]} onPick={(v) => manda('opciones', { cazador: v })} />
         </div>
         <button className="cs-go" disabled={busy || n < 5} onClick={() => { sfx.start(); manda('empezar') }}>Repartir los papeles</button>
@@ -170,17 +172,17 @@ function Carta({ j, me }) {
   const R = ROLES[j.yo.rol], amigos = j.yo.rol === 'lobo' ? j.gente.filter((g) => g.rol === 'lobo' && g.id !== me.id && !g.muerto) : []
   const nota = j.yo.rol === 'vidente' && j.yo.visto.length ? j.yo.visto.map((q) => `${nom(j, q.id)} ${ROLES[q.rol].i}`).join('  ') : amigos.length ? `Con ${lista(amigos.map((g) => corto(g.name)))}` : R.hace
   return (
-    <button className="im-carta chica lo-carta" aria-label="Tu carta secreta: mantén pulsado para verla" onContextMenu={(e) => e.preventDefault()}
+    <button className={`im-carta chica lo-carta ${on && j.yo.amor ? 'alta' : ''}`} aria-label="Tu carta secreta: mantén pulsado para verla" onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); setOn(true); sfx.flip() }} onPointerUp={fuera} onPointerCancel={fuera} onLostPointerCapture={fuera}
       onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setOn(true) } }} onKeyUp={fuera} onBlur={fuera}>
-      {on ? <span className="im-cara"><b>{R.i} {R.eres}</b><small>{nota}</small></span> : <span className="im-dorso"><b>Mantén pulsado</b><small>Tu papel</small></span>}
+      {on ? <span className="im-cara"><b>{R.i} {R.eres}</b><small>{nota}</small>{j.yo.amor && <small className="lo-amor">💘 Con {nom(j, j.yo.amor)}: si cae, caes</small>}</span> : <span className="im-dorso"><b>Mantén pulsado</b><small>Tu papel</small></span>}
     </button>
   )
 }
 
-// A quién se elige, con sus caras. sello: lo que pone encima del elegido; notas: { id: texto } debajo del nombre
+// A quién se elige, con sus caras. sel: uno o varios; sello: lo que pone encima del elegido; notas: { id: texto } debajo del nombre
 const Rueda = ({ gente, sel, sello, notas = {}, disabled, onPick }) => (
-  <div className="im-rueda lo-rueda">{gente.map((g) => <button key={g.id} disabled={disabled} className={sel === g.id ? 'sel' : ''} aria-pressed={sel === g.id} onClick={() => { sfx.tap(); onPick(g.id) }}><Muneco name={g.name} mood="idle" />{sel === g.id && sello && <i>{sello}</i>}<b>{corto(g.name)}</b>{notas[g.id] && <small>{notas[g.id]}</small>}</button>)}</div>
+  <div className="im-rueda lo-rueda">{gente.map((g) => { const on = [].concat(sel).includes(g.id); return <button key={g.id} disabled={disabled} className={on ? 'sel' : ''} aria-pressed={on} onClick={() => { sfx.tap(); onPick(g.id) }}><Muneco name={g.name} mood="idle" />{on && sello && <i>{sello}</i>}<b>{corto(g.name)}</b>{notas[g.id] && <small>{notas[g.id]}</small>}</button> })}</div>
 )
 
 // La noche: todos destapan, todos eligen a alguien y todos vuelven a tapar, así que desde fuera no se sabe quién es quién
@@ -217,10 +219,11 @@ function Secreto(P) {
   return (
     <>
       <div className="lo-soy"><i>{R.i}</i><span><b>{R.eres}</b><small>{amigos.length ? `Con ${lista(amigos.map((g) => corto(g.name)))}` : R.hace}</small></span>{!Y.hecho && <em><Reloj limite={j.limite} hora={hora} /></em>}</div>
-      {Y.tarea === 'bruja' ? <Bruja {...P} vivos={vivos} /> : Y.hecho ? <>
-        <h2 className="im-h">{Y.rol === 'lobo' ? (Y.presa ? `Vais a por ${nom(j, Y.presa)}` : 'Esta noche, nadie') : ve ? `${nom(j, ve.id)}: ${ROLES[ve.rol].uno}` : 'Anotado'}</h2>
+      {Y.amor && <p className="lo-union">💘 Cupido te ha unido a <b>{nom(j, Y.amor)}</b>. Si cae, caes. Si sois de bandos distintos, ganáis quedando solo los dos.</p>}
+      {Y.tarea === 'cupido' ? <Cupido {...P} /> : Y.tarea === 'bruja' ? <Bruja {...P} vivos={vivos} /> : Y.hecho ? <>
+        <h2 className="im-h">{Y.rol === 'lobo' ? (Y.presa ? `Vais a por ${nom(j, Y.presa)}` : 'Esta noche, nadie') : ve ? `${nom(j, ve.id)}: ${ROLES[ve.rol].uno}` : Y.rol === 'cupido' && !Y.elige ? '¡Flechazo!' : 'Anotado'}</h2>
         {(ve || Y.presa || Y.elige) && <Muneco name={quien(j, ve?.id || Y.presa || Y.elige).name} className="lo-uno" mood="idle" />}
-        <p className="im-nota">{ve ? 'Lo tienes apuntado en tu carta.' : Y.rol === 'lobo' ? 'Está decidido.' : `Sospechas de ${nom(j, Y.elige)}. Por la mañana se sabrá a quién señalan más los aldeanos.`}</p>
+        <p className="im-nota">{Y.rol === 'cupido' && !Y.elige ? `Has unido a ${lista(j.gente.filter((g) => g.amor).map((g) => corto(g.name)))}. Desde mañana eres uno más del pueblo.` : ve ? 'Lo tienes apuntado en tu carta.' : Y.rol === 'lobo' ? 'Está decidido.' : `Sospechas de ${nom(j, Y.elige)}. Por la mañana se sabrá a quién señalan más los aldeanos.`}</p>
       </> : <>
         <h2 className="im-h">{T.t}</h2>
         {amigos.length > 0 && <p className="im-nota">{Y.elige ? 'Tenéis que elegir todos a la misma persona. Si se acaba el tiempo, decide la mayoría.' : 'Poneos de acuerdo: aquí ves a quién va eligiendo cada uno.'}</p>}
@@ -232,31 +235,41 @@ function Secreto(P) {
   )
 }
 
+// Une a dos, puede ser una de ellas quien dispara
+function Cupido({ A, j, busy, hace }) {
+  const [dos, setDos] = useState([]), pon = (id) => setDos(dos.includes(id) ? dos.filter((x) => x !== id) : [...dos.slice(-1), id])
+  return <>
+    <h2 className="im-h">¿A quiénes unes?</h2>
+    <p className="im-nota">Toca a dos personas. Puedes ser una de ellas. Si cae una, cae la otra.</p>
+    <Rueda gente={j.gente.filter((g) => !g.muerto)} sel={dos} sello="💘" disabled={busy} onPick={pon} />
+    <button className="cs-go lo-fijo" disabled={busy || dos.length < 2} onClick={() => hace(() => A.loboFlecha(j.id, ...dos))}>{dos.length < 2 ? `Elige a ${dos.length ? 'otra' : 'dos'}` : `Unir a ${nom(j, dos[0])} y ${nom(j, dos[1])}`}</button>
+  </>
+}
+
 // Puede ir pensando el veneno mientras los lobos eligen. Nada cuenta hasta el botón amarillo, que dice lo que va a pasar.
 // plan vive en Noche: si tapa la pantalla y vuelve, sigue ahí lo que tenía elegido.
 function Bruja({ A, j, busy, hace, vivos, me, plan, setPlan }) {
-  const Y = j.yo, { salva, mata } = plan, [elige, setElige] = useState(false), presa = Y.presa === me.id ? 'tu vida' : nom(j, Y.presa)
+  const Y = j.yo, { salva, mata } = plan, quedan = Y.pociones, justa = quedan < 2, [elige, setElige] = useState(false), presa = Y.presa === me.id ? 'tu vida' : nom(j, Y.presa)
   const hago = (s, m) => [s && (Y.presa === me.id ? 'salvar tu vida' : `salvar a ${presa}`), m && `matar a ${nom(j, m)}`].filter(Boolean).join(' y ')
   if (Y.hecho) return <><h2 className="im-h">Hecho</h2><p className="im-lema">{Y.salva || Y.mata ? `Has decidido ${hago(Y.salva, Y.mata)}.` : 'Esta noche no usas ninguna poción.'}</p></>
   if (elige) return <>
     <h2 className="im-h">¿A quién matas?</h2>
-    <Rueda gente={vivos} sel={mata} sello="Veneno" disabled={busy} onPick={(id) => { setPlan({ ...plan, mata: id }); setElige(false) }} />
+    <Rueda gente={vivos} sel={mata} sello="Veneno" disabled={busy} onPick={(id) => { setPlan({ salva: salva && !justa, mata: id }); setElige(false) }} />
     <button className="im-btn" onClick={() => { setPlan({ ...plan, mata: null }); setElige(false) }}>A nadie</button>
   </>
   return <>
+    <p className="lo-frascos" aria-label={`Te quedan ${quedan} pociones`}>{'🧪'.repeat(quedan)} <b>{quedan === 1 ? 'Te queda 1 poción' : `Te quedan ${quedan} pociones`}</b><small>{justa ? 'Vale para salvar o para matar, no para las dos cosas.' : 'Cada una vale para salvar o para matar.'}</small></p>
     <div className="im-caja lo-duda">
       <h3>1. {!Y.fijada ? 'Los lobos están eligiendo…' : !Y.presa ? 'Esta noche no van a por nadie' : Y.presa === me.id ? '¡Vienen a por ti!' : `Van a por ${presa}`}</h3>
       {!Y.fijada ? <p>Espera aquí: en cuanto elijan, podrás salvar a esa persona.</p> : Y.presa && <>
-        <div className="lo-victima"><Muneco name={quien(j, Y.presa).name} mood="idle" /><b>{!Y.vida ? 'Ya gastaste la poción de vida.' : Y.presa === me.id ? '¿Te salvas?' : `¿Salvas a ${presa}?`}</b></div>
-        {Y.vida && <div className="lo-sino">{[[true, '💚 Sí'], [false, 'No']].map(([k, t]) => <button key={t} className={salva === k ? 'on' : ''} aria-pressed={salva === k} disabled={busy} onClick={() => { sfx.tap(); setPlan({ ...plan, salva: k }) }}>{t}</button>)}</div>}
+        <div className="lo-victima"><Muneco name={quien(j, Y.presa).name} mood="idle" /><b>{Y.presa === me.id ? '¿Te salvas?' : `¿Salvas a ${presa}?`}</b></div>
+        <div className="lo-sino">{[[true, '💚 Sí'], [false, 'No']].map(([k, t]) => <button key={t} className={salva === k ? 'on' : ''} aria-pressed={salva === k} disabled={busy} onClick={() => { sfx.tap(); setPlan({ salva: k, mata: k && justa ? null : mata }) }}>{t}</button>)}</div>
       </>}
     </div>
     <div className="im-caja lo-duda">
       <h3>2. ¿Quieres matar a alguien?</h3>
-      {!Y.veneno ? <p>Ya gastaste el veneno.</p> : <>
-        <p>A quien quieras, da igual a por quién vayan los lobos.</p>
-        <div className="lo-sino"><button className={mata ? 'on' : ''} aria-pressed={!!mata} disabled={busy} onClick={() => { sfx.tap(); setElige(true) }}>☠️ {mata ? `Sí, a ${nom(j, mata)}` : 'Sí, elegir'}</button><button className={mata ? '' : 'on'} aria-pressed={!mata} disabled={busy} onClick={() => { sfx.tap(); setPlan({ ...plan, mata: null }) }}>No</button></div>
-      </>}
+      <p>A quien quieras, da igual a por quién vayan los lobos.</p>
+      <div className="lo-sino"><button className={mata ? 'on' : ''} aria-pressed={!!mata} disabled={busy} onClick={() => { sfx.tap(); setElige(true) }}>☠️ {mata ? `Sí, a ${nom(j, mata)}` : 'Sí, elegir'}</button><button className={mata ? '' : 'on'} aria-pressed={!mata} disabled={busy} onClick={() => { sfx.tap(); setPlan({ ...plan, mata: null }) }}>No</button></div>
     </div>
     <button className="cs-go" disabled={busy || !Y.fijada} onClick={() => hace(() => A.loboBruja(j.id, j.ronda, salva, mata))}>{!Y.fijada ? 'Esperando a los lobos' : salva || mata ? `Confirmar: ${hago(salva, mata)}` : 'Confirmar: no hacer nada'}</button>
   </>
@@ -264,7 +277,7 @@ function Bruja({ A, j, busy, hace, vivos, me, plan, setPlan }) {
 
 // Los que siguen vivos y los que no. Los muertos ven el papel de todos.
 const Pueblo = ({ j, me, fuera }) => (
-  <div className="im-gente lo-gente">{[...j.gente].sort((a, b) => !!a.muerto - !!b.muerto).map((g) => <span key={g.id} className={`${g.muerto ? 'rip' : ''} ${g.id === me.id ? 'yo' : ''}`}><Cara g={g} size={52} mood={g.muerto ? 'idle' : 'happy'} />{(g.muerto || fuera) && g.rol && <em>{ROLES[g.rol].i}</em>}<b>{corto(g.name)}</b></span>)}</div>
+  <div className="im-gente lo-gente">{[...j.gente].sort((a, b) => !!a.muerto - !!b.muerto).map((g) => <span key={g.id} className={`${g.muerto ? 'rip' : ''} ${g.id === me.id ? 'yo' : ''}`}><Cara g={g} size={52} mood={g.muerto ? 'idle' : 'happy'} />{(g.muerto || fuera) && g.rol && <em>{ROLES[g.rol].i}{fuera && g.amor && '💘'}</em>}<b>{corto(g.name)}</b></span>)}</div>
 )
 const Fantasma = ({ j, me, yo }) => <>
   <p className="im-nota">{yo ? (yo.rol === 'cazador' && j.turno === me.id ? 'Te queda un disparo.' : 'Estás fuera, así que lo ves todo. Ni una palabra ni una cara rara.') : 'Puedes mirar. En cuanto acabe, apúntate a la siguiente.'}</p>
@@ -282,6 +295,7 @@ function Plaza(P) {
       <h2 className="im-h">{dia ? 'A discutir' : 'Se hace de noche'}</h2>
       <p className="im-lema">{dia ? (s?.caen.length ? `Anoche ${s.caen.length > 1 ? 'cayeron' : 'cayó'} ${lista(s.caen.map((c) => nom(j, c.id)))}.` : 'Anoche no cayó nadie.') : s?.caen.length ? `Habéis echado a ${nom(j, s.caen[0].id)}.` : 'Hoy no habéis echado a nadie.'} {sueltos === 1 ? 'Queda un lobo suelto.' : `Quedan ${sueltos} lobos sueltos.`}</p>
       {dia && s?.dedo && !quien(j, s.dedo).muerto && <p className="im-nota">Los aldeanos sospechan sobre todo de <b>{s.dedo === me.id ? 'ti' : nom(j, s.dedo)}</b>.</p>}
+      {vivo && dia && j.ronda === 1 && j.papeles.cupido && <p className="im-nota">💘 Cupido ya ha disparado. Mirad vuestra carta, por si os ha tocado.</p>}
       {vivo ? <><Carta j={j} me={me} /><Pueblo j={j} me={me} /></> : <Fantasma {...P} />}
       {mando ? <>
         <button className="cs-go" disabled={busy} onClick={() => { sfx.star(); manda(dia ? 'votar' : 'noche') }}>{dia ? '¡A votar!' : 'Que caiga la noche'}<small>{dia ? 'Cuando hayáis discutido bien' : 'Cuando estéis todos listos'}</small></button>
@@ -291,15 +305,22 @@ function Plaza(P) {
   )
 }
 
+// Quién ha votado a quién
+function Votos({ j, votos, titulo }) {
+  const por = Object.entries(votos.reduce((m, v) => ({ ...m, [v.a]: [...(m[v.a] || []), v.p] }), {})).sort((a, b) => b[1].length - a[1].length)
+  return <div className="im-caja im-votos">{titulo && <h3>{titulo}</h3>}{por.map(([a, ps]) => <div key={a}><b>{nom(j, +a)}</b><span>{ps.map((p) => <Cara key={p} g={quien(j, p)} size={30} />)}</span><em>{ps.length}</em></div>)}</div>
+}
+
 function Votar({ A, j, me, vivo, busy, hace, manda, mando }) {
-  const voto = j.yo?.voto, vivos = j.gente.filter((g) => !g.muerto), faltan = vivos.filter((g) => !j.votaron.includes(g.id))
+  const voto = j.yo?.voto, e = j.empate, vivos = j.gente.filter((g) => !g.muerto), faltan = vivos.filter((g) => !j.votaron.includes(g.id))
   const cerrar = async () => { if (!faltan.length || await ask(`${lista(faltan.map((g) => corto(g.name)))}: sin votar. ¿Cerramos ya?`, { ok: 'Cerrar', cancel: 'Espero' })) manda('cerrar') }
   return (
     <div className="im-centro">
-      <h2 className="im-h">¿A quién echáis?</h2>
-      <p className="im-nota">{!vivo ? 'Los muertos no votan.' : voto ? `Has votado a ${nom(j, voto)}. Puedes cambiar hasta que voten todos.` : 'Quien más votos tenga, fuera. Si hay empate, no sale nadie. Luego se verá quién ha votado a quién.'}</p>
-      <Rueda gente={vivos.filter((g) => g.id !== me.id)} sel={voto} sello="Tu voto" disabled={!vivo || busy} onPick={(id) => hace(() => A.loboVoto(j.id, j.ronda, id))} />
+      <h2 className="im-h">{e ? '¡Empate! Se vota otra vez' : '¿A quién echáis?'}</h2>
+      <p className="im-nota">{!vivo ? 'Los muertos no votan.' : voto ? `Has votado a ${nom(j, voto)}. Puedes cambiar hasta que voten todos.` : e ? `Ahora solo entre ${lista(e.entre.map((id) => (id === me.id ? 'tú' : nom(j, id))))}. Si volvéis a empatar, no sale nadie.` : 'Quien más votos tenga, fuera. Si hay empate, se vota otra vez solo entre quienes empaten. Luego se verá quién ha votado a quién.'}</p>
+      <Rueda gente={vivos.filter((g) => g.id !== me.id && (!e || e.entre.includes(g.id)))} sel={voto} sello="Tu voto" disabled={!vivo || busy} onPick={(id) => hace(() => A.loboVoto(j.id, j.ronda, id))} />
       <p className="im-lema">{faltan.length ? <>Han votado {vivos.length - faltan.length} de {vivos.length}. {faltan.length <= 4 && `Faltan: ${lista(faltan.map((g) => (g.id === me.id ? 'tú' : corto(g.name))))}.`}</> : 'Contando…'}</p>
+      {e && <Votos j={j} votos={e.votos} titulo="La primera votación" />}
       {vivo && <Carta j={j} me={me} />}
       {mando && <button className="im-btn" disabled={busy || !j.votaron.length} onClick={cerrar}>Cerrar la votación</button>}
     </div>
@@ -334,11 +355,11 @@ function Destapa({ j, me, s, hora, onSeguir }) {
     if (paso === 1) sfx.boom()
     if (paso === 2 && o !== null && o !== 2) { if (lobo) fanfarria.tachan(true); else if (n) sfx.bad(); else sfx.level() }
   }, [paso])
-  const quienes = lista(s.caen.map((c) => (c.id === me.id ? 'ti' : nom(j, c.id)))), yoCaigo = s.caen.some((c) => c.id === me.id)
-  const titulo = paso === 0 ? TEXTO[s.t] : !n ? (s.t === 'noche' ? '¡No ha caído nadie!' : '¡Empate! No sale nadie')
+  const pena = s.caen.filter((c) => c.pena), directos = s.caen.filter((c) => !c.pena)
+  const quienes = lista((s.t === 'noche' ? s.caen : directos).map((c) => (c.id === me.id ? 'ti' : nom(j, c.id)))), yoCaigo = directos.some((c) => c.id === me.id)
+  const titulo = paso === 0 ? TEXTO[s.t] : !n ? (s.t === 'noche' ? '¡No ha caído nadie!' : (s.empate ? '¡Otra vez empate! No sale nadie' : '¡Empate! No sale nadie'))
     : s.t === 'voto' ? (yoCaigo ? '¡Te echan a ti!' : `Echáis a ${quienes}`) : s.t === 'caza' ? `${nom(j, s.de)} dispara a ${quienes}`
       : n === 1 && yoCaigo ? 'Has caído esta noche' : `Esta noche ${n > 1 ? 'han caído' : 'ha caído'} ${lista(s.caen.map((c) => (c.id === me.id ? 'tú' : nom(j, c.id))))}`
-  const por = s.votos ? Object.entries(s.votos.reduce((m, v) => ({ ...m, [v.a]: [...(m[v.a] || []), v.p] }), {})).sort((a, b) => b[1].length - a[1].length) : []
   return (
     <div className={`im-centro im-destapa lo-destapa p${paso} ${s.t}`}>
       <h2 className="im-h">{titulo}</h2>
@@ -347,8 +368,9 @@ function Destapa({ j, me, s, hora, onSeguir }) {
           : <div className="lo-signo">{paso ? (s.t === 'noche' ? '☀️' : '🤷') : { noche: '🐓', voto: '🗳️', caza: '🏹' }[s.t]}</div>}
       </div>
       {paso === 2 && <>
+        {pena.map((c) => <p key={c.id} className="im-lema">💘 {c.id === me.id ? 'Tú caes' : `${nom(j, c.id)} cae`} de pena: Cupido {c.id === me.id ? 'te' : 'le'} había unido a {directos.length === 1 ? (directos[0].id === me.id ? 'ti' : nom(j, directos[0].id)) : 'otra persona'}.</p>)}
         {n > 0 && <p className="im-lema">{lobo ? '¡Un lobo menos!' : s.t === 'voto' ? 'No era lobo. Los lobos se frotan las patas.' : 'No era lobo.'}</p>}
-        {por.length > 0 && <div className="im-caja im-votos">{por.map(([a, ps]) => <div key={a}><b>{nom(j, +a)}</b><span>{ps.map((p) => <Cara key={p} g={quien(j, p)} size={30} />)}</span><em>{ps.length}</em></div>)}</div>}
+        {s.votos && <Votos j={j} votos={s.votos} titulo={s.empate && 'El desempate'} />}
         <button className="cs-go" onClick={() => { sfx.tap(); onSeguir() }}>Seguir</button>
         {lobo && <Confeti power={120} y={0.35} />}
       </>}
@@ -357,23 +379,25 @@ function Destapa({ j, me, s, hora, onSeguir }) {
 }
 
 function Fin({ j, me, yo, busy, manda, mando }) {
-  const { ganan, cronica } = j.fin, lobos = j.gente.filter((g) => g.rol === 'lobo'), gano = yo && ganan !== 'nadie' && (yo.rol === 'lobo') === (ganan === 'lobos')
+  const { ganan, cronica } = j.fin, amor = ganan === 'enamorados', lobos = j.gente.filter((g) => (amor ? g.amor : g.rol === 'lobo')), gano = yo && ganan !== 'nadie' && (amor ? !!yo.amor : (yo.rol === 'lobo') === (ganan === 'lobos'))
   useEffect(() => { if (ganan === 'lobos') [1, 3, 5].forEach((n, i) => setTimeout(() => aullar(n), i * 500)); else if (gano) fanfarria.tachan(true); else sfx.bad() }, [])
   const noche = (c) => {
     const dia = j.sucesos.filter((s) => s.r === c.r && s.t !== 'noche' && s.caen.length)
     return [
+      c.amor && `Cupido une a ${lista(c.amor.map((q) => nom(j, q)))}.`,
       c.presa ? `Los lobos van a por ${nom(j, c.presa)}${c.salva ? ', pero la bruja llega a tiempo' : ''}.` : 'Los lobos no se ponen de acuerdo.',
       c.mata && `La bruja envenena a ${nom(j, c.mata)}.`, c.ve && `La vidente mira a ${nom(j, c.ve)}: ${ROLES[quien(j, c.ve).rol].uno}.`,
       ...dia.map((s) => (s.t === 'voto' ? `El pueblo echa a ${nom(j, s.caen[0].id)}.` : `${nom(j, s.de)} dispara a ${nom(j, s.caen[0].id)}.`)),
+      ...j.sucesos.filter((s) => s.r === c.r).flatMap((s) => s.caen.filter((q) => q.pena).map((q) => `${nom(j, q.id)} cae de pena.`)),
     ].filter(Boolean).join(' ')
   }
   return (
     <div className="im-centro">
-      <Titulo text={ganan === 'pueblo' ? '¡Gana el pueblo!' : ganan === 'lobos' ? '¡Ganan los lobos!' : 'No queda nadie'} />
+      <Titulo text={ganan === 'pueblo' ? '¡Gana el pueblo!' : ganan === 'lobos' ? '¡Ganan los lobos!' : amor ? '¡Gana el amor!' : 'No queda nadie'} />
       <div className="im-culpables lo-manada">{lobos.map((g) => <span key={g.id}><Muneco name={g.name} /><b>{corto(g.name)}</b></span>)}</div>
-      <p className="im-nota">{lobos.length === 1 ? 'Era el lobo.' : 'Eran los lobos.'} {yo && (yo.pts ? `Sumas ${yo.pts} ${yo.pts === 1 ? 'punto' : 'puntos'}.` : 'Esta vez no sumas nada.')}</p>
+      <p className="im-nota">{amor ? 'Eran de bandos distintos y solo quedan los dos.' : lobos.length === 1 ? 'Era el lobo.' : 'Eran los lobos.'} {yo && (yo.pts ? `Sumas ${yo.pts} ${yo.pts === 1 ? 'punto' : 'puntos'}.` : 'Esta vez no sumas nada.')}</p>
       {mando ? <button className="cs-go" disabled={busy} onClick={() => { sfx.star(); manda('otra') }}>Otra partida</button> : <p className="im-nota">{yo ? `${nom(j, j.host)} monta la siguiente. No hace falta que te vuelvas a apuntar.` : `Cuando ${nom(j, j.host)} monte la siguiente, apúntate.`}</p>}
-      <div className="im-caja"><h3>Quién era quién</h3><ul className="lo-quien">{[...j.gente].sort((a, b) => ORDEN.indexOf(a.rol) - ORDEN.indexOf(b.rol)).map((g) => <li key={g.id} className={g.muerto ? 'rip' : ''}><Cara g={g} size={34} mood="happy" /><b>{corto(g.name)}</b><span>{ROLES[g.rol].i} {ROLES[g.rol].uno}</span></li>)}</ul></div>
+      <div className="im-caja"><h3>Quién era quién</h3><ul className="lo-quien">{[...j.gente].sort((a, b) => ORDEN.indexOf(a.rol) - ORDEN.indexOf(b.rol)).map((g) => <li key={g.id} className={g.muerto ? 'rip' : ''}><Cara g={g} size={34} mood="happy" /><b>{corto(g.name)}</b><span>{ROLES[g.rol].i} {ROLES[g.rol].uno}{g.amor && ' 💘'}</span></li>)}</ul></div>
       <div className="im-caja lo-cronica"><h3>Lo que pasó</h3>{cronica.map((c) => <p key={c.r}><b>Noche {c.r}.</b> {noche(c)}</p>)}</div>
       <Marcador j={j} me={me} />
       {gano && <Confeti power={200} rain={4} y={0.35} />}
@@ -391,17 +415,18 @@ const Normas = ({ onVer }) => (
     <ol>
       <li><b>De noche, todos a la vez.</b> Destapa tu pantalla sin que te vean, mira tu papel, elige a alguien y vuelve a tapar.</li>
       <li><b>De día, a discutir.</b> Se ve quién ha caído y qué era. Mentir está permitido.</li>
-      <li><b>A votar.</b> Quien más votos tenga, fuera. Si hay empate, no sale nadie.</li>
+      <li><b>A votar.</b> Quien más votos tenga, fuera. Si hay empate, se vota otra vez solo entre quienes empaten; si se repite, no sale nadie.</li>
       <li><b>Quién gana.</b> El pueblo, si caen todos los lobos. Los lobos, si llegan a ser tantos como los demás.</li>
     </ol>
     <ul className="lo-papeles">
       <li><i>🐺</i><span><b>Lobos.</b> Se conocen entre ellos y tienen que elegir todos la misma presa.</span></li>
       <li><i>🔮</i><span><b>Vidente.</b> Cada noche mira el papel de una persona.</span></li>
-      <li><i>🧪</i><span><b>Bruja.</b> Sabe a por quién van. Tiene una poción que salva y otra que mata, una vez cada una.</span></li>
+      <li><i>🧪</i><span><b>Bruja.</b> Sabe a por quién van. Tiene 3 pociones y cada una sirve para salvar o para matar.</span></li>
       <li><i>🏹</i><span><b>Cazador.</b> Si cae, de noche o de día, se lleva a alguien.</span></li>
+      <li><i>💘</i><span><b>Cupido.</b> La primera noche une a dos. Si cae una, cae la otra. Si son lobo y pueblo, ganan quedando solo los dos.</span></li>
       <li><i>🏡</i><span><b>Aldeanos.</b> De noche dicen de quién sospechan, y por la mañana sale a quién señalan más.</span></li>
     </ul>
-    <p className="im-nota">Quien cae ve el papel de todos, pero no puede decir nada. Puntos: 1 para cada uno del pueblo si gana, 2 para cada lobo si ganan ellos.</p>
+    <p className="im-nota">Quien cae ve el papel de todos, pero no puede decir nada. Puntos: 1 para cada uno del pueblo si gana, 2 para cada lobo si ganan ellos y 3 para los enamorados si ganan solos.</p>
     <button className="cs-go" onClick={onVer}>Entendido</button>
   </div>
 )
