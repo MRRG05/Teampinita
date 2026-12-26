@@ -247,27 +247,37 @@ export function munecoSrc(key, mood, look, cerca = false) {
   return u
 }
 
-export function muneco(key, mood = 'idle', look = {}) {
-  const p = GENTE[key], en = (h) => piezaDe(look[h])?.k, happy = mood === 'happy'
+// Las capas de un muñeco, de atrás adelante y ya colocadas en su lienzo: detras (capas y pelo largo), cuerpo y cabeza; defs, los degradados.
+// manga y piel son los colores para dibujarle brazos. key puede ser también un muñeco suelto, con los mismos datos que los de GENTE.
+// mood: idle, happy y, para QuintoWar, rabia y ay
+const GESTO = { rabia: 'boss', ay: 'hurt' } // cómo se llaman esos dos en la cabeza de Miguel
+export function capas(key, mood = 'idle', look = {}) {
+  const p = GENTE[key] || key, en = (h) => piezaDe(look[h])?.k, happy = mood === 'happy', gesto = mood in GESTO
   const pelo = tinta(en('pelo'), 'pelo', p.hair), corte = CORTE[en('corte') || p.corte], delante = en('corte') ? corte : CORTE[p.delante] || corte
   const kc = en('comp') || p.comp, comp = COMP[kc], cc = comp && tinta(en('compcol'), 'comp', comp.c)
   const piel = PIEL[en('piel')] || {}, s = piel.s || p.piel?.[0] || SKIN, o = piel.o || p.piel?.[1] || SKIN_D, cuello = piel.o || p.cuello || SKIN_D
-  const ojos = OJOS[en('ojos')]?.d(piel.o || SKIN_D), gafas = GAFAS[en('gafas')], kb = en('barba') || p.barba
+  const ojos = OJOS[en('ojos')]?.d(piel.o || SKIN_D), gafas = GAFAS[en('gafas') || (key === 'miguel' ? null : p.gafas)], kb = en('barba') || p.barba
   const vello = BARBA[kb]?.d(en('pelo') || !p.barbaC ? pelo : { f: p.barbaC, c: p.barbaC }) || ''
-  const ropa = ROPA[en('ropa')] || {}, tela = tinta(en('ropacol'), 'ropa', ropa.c || p.ropa)
+  const kr = en('ropa') || p.traje, ropa = ROPA[kr] || {}, tela = tinta(en('ropacol'), 'ropa', ropa.c || p.ropa)
   const encima = (comp?.d(cc, !en('compcol')) || '') + (gafas?.d() || '')
   let cara
   if (key === 'miguel') {
-    cara = miguelHead(mood, { hair: pelo.c, fill: pelo.f, skin: s, skinD: o, ojos: ojos ?? null, beard: kb === 'suya', glasses: !en('gafas'), corte: corte ? corte.f(pelo) : null }) + (piel.d?.() || '') + vello
+    cara = miguelHead(GESTO[mood] || mood, { hair: pelo.c, fill: pelo.f, skin: s, skinD: o, ojos: ojos ?? null, beard: kb === 'suya', glasses: !en('gafas'), corte: corte ? corte.f(pelo) : null }) + (piel.d?.() || '') + vello
   } else {
-    const vista = ojos || (happy ? L('M33 51 q6 -6 12 0 M55 51 q6 -6 12 0', INK, 2.8) : both((x) => `<ellipse cx="${x}" cy="50" rx="3.6" ry="4.4" fill="${INK}"/><circle cx="${x + 1.3}" cy="48.4" r="1.3" fill="#fff"/>`))
-    const boca = happy ? P('M41 61 q9 12 18 0z', '#c8455a', 'stroke="#7a2e1e" stroke-width="1.2"') : L('M44 62 q6 5 12 0', '#7a2e1e', 2.4)
-    cara = `<g fill="${o}"><ellipse cx="21" cy="52" rx="5" ry="7"/><ellipse cx="79" cy="52" rx="5" ry="7"/></g><ellipse cx="50" cy="50" rx="29" ry="28" fill="${s}"/>${piel.d?.() || ''}${vista}<g fill="${BLUSH}" opacity="${piel.rubor || '.45'}"><ellipse cx="31" cy="58" rx="5" ry="3"/><ellipse cx="69" cy="58" rx="5" ry="3"/></g>${boca}${kc ? '' : vello}${delante.f(pelo)}${kc ? vello : ''}`
+    const vista = ojos || (happy ? L('M33 51 q6 -6 12 0 M55 51 q6 -6 12 0', INK, 2.8) : mood === 'ay' ? L('M34 46.500 L43.500 51 L34 55.500 M66 46.500 L56.500 51 L66 55.500', INK, 2.8) : both((x) => `<ellipse cx="${x}" cy="50" rx="3.6" ry="4.4" fill="${INK}"/><circle cx="${x + 1.3}" cy="48.4" r="1.3" fill="#fff"/>`))
+    const boca = happy ? P('M41 61 q9 12 18 0z', '#c8455a', 'stroke="#7a2e1e" stroke-width="1.2"') : mood === 'ay' ? '<ellipse cx="50" cy="65.500" rx="4.800" ry="5.200" fill="#7a2030"/><ellipse cx="50" cy="68" rx="2.900" ry="2" fill="#ff7a8a"/>' : mood === 'rabia' ? P('M41 62.500 Q50 65 60 60.500 Q59 70 50.500 70 Q43.500 70 41 62.500Z', '#7a2030', 'stroke="#7a2e1e" stroke-width="1.200"') + P('M42.500 63.500 Q50 65.500 58.800 61.800 L58 65.500 Q50 67.500 43.800 66.300Z', '#fff') : L('M44 62 q6 5 12 0', '#7a2e1e', 2.4)
+    const cejas = gesto ? L(mood === 'ay' ? 'M32 42 Q37 38 44 37.500 M68 42 Q63 38 56 37.500' : 'M32 39.500 L45.500 44.500 M68 39.500 L54.500 44.500', oscuro(pelo.c, 0.3), 3.2) : ''
+    cara = `<g fill="${o}"><ellipse cx="21" cy="52" rx="5" ry="7"/><ellipse cx="79" cy="52" rx="5" ry="7"/></g><ellipse cx="50" cy="50" rx="29" ry="28" fill="${s}"/>${piel.d?.() || ''}${vista}<g fill="${BLUSH}" opacity="${piel.rubor || '.45'}"><ellipse cx="31" cy="58" rx="5" ry="3"/><ellipse cx="69" cy="58" rx="5" ry="3"/></g>${boca}${kc ? '' : vello}${delante.f(pelo)}${kc ? vello : ''}${cejas}`
   }
   const cabeza = (x) => `<g transform="translate(60 40) scale(0.86) translate(-50 -50)">${x}</g>`
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 -10 120 120"><defs>${pelo.defs}${cc?.defs || ''}${tela.defs}<clipPath id="cuerpo"><path d="${CUERPO}"/></clipPath></defs>`
-    + (ropa.b?.(tela) || '') + (corte?.b ? cabeza(corte.b(pelo)) : '')
-    + P(CUERPO, tela.f) + (ropa.i ? `<g clip-path="url(#cuerpo)">${ropa.i(tela)}</g>` : '') + P(CUERPO, 'none', 'stroke="#3a2418" stroke-opacity=".55" stroke-width="2"')
-    + P('M52 58 h16 v13 q-8 8 -16 0z', cuello) + (ropa.e?.(tela) || '')
-    + cabeza(cara + encima) + '</svg>'
+  return {
+    defs: `<defs>${pelo.defs}${cc?.defs || ''}${tela.defs}<clipPath id="cuerpo"><path d="${CUERPO}"/></clipPath></defs>`,
+    detras: (ropa.b?.(tela) || '') + (corte?.b ? cabeza(corte.b(pelo)) : ''),
+    cuerpo: P(CUERPO, tela.f) + (ropa.i ? `<g clip-path="url(#cuerpo)">${ropa.i(tela)}</g>` : '') + P(CUERPO, 'none', 'stroke="#3a2418" stroke-opacity=".55" stroke-width="2"') + P('M52 58 h16 v13 q-8 8 -16 0z', cuello) + (ropa.e?.(tela) || ''),
+    cabeza: cabeza(cara + encima), manga: tela.c, piel: s, traje: kr,
+  }
+}
+export function muneco(key, mood, look) {
+  const m = capas(key, mood, look)
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 -10 120 120">${m.defs}${m.detras}${m.cuerpo}${m.cabeza}</svg>`
 }

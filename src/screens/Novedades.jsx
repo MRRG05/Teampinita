@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { crupier } from '../blackjack'
-import { Muneco } from '../caras'
+import { Avatar, Muneco } from '../caras'
 import { marcar, vistos } from '../casino'
 import { crupierSrc } from '../crupier'
 import { fanfarria } from '../fanfarria'
 import { LOGOS } from '../logos'
-import { cartaFina } from '../poker'
+import { cartaSrc } from '../poker'
+import { GRITOS } from '../pokerGritos'
 import { Titulo } from '../games/portada'
 import { sfx } from '../games/sfx'
 import { lookDe } from '../looks'
@@ -13,6 +14,7 @@ import { PINITA, simboloSrc } from '../tiendaArt'
 import { useAtras, useOcupado } from '../ui'
 import { LLUVIA, libre } from './AnuncioCasino'
 import { Pin } from './CasinoHoy'
+import { ESPECIAL, Sala } from './Cine'
 
 export const REGALO = 50 // solo para el cartel; lo que cae lo decide el servidor (casino_estreno)
 const IMPOSTOR = Date.parse('2026-12-26T11:00:00+01:00')
@@ -21,28 +23,41 @@ const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta
 // Lo nuevo, de más a menos importante. Para anunciar otra cosa, se añade aquí con su clave: solo saldrá lo que cada persona no haya visto
 // pronto: todavía no se ha abierto. Se cuenta como adelanto y, cuando se abra, vuelve a salir ya como noticia
 const NOTICIAS = [
+  { k: 'video-quintowar', titular: 'VÍDEO DEL MALO', foto: '/serie/quintowar.jpg', img: () => <img src="/serie/quintowar.jpg" alt="" />, boton: 'Ver el vídeo', t: 'Capítulo especial', s: () => 'Niñas contra niños. Menos de un minuto, con sonido.', video: ESPECIAL, desde: ESPECIAL.desde },
+  { k: 'manada', titular: '¡AUUUUUH!', foto: GRITOS['¡AUUUUUH!'].src, boton: 'Ir al póker', img: () => <img src={GRITOS['¡AUUUUUH!'].src} alt="" />, t: 'Aullidos en el póker', s: () => 'Aúlla y que se sume la manada, pon caras nuevas, dile algo a quien quieras y tira la chancla.', ir: { sala: 'poker' } },
   { k: 'elfos', titular: 'PÓKER CON LA L', foto: LOGOS.elfos, boton: 'Ir a la Mesa L', img: () => <img src={LOGOS.elfos} alt="" />, t: 'Mesa L (prácticas)', s: () => 'Tú contra dos elfos, barato y sin prisa. Y si estás sin piñitas, la casa te presta 20 fichas.', ir: { sala: 'poker', mesa: 'elfos' } },
-  { k: 'cartas', titular: 'BARAJA NUEVA', foto: cartaFina(24), boton: 'Ir al póker', img: () => <img src={cartaFina(24)} alt="" />, t: 'Baraja nueva', s: () => 'Con reyes, reinas y jotas de la familia. Y Don Piña viene con más carácter.', ir: { sala: 'poker' } },
+  { k: 'barajas', titular: 'BARAJAS NUEVAS', foto: cartaSrc(23, 'dorada'), boton: 'Ver las barajas', img: () => <img src={cartaSrc(23, 'dorada')} alt="" />, t: 'Elige tu baraja', s: () => 'Cartas nuevas en todas las mesas y seis barajas en la tienda, desde 100 piñitas. La que uses solo la ves tú.', ir: { sala: 'tienda', seccion: 'baraja' } },
   { k: 'crupier', titular: 'NUEVO CRUPIER', foto: crupierSrc('guino'), boton: 'Ir a la Mesa Jamón', img: () => <img src={crupierSrc('guino')} alt="" />, t: 'Don Piña reparte en la Mesa Jamón', s: () => 'Ciegas de 2 y 5, tapete nuevo y su propia baraja. Se entra con 50 a 400.', ir: { sala: 'poker', mesa: 4 } },
   { k: 'poker2', titular: 'PÓKER A LO GRANDE', img: () => <i>🃏</i>, t: 'Póker con más piques', s: () => 'Mesas con la ciega más alta, enseña tu farol, tira tomates y mira quién gana más.', ir: { sala: 'poker' } },
   { k: 'blackjack', titular: 'BLACKJACK ACTIVADO', img: () => <img src={crupier('gana')} alt="" />, boton: 'Ir al blackjack', t: 'Blackjack', s: () => 'Todos a la vez contra la banca. Está en el casino.', regalo: true, ir: { sala: 'blackjack' } },
   { k: 'traga', titular: 'TRAGAPERRAS MEJORADA', img: () => <img src={simboloSrc('bonus')} alt="" />, t: 'Tragaperras mejorada', s: (pronto) => (pronto ? 'Hoy a las 16:00 se abren la ronda bonus y el cofre.' : 'Con ronda bonus de tiradas gratis y un cofre que se llena al jugar.'), regalo: true, pronto: (d) => !d.traga?.bonus, ir: { sala: 'traga' } },
   { k: 'buzon', titular: 'BUZÓN DE PALABRAS', img: () => <i>📮</i>, t: 'Buzón de palabras', s: () => `Mete palabras para El impostor. ${cuandoImpostor()}`, ir: { impostor: true } },
   { k: 'atuendos', titular: 'ATUENDOS DE LUJO', img: (me) => <Muneco name={me.name} look={{ ...lookDe(me.name), broma: null, ropacol: null, ropa: 'ropa-lentejuelas' }} />, t: 'Atuendos nuevos', s: () => 'Cinco de lujo, de 500 a 1.000 piñitas, y más ojos, peinados, gafas y barbas.', ir: { sala: 'tienda', editor: 'ropa' } },
+  { k: 'adornos', titular: 'MARCOS Y TÍTULOS NUEVOS', img: (me) => <Avatar name={me.name} emoji={me.emoji} size={42} look={{ ...lookDe(me.name), broma: null, gorro: null, marco: 'marco-dragon' }} />, t: 'Marcos y títulos nuevos', s: () => '13 marcos y 19 títulos más en la tienda, desde 30 piñitas.', ir: { sala: 'tienda', seccion: 'marco' } },
 ]
+
+const abierta = (x) => !x.desde || Date.now() >= x.desde // con hora de salida: antes de ella no se cuenta nada
 
 export default function Novedades({ d, me, pausa, onOpen }) {
   const [lista, setLista] = useState(null)
+  const [video, setVideo] = useState(null)
+  const [, setHora] = useState(0)
+  useEffect(() => { // si la app está abierta cuando llega la hora, sale sin tener que volver a entrar
+    const t = NOTICIAS.filter((x) => !abierta(x)).map((x) => setTimeout(() => setHora(x.desde), Math.min(x.desde - Date.now() + 500, 2 ** 31 - 1)))
+    return () => t.forEach(clearTimeout)
+  }, [])
   const v = vistos(me.id), sabe = v.novedades || []
-  const toca = !!d && !lista && !pausa && !!v.anuncio && (!!v.anuncioExtras || !d.extra) && NOTICIAS.some((x) => !x.pronto?.(d) && !sabe.includes(x.k))
+  const toca = !!d && !lista && !pausa && !!v.anuncio && (!!v.anuncioExtras || !d.extra) && NOTICIAS.some((x) => abierta(x) && !x.pronto?.(d) && !sabe.includes(x.k))
   useEffect(() => {
     if (!toca) return
-    const i = setInterval(() => { if (!libre()) return; setLista(NOTICIAS.filter((x) => !sabe.includes(x.k)).map((x) => ({ ...x, pronto: !!x.pronto?.(d) }))); fanfarria.tachan(true) }, 1200)
+    const i = setInterval(() => { if (!libre()) return; setLista(NOTICIAS.filter((x) => abierta(x) && !sabe.includes(x.k)).map((x) => ({ ...x, pronto: !!x.pronto?.(d) }))); fanfarria.tachan(true) }, 1200)
     return () => clearInterval(i)
   }, [toca])
-  const cerrar = (ir) => { sfx.tap(); marcar(me.id, 'novedades', [...new Set([...sabe, ...lista.filter((x) => !x.pronto).map((x) => x.k)])]); setLista(null); if (ir) onOpen(ir) }
-  useOcupado(!!lista)
+  const cerrar = (x) => { sfx.tap(); marcar(me.id, 'novedades', [...new Set([...sabe, ...lista.filter((x) => !x.pronto).map((x) => x.k)])]); setLista(null); if (x?.video) setVideo(x.video); else if (x) onOpen(x.ir) }
+  useOcupado(!!lista || !!video)
   useAtras(!!lista, () => cerrar())
+  useAtras(!!video, () => setVideo(null))
+  if (video) return <Sala c={video} volver="Volver" onClose={() => setVideo(null)} />
   if (!lista) return null
   const jefa = lista.find((x) => !x.pronto), grande = !!jefa.foto && lista.length < 4 // con pocas noticias, el dibujo de la primera va en grande
   return (
@@ -54,7 +69,7 @@ export default function Novedades({ d, me, pausa, onOpen }) {
         {grande && <img className="nv-foto" src={jefa.foto} alt="" />}
         <div className="nv-lista">
           {lista.map((x) => (
-            <button key={x.k} disabled={x.pronto} onClick={() => cerrar(x.ir)}>
+            <button key={x.k} disabled={x.pronto} onClick={() => cerrar(x)}>
               {!(grande && x === jefa) && <span className="nv-img" aria-hidden="true">{x.img(me)}</span>}
               <span className="nv-t"><b>{x.t}</b><small>{x.s(x.pronto)}</small>{x.regalo && <em><Pin n={REGALO} /> de regalo al entrar</em>}</span>
               {!x.pronto && <u aria-hidden="true">›</u>}
@@ -62,7 +77,7 @@ export default function Novedades({ d, me, pausa, onOpen }) {
           ))}
         </div>
       </div>
-      <div className="an-pie"><button className="cs-go" onClick={() => cerrar(jefa.ir)}>{jefa.boton || 'Ir a verlo'}</button><button className="rl-otra" onClick={() => cerrar()}>Luego</button></div>
+      <div className="an-pie"><button className="cs-go" onClick={() => cerrar(jefa)}>{jefa.boton || 'Ir a verlo'}</button><button className="rl-otra" onClick={() => cerrar()}>Luego</button></div>
     </div>
   )
 }

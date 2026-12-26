@@ -28,14 +28,14 @@ function tone(f, d, type = 'sine', v = 0.15, f2 = null, delay = 0) {
     o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.03)
   } catch {}
 }
-function noise(d, v = 0.35, from = 2200, to = 150) {
+function noise(d, v = 0.35, from = 2200, to = 150, at = 0) {
   if (isMuted() || !ctx()) return
   try {
     const n = Math.floor(AC.sampleRate * d), buf = AC.createBuffer(1, n, AC.sampleRate), data = buf.getChannelData(0)
     for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2)
-    const src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), t = AC.currentTime
+    const src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), t = AC.currentTime + at
     src.buffer = buf; f.type = 'lowpass'; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + d)
-    g.gain.value = v; src.connect(f).connect(g).connect(AC.destination); src.start()
+    g.gain.value = v; src.connect(f).connect(g).connect(AC.destination); src.start(t)
   } catch {}
 }
 const vib = (p) => { try { navigator.vibrate?.(p) } catch {} }
