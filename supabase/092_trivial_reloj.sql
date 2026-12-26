@@ -13,7 +13,7 @@ create table if not exists trivia_turnos (
 alter table trivia_turnos enable row level security;
 revoke all on trivia_turnos from anon, authenticated;
 
-insert into app_config(key, value) values ('trivial_desde', '2026-12-27'), ('trivial_segundos', '20') on conflict (key) do nothing;
+insert into app_config(key, value) values ('trivial_desde', '2026-12-28'), ('trivial_segundos', '20') on conflict (key) do nothing;
 
 -- Segundos por pregunta de ese día, o null si ese día no va con reloj
 create or replace function tp_trivial_secs(p_day date) returns int
