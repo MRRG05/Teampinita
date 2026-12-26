@@ -41,9 +41,30 @@ export const campoSon = {
   chut(fuerte) { if (!on()) return; synth.tone(fuerte ? 170 : 210, 0.1, 'sine', fuerte ? 0.26 : 0.1, 60); synth.noise(0.05, fuerte ? 0.16 : 0.05, 2200, 400) },
   palo() { if (!on()) return; synth.tone(1240, 0.7, 'triangle', 0.16, 1200); synth.tone(2480, 0.4, 'sine', 0.06) },
   guante() { if (!on()) return; synth.noise(0.12, 0.34, 1500, 250); synth.tone(150, 0.12, 'sine', 0.16, 70) },
+  red() { if (!on()) return; synth.noise(1.3, 0.34, 1700, 600); synth.tone(98, 0.4, 'sine', 0.24, 44) },
   uy() { if (!on()) return; synth.tone(420, 0.7, 'triangle', 0.05, 210); synth.tone(330, 0.75, 'triangle', 0.05, 170) },
   gol() {
     if (!on()) return; synth.noise(2.6, 0.42, 1700, 500); synth.tone(98, 0.6, 'sine', 0.3, 44)
     if (isMusicOff()) return; let t = 0.25; for (const [n, d] of CANCAN) { synth.tone(M(n + 5), d * 0.1, 'square', 0.028, null, t); synth.tone(M(n - 7), d * 0.1, 'triangle', 0.07, null, t); t += d * 0.105 }
   },
+}
+
+// El himno de la copa, compuesto para esto: ocho compases, con coro, trompetas y timbales. Todos lo oyen a la vez, por la hora del servidor.
+const NEGRA = 0.7, COMPAS = NEGRA * 4
+const ACORDES = [[38, 57, 62, 66], [37, 57, 61, 64], [35, 59, 62, 66], [43, 59, 62, 67], [42, 57, 62, 69], [43, 59, 64, 67], [45, 57, 61, 64], [38, 62, 66, 69]]
+const MELODIA = [[69, 1.5], [74, 0.5], [78, 2], [76, 1.5], [74, 0.5], [73, 1], [69, 1], [71, 1], [74, 1], [78, 1], [83, 1], [81, 2], [79, 1], [78, 1], [74, 1.5], [78, 0.5], [81, 2], [83, 1.5], [81, 0.5], [79, 1], [76, 1], [76, 1], [78, 0.5], [79, 0.5], [81, 1], [85, 1], [86, 4]]
+export const HIMNO = { dura: COMPAS * 8, versos: ['¡Son los cuñaaados!', 'Die grossen Polvoronen', 'Les rois du mazapán', '¡Olé, olé, jamón!', '¡La Piñaaa!', '¡La Plataaa!', 'The best… ¡del lugar!', '¡¡LA PIÑAMPIOOONS!!'].map((v, i) => [i * COMPAS, v]) }
+// desde: por qué segundo va ya. Devuelve cómo callarlo
+export function himno(desde = 0) {
+  const ac = rawCtx(); if (!on() || isMusicOff() || desde > HIMNO.dura - 1) return null
+  const out = ac.createGain(), a = ac.currentTime + 0.06 - desde, eco = ac.createDelay(1), vuelve = ac.createGain(); out.gain.value = 0.9; out.connect(ac.destination); eco.delayTime.value = 0.23; vuelve.gain.value = 0.3; out.connect(eco).connect(vuelve).connect(ac.destination)
+  const voz = (n, t, d, tipo, v, corte, sube, desafina = 0) => { // t: segundo del himno
+    if (a + t + d < ac.currentTime + 0.1) return; const t0 = Math.max(ac.currentTime + 0.02, a + t), fin = a + t + d, o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain()
+    o.type = tipo; o.frequency.value = M(n); o.detune.value = desafina; f.type = 'lowpass'; f.frequency.setValueAtTime(corte * 0.5, t0); f.frequency.linearRampToValueAtTime(corte, t0 + sube * 1.5); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + sube); g.gain.setValueAtTime(v, Math.max(t0 + sube, fin - 0.12)); g.gain.linearRampToValueAtTime(0.0001, fin + 0.18)
+    o.connect(f).connect(g).connect(out); o.start(t0); o.stop(fin + 0.25)
+  }
+  ACORDES.forEach((l, i) => { const t = i * COMPAS, fuerte = i > 3 ? 1.35 : 1; l.forEach((n, j) => { for (const z of [-7, 7]) voz(n, t, COMPAS, 'sawtooth', (j ? 0.014 : 0.026) * fuerte, j ? 900 : 420, 0.22, z); if (j) voz(n + 12, t, COMPAS, 'triangle', 0.012 * fuerte, 1600, 0.3) }) })
+  let t = 0; MELODIA.forEach(([n, d]) => { for (const z of [-5, 6]) voz(n, t, d * NEGRA, 'sawtooth', t > COMPAS * 4 ? 0.03 : 0.022, 2100, 0.05, z); t += d * NEGRA })
+  for (let i = 0; i < 8; i++) for (const b of i === 7 ? [0, 0.5, 1, 1.25, 1.5, 1.75, 2] : i > 3 ? [0, 2, 3, 3.5] : [0, 3]) if (a + i * COMPAS + b * NEGRA > ac.currentTime) golpe(ac, out, a + i * COMPAS + b * NEGRA, 0.2, 116, 0.5)
+  let fuera = false; return () => { if (fuera) return; fuera = true; out.gain.setTargetAtTime(0, ac.currentTime, 0.12); setTimeout(() => { out.disconnect(); vuelve.disconnect() }, 700) }
 }

@@ -4,6 +4,10 @@ import { azar } from './carrerasPista'
 
 // Segundos desde que empieza el turno, los mismos que en la base de datos
 export const APUESTA = 95, SAQUE = 101, PAGO = 210, TURNO = 240
+// En la copa se cierra antes y se paga después, para que quepan los penaltis (supabase/098_futbol_copa.sql)
+const NORMAL = { apuesta: APUESTA, saque: SAQUE, pago: PAGO }, COPA = { apuesta: 80, saque: 86, pago: 222 }
+export const esCopa = (comp) => ['cuartos', 'semis', 'final'].includes(comp), sinPartido = (comp) => comp === 'previa' || comp === 'gala'
+export const horario = (comp) => (esCopa(comp) ? COPA : NORMAL)
 export const PREMIO_MAX = 1000, MAX_APUESTAS = 3, REGALOS = 15
 
 // Los equipos: la camiseta (c, y c2 si lleva dibujo), el pantalón y la familia de color, para que no jueguen dos que se confundan
@@ -21,14 +25,22 @@ export const EQUIPOS = [
   { name: 'Olímpico Resaca', abr: 'RES', escudo: '🥴', c: '#434b66', c2: '#19d3c5', dibujo: 'banda', p: '#19d3c5', fam: 'negro' },
   { name: 'Recreativo Siesta', abr: 'SIE', escudo: '😴', c: '#7cc4f2', c2: '#ffffff', dibujo: 'rayas', p: '#ffffff', fam: 'azul' },
 ]
+export const LIGA = 'Liga Polvorón', TORNEO = 'La Piñampions', EN_COPA = 8 // los que pasan de una a otra
+export const RONDA = { cuartos: 'Cuartos de final', semis: 'Semifinal', final: 'La gran final', previa: 'La previa', gala: 'Entrega de la copa', liga: LIGA, amistoso: 'Amistoso' }
+const rgb = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255] }, distan = (a, b) => { const [x, y] = [rgb(a), rgb(b)]; return Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) }
+
 // Los porteros, de otro color: el primero de estos que no se parezca a ninguno de los dos equipos
 const GUANTES = [['#d8ff3a', '#1b1c26', 'lima'], ['#ff5fb0', '#1b1c26', 'rosa'], ['#ffa62b', '#1b1c26', 'amarillo'], ['#5de0e6', '#123a55', 'celeste'], ['#a06bff', '#1b1c26', 'morado']]
 const ESTADIOS = [
   { name: 'Estadio Benito Villaturrón', amb: 'noche' }, { name: 'Ramón Sánchez-Polvorón', amb: 'nevada' }, { name: 'Municipal de Montequinto', amb: 'dia' },
   { name: 'La Rosaleda del Roscón', amb: 'tarde' }, { name: 'Nuevo Zambombéu', amb: 'noche' }, { name: 'Coliseo de la Gamba', amb: 'nevada' },
 ]
-// Todo esto sale del número de partido: en todos los móviles, lo mismo
-export function cartel(slot) {
+// Todo esto sale del número de partido: en todos los móviles, lo mismo. En la liga y la copa, los clubes (eq) los dice el servidor
+export function cartel(slot, eq, comp) {
+  if (eq) {
+    const [a, y] = eq, b = a.gama === y.gama || distan(a.c, y.c) < 190 ? { ...y, c: '#f7f3ea', c2: y.c, dibujo: 'banda', p: y.c } : y, lejos = (x) => Math.min(distan(x[0], a.c), distan(x[0], b.c)), g = [...GUANTES].sort((x, z) => lejos(z) - lejos(x))
+    return { eq: [null, a, b], guantes: [null, g[0], g[1]], comp, ...(esCopa(comp) ? { name: 'Estadio de la Piña de Plata', amb: 'copa' } : ESTADIOS[Math.floor(azar(slot * 53 + 11)() * ESTADIOS.length)]) }
+  }
   const r = azar(slot * 53 + 11), a = EQUIPOS[Math.floor(r() * EQUIPOS.length)], otros = EQUIPOS.filter((e) => e.fam !== a.fam), b = otros[Math.floor(r() * otros.length)]
   const libres = GUANTES.filter((g) => g[2] !== a.fam && g[2] !== b.fam && !(g[2] === 'rosa' && [a, b].some((e) => e.abr === 'GAM')) && !(g[2] === 'lima' && [a, b].some((e) => ['REB', 'MAZ'].includes(e.abr))) && !(g[2] === 'celeste' && [a, b].some((e) => e.abr === 'SIE')))
   return { eq: [null, a, b], guantes: [null, libres[0], libres[1]], ...ESTADIOS[Math.floor(r() * ESTADIOS.length)] }
@@ -43,10 +55,11 @@ export const TIPOS = {
   marcador: { icon: '🔢', name: 'Resultado', ask: '¿Cómo queda exactamente?' },
   gol: { icon: '⚽', name: 'Goleador', ask: '¿Quién mete al menos un gol?' },
 }
+export const ICONO = { ...Object.fromEntries(Object.entries(TIPOS).map(([k, v]) => [k, v.icon])), liga: '🥇', copa: '🍍' }
 // nom(n): el nombre del dorsal n
-export const decirApuesta = (b, k, nom) => (b.kind === 'gana' ? (b.a ? `Gana el ${k.eq[b.a].name}` : 'Empate') : b.kind === 'marcador' ? `${k.eq[1].abr} ${b.a} - ${b.b} ${k.eq[2].abr}` : `Marca ${nom(b.a)}`)
-// ¿Acierta con estos goles? a y b: los dorsales que han marcado de cada equipo. La misma cuenta que fb_pagar
-export const acierta = (x, { a, b }) => (x.kind === 'gana' ? x.a === (a.length > b.length ? 1 : a.length < b.length ? 2 : 0) : x.kind === 'marcador' ? a.length === x.a && b.length === x.b : a.includes(x.a) || b.includes(x.a))
+export const decirApuesta = (b, k, nom) => (b.kind === 'gana' ? (b.a ? `${k.copa || esCopa(k.comp) ? 'Pasa' : 'Gana'} el ${k.eq[b.a].name}` : 'Empate') : b.kind === 'marcador' ? `${k.eq[1].abr} ${b.a} - ${b.b} ${k.eq[2].abr}` : `Marca ${nom(b.a)}`)
+// ¿Acierta con estos goles? a y b: los dorsales que han marcado de cada equipo; pasa: en la copa, quién sigue. La misma cuenta que fb_pagar
+export const acierta = (x, { a, b, pasa }) => (x.kind === 'gana' ? x.a === (pasa ? pasa : a.length > b.length ? 1 : a.length < b.length ? 2 : 0) : x.kind === 'marcador' ? a.length === x.a && b.length === x.b : a.includes(x.a) || b.includes(x.a))
 // A mitad de partido: 1, ganada ya (un goleador que ha marcado no se puede perder); 0, perdida ya (un marcador que se ha pasado)
 export const segura = (x, m) => (x.kind === 'gol' && acierta(x, m) ? 1 : x.kind === 'marcador' && (m.a.length > x.a || m.b.length > x.b) ? 0 : null)
 export { premio, regalo } from './carreras'

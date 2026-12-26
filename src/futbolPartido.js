@@ -29,9 +29,32 @@ const FRASES = {
   var: ['📺 Un momento… lo está mirando el VAR', '📺 El VAR llama. ¡Que nadie celebre!'], vale: ['¡EL GOL DE {a} VALE!'],
   nulo: ['❌ Gol anulado: {a} estaba en fuera de juego por el gorro', '❌ Anulado: {a} había metido la mano. En los langostinos', '❌ Anulado: el balón era un polvorón', '❌ Anulado: {a} jugaba en zapatillas de casa'],
   reno: ['🦌 ¡Un reno en el campo! Y nadie se atreve a echarlo', '🦌 ¡Ha saltado un reno al césped!'], descanso: ['Descanso. A por el rebujito'], fin: ['¡FINAL DEL PARTIDO!'],
+  tanda: ['¡EMPATE! ¡NOS VAMOS A LOS PENALTIS!'], dentro: ['¡Dentro! {a} no perdona', '{a} engaña a {b}', '¡Golazo de {a}!', '{a} la cruza y a celebrarlo', 'Tranquilidad de {a} ante {b}', '¡{a}, a la red!', '{a} cierra los ojos y… ¡gol!', '¡{a} la clava!'],
+  para: ['¡LA PARA {b}!', '¡{b} le adivina el tiro a {a}!', '¡Qué manos las de {b}!', '¡{b} vuela y la saca!'], yerra: ['¡FALLA {a}!', '¡{a} la manda a por castañas!', '{a} no quiere ni mirar', '¡Ay, {a}, qué has hecho!'], pasan: ['¡SE ACABARON LOS PENALTIS! ¡QUÉ NERVIOS!'],
 }
 
-export function jugar({ a, b, semilla, nombre }) {
+// Los penaltis de la copa, cuando empatan: hasta cinco por equipo, y se para en cuanto uno no puede alcanzar al otro. Se sortean tandas hasta que sale una
+// en la que gana quien ha dicho el servidor.
+export const ESPERA = 2.6, PENAL = 2.3 // segundos entre el final del partido y el primero, y lo que dura cada uno
+const TIRAN = [5, 4, 3, 2, 1]
+function penaltis(semilla, pasa) {
+  const r = azar(semilla + 77), n = [0, 0, 0]; let tiros
+  for (let i = 0; i < 4000; i++) {
+    tiros = []; n[1] = n[2] = 0; const abre = r() < 0.5 ? 1 : 2, van = [0, 0, 0]
+    while (tiros.length < 10) {
+      const e = tiros.length % 2 ? rival(abre) : abre, ok = r() < 0.72; van[e]++; if (ok) n[e]++
+      tiros.push({ e, n: (e - 1) * 5 + TIRAN[van[e] - 1], por: dorsal(rival(e), 0), ok }); if (n[1] > n[2] + 5 - van[2] || n[2] > n[1] + 5 - van[1]) break
+    }
+    if (n[pasa] > n[rival(pasa)]) break
+  }
+  tiros.forEach((s, i) => { // por dónde va y qué hace el portero
+    const lado = r() < 0.5 ? -1 : 1, x = r(); s.t = DURA + ESPERA + i * PENAL; s.res = s.ok ? 'gol' : x < 0.62 ? 'parada' : x < 0.82 ? 'fuera' : 'palo'; s.z = s.res === 'fuera' ? 50 + r() * 14 : s.res === 'palo' ? 14 + r() * 16 : 6 + r() * 26
+    s.y = s.res === 'palo' ? (lado < 0 ? POSTES[0] : POSTES[1]) : 100 + lado * (s.res === 'fuera' ? 6 + r() * 16 : 9 + r() * 13); s.vuela = s.res === 'parada' ? lado : r() < 0.68 ? -lado : lado
+  })
+  return { tiros, fin: DURA + ESPERA + tiros.length * PENAL + 0.6 }
+}
+
+export function jugar({ a, b, semilla, nombre, pasa }) {
   const r = azar(semilla), de = (l) => l[Math.floor(r() * l.length)], baraja = (l) => l.map((x) => [r(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1])
   // Los goles, en qué orden y en qué tiempo cae cada uno (cuatro como mucho en cada uno)
   const goles = baraja([...a.map((n) => ({ n, e: 1 })), ...b.map((n) => ({ n, e: 2 }))]), corte = entre(goles.filter(() => r() < 0.46).length, Math.max(0, goles.length - 4), 4), tiempos = [goles.slice(0, corte), goles.slice(corte)]
@@ -172,10 +195,12 @@ export function jugar({ a, b, semilla, nombre }) {
   })
   di(0, 'saca', null, 'gordo'); di(PARTE + PAUSA, 'saca2', null, 'gordo'); di(DURA, 'fin', null, 'gana')
   const gana = a.length > b.length ? 1 : a.length < b.length ? 2 : 0
-  for (let n = 1; n <= 10; n++) hace(n, !gana || eqDe(n) === gana ? 'fiesta' : 'lamenta', DURA + 0.4 + (n % 4) * 0.15, COLA)
+  if (gana || !pasa) for (let n = 1; n <= 10; n++) hace(n, !gana || eqDe(n) === gana ? 'fiesta' : 'lamenta', DURA + 0.4 + (n % 4) * 0.15, COLA)
   // un reno que se cuela cuando la pelota anda por el medio
   const calma = r() < 0.4 ? segs.filter((s) => (s.k === 'lleva' || s.k === 'pase') && s.t > 8 && s.t < 88 && !segs.some((x) => ['tiro', 'gol', 'descanso'].includes(x.k) && x.f > s.t && x.t < s.t + 6.5)) : [], reno = calma.length ? { t: de(calma).t, d: 6.5, y: 30 + r() * 26, dir: r() < 0.5 ? 1 : -1, id: Math.floor(r() * 12) } : null
   if (reno) di(reno.t + 0.8, 'reno', null, 'lio')
+  const tanda = pasa && !gana ? penaltis(semilla, pasa) : null
+  if (tanda) { di(DURA + 1.4, 'tanda', null, 'gordo'); tanda.tiros.forEach((s, i) => di(s.t + 1.25, i === tanda.tiros.length - 1 ? 'pasan' : s.ok ? 'dentro' : s.res === 'parada' ? 'para' : 'yerra', { p: s.n, q: s.por }, s.ok ? 'bien' : 'lio')) }
   voz.sort((x, y) => x.t - y.t); citas.forEach((l) => l.sort((x, y) => x.t - y.t))
   // que no se pisen: lo importante manda sobre lo de relleno
   const dichas = []; for (const x of voz) { const y = dichas.at(-1); if (y && x.t - y.t < 1.5) { const flojo = (q) => ['pase', 'lleva'].includes(q.que); if (flojo(x)) continue; if (flojo(y)) dichas.pop() } dichas.push(x) }
@@ -247,5 +272,5 @@ export function jugar({ a, b, semilla, nombre }) {
   }
   const marcador = (t) => ({ a: tantos.filter((g) => g.e === 1 && t >= g.t).map((g) => g.n), b: tantos.filter((g) => g.e === 2 && t >= g.t).map((g) => g.n) })
   const minuto = (t) => (t < PARTE ? Math.min(45, 1 + Math.floor((t / PARTE) * 45)) : t < PARTE + PAUSA ? 45 : Math.min(90, 46 + Math.floor(((t - PARTE - PAUSA) / PARTE) * 45)))
-  return { segs, segDe, donde, pelota, gestos, gesto: (n, t) => { let g = null; for (const x of gestos[n]) if (t >= x.t && t < x.f) g = x; return g }, marcador, minuto, tantos, tarjetas, cuenta, voz: dichas, reno, seVa, gana, a, b, semilla }
+  return { tanda, pasa: pasa || 0, fin: tanda ? tanda.fin : DURA, segs, segDe, donde, pelota, gestos, gesto: (n, t) => { let g = null; for (const x of gestos[n]) if (t >= x.t && t < x.f) g = x; return g }, marcador, minuto, tantos, tarjetas, cuenta, voz: dichas, reno, seVa, gana, a, b, semilla }
 }

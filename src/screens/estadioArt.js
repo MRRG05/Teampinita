@@ -1,11 +1,12 @@
 import { faceKey } from '../caras'
 import { azar } from '../carrerasPista'
 import { cartel, eqDe, rolDe } from '../futbol'
-import { DURA, LARGO, LARGUERO, PARTE, PAUSA, POSTES } from '../futbolPartido'
+import { DURA, ESPERA, LARGO, LARGUERO, PARTE, PAUSA, PENAL, POSTES } from '../futbolPartido'
 import { mix } from '../games/miguelArt'
 import { lookDe } from '../looks'
 import { capas } from '../muneco'
 import { gorroSrc } from '../tiendaArt'
+import { estrella, focos } from './copaArt'
 import { reno } from './hipodromoArt'
 
 // Dibujo del partido en un lienzo de 360 x 400, visto desde la grada: el campo en perspectiva y los muñecos de cada uno, con sus piezas, de futbolistas.
@@ -18,8 +19,10 @@ const AMB = {
   nevada: { cielo: ['#2a3557', '#5a6c98'], cesped: ['#3b9a68', '#4aa977'], luz: 0.7, gente: 0.82, copos: 120, nieve: 1, velo: 'rgba(215,228,248,.1)' },
   dia: { cielo: ['#4aa3ea', '#b9e2fb'], cesped: ['#3aa84c', '#48b85a'], luz: 0, gente: 1, copos: 0, velo: null },
   tarde: { cielo: ['#5b2f7e', '#ff9a63'], cesped: ['#3f9447', '#4ca354'], luz: 0.5, gente: 0.88, copos: 0, velo: 'rgba(255,140,60,.12)' },
+  copa: { cielo: ['#080430', '#4a1fa0'], cesped: ['#0d5f63', '#127376'], luz: 1, gente: 0.6, copos: 0, velo: null, copa: 1 },
 }
 const VALLAS = [['CASINO PIÑITA', '#8d0d20', '#ffd45a'], ['TURRÓN DEL DURO', '#5a3317', '#ffe9c4'], ['GAMBAS EL CUÑADO', '#e8553f', '#fff'], ['TEAM PIÑITA', '#14532d', '#ffd45a'], ['POLVORONES LA ABUELA', '#f4ead2', '#8a3b1c'], ['REBUJITO COLA', '#c8102e', '#fff'], ['RENOS RODOLFO S.L.', '#1f3f86', '#fff'], ['MESA JAMÓN', '#2a1a10', '#ffb0a0']]
+const VALLAS_COPA = [['LA PIÑAMPIONS', '#1a0f56', '#e6ecff'], ['★ ★ ★ ★ ★', '#5b2fd6', '#fff'], ['PIÑA DE PLATA', '#dfe6fb', '#2a1273'], ['CASINO PIÑITA', '#1a0f56', '#ffd45a']]
 
 // ---------- perspectiva ----------
 const esc = (y) => 0.8 + 0.0017 * y, sueloY = (y) => 122 + y * (0.95 + 0.0011 * y)
@@ -80,12 +83,14 @@ export function futbolista(g, u, { p = null, k = 0, f = 0, v = 0, d = 1, reloj =
   g.translate(0, -sube + cy); g.translate(0, -17); g.rotate(giro); g.translate(0, 17)
   // la cabeza no se da la vuelta: siempre de frente, un poco ladeada
   const pon = (que) => { const c = cabeza(u.name, que), e = 0.47; g.save(); g.translate(1, -34); g.rotate(-giro * 0.55); g.scale(d, 1); if (c.lista) g.drawImage(c, (CAJA[0] - 60) * e, (CAJA[1] - 75) * e, CAJA[2] * e, CAJA[3] * e); else if (que !== 'detras') { g.fillStyle = u.piel; g.beginPath(); g.arc(0, -15, 12, 0, TAU); g.fill() } g.restore() }
-  pon('detras'); brazo(g, -8, -31, M[0], M[1], u); pierna(g, -3.6, -17, A[0], A[1], u)
+  pon('detras'); if (p !== 'copa') brazo(g, -8, -31, M[0], M[1], u); pierna(g, -3.6, -17, A[0], A[1], u)
   pierna(g, 3.6, -17, B[0], B[1], u)
   g.fillStyle = u.p; g.strokeStyle = TINTA; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-8.4, -20); g.lineTo(8.4, -20); g.lineTo(9, -11.5); g.lineTo(1, -11); g.lineTo(0, -14); g.lineTo(-1, -11); g.lineTo(-9, -11.5); g.closePath(); g.fill(); g.stroke()
   camiseta(g, u)
   pon(mood)
-  brazo(g, 8, -31, N[0], N[1], u)
+  if (p === 'copa') for (const q of [-1, 1]) for (const [w, c] of [[6.8, TINTA], [4.4, u.piel]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(q * 9, -31); g.bezierCurveTo(q * 25, -40, q * 24, -66, q * 9, -74); g.stroke() } // en alto, por fuera de la cabeza
+  else brazo(g, 8, -31, N[0], N[1], u)
+  if (u.brazalete) trazo(g, [8 + sin(N[0]) * 2.4, -31 + cos(N[0]) * 2.4, 8 + sin(N[0]) * 5, -31 + cos(N[0]) * 5], 6.4, '#ffd45a') // quien capitanea
   g.restore()
 }
 
@@ -113,10 +118,10 @@ function grada(amb, k, salta, E, r) {
   return c
 }
 
-export function estadio({ slot, escala, juegan, quien, publico }) {
-  const k = cartel(slot), T = AMB[k.amb], r = azar(slot * 17 + 5), E = min(3, escala), semillaGrada = slot * 31 + 7
+export function estadio({ slot, k = cartel(slot), escala, juegan, quien, publico }) {
+  const T = AMB[k.amb], ANUNCIOS = T.copa ? VALLAS_COPA : VALLAS, r = azar(slot * 17 + 5), E = min(3, escala), semillaGrada = slot * 31 + 7
   const gente = [grada(k.amb, k, false, E, azar(semillaGrada)), grada(k.amb, k, true, E, azar(semillaGrada))]
-  const U = [null, ...juegan.map((q) => { const e = eqDe(q.n), eq = k.eq[e], por = rolDe(q.n) === 0, g = k.guantes[e], name = quien(q.quien).name; return { n: q.n, name, corto: name.split(' ')[0], portero: por, c: por ? g[0] : eq.c, c2: por ? g[1] : eq.c2, dibujo: por ? 'liso' : eq.dibujo, p: por ? g[1] : eq.p, piel: cabeza(name, 'idle').piel || '#f6cfac' } })]
+  const U = [null, ...juegan.map((q) => { const e = eqDe(q.n), eq = k.eq[e], por = rolDe(q.n) === 0, g = k.guantes[e], name = quien(q.quien).name; return { n: q.n, name, corto: name.split(' ')[0], portero: por, c: por ? g[0] : eq.c, c2: por ? g[1] : eq.c2, dibujo: por ? 'liso' : eq.dibujo, brazalete: k.comp && rolDe(q.n) === 4, p: por ? g[1] : eq.p, piel: cabeza(name, 'idle').piel || '#f6cfac' } })]
   for (const u of U.slice(1)) for (const m of ['happy', 'rabia', 'ay', 'detras']) cabeza(u.name, m)
   const copos = Array.from({ length: T.copos }, () => [r() * W, r() * H, 0.6 + r() * 1.3, r() * 6]), manchas = Array.from({ length: T.nieve ? 46 : 0 }, () => [r() * LARGO, r() * 200, 6 + r() * 16]), papel = []
   let cam = LARGO / 2, zoom = 1, foco = 0, antes = null, ultimoGol = null
@@ -128,13 +133,14 @@ export function estadio({ slot, escala, juegan, quien, publico }) {
     // grada, con menos recorrido que el campo porque queda más lejos
     const b = gente[fiesta && floor(reloj * 5) % 2 ? 1 : 0], GW = 760, ox = W / 2 - GW / 2 - (cam - LARGO / 2) * 0.66; g.drawImage(b, ox, 0, GW, 112)
     if (T.luz) for (const x of [90, 300, 510]) { const fx = W / 2 + (x - cam) * 0.66, l = g.createRadialGradient(fx, 8, 0, fx, 8, 46); l.addColorStop(0, `rgba(255,250,220,${0.85 * T.luz})`); l.addColorStop(0.3, `rgba(255,244,190,${0.25 * T.luz})`); l.addColorStop(1, 'rgba(255,244,190,0)'); g.fillStyle = l; g.fillRect(fx - 46, 0, 92, 54); g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) g.fillRect(fx - 11 + i * 6, 5, 4, 5) }
+    if (T.copa) focos(g, reloj, { y0: 4, largo: 120, n: 7, fuerza: 0.34 })
     // césped a franjas
     g.fillStyle = T.nieve ? '#dfeaf7' : mix(T.cesped[0], '#000000', 0.2); g.fillRect(0, 100, W, 300)
     for (let i = -1; i < 13; i++) { g.fillStyle = T.cesped[i & 1]; poli(g, [[i * 50, -6], [i * 50 + 50.5, -6], [i * 50 + 50.5, 206], [i * 50, 206]]); g.fill() }
     if (T.nieve) { g.fillStyle = 'rgba(240,247,255,.42)'; for (const [x, y, q] of manchas) { const p = esc(y); g.beginPath(); g.ellipse(SX(x, y), sueloY(y), q * p, q * p * 0.42, 0, 0, TAU); g.fill() } }
     if (T.luz) { const l = g.createRadialGradient(W / 2, 250, 30, W / 2, 250, 260); l.addColorStop(0, 'rgba(255,255,220,.13)'); l.addColorStop(1, 'rgba(0,0,30,.26)'); g.fillStyle = l; g.fillRect(0, 110, W, 290) }
     // vallas de publicidad
-    const an = 104, desde = floor((cam - 260) / an); for (let i = desde; i < desde + 7; i++) { const [txt, f, c] = VALLAS[((i % VALLAS.length) + VALLAS.length) % VALLAS.length], x = SX(i * an, -12), w = an * esc(-12); g.fillStyle = f; g.fillRect(x, 97, w - 1.5, 17); g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x, 97, w - 1.5, 3); g.fillStyle = c; g.font = "400 10px 'Lilita', system-ui"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x + w / 2, 106.5, w - 8) }
+    const an = 104, desde = floor((cam - 260) / an); for (let i = desde; i < desde + 7; i++) { const [txt, f, c] = ANUNCIOS[((i % ANUNCIOS.length) + ANUNCIOS.length) % ANUNCIOS.length], x = SX(i * an, -12), w = an * esc(-12); g.fillStyle = f; g.fillRect(x, 97, w - 1.5, 17); g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x, 97, w - 1.5, 3); g.fillStyle = c; g.font = "400 10px 'Lilita', system-ui"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x + w / 2, 106.5, w - 8) }
     // líneas
     g.strokeStyle = T.nieve ? 'rgba(255,120,60,.85)' : 'rgba(255,255,255,.88)'; g.lineCap = 'round'
     linea(g, 0, 0, LARGO, 0); linea(g, 0, 200, LARGO, 200, 3); linea(g, 0, 0, 0, 200); linea(g, LARGO, 0, LARGO, 200); linea(g, 300, 0, 300, 200); arco(g, 300, 100, 34, 0, TAU)
@@ -157,7 +163,7 @@ export function estadio({ slot, escala, juegan, quien, publico }) {
     const p = esc(b.y), x = SX(b.x, b.y), y = sueloY(b.y), q = 5.2 * p, yy = y - b.z * p - q * 0.8
     if (!b.mano) { g.fillStyle = 'rgba(5,20,20,.34)'; const e = max(0.45, 1 - b.z / 130); g.beginPath(); g.ellipse(x, y, q * 1.15 * e, q * 0.5 * e, 0, 0, TAU); g.fill() }
     if (tiro) for (let i = 6; i > 0; i--) { const a = tiro(i * 0.028); if (!a) continue; const pa = esc(a.y); g.globalAlpha = 0.1 + 0.07 * (6 - i); g.fillStyle = i > 3 ? '#ff8a2e' : '#ffe27a'; g.beginPath(); g.arc(SX(a.x, a.y), sueloY(a.y) - a.z * pa - q * 0.8, q * (1.1 - i * 0.1), 0, TAU); g.fill() } g.globalAlpha = 1
-    g.fillStyle = T.nieve ? '#ff9a3c' : '#fff'; g.strokeStyle = TINTA; g.lineWidth = 1.3; g.beginPath(); g.arc(x, yy, q, 0, TAU); g.fill(); g.save(); g.clip(); g.fillStyle = '#23263a'; const a = b.x * 0.16; for (let i = 0; i < 5; i++) { const t = a + (i * TAU) / 5; g.beginPath(); g.arc(x + cos(t) * q * 0.82, yy + sin(t) * q * 0.82, q * 0.32, 0, TAU); g.fill() } g.beginPath(); g.arc(x, yy, q * 0.3, 0, TAU); g.fill(); g.restore(); g.beginPath(); g.arc(x, yy, q, 0, TAU); g.stroke()
+    g.fillStyle = T.nieve ? '#ff9a3c' : '#fff'; g.strokeStyle = TINTA; g.lineWidth = 1.3; g.beginPath(); g.arc(x, yy, q, 0, TAU); g.fill(); g.save(); g.clip(); g.fillStyle = T.copa ? '#5b2fd6' : '#23263a'; const a = b.x * 0.16; for (let i = 0; i < 5; i++) { const t = a + (i * TAU) / 5; g.beginPath(); g.arc(x + cos(t) * q * 0.82, yy + sin(t) * q * 0.82, q * 0.32, 0, TAU); g.fill() } g.beginPath(); g.arc(x, yy, q * 0.3, 0, TAU); g.fill(); g.restore(); g.beginPath(); g.arc(x, yy, q, 0, TAU); g.stroke()
   }
   const nombre = (g, txt, x, y, col) => { g.font = "400 11px 'Lilita', system-ui"; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 10; g.fillStyle = 'rgba(10,16,44,.82)'; g.beginPath(); g.roundRect(x - w / 2, y - 7, w, 14, 5); g.fill(); g.fillStyle = col; g.fillRect(x - w / 2 + 3, y + 5, w - 6, 1.6); g.fillStyle = '#fff'; g.fillText(txt, x, y - 0.6) }
 
@@ -208,6 +214,7 @@ export function estadio({ slot, escala, juegan, quien, publico }) {
   return function pinta(g, t, m, reloj, quieto) {
     const dt = antes == null ? 0.016 : entre(reloj - antes, 0, 0.05); antes = reloj
     if (!m || t < 0) return previa(g, t, reloj, dt, quieto)
+    if (m.tanda && t > DURA + ESPERA - 1.2) return penaltis(g, m, t, reloj, quieto)
     const s = m.segDe(t), i = m.segs.indexOf(s), fiesta = ['gol', 'repe', 'vale'].includes(s.k) || (s.k === 'fin' && m.gana)
     // cámara: sigue a la pelota; se acerca en los tiros y en los goles
     let T0 = t, z = 1, bx = m.pelota(t).x, fy = 250; const D = s.e === 1 ? 1 : -1, repe = s.k === 'repe' || (s.k === 'var' && t - s.t > 0.5) ? s : null
@@ -238,10 +245,39 @@ export function estadio({ slot, escala, juegan, quien, publico }) {
     if (s.k === 'descanso') cartelon(g, 'DESCANSO', 96, 46, '#fff', '#16245a', min(1, (t - s.t) / 0.25))
     if (t < 1 || (t >= PARTE + PAUSA && t < PARTE + PAUSA + 1)) cartelon(g, t < 1 ? '¡A JUGAR!' : '2.ª PARTE', 100, 46, '#ffd45a', '#5c1a00', min(1, (t < 1 ? t : t - PARTE - PAUSA) / 0.18))
   }
+  // La lona de la copa, extendida en el centro del campo mientras suena el himno
+  function lona(g, reloj) {
+    const p = esc(100), x = SX(300, 100), y = sueloY(100); g.save(); g.translate(x, y); g.scale(1, 0.5); g.fillStyle = '#e8edff'; g.strokeStyle = '#8fa8ff'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 40; i++) { const a = (i / 40) * TAU, q = 58 * p + sin(a * 6 + reloj * 5) * 1.6; g.lineTo(cos(a) * q, sin(a) * q) } g.fill(); g.stroke()
+    g.fillStyle = '#5b2fd6'; for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU - PI / 2; estrella(g, cos(a) * 38 * p, sin(a) * 38 * p, 15 * p, a + PI / 2); g.fill() } g.fillStyle = '#2a1273'; estrella(g, 0, 0, 19 * p, reloj * 0.3); g.fill(); g.restore()
+  }
+  // Los penaltis: siempre en la misma portería, con el resto mirando desde el fondo y las bolitas de cada equipo arriba
+  function penaltis(g, m, t, reloj, quieto) {
+    const Q = m.tanda, i = entre(floor((t - DURA - ESPERA) / PENAL), 0, Q.tiros.length - 1), s = Q.tiros[i], w = t - s.t, fin = t >= Q.fin - 0.6, falta = w < 0
+    cam = 520; zoom = quieto ? 1.12 : 1.12 + 0.14 * suave((w - 0.2) / 0.6) - 0.14 * suave((w - 1.5) / 0.6); g.save(); g.translate(W / 2, H / 2); g.scale(zoom, zoom); g.translate(-W / 2, -232)
+    const dentro = s.ok && w > 1.12, celebra = fin || (dentro && w > 1.2); campo(g, reloj, celebra); const hin = dentro ? { y: s.y, z: s.z, f: min(1, (w - 1.12) / 0.07) * max(0, 1 - (w - 1.12) / 1.1) } : null, cola = [[POSTES[1] + 0.5, porteria(g, LARGO, hin)]]
+    const pon = (n, x, y, op) => cola.push([y, () => { const p = esc(y), X = SX(x, y), Y = sueloY(y); g.fillStyle = 'rgba(5,20,20,.3)'; g.beginPath(); g.ellipse(X, Y, 11 * p, 4 * p, 0, 0, TAU); g.fill(); g.save(); g.translate(X, Y); g.scale(p * 1.06, p * 1.06); if (op.p === 'vuela' && op.d < 0) g.translate(0, -5); futbolista(g, U[n], { reloj, ...op }); g.restore() }])
+    // quien tira coge carrerilla
+    const corre = entre(w / 0.72, 0, 1), xt = 478 + 38 * suave(corre), ganan = fin ? m.pasa : 0
+    pon(s.n, falta ? 478 : xt + (w > 1.3 && s.ok ? min(14, (w - 1.3) * 30) : 0), 104, w > 0.66 && w < 1.12 ? { p: 'tira', k: (w - 0.66) / 0.46, d: 1, mood: 'rabia' } : w >= 1.2 ? (s.ok ? { p: 'fiesta', d: 1, mood: 'happy' } : { p: 'lamenta', d: 1, mood: 'ay' }) : { f: corre * 9, v: corre > 0 && corre < 1 ? 0.8 : 0, d: 1, mood: 'rabia' })
+    // quien para
+    const v = entre((w - 0.86) / 0.5, 0, 1), yp = 100 + s.vuela * 21 * suave(v) + (w < 0.8 && !quieto ? sin(reloj * 5) * 4 : 0), para = s.res === 'parada'
+    pon(s.por, 586, yp, v > 0 && w < 1.75 ? { p: 'vuela', k: min(0.8, v * 0.8 + (w > 1.36 ? 0.1 : 0)), d: s.vuela, mood: 'rabia' } : w >= 1.75 ? (s.ok ? { p: 'lamenta', d: -1, mood: 'ay' } : { p: 'fiesta', d: -1, mood: 'happy' }) : { p: 'atrapa', d: -1, mood: 'rabia' })
+    // los demás, abrazados por equipos al fondo
+    for (const e of [1, 2]) { let j = 0; for (let n = (e - 1) * 5 + 2; n <= e * 5; n++) { if (n === s.n) continue; const feliz = ganan ? ganan === e : w > 1.2 && (s.ok ? s.e === e : s.e !== e), triste = ganan ? ganan !== e : w > 1.2 && !feliz; pon(n, 418 + (j % 4) * 15 + (e - 1) * 6, (e === 1 ? 74 : 156) + (j % 2) * 7, { p: feliz ? 'fiesta' : triste ? 'lamenta' : null, d: 1, mood: feliz ? 'happy' : triste ? 'ay' : 'idle' }); j++ } }
+    // la pelota
+    const va = entre((w - 0.8) / 0.34, 0, 1), B = w < 0.8 ? { x: 522, y: 100, z: 0 } : para && w >= 1.14 ? { x: 584 - (w - 1.14) * 46, y: s.y + s.vuela * (w - 1.14) * 34, z: max(0, s.z + 26 * (w - 1.14) - 90 * (w - 1.14) ** 2) } : s.res === 'palo' && w >= 1.14 ? { x: 600 - (w - 1.14) * 80, y: s.y + (100 - s.y) * 0.5 * (w - 1.14), z: max(0, s.z + 20 * (w - 1.14) - 90 * (w - 1.14) ** 2) } : { x: 522 + 78 * va + (w > 1.14 ? min(s.ok ? 16 : 60, (w - 1.14) * 150) : 0), y: 100 + (s.y - 100) * va, z: s.ok && w > 1.14 ? max(0, s.z - 90 * (w - 1.14) ** 2) : s.z * va }
+    cola.push([s.ok && w > 1.14 ? 74 : B.y + 0.3, () => balon(g, B, reloj, null)]); cola.sort((a, b) => a[0] - b[0]).forEach((x) => x[1]()); g.restore(); clima(g, reloj, 0.016)
+    if (falta) { cartelon(g, 'PENALTIS', 196, 60, '#fff', '#2a1273', min(1, (t - DURA - ESPERA + 1.2) / 0.25)) } else if (!fin) nombre(g, `Tira ${U[s.n].corto}`, W / 2, 372, va ? '#fff' : '#ffd45a')
+    if (w > 1.2 && w < PENAL && !fin) cartelon(g, s.ok ? '¡GOL!' : { parada: '¡PARADÓN!', fuera: '¡FUERA!', palo: '¡AL PALO!' }[s.res], 318, 44, s.ok ? '#ffd45a' : '#ff9ad5', '#2a1273', min(1, (w - 1.2) / 0.14)); if (fin) cartelon(g, k.comp === 'final' ? '¡CAMPEÓN!' : `¡PASA ${k.eq[m.pasa].abr}!`, 318, 46, '#ffd45a', '#2a1273', min(1, (t - Q.fin + 0.6) / 0.2))
+    // marcador de la tanda
+    g.fillStyle = 'rgba(12,6,58,.88)'; g.strokeStyle = '#8fa8ff'; g.lineWidth = 1.6; g.beginPath(); g.roundRect(70, 10, 220, 58, 13); g.fill(); g.stroke()
+    for (const e of [1, 2]) { const y = 26 + (e - 1) * 26, l = Q.tiros.filter((q) => q.e === e); g.font = "400 16px 'Lilita', system-ui"; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(k.eq[e].abr, 84, y + 1); for (let j = 0; j < 5; j++) { const q = l[j], ya = q && t > q.t + 1.16; g.fillStyle = ya ? (q.ok ? '#3ddc7a' : '#ff4a5e') : 'rgba(255,255,255,.16)'; g.strokeStyle = q && q === s && !ya ? '#ffd45a' : 'rgba(255,255,255,.5)'; g.lineWidth = q === s && !ya ? 2.6 : 1.2; g.beginPath(); g.arc(140 + j * 25, y, 8.4, 0, TAU); g.fill(); g.stroke(); if (ya) { g.strokeStyle = '#fff'; g.lineWidth = 2.2; g.beginPath(); if (q.ok) { g.moveTo(136 + j * 25, y); g.lineTo(139 + j * 25, y + 3.4); g.lineTo(144.5 + j * 25, y - 3.6) } else { g.moveTo(136.6 + j * 25, y - 3.4); g.lineTo(143.4 + j * 25, y + 3.4); g.moveTo(143.4 + j * 25, y - 3.4); g.lineTo(136.6 + j * 25, y + 3.4) } g.stroke() } } g.font = "400 21px 'Lilita', system-ui"; g.fillStyle = '#ffd45a'; g.textAlign = 'right'; g.fillText(String(l.filter((q) => q.ok && t > q.t + 1.16).length), 280, y + 1) }
+  }
   // Mientras se apuesta: los diez posan en el campo y la cámara se los va enseñando. Justo antes del saque, cada equipo a su sitio
   function previa(g, t, reloj, dt, quieto) {
     const w = quieto ? 0.5 : (reloj % 24) / 24, va = t > -5; cam = va ? 300 : 300 + sin(w * TAU) * 112; const z = va ? 1.12 : 1.42; zoom += (z - zoom) * min(1, dt * 3); if (quieto) zoom = 1
     g.save(); g.translate(W / 2, 262); g.scale(zoom, zoom); g.translate(-W / 2, -250); campo(g, reloj, va && floor(reloj) % 3 === 0)
+    if (T.copa && !va) lona(g, reloj)
     const cerca = [0, LARGO].map((x) => porteria(g, x))
     const orden = [3, 1, 4, 2, 5].map((x) => x - 1); for (const e of [2, 1]) orden.forEach((rol, i) => {
       const n = (e - 1) * 5 + rol + 1, x = 300 + (e === 1 ? -1 : 1) * (26 + (4 - i) * 33), y = i % 2 ? 78 : 112, p = esc(y), X = SX(x, y), Y = sueloY(y); if (X < -40 || X > W + 40) return
