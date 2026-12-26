@@ -47,19 +47,44 @@ const TABS = [
   ['yo', '🏅', 'Yo'],
 ]
 
+// Ensayo de un juego: /?demo=mario. Si el juego trae `partes` en games/index.js, se puede empezar por la que se quiera:
+// recibe theme.desde (número de parte) y theme.directo (sin portada), y avisa con onParte(n) de por dónde va.
 function Demo({ k }) {
   const G = GAMES[k] || STUDENT_GAMES[k]
+  const [theme] = useState(() => { try { return JSON.parse(new URLSearchParams(location.search).get('theme') || '{}') } catch { return {} } })
   const [score, setScore] = useState(null)
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9))
+  const [desde, setDesde] = useState(null) // null: el juego entero, con su portada
+  const [va, setVa] = useState(null)
+  const [menu, setMenu] = useState(() => !!G?.partes && theme.desde == null)
   if (!G) return null
+  const partes = G.partes, sesion = loadSession()
+  const empieza = (n) => { setScore(null); setMenu(false); setDesde(n); setVa(n); setSeed(Math.floor(Math.random() * 1e9)) }
+  if (menu) return (
+    <div className="login dm-menu"><h1>¿Por dónde empiezas?</h1><p className="sub">Ensayo de «{G.name}». No se guarda nada.</p>
+      <button className="btn primary big" onClick={() => empieza(null)}>▶ Desde el principio</button>
+      <div className="dm-partes">{partes.map((p, i) => <button key={i} className={`btn opt ${va === i ? 'chosen' : ''}`} onClick={() => empieza(i)}><small>{i + 1}</small>{p}</button>)}</div>
+      {sesion && <button className="btn ghost" onClick={() => { location.href = '/?tab=admin' }}>⬅️ Volver a la app</button>}</div>
+  )
   if (score != null) return (
     <div className="login"><h1>{Math.round(score)} puntos</h1><p className="sub">Modo demo: no se guarda nada.</p>
-      <button className="btn primary big" onClick={() => { setScore(null); setSeed(Math.floor(Math.random() * 1e9)) }}>Otra vez</button>
-      {loadSession() && <button className="btn big" style={{ marginTop: 10 }} onClick={() => { location.href = '/?tab=admin' }}>⬅️ Volver a la app</button>}</div>
+      <button className="btn primary big" onClick={() => empieza(desde)}>Otra vez</button>
+      {partes && <button className="btn big" style={{ marginTop: 10 }} onClick={() => setMenu(true)}>☰ Elegir otra parte</button>}
+      {sesion && <button className="btn big" style={{ marginTop: 10 }} onClick={() => { location.href = '/?tab=admin' }}>⬅️ Volver a la app</button>}</div>
   )
-  let theme = {}
-  try { theme = JSON.parse(new URLSearchParams(location.search).get('theme') || '{}') } catch {}
-  return <div className="playing"><div className="playing-bar">🧪 Demo · {G.name}{loadSession() && <a href="/?tab=admin" style={{ marginLeft: 10, color: 'inherit' }}>✕</a>}</div><Suspense fallback={<div className="loading">Cargando juego…</div>}><G.C key={seed} seed={seed} theme={theme} onFinish={setScore} /></Suspense></div>
+  return (
+    <div className="playing">
+      {partes
+        ? <div className="playing-bar dm-bar">
+          <button onClick={() => setMenu(true)}>☰ Partes</button>
+          <span>{va == null ? '🧪 Ensayo' : `${va + 1}/${partes.length} ${partes[va]}`}</span>
+          <button aria-label="Repetir esta parte" disabled={va == null} onClick={() => empieza(va)}>↻</button>
+          <button aria-label="Pasar a la siguiente parte" disabled={va === partes.length - 1} onClick={() => empieza(va == null ? 0 : va + 1)}>⏭</button>
+        </div>
+        : <div className="playing-bar">🧪 Demo · {G.name}{sesion && <a href="/?tab=admin" style={{ marginLeft: 10, color: 'inherit' }}>✕</a>}</div>}
+      <Suspense fallback={<div className="loading">Cargando juego…</div>}><G.C key={seed} seed={seed} theme={desde == null ? theme : { ...theme, desde, directo: true }} onFinish={setScore} onParte={setVa} /></Suspense>
+    </div>
+  )
 }
 
 // Ver la portada de un día sin esperar a que llegue: /?portada=memoria&de=Mabel&juego=La botica de Mabel
