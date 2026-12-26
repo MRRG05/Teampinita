@@ -59,7 +59,7 @@ export default function Impostor({ A, me, inicial, onClose }) {
   // Votaciones que ya se han visto en este móvil: al llegar una nueva, se destapa a la vez en todos
   const [visto, setVisto] = useState(() => ({ id: j?.id, n: j?.rondas.length || 0 }))
   const vistas = visto.id === j?.id ? visto.n : 0, nueva = j?.rondas[j.rondas.length - 1]
-  const destapa = j && j.rondas.length > vistas && nueva
+  const destapa = j && j.rondas.length > vistas && nueva && !nueva.para // si la para el impostor no hay votos que contar
   const fase = ver || (destapa ? 'destapa' : j ? j.estado : 'nada')
   useEffect(() => { ref.current?.scrollTo(0, 0) }, [fase, j?.id])
   const estoy = !!j?.gente.some((g) => g.id === me.id), falta = x?.abre && new Date(x.abre) > hora()
@@ -154,6 +154,15 @@ function Carta({ yo, chica }) {
   )
 }
 
+// Parar la partida y decir la palabra. Lo ven todos igual y pregunta lo mismo, para que tener el botón (o tocarlo) no delate a nadie.
+function Parar({ A, j, busy, hace }) {
+  const para = async () => {
+    if (!await ask('¿Paras la partida para decir la palabra? Solo vale si eres el impostor: todos sabrán que eres tú y tienes un único intento.', { ok: 'Parar', cancel: 'No' })) return
+    if (j.yo.imp) hace(() => A.impostorParar(j.id)); else notify('No eres el impostor, así que no ha pasado nada.')
+  }
+  return <button className="im-btn im-parar" disabled={busy} onClick={() => { sfx.tap(); para() }}>¡Ya sé la palabra!<small>Solo para el impostor</small></button>
+}
+
 function Pistas({ A, j, me, busy, hace, manda, mando, estoy }) {
   const yo = j.gente.find((g) => g.id === me.id), dentro = j.gente.filter((g) => !g.fuera), toca = j.turno === me.id, [t, setT] = useState('')
   const input = useRef(null)
@@ -161,13 +170,16 @@ function Pistas({ A, j, me, busy, hace, manda, mando, estoy }) {
   const envia = async (e) => { e.preventDefault(); if (t.trim() && await hace(() => A.impostorPista(j.id, t.trim()))) setT('') }
   const deEsta = (id) => j.pistas.find((p) => p.p === id && p.v === j.vuelta)?.t, antes = (id) => j.pistas.filter((p) => p.p === id && p.v < j.vuelta).map((p) => p.t)
   const sueltos = j.n_imp - j.rondas.filter((r) => r.imp).length
+  const dijo = j.rondas.length > 0 && j.gente.find((g) => g.id === j.rondas[j.rondas.length - 1].sale && g.intento)
   const anula = async () => { if (await ask('¿Acabamos la partida sin terminar? Nadie suma puntos.', { ok: 'Acabarla' })) manda('anular') }
   return (
     <div className="im-centro">
       <h2 className="im-h">{!estoy ? 'Partida en marcha' : j.escrito ? (toca ? '¡Te toca!' : j.turno ? `Le toca a ${nom(j, j.turno)}` : 'Hora de discutir') : j.ronda > 1 ? 'Otra ronda de pistas' : 'Cada uno, una pista'}</h2>
       {estoy && j.n_imp > 1 && <p className="im-nota">{sueltos === 1 ? 'Queda un impostor suelto.' : `Hay ${sueltos} impostores sueltos.`}</p>}
+      {dijo && <p className="im-nota">{corto(dijo.name)} dijo «{dijo.intento}», y no era.</p>}
       {!estoy && <p className="im-nota">Puedes mirar. En cuanto acabe, apúntate a la siguiente.</p>}
-      {yo?.fuera ? <p className="im-nota">{yo.imp ? 'Te han pillado: ya no das pistas ni votas.' : 'Te echaron sin tener culpa. Ya no das pistas, pero sigues votando.'}</p> : <Carta yo={j.yo} />}
+      {yo?.fuera ? <p className="im-nota">{yo.imp ? 'Estás fuera: ya no das pistas ni votas.' : 'Te echaron sin tener culpa. Ya no das pistas, pero sigues votando.'}</p> : <Carta yo={j.yo} />}
+      {j.yo && !yo.fuera && <Parar {...{ A, j, busy, hace }} />}
       {j.escrito && toca && <form className="im-pista" onSubmit={envia}><input ref={input} value={t} maxLength={40} autoComplete="off" enterKeyHint="send" placeholder="Tu pista, corta" aria-label="Tu pista" onChange={(e) => setT(e.target.value)} /><button className="cs-go" disabled={busy || !t.trim()}>Soltarla</button></form>}
       {!j.escrito && <p className="im-lema">{nom(j, dentro[0]?.id)} empieza y seguís este orden, en voz alta:</p>}
       {j.escrito ? <ul className="im-dichos">{dentro.map((g) => { const p = deEsta(g.id), a = antes(g.id); return <li key={g.id} className={`${j.turno === g.id ? 'toca' : ''} ${p ? 'dicho' : ''}`}><Cara g={g} size={38} mood={p ? 'happy' : 'idle'} /><b>{corto(g.name)}</b><span>{p ? <q>{p}</q> : j.turno === g.id ? <i className="im-puntos"><u /><u /><u /></i> : j.turno ? '' : <i>Se la ha saltado</i>}{a.length > 0 && <small>Antes: {a.join(', ')}</small>}</span></li> })}</ul>
@@ -192,7 +204,7 @@ function Votar({ A, j, me, busy, hace, manda, mando, estoy }) {
       <p className="im-nota">{!puede ? 'En esta votación no votas.' : voto ? `Has votado a ${nom(j, voto)}. Puedes cambiar hasta que voten todos.` : 'Toca a quien creas que disimula. Luego se verá quién ha votado a quién.'}</p>
       <div className="im-rueda">{sos.map((g) => <button key={g.id} disabled={!puede || busy} className={voto === g.id ? 'sel' : ''} aria-pressed={voto === g.id} onClick={() => { sfx.tap(); hace(() => A.impostorVoto(j.id, g.id)) }}><Muneco name={g.name} mood="idle" />{voto === g.id && <i>Tu voto</i>}<b>{corto(g.name)}</b></button>)}</div>
       <p className="im-lema">{faltan.length ? <>Han votado {j.votaron.length} de {j.votan}. {faltan.length <= 4 && `Faltan: ${lista(faltan.map((g) => (g.id === me.id ? 'tú' : corto(g.name))))}.`}</> : 'Contando…'}</p>
-      {j.yo && !yo.fuera && <Carta yo={j.yo} chica />}
+      {j.yo && !yo.fuera && <><Carta yo={j.yo} chica /><Parar {...{ A, j, busy, hace }} /></>}
       {mando && <button className="im-btn" disabled={busy || !j.votaron.length} onClick={cerrar}>Cerrar la votación</button>}
     </div>
   )
@@ -226,12 +238,13 @@ function Destapa({ j, me, r, hora, onSeguir }) {
 }
 
 function Adivina({ A, j, me, busy, hace, manda, mando }) {
-  const mio = j.adivina === me.id, [t, setT] = useState(''), g = j.gente.find((q) => q.id === j.adivina)
+  const mio = j.adivina === me.id, [t, setT] = useState(''), g = j.gente.find((q) => q.id === j.adivina), para = j.rondas[j.rondas.length - 1]?.para
+  useEffect(() => { if (para) { sfx.boom(); navigator.vibrate?.([80, 60, 160]) } }, [])
   return (
     <div className="im-centro">
-      <h2 className="im-h">{mio ? 'Te queda una bala' : `A ${corto(g.name)} le queda una bala`}</h2>
-      <div className="im-foco"><Muneco name={g.name} /></div>
-      <p className="im-lema">{mio ? 'Di qué palabra era. Si la aciertas, gana el impostor.' : 'Si acierta la palabra, gana igual. Que nadie se la sople.'}</p>
+      <h2 className="im-h">{para ? (mio ? 'Has parado la partida' : `¡${corto(g.name)} para la partida!`) : mio ? 'Te queda una bala' : `A ${corto(g.name)} le queda una bala`}</h2>
+      <div className="im-foco"><Muneco name={g.name} />{para && <strong className="malo">IMPOSTOR</strong>}</div>
+      <p className="im-lema">{mio ? `Di qué palabra es. Si la aciertas, ${j.n_imp > 1 ? 'ganáis los impostores' : 'ganas'}.${para ? ' Si fallas, estás fuera.' : ''}` : para ? 'Dice que sabe la palabra. Si acierta, gana. Si falla, está fuera. Que nadie se la sople.' : 'Si acierta la palabra, gana igual. Que nadie se la sople.'}</p>
       {mio && <form className="im-pista" onSubmit={(e) => { e.preventDefault(); if (t.trim()) hace(() => A.impostorAdivina(j.id, t.trim())) }}><input value={t} maxLength={40} autoComplete="off" enterKeyHint="send" placeholder={j.yo.cat ? `Tema: ${j.yo.cat}` : 'La palabra era…'} aria-label="La palabra que crees que era" onChange={(e) => setT(e.target.value)} /><button className="cs-go" disabled={busy || !t.trim()}>Es esa</button></form>}
       {j.pistas.length > 0 && <div className="im-caja im-repaso">{j.pistas.map((p, i) => <span key={i}>{p.t}</span>)}</div>}
       {(mando || mio) && <button className="im-btn" disabled={busy} onClick={async () => { if (await ask(mio ? '¿Te rindes sin decir ninguna?' : `¿${corto(g.name)} se rinde?`, { ok: 'Se rinde', cancel: 'No' })) mio && !mando ? hace(() => A.impostorAdivina(j.id, '¡Me rindo!')) : manda('rendir') }}>{mio ? 'Me rindo' : 'Se rinde'}</button>}
@@ -297,6 +310,7 @@ const Normas = ({ onVer }) => (
       <li><b>Discutid y votad.</b> Quien más votos tenga, fuera. Un empate cuenta como fallo.</li>
       <li><b>Cuidado con fallar.</b> Con 2 fallos gana el impostor. Si sois 5 o menos, con uno.</li>
       <li><b>La última bala.</b> El impostor pillado puede decir la palabra. Si la acierta, gana.</li>
+      <li><b>Parar la partida.</b> Si el impostor cree que ya la sabe, puede pararla y decirla. Se descubre y solo tiene un intento: si falla, está fuera.</li>
     </ol>
     <p className="im-nota">Si hay varios impostores, no saben quiénes son los demás. Puntos: 1 por cada voto a un impostor, 1 más si gana el grupo, y 3 para cada impostor si ganan ellos.</p>
     <button className="cs-go" onClick={onVer}>Entendido</button>
