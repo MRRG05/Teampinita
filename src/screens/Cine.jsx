@@ -13,6 +13,9 @@ const CAPS = Array.from({ length: DIAS }, (_, i) => {
   const day = new Date(Date.parse(`${PRIMERO}T12:00:00Z`) + i * 86400000).toISOString().slice(0, 10)
   return { day, n: i + 1, titulo: TITULOS[day] || `Capítulo ${i + 1}` }
 })
+// Capítulo especial, fuera de la numeración y con hora propia (public/serie/quintowar.*). Va detrás del 5
+export const ESPECIAL = { day: 'quintowar', n: 5.5, titulo: 'QuintoWar', pie: 'Capítulo especial', desde: Date.parse('2026-12-26T13:00:00+01:00') }
+CAPS.splice(5, 0, ESPECIAL)
 
 export default function Cine() {
   const [now, setNow] = useState(Date.now)
@@ -20,7 +23,7 @@ export default function Cine() {
   const [ver, setVer] = useState(null)
   useEffect(() => { const i = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(i) }, [])
   useAtras(!!ver, () => setVer(null)) // aquí y no en la sala, para que siga puesto al pasar de un vídeo a otro
-  const caps = CAPS.filter((c) => now >= estreno(c.day) && !sin.includes(c.day))
+  const caps = CAPS.filter((c) => now >= (c.desde || estreno(c.day)) && !sin.includes(c.day))
   if (!caps.length) return null
   const sig = ver && caps.find((c) => c.n > ver.n)
   return (
@@ -28,10 +31,10 @@ export default function Cine() {
       <h3>🎬 Cine: los vídeos del malo</h3>
       <div className="cn-tira">
         {[...caps].reverse().map((c) => (
-          <button key={c.day} onClick={() => setVer(c)} aria-label={`Ver ${c.titulo}, del ${fmtShort(c.day)}`}>
+          <button key={c.day} onClick={() => setVer(c)} aria-label={c.pie ? `Ver ${c.titulo}, ${c.pie.toLowerCase()}` : `Ver ${c.titulo}, del ${fmtShort(c.day)}`}>
             <span className="cn-foto"><img src={`/serie/${c.day}.jpg`} alt="" draggable={false} onError={() => setSin((s) => [...s, c.day])} /><i>▶</i></span>
             <b>{c.titulo}</b>
-            <small>{TITULOS[c.day] && c.n > 1 ? `Cap. ${c.n} · ` : ''}{fmtShort(c.day)}</small>
+            <small>{c.pie || <>{TITULOS[c.day] && c.n > 1 ? `Cap. ${c.n} · ` : ''}{fmtShort(c.day)}</>}</small>
           </button>
         ))}
       </div>
@@ -41,7 +44,7 @@ export default function Cine() {
 }
 
 // El vídeo a pantalla completa. Cuenta como una partida: la gala espera a que acabe y la pantalla no se apaga.
-function Sala({ c, sig, onVer, onClose }) {
+export function Sala({ c, sig, onVer, onClose, volver = 'Volver al Salón' }) {
   const [fin, setFin] = useState(false)
   const [mal, setMal] = useState(false)
   useWakeLock(true)
@@ -50,7 +53,7 @@ function Sala({ c, sig, onVer, onClose }) {
       <div className="cn-top"><b>{c.titulo}</b><button aria-label="Cerrar" onClick={onClose}>✕</button></div>
       <video src={`/serie/${c.day}.mp4`} poster={`/serie/${c.day}.jpg`} controls autoPlay playsInline onPlay={() => setFin(false)} onEnded={() => setFin(true)} onError={() => setMal(true)} />
       {mal && <p>No se ha podido cargar el vídeo. Mira si tienes conexión y vuelve a abrirlo.</p>}
-      {fin && <div className="cn-pie">{sig && <button className="btn primary" onClick={() => onVer(sig)}>Siguiente: {sig.titulo}</button>}<button className="btn" onClick={onClose}>Volver al Salón</button></div>}
+      {fin && <div className="cn-pie">{sig && <button className="btn primary" onClick={() => onVer(sig)}>Siguiente: {sig.titulo}</button>}<button className="btn" onClick={onClose}>{volver}</button></div>}
     </div>
   )
 }
