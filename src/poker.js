@@ -1,4 +1,5 @@
-import { dibujaCarta, paloSuelto } from './cartas'
+import { useEffect, useSyncExternalStore } from 'react'
+import { dibujaCarta, dibujaDorso, paloSuelto } from './cartas'
 
 // Póker: valor de las manos (la misma cuenta que pk_rank en la base de datos) y dibujo de las cartas.
 // Carta = palo * 13 + número (0 = dos … 12 = as). Palos: picas, corazones, tréboles, diamantes.
@@ -44,8 +45,21 @@ export const MANOS = [
 const uri = (s) => `data:image/svg+xml,${encodeURIComponent(s)}`
 const memo = {}
 export const paloSrc = (p) => (memo[`p${p}`] ||= uri(paloSuelto(p)))
-export const cartaSrc = (c) => (memo[c] ||= uri(dibujaCarta(c)))
-export const DORSO = uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><defs><pattern id="p" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#b3172e"/><rect width="7" height="14" fill="#c62840"/></pattern></defs><rect x="1.5" y="1.5" width="97" height="137" rx="13" fill="#fffdf7" stroke="#cdbfa8" stroke-width="2"/><rect x="9" y="9" width="82" height="122" rx="8" fill="url(#p)"/><circle cx="50" cy="70" r="27" fill="#ffd45a" stroke="#a96c00" stroke-width="3"/><path d="M50 60c-3-7-10-9-14-8 5 1 8 4 9 8-4-3-9-2-11 1 5-1 10 1 12 4h8c2-3 7-5 12-4-2-3-7-4-11-1 1-4 4-7 9-8-4-1-11 1-14 8Z" fill="#1f8a45"/><ellipse cx="50" cy="77" rx="10.5" ry="13" fill="#f08a1c" stroke="#a85a00" stroke-width="2"/><path d="m42 71 14 13M58 71 44 84" stroke="#a85a00" stroke-width="1.8"/></svg>`)
+// Las barajas: 'royal' y 'dorada' son de la casa; las de la tienda se descargan aparte y, hasta que llegan, se juega con la de la mesa
+const casa = { royal: [(c) => dibujaCarta(c), () => dibujaDorso()], dorada: [(c) => dibujaCarta(c, true), () => dibujaDorso(true)] }
+const oyen = new Set()
+let tienda, pide
+export const cargaBarajas = () => (pide ||= import('./barajas').then((m) => { tienda = m.BARAJAS; oyen.forEach((f) => f()) }, () => { pide = null }))
+const oye = (f) => { oyen.add(f); return () => oyen.delete(f) }
+// Qué baraja se ve: la suya si tiene una puesta y ya ha llegado; si no, la de la mesa
+export function useBaraja(suya, mesa = 'royal') {
+  const hay = useSyncExternalStore(oye, () => tienda)
+  useEffect(() => { if (suya) cargaBarajas() }, [suya])
+  return hay?.[suya] ? suya : mesa
+}
+const baraja = (b) => casa[b] || tienda[b]
+export const cartaSrc = (c, b = 'royal') => (memo[`${b}${c}`] ||= uri(baraja(b)[0](c)))
+export const dorsoSrc = (b = 'royal') => (memo[`${b}d`] ||= uri(baraja(b)[1]()))
 
 export const GESTOS = ['😎', '🤣', '😱', '😭', '🤥', '🍍', '¡Farol!', '¡Vamos!', 'Me lo huelo', 'Qué lento…', 'Suerte tienes', 'Buena mano']
 export const HECHO = { sb: 'Ciega', bb: 'Ciega', fold: 'No va', check: 'Pasa', call: 'Iguala', bet: 'Apuesta', raise: 'Sube', allin: '¡Todo!' }
@@ -90,7 +104,3 @@ export const TIROS = {
 
 // Fichas para elegir con cuánto sentarse, según lo que pida la mesa
 export const montos = (desde, hasta) => { const l = [20, 50, 100, 200, 300, 400, 500].filter((n) => n >= desde && n <= hasta); return l.length > 4 ? [l[0], l[2], l[3], l.at(-1)] : l }
-
-// La baraja del crupier: crema con filete dorado, números rectos y el dorso negro y oro
-export const cartaFina = (c) => (memo[`f${c}`] ||= uri(dibujaCarta(c, true)))
-export const DORSO_FINO = uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><defs><pattern id="q" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="#17131d"/><path d="M0 0h16M0 0v16" stroke="#8a6a24" stroke-width="2.400"/></pattern></defs><rect x="1.500" y="1.500" width="97" height="137" rx="13" fill="#fff4d9" stroke="#8a6a24" stroke-width="2"/><rect x="8" y="8" width="84" height="124" rx="8" fill="url(#q)" stroke="#d3a33a" stroke-width="2.400"/><circle cx="50" cy="70" r="26" fill="#17131d" stroke="#ffd45a" stroke-width="3.400"/><path d="M50 60c-3-7-10-9-14-8 5 1 8 4 9 8-4-3-9-2-11 1 5-1 10 1 12 4h8c2-3 7-5 12-4-2-3-7-4-11-1 1-4 4-7 9-8-4-1-11 1-14 8Z" fill="#ffd45a"/><ellipse cx="50" cy="77" rx="10.500" ry="13" fill="#ffd45a"/><path d="m42 71 14 13M58 71 44 84" stroke="#17131d" stroke-width="2"/></svg>')

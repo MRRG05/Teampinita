@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { fanfarria } from '../fanfarria'
 import { synth } from '../games/sfx'
-import { DORSO, HECHO, TIROS, esFarol, nombreMano } from '../poker'
+import { HECHO, TIROS, esFarol, nombreMano } from '../poker'
 import { PINITA } from '../tiendaArt'
 
 // Animaciones de la mesa de póker. Compara cada foto de la mesa con la anterior y pinta encima lo que ha pasado; no manda nada ni cambia el juego.
@@ -89,7 +89,7 @@ export function crearFx(capa, tapete) {
   return F
 }
 
-export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra, mazo: suyo, dorso = DORSO }) {
+export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra, mazo: suyo, dorso }) {
   const prev = useRef(null), visto = useRef(0), tirado = useRef({})
   const C = useRef(null)
   C.current = { sitio, nombre, alfombra, suyo, dorso }

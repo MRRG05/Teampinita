@@ -8,16 +8,17 @@ import { fanfarria } from '../fanfarria'
 import { sfx } from '../games/sfx'
 import { LOGOS } from '../logos'
 import { lookDe, useLook } from '../looks'
-import { DORSO, DORSO_FINO, GESTOS, HECHO, MANOS, TIROS, cartaFina, cartaSrc, cinco, montos, esFarol, nombreMano, paloSrc, probabilidades, rango } from '../poker'
+import { GESTOS, HECHO, MANOS, TIROS, cartaSrc, cinco, dorsoSrc, montos, esFarol, nombreMano, paloSrc, probabilidades, rango, useBaraja } from '../poker'
 import { PINITA } from '../tiendaArt'
 import { ask, notify, useWakeLock } from '../ui'
+import { BotonBaraja } from './Barajas'
 import { Fichas } from './Casino'
 import { Pin } from './CasinoHoy'
 import { llega, son, suspense, usePokerFx } from './pokerFx'
 import './poker.css'
 
-const Baraja = createContext(false) // true: la baraja del crupier
-export const Carta = ({ c, cls = '', style }) => { const fina = useContext(Baraja); return <img className={`pk-c ${cls}`} style={style} src={c == null ? (fina ? DORSO_FINO : DORSO) : fina ? cartaFina(c) : cartaSrc(c)} alt="" draggable={false} /> }
+export const Baraja = createContext('royal') // con qué baraja se pintan las cartas
+export const Carta = ({ c, cls = '', style }) => { const b = useContext(Baraja); return <img className={`pk-c ${cls}`} style={style} src={c == null ? dorsoSrc(b) : cartaSrc(c, b)} alt="" draggable={false} /> }
 // Una carta de la mesa: cae boca abajo y se da la vuelta. Con lenta, se hace de rogar
 const Volteo = ({ c, cls = '', i = 0, lenta }) => <span className={`pk-v ${lenta ? 'lenta' : ''} ${cls}`} style={{ '--i': i }}><span><Carta c={c} /><Carta cls="dorso" /></span></span>
 const viva = (s) => s.status === 'in' || s.status === 'allin'
@@ -75,7 +76,7 @@ export default function Poker({ A, me, d, reload, mesa, onMesa }) {
       </div>
       {A.pokerMarca && <Marca A={A} me={me} d={d} en={en} />}
       <Chuleta gran={gran} />
-      {en && <Mesa A={A} me={me} d={d} id={en} onClose={() => { setEn(null); reload() }} />}
+      {en && <Mesa A={A} me={me} d={d} id={en} reload={reload} onClose={() => { setEn(null); reload() }} />}
     </>
   )
 }
@@ -105,7 +106,7 @@ function Elfos({ A, me, d, reload, saldo, alSalir, ya }) {
         <Fichas value={bet} onChange={setN} max={saldo} opts={FICHAS_ELFOS} todo={false} />
         <button className="cs-go" disabled={busy || bet < 20} onClick={() => entra()}>{bet < 20 ? 'Hacen falta 20 piñitas' : `Sentarme con ${bet}`}</button>
       </> : <button className="cs-go" onClick={() => { sfx.tap(); setElige(true) }}>Practicar</button>}
-      {en && <Mesa A={E} me={me} d={con} id="elfos" onClose={() => { setEn(false); mira(); alSalir(); reload() }} />}
+      {en && <Mesa A={E} me={me} d={con} id="elfos" reload={reload} onClose={() => { setEn(false); mira(); alSalir(); reload() }} />}
     </div>
   )
 }
@@ -264,7 +265,7 @@ function cadaCuanto(t, id) {
   return t.turn && sig === yo ? 1200 : 2000
 }
 
-function Mesa({ A, me, d, id, onClose }) {
+function Mesa({ A, me, d, id, reload, onClose }) {
   const [t, setT] = useState(null)
   const [mal, setMal] = useState(0) // peticiones seguidas sin respuesta
   const [vis, setVis] = useState({}) // cartas de la mesa ya destapadas al final de la mano
@@ -297,7 +298,8 @@ function Mesa({ A, me, d, id, onClose }) {
   useWakeLock(!!yo)
   const cap = t?.cap || 8, grande = cap > 8, segs = t?.secs || 30, crupier = CON_CRUPIER.includes(t?.id), sitios = crupier ? (grande ? SITIOS14_C : SITIOS_C) : grande ? SITIOS14 : SITIOS
   const base = yo?.seat || 1, donde = (seat) => { const r = (seat - base + cap) % cap; return { cara: yo && r === 0 ? [50, 103] : sitios[r][0], apuesta: sitios[r][1] } }
-  const fx = usePokerFx(t, { capa, tapete, sitio: donde, meId: me.id, nombre: (s) => corto(quien(d, s.id).name), alfombra: (s) => !!lookDe(quien(d, s.id).name)?.entrada, ...(crupier && { mazo: MAZO, dorso: DORSO_FINO }) })
+  const deMesa = crupier ? 'dorada' : 'royal', baraja = useBaraja(useLook(me.name)?.baraja, deMesa)
+  const fx = usePokerFx(t, { dorso: dorsoSrc(baraja), capa, tapete, sitio: donde, meId: me.id, nombre: (s) => corto(quien(d, s.id).name), alfombra: (s) => !!lookDe(quien(d, s.id).name)?.entrada, ...(crupier && { mazo: MAZO }) })
   useEffect(() => {
     if (!t) return
     if (sentado.current && !yo && !saliendo.current) notify('Te has levantado de la mesa por no contestar. Tus piñitas han vuelto a tu saldo.')
@@ -386,8 +388,8 @@ function Mesa({ A, me, d, id, onClose }) {
     : show ? '¡Todas las fichas dentro!' : t.stage === 'wait' ? (t.seats.length < 2 ? 'Esperando a que se siente alguien más' : 'Esperando fichas') : ''
   const aviso = !yo ? 'Estás mirando la partida' : yo.leaving ? 'Te levantas al acabar la mano' : t.stage === 'wait' ? 'La mano empieza cuando haya dos con fichas' : show ? (t.next > 1 ? 'Siguiente mano en unos segundos' : 'Repartiendo…') : yo.status === 'out' ? 'Entras en la siguiente mano' : yo.status === 'fold' ? 'Te has retirado de esta mano' : yo.status === 'allin' ? 'Vas con todo. A ver qué sale…' : turno ? `Le toca a ${N(turno)}` : ''
   return (
-    <Baraja.Provider value={crupier}><div className="pk-show" role="dialog" aria-modal="true">
-      <div className="pk-top"><button onClick={salir}>{yo ? 'Levantarme' : 'Salir'}</button><span><b>{t.name}</b><small>{mal > 2 ? 'Sin conexión, reintentando…' : t.libre ? t.prestado ? `${t.prestado} de tus fichas son de la casa` : `Hoy llevas ${firma(t.hoy || 0)}, tope ${t.tope}` : `Ciegas de ${t.sb} y ${t.bb}${t.sube ? `, a ${t.sube.sb} y ${t.sube.bb} en ${Math.max(1, Math.ceil(t.sube.en / 60))} min` : ''}`}</small></span><button aria-label="Qué gana a qué" onClick={() => setAbre('ayuda')}>?</button></div>
+    <Baraja.Provider value={baraja}><div className="pk-show" role="dialog" aria-modal="true">
+      <div className="pk-top"><button onClick={salir}>{yo ? 'Levantarme' : 'Salir'}</button><span><b>{t.name}</b><small>{mal > 2 ? 'Sin conexión, reintentando…' : t.libre ? t.prestado ? `${t.prestado} de tus fichas son de la casa` : `Hoy llevas ${firma(t.hoy || 0)}, tope ${t.tope}` : t.sube ? `Ciegas ${t.sb}/${t.bb}, en ${Math.max(1, Math.ceil(t.sube.en / 60))} min ${t.sube.sb}/${t.sube.bb}` : `Ciegas de ${t.sb} y ${t.bb}`}</small></span><BotonBaraja A={A} me={me} d={d} reload={reload} mesa={deMesa} /><button aria-label="Qué gana a qué" onClick={() => setAbre('ayuda')}>?</button></div>
       <div ref={tapete} className={`pk-tapete ${last && !fin ? 'tenso' : ''} ${tapadas || (!show && t.seats.some((s) => s.status === 'allin')) ? 'pk-arde' : ''} ${grande ? 'gran' : ''} ${crupier ? 'concrupier' : ''}`}>
         <Tapete de={lookDe(me.name)?.tapete && yo ? me.name : reparte && quien(d, reparte.id).name} gran={grande} noche={crupier && !grande} />
         {crupier && <Crupier t={t} fin={fin} ganan={ganan} nombre={(s) => corto(quien(d, s.id).name)} mira={(seat) => donde(seat).cara[0]} />}

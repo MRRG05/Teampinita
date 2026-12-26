@@ -29,6 +29,7 @@ export const fmtCuota = (n) => `x${String(n).replace('.', ',')}`
 
 export const TIENDA = {
   lujo: { name: 'Lujo', icon: '💎', items: { ventisca: 'Marco de ventisca', tapete: 'Tapete de póker propio', magnate: 'Magnate de la piñita', 'marco-aurora': 'Marco de aurora boreal', 't-mito': 'Leyenda de Team Piñita', alfombra: 'Alfombra roja', diamantes: 'Corona de diamantes', trono: 'Trono de oro', 'marco-dragon': 'Marco del dragón de oro' } },
+  baraja: { name: 'Barajas', icon: '🃏', items: { 'baraja-elegante': 'Royal elegante', 'baraja-retro': 'Retro Casino', 'baraja-neon': 'Neón Casino', 'baraja-fiesta': 'Piñita Fiesta', 'baraja-lujosa': 'Royal lujosa', 'baraja-barroca': 'Royal barroca' } },
   gorro: { name: 'Gorros', icon: '🎩', items: { santa: 'Papá Noel', reno: 'Rodolfo', cotillon: 'Cotillón', elfo: 'Elfo currante', gafas: 'Me da igual', cordobes: 'Señorito', pina: 'Piña entera', corona: 'Corona' } },
   marco: { name: 'Marcos', icon: '⭕', items: { nieve: 'Nevada', espumillon: 'Espumillón', luces: 'Lucecitas', fuego: 'En llamas', oro: 'Oro macizo',
     'marco-caramelo': 'Bastón de caramelo', 'marco-bolas': 'Bolas del árbol', 'marco-acebo': 'Corona de acebo', 'marco-lunares': 'De lunares', 'marco-pina': 'Hecho una piña', 'marco-palos': 'Baraja', 'marco-azulejo': 'Azulejo de Triana', 'marco-rosco': 'Rosco de Reyes', 'marco-fichas': 'Fichas de casino', 'marco-neon': 'Neón', 'marco-galaxia': 'Galaxia' } },
