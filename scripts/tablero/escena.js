@@ -17,11 +17,11 @@ function monta(zonas, solo) {
     losa(b, 0, 1.3, vip ? '#e8ae2e' : '#efe6d0', { n: 0.2, v: 0 }); const cx = z.x, cz = g(z.y); losa(b.map((p) => [cx + (p[0] - cx) * (vip ? 0.93 : 0.968), cz + (p[1] - cz) * (vip ? 0.93 : 0.968)]), 1.1, 0.5, c, { n, v: 0, e: suelo === 'calle' || suelo === 'plaza' ? -4 : 0 })
     const corte = (y) => { const X = b.flatMap((p, k) => { const q = b[(k + 1) % b.length], t = (y - p[1]) / (q[1] - p[1]); return t >= 0 && t <= 1 ? [p[0] + (q[0] - p[0]) * t] : [] }); return Math.min(cx - Math.min(...X), Math.max(...X) - cx) }
     const mx = Math.min(corte(cz - 28), corte(cz + 20), corte(cz)), mz = Math.min(cz - Math.min(...b.map((p) => p[1])), Math.max(...b.map((p) => p[1])) - cz)
-    const s = Math.min(1.45, mx / 35.5, mz / 39); en(cx, 1.6, cz + 5 * s, 0, E[z.d] || E.taller, s)
-    // Si sobra terreno por arriba o por abajo, arbolado
-    if (z.base == null) for (let y = 14; y < H; y += 21) for (let x = 14 + (y % 2) * 9; x < W; x += 23) { const px = x + az(-4, 4), py = y + az(-4, 4); if (Math.abs(py - z.y) < 56) continue; let dentro = true; b.forEach((p, k) => { const q = b[(k + 1) % b.length], t = Math.max(0, Math.min(1, ((px - p[0]) * (q[0] - p[0]) + (g(py) - p[1]) * (q[1] - p[1])) / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 || 1))); if (Math.hypot(px - p[0] - t * (q[0] - p[0]), g(py) - p[1] - t * (q[1] - p[1])) < 9) dentro = false }); if (!dentro || !b.reduce((c, p, k) => { const q = b[(k + 1) % b.length]; return (p[1] > g(py)) !== (q[1] > g(py)) && px < ((q[0] - p[0]) * (g(py) - p[1])) / (q[1] - p[1]) + p[0] ? !c : c }, false)) continue; const h = az(4); if (h < 2.6) en(px, 1.6, g(py), 0, () => P.pino(0, 0, az(0.9, 1.35), { luces: h < 1, y: 0 })); else if (h < 3.4) en(px, 1.6, g(py), 0, () => P.muneco(0, 0, 1.1)) }
-    // Jardín nevado a los lados de las casas
-    if (z.base != null) for (const k of [-1, 1]) for (const [x, y, q] of [[62, -16, 0], [84, 16, 1], [104, -20, 0], [92, -8, 3], [66, 26, 2]]) en(cx + k * x, 1.6, cz + y, 0, () => { if (q === 1) P.muneco(0, 0, 1.5); else if (q === 2) { P.farola(0, 0, 1.5); P.regalo(4, 2, 3.2, z.base ? '#2b6fc2' : '#d63a63', '#ffd23f', 2) } else if (q === 3) { P.regalo(0, 0, 4, '#d94a3d', '#ffd23f', 3); P.regalo(4.5, 2, 3, '#2f8f5b', '#fff3cf', 2) } else P.pino(0, 0, 1.75, { luces: true, y: 0 }) })
+    const casa = z.base != null, s = Math.min(casa ? 1.3 : 1.2, mx / 35.5, casa ? 9 : mz / 39); en(cx, 1.6, casa ? cz - g(34) : cz + 2, 0, E[z.d] || E.taller, s)
+    // Si sobra terreno a los lados, arbolado
+    if (z.base == null) for (let y = 14; y < H; y += 21) for (let x = 14 + (y % 2) * 9; x < W; x += 23) { const px = x + az(-4, 4), py = y + az(-4, 4); if (Math.abs(px - z.x) < 47 && Math.abs(py - z.y) < 60) continue; if (py > z.y + 12 && Math.abs(px - z.x) < 64) continue; let dentro = true; b.forEach((p, k) => { const q = b[(k + 1) % b.length], t = Math.max(0, Math.min(1, ((px - p[0]) * (q[0] - p[0]) + (g(py) - p[1]) * (q[1] - p[1])) / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 || 1))); if (Math.hypot(px - p[0] - t * (q[0] - p[0]), g(py) - p[1] - t * (q[1] - p[1])) < 9) dentro = false }); if (!dentro || !b.reduce((c, p, k) => { const q = b[(k + 1) % b.length]; return (p[1] > g(py)) !== (q[1] > g(py)) && px < ((q[0] - p[0]) * (g(py) - p[1])) / (q[1] - p[1]) + p[0] ? !c : c }, false)) continue; const h = az(4); if (h < 2.6) en(px, 1.6, g(py), 0, () => P.pino(0, 0, az(0.9, 1.35), { luces: h < 1, y: 0 })); else if (h < 3.4) en(px, 1.6, g(py), 0, () => P.muneco(0, 0, 1.1)) }
+    // Jardín nevado por encima y por debajo de las casas. En medio van las fichas de quien está en la base
+    if (z.base != null) for (const [x, y, q] of [[-26, -112, 0], [-31, -84, 2], [-8, -96, 1], [12, -88, 0], [-28, 104, 0], [-8, 108, 1], [16, 100, 3], [-30, 124, 2]]) en(cx + (z.base ? -x : x), 1.6, cz + g(y), 0, () => { if (q === 1) P.muneco(0, 0, 1.5); else if (q === 2) { P.farola(0, 0, 1.5); P.regalo(4, 2, 3.2, z.base ? '#2b6fc2' : '#d63a63', '#ffd23f', 2) } else if (q === 3) { P.regalo(0, 0, 4, '#d94a3d', '#ffd23f', 3); P.regalo(4.5, 2, 3, '#2f8f5b', '#fff3cf', 2) } else P.pino(0, 0, 1.75, { luces: true, y: 0 }) })
   })
   // Calles, con un detalle en cada cruce
   losa([[0, 0], [W, 0], [W, g(H)], [0, g(H)]], -1, 1, '#a89d8e', { n: 0.2, v: 0 })
@@ -31,23 +31,7 @@ function monta(zonas, solo) {
   for (const [x, z, w, d, e] of [[W / 2, -m / 2, W + 2 * m, m, -2], [W / 2, h + m / 2, W + 2 * m, m, -2], [-m / 2, h / 2, m, h, -3], [W + m / 2, h / 2, m, h, -3]]) { caja(x, -7, z, w, 9.5, d, '#8a4f2a', { e, v: 0 }); const hor = w > d; for (const k of [-0.42, 0.42]) caja(x + (hor ? 0 : k * m), 2.3, z + (hor ? k * m : 0), hor ? w : 1.5, 1, hor ? 1.5 : d, '#d9a441', { v: 0 }) }
   for (const x of [-m / 2, W + m / 2]) for (const z of [-m / 2, h + m / 2]) { cil(x, 2, z, 8, 8, 1.6, '#e0ae45', {}, 24); cil(x, 3.4, z, 5.6, 5, 1.6, '#b3202f', {}, 20); bola(x, 5, z, [3.2, 1.5, 3.2], '#e0ae45') ; for (let i = 0; i < 8; i++) bola(x + Math.cos(i * 0.785) * 6.8, 3.7, z + Math.sin(i * 0.785) * 6.8, 0.8, '#fff0bf', {}, 7) }
   // Mesa
-  caja(W / 2, -8, h / 2, 900, 1, 1700, '#7a4a2b', { e: -1, v: 0 })
-  // Rótulo de madera con nieve y acebo
-  const rz = g(-47)
-  en(W / 2, -7, rz, 0, () => {
-    P.losa([[-168, -20], [168, -20], [178, 0], [168, 20], [-168, 20], [-178, 0]], 0, 8, '#9a5b30', { e: -2, b: 1.2, v: 0 }); P.losa([[-158, -14.500], [158, -14.500], [165, 0], [158, 14.500], [-158, 14.500], [-165, 0]], 8.6, 1, '#6b3a1e', { e: -2, v: 0 })
-    for (const z of [-17.500, 17.500]) caja(0, 9, z, 330, 1.300, 1.600, '#e0ae45', { v: 0 })
-    for (let i = 0; i < 44; i++) { const x = -164 + i * 7.6; bola(x, 9.600, -20 + az(-1, 1), [az(4, 6), az(1.600, 2.800), az(2.600, 3.800)], '#fdfdfb', { v: 0.01 }) }
-    for (const k of [-1, 1]) en(k * 168, 9, 2, 0, () => { for (let i = 0; i < 9; i++) { const a = i * 0.7; bola(Math.cos(a) * 7, 1, Math.sin(a) * 7, [5, 0.700, 2.200], ['#2c6b43', '#38875a'][i % 2], { r: [0, -a, 0], n: 0.15 }, 10) } for (const [x, z] of [[0, 0], [3, 2.500], [-2.600, 2.800]]) bola(x, 2.600, z, 2.300, '#d4283a') })
-  })
-  // Cosas sueltas en la mesa
-  const dado = (x, y, r, c = '#e9c793', p = '#3b2416') => en(x, -7, g(y), r, () => { pon(new P_Caja(9, 9, 9), 0, 4.500, 0, c, { v: 0.02 }); const q = (a, b) => cil(a, 9, b, 0.95, 0.95, 0.15, p, {}, 10); for (const [a, b] of [[-2.400, -2.400], [2.400, 2.400], [0, 0], [2.400, -2.400], [-2.400, 2.400]].slice(0, 1 + Math.floor(az(5)))) q(a, b); for (const b of [-1.800, 1.800]) cil(b, 4.500 + b, 4.500, 0.900, 0.900, 0.150, p, { r: [1.57, 0, 0] }, 10) })
-  const ramo = (x, y, r, l = 30) => en(x, -7, g(y), r, () => { P.tubo([[0, 1, 0], [l / 2, 1.600, 2], [l, 1, 0]], 0.7, '#6b4327'); for (let i = 0; i < 90; i++) { const t = az(l), a = az(6.28), k = az(4, 7); caja(t, 1.300 + Math.sin(a) * 0.6, 0, 0.500, 0.500, k, ['#2c6b43', '#38875a', '#25593a'][i % 3], { r: [0, az(-0.9, 0.9) + (i % 2 ? Math.PI : 0), 0], n: 0.250 }); } for (const t of [0.3, 0.55, 0.75]) bola(l * t, 3, az(-2, 3), 2.200, '#d4283a') })
-  ramo(-14, 24, 1.4, 34); ramo(412, H, -1.7, 34); ramo(120, H + 24, 0.1, 40); ramo(-18, -78, -0.35, 40); ramo(386, -84, 0.35, 40)
-  for (const [x, y, r] of [[30, H + 27, 0.4], [46, H + 22, 1.1], [330, H + 26, 0.7]]) dado(x, y, r)
-  const M2 = (x, y, r, c) => en(x, -7, g(y), r, () => { losa([[-4.500, 0], [4.500, 0], [2.600, -5.500], [5.200, -7.600], [4.300, -9.600], [1.800, -9.200], [2.400, -12], [0, -13.800], [-2.400, -12], [-1.800, -9.200], [-4.300, -9.600], [-5.200, -7.600], [-2.600, -5.500]], 0, 3.500, c, { b: 0.4, v: 0 }) })
-  M2(-18, 300, 0.5, '#d63a63'); M2(-17, 330, -0.7, '#d63a63'); M2(419, 420, 0.4, '#2b6fc2'); M2(418, 452, -0.5, '#2b6fc2'); M2(270, H + 31, 1.4, '#2b6fc2'); M2(292, H + 26, 0.3, '#d63a63')
-  for (const [x, y, c] of [[-18, 470, '#e4b53c'], [-16, 482, '#d94a3d'], [418, 220, '#e4b53c'], [417, 234, '#2f8f5b'], [212, H + 27, '#e4b53c'], [224, H + 31, '#3f6b9c']]) en(x, -7, g(y), 0, () => { cil(0, 0, 0, 6, 6, 1.800, c, {}, 24); cil(0, 1.700, 0, 4.500, 4.500, 0.400, '#fff3cf', {}, 24) })
+  caja(W / 2, -8, h / 2, 1400, 1, 1300, '#7a4a2b', { e: -1, v: 0 })
 }
 // El sitio de una batalla, visto desde la calle: el mismo edificio, una plaza despejada delante y el barrio detrás
 function montaEscena(z, i) {
@@ -76,15 +60,15 @@ vec3 base(vec3 c,vec3 p,vec3 n,vec2 a){
 const mat = (fragmentShader, uniforms, o = {}) => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: o.vs || VS, fragmentShader, uniforms, blending: NoBlending, ...o })
 const VQ = `precision highp float; in vec3 position; out vec2 u; void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`
 
-window.pinta = async ({ prueba, zonas, solo, rotulos = {}, k = 1, pasadas = 24, sombra = 2048, zona, escena, semilla = 1 }) => {
+window.pinta = async ({ prueba, zonas, solo, rotulos = {}, k = 1, pasadas = 24, sombra = 2048, zona, escena, semilla = 1}) => {
   P.pos.length = P.nor.length = P.col.length = P.aux.length = 0; await P.carga(rotulos); escena ? montaEscena(zonas[zona], zona) : monta(zonas, solo)
   let V = VISTA; if (zona != null) { const z = zonas[zona]; V = { x: z.x - 62, y: z.y - 62, w: 124, h: 124 } }
-  if (escena) V = { x: -50, y: 0, w: 100, h: 154 }
+  if (escena) V = { x: -105, y: 0, w: 210, h: 100 }
   const w = Math.round(V.w * k), h = Math.round(V.h * k), R = new WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); R.setSize(w, h, false); R.autoClear = true
   const geo = new BufferGeometry(); for (const [n, a, s] of [['position', P.pos, 3], ['normal', P.nor, 3], ['color', P.col, 3], ['aux', P.aux, 2]]) geo.setAttribute(n, new Float32BufferAttribute(a, s))
   const malla = new Mesh(geo); malla.frustumCulled = false; const esc = new Scene(); esc.add(malla)
   let cam = new OrthographicCamera(-V.w / 2, V.w / 2, V.h / 2, -V.h / 2, 1, 6000), cx = V.x + V.w / 2, cz = g(V.y + V.h / 2); cam.position.set(cx, 2000 * SE, cz + 2000 * CE); cam.lookAt(cx, 0, cz); cam.updateMatrixWorld()
-  if (escena) { cam = new PerspectiveCamera(34.4, w / h, 20, 1200); cam.position.set(0, 88, 214); cam.lookAt(0, 0, 12); cam.updateMatrixWorld() }
+  if (escena) { cam = new PerspectiveCamera(26, w / h, 20, 1200); cam.position.set(0, 66, 214); cam.lookAt(0, 12.6, 0); cam.updateMatrixWorld() }
   const F = escena ? cam.position.clone().sub(new Vector3(0, 0, 12)).normalize() : new Vector3(0, SE, CE)
   const rt = (o = {}) => new WebGLRenderTarget(w, h, { type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter, ...o })
   const suma = rt({ type: FloatType, depthBuffer: false }), pasa = rt(), gb = rt({ type: FloatType }), tinta = rt({ type: FloatType, depthBuffer: false }), som = new WebGLRenderTarget(sombra, sombra, { depthTexture: new DepthTexture(sombra, sombra, FloatType) })
@@ -102,7 +86,7 @@ window.pinta = async ({ prueba, zonas, solo, rotulos = {}, k = 1, pasadas = 24, 
   const L = new Vector3(), centro = escena ? new Vector3(0, 0, -20) : zona != null ? new Vector3(cx, 0, cz) : new Vector3(W / 2, 0, g(H / 2)), rad = escena ? 230 : zona != null ? 120 : 640
   for (let i = 0; i < pasadas; i++) {
     const s = i + semilla * 7919, a = (s * 0.7548776662) % 1, b = (s * 0.5698402909) % 1, sol = i % 3 === 0
-    if (sol) { L.set(-0.62 + (a - 0.5) * 0.12, 0.95, -0.12 + 0.5 + (b - 0.5) * 0.12).normalize(); mB.uniforms.Lc.value.set(1, 0.87, 0.66).multiplyScalar(3 * 1.12) } else { const y = 0.12 + 0.88 * a, r = Math.sqrt(1 - y * y), f = b * 6.2832; L.set(r * Math.cos(f), y, r * Math.sin(f)); mB.uniforms.Lc.value.set(0.78, 0.88, 1.06).multiplyScalar(1.5 * 0.86) }
+    if (sol) { L.set(-0.62 + (a - 0.5) * 0.12, 0.95, 0.38 + (b - 0.5) * 0.12).normalize(); mB.uniforms.Lc.value.set(1, 0.87, 0.66).multiplyScalar(3 * 1.12) } else { const y = 0.12 + 0.88 * a, r = Math.sqrt(1 - y * y), f = b * 6.2832; L.set(r * Math.cos(f), y, r * Math.sin(f)); mB.uniforms.Lc.value.set(0.78, 0.88, 1.06).multiplyScalar(1.5 * 0.86) }
     lc.left = lc.bottom = -rad; lc.right = lc.top = rad; lc.position.copy(centro).addScaledVector(L, 1500); lc.up.set(0, 0, 1); lc.lookAt(centro); lc.updateMatrixWorld(); lc.updateProjectionMatrix(); LPV.multiplyMatrices(lc.projectionMatrix, lc.matrixWorldInverse); mB.uniforms.L.value.copy(L)
     dib(esc, mS, som); jit(i + 1); dib(esc, mB, pasa); dib(eq, mA, suma, false)
   }

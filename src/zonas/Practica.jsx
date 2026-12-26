@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { sfx } from '../games/sfx'
+import Aprende from './Aprende'
 import Equipos from './Equipos'
 import { Cara } from './Tablero'
 import Zonas from './Zonas'
@@ -38,7 +39,7 @@ function empieza(M, gente, yo) {
 export default function Practica({ T, M, yo, onSalir }) {
   const CLAVE = `tp_quintowar_practica_${yo}`
   const [d, setD] = useState(() => { try { const x = JSON.parse(localStorage.getItem(CLAVE)); if (x?.S.o.length === M.zonas.length && x.S.J[yo].name === T.gente[yo][0]) return x } catch { /* se empieza otra */ } return empieza(M, T.gente, yo) })
-  const [rev, setRev] = useState(null), [equipos, setEquipos] = useState(false), [rival, setRival] = useState(false), [n, setN] = useState(0), [abierto, setAbierto] = useState(false)
+  const [rev, setRev] = useState(null), [equipos, setEquipos] = useState(false), [rival, setRival] = useState(false), [n, setN] = useState(0), [abierto, setAbierto] = useState(false), [normas, setNormas] = useState(false)
   const { S, plan } = d, mio = S.J[yo].eq, fin = S.turno > TURNOS
   useEffect(() => { try { localStorage.setItem(CLAVE, JSON.stringify(d)) } catch { /* sin sitio donde guardar, se juega igual */ } }, [d])
   useEffect(() => { setRival(false); const t = setTimeout(() => setRival(true), 9000); return () => clearTimeout(t) }, [S.turno])
@@ -73,9 +74,10 @@ export default function Practica({ T, M, yo, onSalir }) {
           <small>Práctica, turno {S.turno} de {TURNOS}</small>
           <Cara j={S.J[yo]} s={84} jefe={S.turno === 2} />
           <h3>{titulo}</h3><p>{texto}</p>
-          <button className="zo-btn" onClick={() => { sfx.start(); setD((a) => ({ ...a, visto: true })) }}>{S.turno === 1 ? 'Empezar' : 'Vamos'}</button>
+          <div className="zo-pie"><button className="zo-btn papel" onClick={() => { sfx.tap(); setNormas(true) }}>Ver las normas</button><button className="zo-btn" onClick={() => { sfx.start(); setD((a) => ({ ...a, visto: true })) }}>{S.turno === 1 ? 'Empezar' : 'Vamos'}</button></div>
         </div></div>
       )}
+      {normas && <div className="zo-velo de-normas"><Aprende T={T} M={M} yo={yo} libro onFin={() => setNormas(false)} onSalir={() => setNormas(false)} /></div>}
     </>
   )
 }

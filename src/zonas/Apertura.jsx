@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { synth } from '../games/sfx'
 import { son } from './escena/son'
-import { src } from './Tablero'
+import { Figura } from './figuras'
 import { tablero } from './sitio'
 import { EQ } from './textos'
 
@@ -32,7 +32,7 @@ export function Choque({ S, T, fase, onSalta }) {
   return (
     <div className={`zo-choque ${fase}`} onClick={onSalta} role="button" aria-label="Saltar la entrada">
       {fase !== 'fichas' && [0, 1].map((e) => (
-        <section key={e} className={`e${e}`}><h3>{EQ[e]}</h3><ul>{S.J.filter((j) => j.eq === e).map((j, i) => <li key={j.id} style={{ '--i': i }}><img src={src(j, 'happy')} alt="" /></li>)}</ul></section>
+        <section key={e} className={`e${e}`}><h3>{EQ[e]}</h3><ul>{S.J.filter((j) => j.eq === e && !j.extra).map((j, i) => <li key={j.id} style={{ '--i': i }}><Figura j={j} /></li>)}</ul></section>
       ))}
       {fase !== 'fichas' && <><i className="chispa" aria-hidden="true" /><h2>{T.titulo[0]}</h2></>}
       <small>Toca para saltar</small>

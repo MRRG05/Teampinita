@@ -1,7 +1,7 @@
 // El mapa sale solo de los datos: cada zona es un punto con nombre, tipo y valor, y aquí se reparte el terreno entre ellas.
 // Dos zonas son vecinas si se tocan. Las calles son el hueco que queda entre zona y zona.
 // x/y son las del dibujo: lo que se ve en el móvil y lo que usa scripts/tablero para pintar la maqueta.
-export const W = 400, H = 560, CALLE = 5.5
+export const W = 620, H = 400, CALLE = 5.5
 
 // Se queda con la parte del polígono que está más cerca de a que de b, dejando un margen m
 function corta(pol, a, b, m = 0) {
@@ -41,7 +41,7 @@ export function creaMapa(zonas) {
   const borde = zonas.map((a) => redondea(zonas.reduce((p, b) => (a === b ? p : corta(p, a, b, CALLE)), marco(CALLE))))
   return { zonas, vec, borde, cruces, d: borde.map(traza), base: [0, 1].map((e) => zonas.findIndex((z) => z.base === e)) }
 }
-// Lo que abarca la imagen del tablero, con el marco, la mesa y el rótulo
-export const VISTA = { x: -27, y: -92, w: W + 54, h: H + 130 }
+// Lo que abarca la imagen del tablero, con el marco. El mapa va tumbado: ellas a la izquierda y ellos a la derecha
+export const VISTA = { x: -16, y: -16, w: W + 32, h: H + 32 }
 // El nombre con su artículo, si lo lleva: «el Metro»
 export const la = (z) => (z.a ? `${z.a} ${z.n}` : z.n)

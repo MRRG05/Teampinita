@@ -19,53 +19,21 @@ export function en(c, x, y, s, g, f) { c.save(); c.translate(x, y); if (g) c.rot
 export function letra(c, t, x, y, px, f = '#fff', s = TINTA, l = px * 0.24, fam = "'Vollkorn SC', Georgia, serif", w = 900) { c.font = `${w} ${px}px ${fam}`; c.textAlign = 'center'; c.textBaseline = 'middle'; if (s) { c.strokeStyle = s; c.lineWidth = l; c.lineJoin = 'round'; c.strokeText(t, x, y) } c.fillStyle = f; c.fillText(t, x, y) }
 export const sombra = (c, x, y, a, k = 0.26) => ovalo(c, x, y, a, a * 0.27, `rgba(40,30,60,${k})`)
 
-// ---------- muñecos ----------
-// Una extremidad: línea gorda con contorno y manopla
-function brazo(c, x, y, g, l, color, guante, algo) {
-  c.save(); c.translate(x, y); c.rotate(-g)
-  c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, l); c.strokeStyle = TINTA; c.lineWidth = 14; c.stroke(); c.strokeStyle = color; c.lineWidth = 10; c.stroke()
-  if (algo) { c.save(); c.translate(0, l + 5); c.rotate(g); algo(); c.restore() }
-  bola(c, 0, l + 3, 6.4, guante, TINTA, 2); c.restore()
-}
-// F: { eq, color, cara, extra, picaro }. o: { x, y (pies), s, dir, paso, alto, brazo, otro, gira, algo, feliz, mareo, buceo }
+// ---------- figuras ----------
+// Dónde tiene la mano en las poses en las que lleva algo, con los pies en 0,0 y mirando a la derecha
+const MANO = { usa: [39, -49], quieto: [-6, -42] }
+const poseDe = (o) => (o.paso != null ? (sin(o.paso) > 0 ? 'corre' : 'corre2') : o.algo ? 'usa' : 'quieto')
+// F: { hoja, marcos }. o: { x, y (pies), s, dir, pose, paso, alto, gira, algo, mareo, aplasta, t }. Las hojas las hace figuras.js: miran a la derecha y se les da la vuelta
+const PIXELES = 2.5 // por unidad, en las hojas de figuras.js
 export function persona(c, F, o) {
-  const { x, y, s = 1, dir = 1, paso = null, alto = 0, gira = 0, algo, feliz, mareo = 0, aplasta = 0 } = o, E = EQ[F.eq], tela = F.color, a1 = o.brazo ?? 0.35, a2 = o.otro ?? -0.35
-  if (!o.sinSombra) sombra(c, x, y, 25 * s * (1 - min(0.5, alto / 160)), 0.26 * (1 - min(0.7, alto / 160)))
-  c.save(); c.translate(x, y - alto); c.scale(s * (1 + aplasta * 0.2), s * (1 - aplasta * 0.2)); if (gira) { c.translate(0, -48); c.rotate(gira); c.translate(0, 48) }
-  const z = paso == null ? 0 : sin(paso), b = paso == null ? 0 : abs(cos(paso)) * 5; c.translate(0, -b); if (paso != null) c.rotate(dir * 0.09)
-  if (F.picaro) traza(c, `M-20 -66Q${-34 - dir * 8} -30 ${-31 - dir * 9 + z * 3} -4Q-14 -11 0 -7Q14 -11 ${31 - dir * 9 + z * 3} -4Q${34 - dir * 8} -30 20 -66z`, '#3b2a5e')
-  const guante = F.extra === 'muneco' ? '#7a5232' : F.picaro ? '#241a3a' : E.c, manga = F.extra === 'muneco' ? '#8a6242' : F.picaro ? '#4d3a78' : tela
-  brazo(c, -dir * 23, -55, dir * a2, 17, manga, guante, o.algo2)
-  if (F.extra === 'muneco') { ovalo(c, 0, -17, 27, 21, '#fbfdff', TINTA, 2); ovalo(c, 0, -47, 22, 19, '#fbfdff', TINTA, 2); for (const k of [-50, -41, -20, -12]) bola(c, dir * 2, k, 2, TINTA, null) } else {
-    const casco = F.extra === 'reno'
-    for (const k of [-1, 1]) { const d = k * z; en(c, k * 10 + d * dir * 5, -max(0, d) * 6, 1, d * dir * 0.35, () => { traza(c, 'M-7 -20h14v13h-14z', casco ? '#8f5a2c' : '#4a5170'); traza(c, `M-8 -8h15q3 0 3 5v4h-18z`, casco ? '#3a2a20' : F.picaro ? '#241a3a' : E.o) }) }
-    traza(c, 'M-27 -42Q-29 -13 -19 -11H19Q29 -13 27 -42z', F.picaro ? '#4d3a78' : tela); if (casco) ovalo(c, 0, -24, 13, 11, '#e6bd8c', null)
-    traza(c, 'M-22 -18Q0 -13 22 -18', null, '#0003', 3)
-  }
-  const cara = F.cara[feliz ? 1 : 0] || F.cara[0], lado = F.extra ? 80 : 84, yc = F.extra ? -122 : -122
-  en(c, 0, -60, 1, (o.cabeza || 0) + sin(o.t * 7 || 0) * 0.13 * mareo, () => {
-    c.translate(0, 60); if (cara) c.drawImage(cara, -lado / 2, yc, lado, lado)
-    if (F.picaro) { traza(c, 'M-28 -41Q-29 -62 -13 -67Q0 -57 13 -67Q29 -62 28 -41Q0 -34 -28 -41z', '#4d3a78'); traza(c, 'M-25 -91Q-12 -98 0 -92Q12 -98 25 -91Q25 -78 12 -79Q3 -80 0 -86Q-3 -80 -12 -79Q-25 -78 -25 -91z', '#1f1633', '#0d0819', 1.500); for (const k of [-1, 1]) { ovalo(c, k * 10.500, -87, 4.400, 3.400, '#fff', null); bola(c, k * 10.500 + dir * 1.2, -87, 1.900, '#1a1010', null) } }
-    if (mareo) { ovalo(c, -13, -76, 6, 3.500, 'rgba(255,60,60,.45)', null); ovalo(c, 13, -76, 6, 3.500, 'rgba(255,60,60,.45)', null); for (let i = 0; i < 3; i++) { const g = o.t * 4 + i * 2.1; estrella(c, cos(g) * 30, -121 + sin(g) * 7, 6, '#ffe25a') } }
-  })
-  if (!F.picaro) { traza(c, F.extra === 'muneco' ? 'M-18 -63Q0 -55 18 -63L18 -55Q0 -47 -18 -55z' : 'M-15 -66Q0 -58 15 -66L17 -57Q0 -49 -17 -57z', E.c); traza(c, `M${-dir * 8} -56l${-dir * 11} ${15 + z * 2}l${-dir * 8} -4l${dir * 8} -14z`, E.c) } else traza(c, 'M-19 -67Q0 -55 19 -67L22 -58Q0 -44 -22 -58z', '#5a3f94')
-  brazo(c, dir * 23, -55, dir * a1, 17, manga, guante, algo)
+  const { x, y, s = 1, dir = 1, paso = null, alto = 0, gira = 0, algo, mareo = 0, aplasta = 0, t = 0 } = o, pose = o.pose || poseDe(o), m = F.marcos?.[pose] || F.marcos?.quieto
+  if (!o.sinSombra) sombra(c, x, y, 29 * s * (1 - min(0.5, alto / 160)), 0.3 * (1 - min(0.7, alto / 160)))
+  const vive = pose === 'quieto' || pose === 'usa' ? sin(t * 2.6) * 0.012 : 0, b = paso == null ? 0 : abs(cos(paso)) * 6
+  c.save(); c.translate(x, y - alto - b * s); c.scale(s * (1 + aplasta * 0.2 - vive), s * (1 - aplasta * 0.2 + vive)); if (gira) { c.translate(0, -48); c.rotate(gira); c.translate(0, 48) }
+  if (F.hoja && m) { c.save(); c.scale(dir, 1); c.drawImage(F.hoja, m[0], m[1], m[2], m[3], -m[4] / PIXELES, -m[5] / PIXELES, m[2] / PIXELES, m[3] / PIXELES); c.restore() }
+  if (algo) { const [hx, hy] = MANO[pose] || MANO.usa; c.save(); c.translate(dir * hx, hy); algo(); c.restore() }
+  if (mareo) for (let i = 0; i < 4; i++) { const g = t * 4 + i * 1.57; estrella(c, cos(g) * 34, -122 + sin(g) * 8, 6.5, '#ffe25a') }
   c.restore()
-}
-// La vecina que pone el dado del barrio: bata, rulos y zapatilla en la mano
-export function vecina(c, { x, y, s = 1, dir = -1, t = 0, brazo: g = 0.5, zapa = true, alto = 0, gira = 0, triste }) {
-  sombra(c, x, y, 25 * s)
-  en(c, x, y - alto, s, gira, () => {
-    for (const k of [-1, 1]) { traza(c, `M${k * 9 - 5} -14h10v11h-10z`, '#f0c39c'); en(c, k * 10, -1, 0.42, 0, () => zapatilla(c)) }
-    brazo(c, dir * -21, -54, dir * -1.1, 14, '#e58fb4', '#f0c39c')
-    traza(c, 'M-19 -66Q-31 -40 -28 -11Q0 -5 28 -11Q31 -40 19 -66z', '#ef9fc2'); traza(c, 'M0 -64V-8M-24 -36Q0 -29 24 -36M-26 -22Q0 -15 26 -22', null, '#c9658f', 1.800); for (const [a, b] of [[-12, -46], [12, -46], [-15, -28], [15, -28], [-13, -15], [13, -15]]) { bola(c, a, b, 2.600, '#fff', null); bola(c, a, b, 1.100, '#f6c544', null) }
-    ovalo(c, 0, -87, 23, 22, '#f3cda9', TINTA, 2)
-    for (let i = 0; i < 7; i++) { const a = PI + (i / 6) * PI; en(c, cos(a) * 22, -91 + sin(a) * 19, 1, a, () => { traza(c, 'M-6 -7h12v14h-12z', '#7ec9d8'); traza(c, 'M-6 -2.500h12M-6 2.500h12', null, '#3b8595', 1.200) }) }
-    traza(c, 'M-17 -98Q0 -112 17 -98Q0 -103 -17 -98z', '#b9b4c4')
-    for (const k of [-1, 1]) { bola(c, k * 9, -87, 6.500, '#ffffffcc', '#7a3b2a', 2); bola(c, k * 9 + dir * 1.8, -87, 2.200, TINTA, null); traza(c, triste ? `M${k * 14} -96L${k * 4} -99` : `M${k * 14} -99L${k * 4} -95`, null, TINTA, 2.500) } traza(c, 'M-2.500 -87h5', null, '#7a3b2a', 2)
-    ovalo(c, 0, -80, 3, 2.400, '#e8a988', null); if (triste) traza(c, 'M-6 -71Q0 -76 6 -71', null); else traza(c, 'M-7 -75Q0 -66 7 -75z', '#8b2130', TINTA, 1.800)
-    brazo(c, dir * 21, -54, dir * g, 14, '#ef9fc2', '#f3cda9', zapa ? () => en(c, dir * 4, -3, 0.62, dir * -0.9 - 0.3 * sin(t * 9) * dir, () => zapatilla(c)) : null)
-  })
 }
 export function zapatilla(c) {
   traza(c, 'M-27 7Q-29 12 -23 12H24Q30 11 28 5z', '#8a5a34', TINTA, 2.500)
@@ -110,8 +78,8 @@ export function rayo(c, x, y, k, alto = 230) {
   for (const p of a.concat(b)) c.lineTo(...p); c.closePath(); c.lineJoin = 'round'; c.strokeStyle = 'rgba(255,214,60,.55)'; c.lineWidth = 20; c.stroke(); c.strokeStyle = '#b97a06'; c.lineWidth = 5; c.stroke(); c.fillStyle = '#fff6b8'; c.fill()
   for (let i = 0; i < 8; i++) { const g = (i / 8) * tau, q = frena(k) * 40; c.beginPath(); c.moveTo(x + cos(g) * q, y + sin(g) * q * 0.6); c.lineTo(x + cos(g) * (q + 11), y + sin(g) * (q + 11) * 0.6); c.strokeStyle = '#ffd21f'; c.lineWidth = 4; c.stroke() } c.globalAlpha = 1
 }
-export function confeti(c, k, w, h, cols, n = 60) { if (k <= 0) return; for (let i = 0; i < n; i++) { const v = 0.5 + azar(i) * 0.8, y = -20 + (k * v * h * 0.55) % (h + 60), x = (azar(i + 80) * w + sin(k * 3 + i) * 14); en(c, x, y, [1, cos(k * 9 * v + i)], i + k * 4, () => { c.fillStyle = cols[i % cols.length]; c.fillRect(-3.500, -5.500, 7, 11) }) } }
-export function copos(c, t, w, h, n = 26) { c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); for (let i = 0; i < n; i++) { const x = (azar(i) * w + sin(t + i) * 12 + w) % w, y = (azar(i + 50) * h + t * (26 + 30 * azar(i + 9))) % h, r = 1.300 + azar(i + 5) * 2; c.moveTo(x + r, y); c.arc(x, y, r, 0, tau) } c.fill() }
+export function confeti(c, k, w, h, cols, n = 90) { if (k <= 0) return; for (let i = 0; i < n; i++) { const v = 0.5 + azar(i) * 0.8, y = -20 + (k * v * h * 0.7) % (h + 60), x = (200 + (azar(i + 80) - 0.5) * w + sin(k * 3 + i) * 14); en(c, x, y, [1, cos(k * 9 * v + i)], i + k * 4, () => { c.fillStyle = cols[i % cols.length]; c.fillRect(-3.500, -5.500, 7, 11) }) } }
+export function copos(c, t, w, h, n = 48) { c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); for (let i = 0; i < n; i++) { const x = 200 + (azar(i) - 0.5) * w + sin(t + i) * 12, y = (azar(i + 50) * h + t * (26 + 30 * azar(i + 9))) % h, r = 1.300 + azar(i + 5) * 2; c.moveTo(x + r, y); c.arc(x, y, r, 0, tau) } c.fill() }
 
 // ---------- cosas ----------
 export function rollito(c, muerde = 0) { // el kebab enrollado en su papel
@@ -153,12 +121,12 @@ export const rueda = (c, g) => { traza(c, 'M-2 -8L14 -34L20 -30L4 -4z', '#5a3a24
 export function pila(c, k = 1) { traza(c, 'M-5 -29h10v6h-10z', '#c9d2d6'); traza(c, 'M-14 -24h28q3 0 3 3v44q0 3 -3 3h-28q-3 0 -3 -3v-44q0 -3 3 -3z', '#2b3440'); if (k > 0) { c.fillStyle = k < 0.4 ? '#f0803a' : k < 0.8 ? '#ffd21f' : '#5fd068'; c.beginPath(); c.roundRect(-13, 22 - 42 * k, 26, 42 * k, 2); c.fill() } traza(c, 'M4 -15L-9 3H-1L-4 17L10 -3H2z', '#fff6b8', '#8a5a12', 1.600) }
 export function cinta(c, t, gira) { sombra(c, 0, 4, 60); traza(c, 'M-58 -10H52Q60 -10 60 -3Q60 4 52 4H-58Q-66 4 -66 -3Q-66 -10 -58 -10z', '#39424c'); for (let i = 0; i < 9; i++) { const x = -56 + ((i * 13 + 130 - ((t * 90 * gira) % 13)) % 113); traza(c, `M${x} -9v3`, null, '#8b98a3', 2) } traza(c, 'M50 -8L58 -84H42', null, TINTA, 9); traza(c, 'M50 -8L58 -84H42', null, '#c9d2d6', 5); traza(c, 'M44 -98h28v18h-28z', '#1d2b22'); traza(c, `M48 -89l4 0l3 ${-6 * abs(sin(t * 8))}l4 ${9 * abs(sin(t * 8))}l3 -3h6`, null, '#5fe07a', 2) }
 export const billete = (c) => { traza(c, 'M-24 -13H24V-4A4 4 0 0 0 24 4V13H-24V4A4 4 0 0 0 -24 -4z', '#ffe9b0'); traza(c, 'M10 -12V12', null, '#b98a45', 1.500); en(c, -7, 0, 0.62, 0, () => { traza(c, 'M-17 -10h34v17h-34z', '#d8392f'); traza(c, 'M-13 -7h8v6h-8zM-2 -7h8v6h-8z', '#d7f2ff', TINTA, 1.500); bola(c, -9, 8, 4, '#222'); bola(c, 9, 8, 4, '#222') }); letra(c, '1', 17, 1, 13, '#8f1f42', null, 0) }
-// caras: las de quienes van en el autobús
-export function autobus(c, t, anda, puerta, caras, cartel) {
+// gente: las figuras de quienes van en el autobús
+export function autobus(c, t, anda, puerta, gente, cartel) {
   ovalo(c, 0, 3, 134, 11, 'rgba(40,30,60,.28)'); c.save(); c.translate(0, sin(t * 26) * (anda ? 1.1 : 0.4))
   traza(c, 'M-122 -118Q-124 -128 -112 -128H104Q122 -128 124 -104L128 -46V-18Q128 -12 120 -12H-114Q-122 -12 -122 -18z', '#e2463c', TINTA, 3); traza(c, 'M-122 -48H128V-36H-122z', '#fff3dc', null); traza(c, 'M-122 -48H128M-122 -36H128', null, TINTA, 1.500)
   traza(c, 'M-60 -146H60V-128H-60z', '#1d2b22'); letra(c, cartel, 0, -136, 12.5, '#ffd84a', null, 0, "'Alegreya Sans', sans-serif", 800)
-  for (let i = 0; i < 4; i++) { const x = -92 + i * 46; if (i === 3) continue; c.save(); c.beginPath(); c.roundRect(x - 19, -114, 38, 54, 5); c.fillStyle = '#d7f2ff'; c.fill(); c.clip(); const f = caras[i]; if (f) c.drawImage(f, x - 29, -112 + abs(sin(t * 6 + i)) * 4, 58, 58); c.restore(); c.beginPath(); c.roundRect(x - 19, -114, 38, 54, 5); c.strokeStyle = TINTA; c.lineWidth = 2.500; c.stroke() }
+  for (let i = 0; i < 4; i++) { const x = -92 + i * 46; if (i === 3) continue; c.save(); c.beginPath(); c.roundRect(x - 19, -114, 38, 54, 5); c.fillStyle = '#d7f2ff'; c.fill(); c.clip(); const f = gente[i]; if (f) persona(c, f, { t, x: x - 1, y: -31 + abs(sin(t * 6 + i)) * 3, s: 0.62, pose: 'quieto', sinSombra: 1 }); c.restore(); c.beginPath(); c.roundRect(x - 19, -114, 38, 54, 5); c.strokeStyle = TINTA; c.lineWidth = 2.500; c.stroke() }
   c.fillStyle = '#3a2418'; c.fillRect(28, -116, 40, 100); for (const k of [0, 1]) { const w = 20 * (1 - puerta * 0.75), x = k ? 68 - w : 28; traza(c, `M${x} -116h${w}v100h${-w}z`, '#bfe3f2') } traza(c, 'M78 -114H102Q110 -114 112 -102L117 -62H78z', '#d7f2ff', TINTA, 2.500)
   bola(c, 122, -28, 6, '#fff3a8'); traza(c, 'M-122 -124Q-80 -106 -40 -124Q0 -106 40 -124Q80 -106 116 -122', null, '#2c7a3f', 5); for (let i = 0; i < 12; i++) bola(c, -112 + i * 20, -116 - 6 * cos((i * 20 / 80) * tau), 3.600, ['#ffd84a', '#ff8fb0', '#8fd0ff'][(i + floor(t * 4)) % 3], '#0004', 1); c.restore()
   for (const x of [-74, 90]) { bola(c, x, -12, 17, '#2a2a2a', TINTA, 2.500); bola(c, x, -12, 8.500, '#c9d2d6'); en(c, x, -12, 1, anda ? t * 14 : 0, () => traza(c, 'M-7 0H7M0 -7V7', null, '#7f919e', 2)) }

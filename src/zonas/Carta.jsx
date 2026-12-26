@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { sfx } from '../games/sfx'
-import { Corona, src } from './Tablero'
+import { Figura } from './figuras'
+import { Corona } from './Tablero'
 import { PODER } from './reglas'
 import { EQ, TUYA, mayus } from './textos'
 
@@ -24,7 +25,7 @@ export default function Carta({ j, T, tu, jefe, donde, onBusca, onCierra }) {
     <div className="zo-velo de-carta" onClick={() => { sfx.tap(); onCierra() }}>
       <div className={`zo-naipe e${j.eq}`} role="dialog" aria-label={j.name}>
         <header><h3>{j.name}</h3><small>{tu ? 'Tu carta' : j.extra ? 'Refuerzo' : EQ[j.eq]}</small></header>
-        <div className="foto">{jefe && <Corona />}<img src={src(j, 'happy')} alt="" /></div>
+        <div className="foto">{jefe && <Corona />}<Figura j={j} /></div>
         <div className="don"><Don k={j.pod} s={28} /><h4>{DON[j.pod][0]}</h4></div>
         <p>{tu ? mayus(TUYA[j.pod]) : PODER[j.pod]}.</p>
         {T.motes[j.name] && <q>{T.motes[j.name]}</q>}

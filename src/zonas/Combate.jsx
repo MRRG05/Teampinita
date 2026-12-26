@@ -1,5 +1,6 @@
 import { useRef } from 'react'
-import Escena, { carga } from './Escena'
+import Escena from './Escena'
+import { carga } from './figuras'
 import { Ico, nom } from './Tablero'
 import { combate } from './escena/combate'
 import { recogida } from './escena/recogida'
@@ -9,12 +10,12 @@ import { APOYOS, RECURSOS, esPicaro, otro } from './reglas'
 import { fondoDe } from './sitio'
 import { EQ, LOS, LOSM, NOMBRE, junta } from './textos'
 
-const figura = async (S, j, entra) => ({ ...(await carga(S.J[j])), eq: S.J[j].eq, extra: S.J[j].extra, n: nom(S.J[j]), picaro: esPicaro(S, j), entra })
+const figura = async (S, j, entra) => ({ ...(await carga(S.J[j], esPicaro(S, j))), eq: S.J[j].eq, n: nom(S.J[j]), picaro: esPicaro(S, j), entra })
 
 // Una batalla. El primer toque la lleva al final y el siguiente pasa a la próxima
 export function Batalla({ S, M, b, mio, n, total, onSigue, onTodo }) {
   const uno = useRef(null), dos = useRef(null), z = M.zonas[b.z], d = otro(b.eq), gana = b.empate ? null : b.gana ? b.eq : d
-  const crea = async () => { const ids = [...b.A, ...b.D].filter((t) => t.j != null), l = Object.fromEntries(await Promise.all(ids.map(async (t) => [t.j, await figura(S, t.j, esPicaro(S, t.j))]))); return combate({ b, quien: (j) => l[j], mio, son }) }
+  const crea = async () => { const ids = [...b.A, ...b.D].filter((t) => t.j != null), l = Object.fromEntries(await Promise.all([...ids.map(async (t) => [t.j, await figura(S, t.j, esPicaro(S, t.j))]), (async () => ['barrio', await carga({ barrio: true })])()])); return combate({ b, quien: (j) => l[j], mio, son }) }
   const cuenta = ([x, y]) => { for (const [r, v] of [[uno, x], [dos, y]]) if (r.current && r.current.textContent !== `${v}`) { r.current.textContent = v; r.current.classList.remove('salta'); void r.current.offsetWidth; r.current.classList.add('salta') } }
   const dice = b.empate ? 'Empate: queda de nadie' : !b.choque && !b.gana ? `${LOSM[d]} aguantan` : b.dueno === gana ? `${LOSM[gana]} se la quedan` : `¡${LOSM[gana]} la conquistan!`
   const pierden = (b.gana ? b.D : b.A).some((t) => t.j != null && !t.apoya), luego = [b.empate ? 'Cada uno vuelve a donde estaba.' : pierden ? 'Quien pierde vuelve a su base.' : '', b.robo ? `Y roban 1 de ${NOMBRE[b.robo].toLowerCase()}.` : ''].filter(Boolean).join(' ')
@@ -22,8 +23,8 @@ export function Batalla({ S, M, b, mio, n, total, onSigue, onTodo }) {
   return (
     <div className="zo-velo escena" role="dialog" aria-label={`Batalla en ${z.n}`}>
       <Escena clave={`${S.turno}-${n}`} crea={crea} fondo={fondoDe(z.d)} onCuenta={cuenta}>{{
-        arriba: <header className="zo-rotulo"><h3>{z.n}</h3><small>{n} de {total}</small></header>,
-        abajo: (fin) => <footer className="zo-marcador">
+        arriba: <header className="zo-rotulo tras"><h3>{z.n}</h3><small>{n} de {total}</small></header>,
+        abajo: (fin) => <footer className="zo-marcador tras">
           <div className="lados"><Lado e={b.eq} r={uno} ap={b.ap} titulo={b.eq ? 'Atacan ellos' : 'Atacan ellas'} /><Lado e={d} r={dos} ap={b.apD} titulo={`${b.choque ? 'Atacan' : 'Defienden'} ${d ? 'ellos' : 'ellas'}`} /></div>
           <div className={`fallo ${fin ? 've' : ''} ${b.empate ? '' : `e${gana}`}`} aria-live="polite">{fin ? <><h3>{dice}</h3>{luego && <p>{luego}</p>}</> : <p>Toca la pantalla para ir al resultado</p>}</div>
           <div className="zo-pie">{n < total && <button className="zo-btn papel" onClick={(e) => { e.stopPropagation(); onTodo() }}>Saltar todas</button>}<button className="zo-btn" disabled={!fin} onClick={(e) => { e.stopPropagation(); onSigue() }}>{n < total ? 'Siguiente' : 'Seguir'}</button></div>
