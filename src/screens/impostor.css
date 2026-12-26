@@ -15,6 +15,7 @@
 .im-h { margin: 2px 0 0; font: 400 clamp(25px, 7.6vw, 34px)/1.08 'Lilita', system-ui; text-wrap: balance; }
 .im-lema { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.35; text-wrap: balance; } .im-nota { margin: 0; color: #d3def2; font-size: 14.5px; line-height: 1.4; text-wrap: pretty; }
 .im-btn { padding: 11px 16px; border: 0; border-radius: 14px; background: rgba(255,255,255,.15); color: #fff; font-weight: 800; font-size: 15px; } .im-btn:disabled { opacity: .45; } .im-btn:active { transform: scale(.97); }
+.im-parar small { display: block; margin-top: 1px; color: rgba(255,255,255,.75); font-size: 12px; font-weight: 600; }
 .im-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .im-caja { width: 100%; padding: 12px; border-radius: 18px; background: rgba(4,9,20,.42); }
 .im-caja h3 { margin: 0 0 6px; font: 400 19px 'Lilita', system-ui; } .im-caja > small { display: block; margin-top: 8px; color: #b9c8e2; font-size: 13px; }
