@@ -2,7 +2,7 @@
 -- Nada de esto toca la liga. Va como las carreras (060): sin procesos de fondo ni una fila por partido. Quién juega, las cuotas y los goles salen
 -- siempre iguales de una semilla secreta y del número de partido (el minuto en que empieza entre 4), y el resultado no sale de aquí hasta que se
 -- cierran las apuestas. Un móvil mirando hace 3 o 4 consultas por partido; si no mira nadie, no se calcula nada.
--- Se enciende con: insert into app_config values ('futbol', '2026-12-29 16:00+01'); antes de esa hora solo lo ve «Modo pruebas».
+-- Se enciende con: insert into app_config values ('futbol', '2026-12-26 22:15+01'); antes de esa hora solo lo ve «Modo pruebas».
 -- Se paga con filas what = 'futbol' en casino_mov, que tp_pinitas ya suma en «mesas». Necesita la 060 (cr_azar, cr_cuota, cr_premio) y la 092 (tp_saldo).
 set local lock_timeout = '3s';
 

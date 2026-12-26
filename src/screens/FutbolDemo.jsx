@@ -6,11 +6,14 @@ import { Titulo } from '../games/portada'
 import { DialogHost } from '../ui'
 import { Pin } from './CasinoHoy'
 import Futbol from './Futbol'
+import Novedades from './Novedades'
 
-// Ensayo del fútbol sin guardar nada: /?futbol=1. El resto del grupo apuesta solo.
+// Ensayo del fútbol sin guardar nada: /?futbol=1, y con el anuncio del estreno delante, /?futbol=anuncio. El resto del grupo apuesta solo.
 const NAMES = ['Alvarito', 'Andrea Zapico', 'Antonio', 'Camille', 'Carmen', 'Claudia', 'Cristi', 'Esther', 'Mabel', 'Mario', 'Michel', 'Miguel', 'Pablo', 'Paula']
 const ICONS = ['⚡', '💉', '🚒', '🥐', '🏖️', '📣', '👶', '✈️', '💊', '🪖', '📜', '💻', '🧠', '🍎']
 const GENTE = NAMES.map((name, i) => ({ id: i + 1, name, emoji: ICONS[i] })), ME = GENTE[11]
+
+const anuncio = new URLSearchParams(location.search).get('futbol') === 'anuncio'
 
 export default function FutbolDemo() {
   const S = useMemo(() => { enEnsayo(); return servidorFutbol({ gente: GENTE, ME: ME.id }) }, []), [saldo, setSaldo] = useState(S.saldo()), [hold, setHold] = useState(null)
@@ -23,6 +26,7 @@ export default function FutbolDemo() {
         <div className="cs-top"><Titulo text="Casino Piñita" /><Pin n={hold ?? saldo} /></div>
         <Futbol A={S.A} me={ME} d={{ gente: GENTE, yo: { saldo } }} reload={reload} setHold={setHold} inicial={null} saltar={S.saltar} />
       </main>
+      {anuncio && <Novedades d={{ gente: GENTE }} me={ME} prueba="futbol" onOpen={() => {}} />}
       <DialogHost />
     </div>
   )

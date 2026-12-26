@@ -52,9 +52,11 @@ export default function Casino({ A, me, d, reload, ir }) {
   // Y el fútbol. Antes de su hora no se ve nada, ni en silueta
   const [futbol, setFutbol] = useState(null)
   useEffect(() => {
-    let vivo = true
-    A.futbol?.().then((c) => { if (!vivo || !c?.on) return; setFutbol({ ...c, off: new Date(c.now) - Date.now() }); if (c.mias[0] && vistos(me.id).partido !== c.mias[0].slot) { marcar(me.id, 'partido', c.mias[0].slot); reload() } }).catch(() => {})
-    return () => { vivo = false }
+    let vivo = true, t = 0
+    // Si se viene del anuncio, se insiste un poco: el reloj del móvil puede ir algo por delante del servidor
+    const otra = (n) => { if (vivo && ir?.sala === 'futbol' && n < 12) t = setTimeout(() => pregunta(n + 1), 4000) }
+    const pregunta = (n) => A.futbol?.().then((c) => { if (!vivo) return; if (!c?.on) return otra(n); setFutbol({ ...c, off: new Date(c.now) - Date.now() }); if (ir?.sala === 'futbol') { marcar(me.id, 'futbol', 1); setTimeout(() => document.querySelector('.cs-tabs')?.scrollIntoView({ behavior: 'smooth' }), 350) } if (c.mias[0] && vistos(me.id).partido !== c.mias[0].slot) { marcar(me.id, 'partido', c.mias[0].slot); reload() } }).catch(() => otra(n))
+    pregunta(0); return () => { vivo = false; clearTimeout(t) }
   }, [A])
   const P = { A, me, d, reload, setHold, go: setSala, onMas: () => { sfx.tap(); setMas(true) } }
   const retos = meRetan(d, me).length + contestados(d, me).length
@@ -76,6 +78,7 @@ export default function Casino({ A, me, d, reload, ir }) {
       {sala === 'bingo' && bingo && <Suspense fallback={<div className="loading">Cargando…</div>}><Bingo {...P} inicial={bingo} /></Suspense>}
       {sala === 'carreras' && carreras && <Suspense fallback={<div className="loading">Cargando…</div>}><Carreras {...P} inicial={carreras} /></Suspense>}
       {sala === 'futbol' && futbol && <Suspense fallback={<div className="loading">Cargando…</div>}><Futbol {...P} inicial={futbol} /></Suspense>}
+      {sala === 'futbol' && !futbol && <div className="cs-felt"><p className="cs-ask">Abriendo las puertas del estadio…</p></div>}
       {sala === 'traga' && d.traga && <Tragaperras {...P} />}
       {sala === 'ruleta' && <Ruleta {...P} />}
       {sala === 'poker' && d.poker && <Poker {...P} mesa={mesa} onMesa={() => setMesa(null)} />}
