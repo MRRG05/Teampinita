@@ -7,7 +7,7 @@ import './cine.css'
 // Cada uno aparece solo cuando llega su hora de hype, aunque el archivo se haya subido antes. Si un día no tiene vídeo, no sale.
 const PRIMERO = '2026-12-22', DIAS = 16
 // Títulos: añadir el de cada capítulo cuando ya se haya estrenado (el repositorio es público). Sin título sale «Capítulo N».
-const TITULOS = { '2026-12-22': 'El tráiler', '2026-12-23': 'El primer plan', '2026-12-24': 'La botica y el robo' }
+const TITULOS = { '2026-12-22': 'El tráiler', '2026-12-23': 'El primer plan', '2026-12-24': 'La botica y el robo', '2026-12-25': 'Catorce bebés' }
 const estreno = (day) => Date.parse(`${day}T21:00:00+01:00`)
 const CAPS = Array.from({ length: DIAS }, (_, i) => {
   const day = new Date(Date.parse(`${PRIMERO}T12:00:00Z`) + i * 86400000).toISOString().slice(0, 10)
