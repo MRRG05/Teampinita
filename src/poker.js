@@ -61,7 +61,6 @@ const baraja = (b) => casa[b] || tienda[b]
 export const cartaSrc = (c, b = 'royal') => (memo[`${b}${c}`] ||= uri(baraja(b)[0](c)))
 export const dorsoSrc = (b = 'royal') => (memo[`${b}d`] ||= uri(baraja(b)[1]()))
 
-export const GESTOS = ['😎', '🤣', '😱', '😭', '🤥', '🍍', '¡Farol!', '¡Vamos!', 'Me lo huelo', 'Qué lento…', 'Suerte tienes', 'Buena mano']
 export const HECHO = { sb: 'Ciega', bb: 'Ciega', fold: 'No va', check: 'Pasa', call: 'Iguala', bet: 'Apuesta', raise: 'Sube', allin: '¡Todo!' }
 
 // Las cinco cartas que forman la mejor mano, para resaltarlas
@@ -93,6 +92,8 @@ const emo = (e) => uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100
 const BOLA = uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#f4faff" stroke="#9fc3dd" stroke-width="4"/><path d="M24 62c12 16 38 18 52 2-4 16-14 23-26 23S28 78 24 62Z" fill="#c9e1f1"/><circle cx="38" cy="36" r="6" fill="#fff"/></svg>')
 const CARBON = uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M20 58 32 26 60 16 84 38 80 70 52 86 26 80Z" fill="#26222b" stroke="#0d0b10" stroke-width="4" stroke-linejoin="round"/><path d="M32 26 48 44 84 38M48 44 42 82M48 44 20 58" fill="none" stroke="#57505f" stroke-width="4" stroke-linejoin="round"/></svg>')
 const salpica = (c, borde) => uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path d="M60 22c6 0 5-14 12-13s2 15 9 18 16-8 20-2-9 12-6 19 18 5 17 13-15 4-18 11 9 15 3 20-13-8-20-4-3 18-11 19-6-14-13-16-13 10-19 5 6-13 3-20-17-3-18-11 14-6 17-13S26 32 32 27s12 8 18 5 4-10 10-10Z" fill="${c}" stroke="${borde}" stroke-width="3"/><circle cx="14" cy="28" r="5" fill="${c}"/><circle cx="106" cy="92" r="6" fill="${c}"/><circle cx="24" cy="104" r="4" fill="${c}"/><ellipse cx="50" cy="46" rx="9" ry="5" fill="#fff" opacity=".45" transform="rotate(-25 50 46)"/></svg>`)
+const CHANCLA = uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50 4c17 0 25 14 24 32-1 13-6 20-5 32 1 15-5 28-19 28S30 83 31 68c1-12-4-19-5-32C25 18 33 4 50 4Z" fill="#2f9ad1" stroke="#123c5a" stroke-width="4"/><path d="M50 13c12 0 17 10 16 23-1 12-6 20-5 32 1 11-3 19-11 19s-12-8-11-19c1-12-4-20-5-32-1-13 4-23 16-23Z" fill="#7fd0f2"/><path d="M50 26C38 34 32 42 30 56M50 26c12 8 18 16 20 30" fill="none" stroke="#e0301e" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="25" r="5" fill="#8f1409"/></svg>')
+const HUEVO = uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path d="M58 16c14-3 20 8 31 13 14 6 21 17 16 31-3 9 4 17-3 27-8 11-19 6-29 12-12 8-25 6-32-5-5-8-16-8-21-19-6-13 3-22 6-33 4-14 17-23 32-26Z" fill="#fff" stroke="#d8d2c0" stroke-width="3"/><circle cx="62" cy="58" r="20" fill="#ffb51f" stroke="#e08a00" stroke-width="3"/><ellipse cx="55" cy="50" rx="7" ry="4" fill="#fff" opacity=".7" transform="rotate(-30 55 50)"/></svg>')
 export const TIROS = {
   tomate: { n: 'Tomate', src: emo('🍅'), mancha: salpica('#e0301e', '#8f1409') },
   nieve: { n: 'Bola de nieve', src: BOLA, mancha: salpica('#f4faff', '#a9cbe2') },
@@ -100,6 +101,12 @@ export const TIROS = {
   pina: { n: 'Piña', src: emo('🍍'), rebota: true },
   beso: { n: 'Beso', src: emo('😘'), mancha: emo('💋'), suave: true },
   brindis: { n: 'Brindis', src: emo('🥂'), suave: true, rebota: true },
+  chancla: { n: 'Chancla', src: CHANCLA, rebota: true },
+  huevo: { n: 'Huevo', src: emo('🥚'), mancha: HUEVO },
+  tarta: { n: 'Tartazo', src: emo('🎂'), mancha: salpica('#fff3dc', '#e0a7b4') },
+  gallina: { n: 'Gallina', src: emo('🐔'), rebota: true },
+  billetes: { n: 'Billetes', src: emo('💸'), suave: true, rebota: true },
+  abrazo: { n: 'Abrazo', src: emo('🤗'), mancha: emo('💛'), suave: true },
 }
 
 // Fichas para elegir con cuánto sentarse, según lo que pida la mesa

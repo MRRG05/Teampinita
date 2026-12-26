@@ -1,4 +1,5 @@
-import { rango } from './poker'
+import { rango, TIROS } from './poker'
+import { DIRIGIDAS, GRITOS } from './pokerGritos'
 
 // Mesas de póker de mentira para el ensayo (/?casino=1): las mismas reglas que supabase/018_poker.sql, 042_gran_mesa.sql y 075_poker_piques.sql, en la memoria del móvil y con gente que juega sola.
 const rnd = (n) => Math.floor(Math.random() * n), de = (a) => a[rnd(a.length)]
@@ -68,7 +69,7 @@ function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS, sb, bb, d
     t.last = { hand: t.hand, board: t.board, seguidas, solo, seats: t.seats.filter((s) => s.put).map((s) => ({ seat: s.seat, id: s.id, win: win[s.seat] || 0, net: (win[s.seat] || 0) - s.put, cards: !solo && viva(s) ? s.cards : null, rank: !solo && viva(s) ? Math.floor(rango([...s.cards, ...t.board]) / 1e6) : null })) }
     const g = t.last.seats.find((x) => x.net > 0 && x.id !== ME)
     if (solo && live[0].id !== ME && Math.random() < 0.35) setTimeout(() => ensena(live[0].id), 1500)
-    const q = t.seats.filter((s) => s.id && s.id !== ME); if (q.length && Math.random() < 0.45) setTimeout(() => { const s = de(q), a = de(t.seats.filter((x) => x !== s && x.id)); if (a && !s.fuera) tira(s.id, a.seat, de(['tomate', 'nieve', 'carbon', 'pina', 'beso', 'brindis'])) }, 1200 + 1300 * seguidas)
+    const q = t.seats.filter((s) => s.id && s.id !== ME); if (q.length && Math.random() < 0.45) setTimeout(() => { const s = de(q), a = de(t.seats.filter((x) => x !== s && x.id)); if (a && !s.fuera) tira(s.id, a.seat, de(Object.keys(TIROS))) }, 1200 + 1300 * seguidas)
     if (g && Math.random() < 0.5) dice(t.seats.find((s) => s.id === g.id), de(['😎', '🤣', '🍍', '¡Vamos!']))
   }
   const ensena = (id) => { const s = t.seats.find((x) => x.id === id); if (t.stage !== 'show' || !s?.cards || t.last.ensena?.[s.seat] || t.last.seats.find((x) => x.seat === s.seat)?.cards) return; if (!t.last.ensena) t.next = Math.max(t.next, Date.now() + 4500); t.last = { ...t.last, ensena: { ...t.last.ensena, [s.seat]: { id, cards: s.cards } } } }
@@ -121,7 +122,7 @@ function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS, sb, bb, d
   function bot(s) {
     const { loco } = BOTS.find((b) => b.id === s.id), f = fuerza(s) + (Math.random() - 0.5) * 0.16, pide = Math.min(s.stack, t.cur - s.bet), bote = t.seats.reduce((a, x) => a + x.put, 0), farol = Math.random() < loco * 0.25
     const max = s.bet + s.stack, sube = Math.min(max, Math.max(t.cur + t.min, t.cur + Math.round(bote * (0.4 + Math.random() * 0.5))))
-    if (Math.random() < 0.09) dice(s, de(['😎', '🤥', 'Me lo huelo', '😱', 'Qué lento…']))
+    if (Math.random() < 0.09) dice(s, de(['😎', '🤥', 'Me lo huelo', '😱', 'Qué lento…', '🔥', '👀', '¡Tongo!', '¡AUUUUUH!']))
     if ((f > 0.62 || farol) && sube > t.cur && pide < s.stack * 0.5) return juega(s, 'raise', f > 0.8 && Math.random() < loco * 0.5 ? max : sube)
     if (!pide) return juega(s, 'check')
     return juega(s, f + loco * 0.1 > pide / (pide + bote) + (pide > s.stack / 2 ? 0.22 : 0.04) ? 'call' : 'fold')
@@ -166,7 +167,13 @@ function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS, sb, bb, d
       if (['wait', 'show'].includes(t.stage)) quita(); else { s.id = 0; s.fuera = true; const i = setInterval(() => { if (['wait', 'show'].includes(t.stage)) { quita(); clearInterval(i) } }, 200) }
     },
     sigue: () => { t.next = 0 },
-    decir: (x) => { const s = yo(); if (s) dice(s, x) },
+    decir: (x) => {
+      const s = yo(); if (!s) return
+      dice(s, x)
+      const otros = t.seats.filter((q) => q.id && q.id !== ME && !q.fuera), va = DIRIGIDAS.find((f) => x.startsWith(`${f}, `))
+      if (GRITOS[x]) otros.sort(() => Math.random() - 0.5).slice(0, 1 + Math.floor(Math.random() * 5)).forEach((q, i) => setTimeout(() => dice(q, x), 900 + i * 700))
+      else if (va && otros.length) setTimeout(() => dice(de(otros), de(['😏', '🤣', '🥶', 'Ni de broma'])), 1500)
+    },
     avisar: () => { avisado = true },
   }
 }

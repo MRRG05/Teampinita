@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { fanfarria } from '../fanfarria'
 import { synth } from '../games/sfx'
 import { HECHO, TIROS, esFarol, nombreMano } from '../poker'
+import { aQuien, CARAS, caraSrc, DIRIGIDAS, GRITOS } from '../pokerGritos'
 import { PINITA } from '../tiendaArt'
 
 // Animaciones de la mesa de póker. Compara cada foto de la mesa con la anterior y pinta encima lo que ha pasado; no manda nada ni cambia el juego.
@@ -19,6 +20,8 @@ export const son = {
   muac: () => { synth.tone(500, 0.12, 'sine', 0.16, 1300); synth.noise(0.05, 0.12, 5000, 2500) },
   trueno: () => { synth.noise(1.3, 0.42, 3000, 80); synth.tone(64, 1.2, 'sine', 0.36, 30) },
   jaja: () => [660, 590, 660, 590, 494].forEach((f, i) => synth.tone(f, 0.12, 'sawtooth', 0.05, f * 0.9, i * 0.13)),
+  coco: () => [0, 0.14, 0.28].forEach((d, i) => synth.tone(i < 2 ? 620 : 700, i < 2 ? 0.08 : 0.3, 'sawtooth', 0.07, i < 2 ? 520 : 480, d)),
+  chas: () => { synth.noise(0.06, 0.5, 4200, 700); synth.tone(320, 0.08, 'square', 0.12, 120) },
   suben: () => [392, 523, 659, 784].forEach((f, i) => synth.tone(f, 0.3, 'triangle', 0.1, null, i * 0.11)),
   pasada: (i) => synth.tone(523 * 2 ** ([0, 2, 4, 5, 7][i] / 12), 0.3, 'triangle', 0.12),
   todo: () => { synth.noise(0.7, 0.32, 7000, 300); synth.tone(82, 0.7, 'sine', 0.34, 40); [220, 277, 330].forEach((f, i) => synth.tone(f, 0.6, 'sawtooth', 0.03, f * 1.5, 0.05 * i)) },
@@ -78,11 +81,30 @@ export function crearFx(capa, tapete) {
       const x = TIROS[k], c = capa.current; if (!x || !c) return
       son.tiro()
       F.vuela(x.src, 'fx-tiro', de, a, { ms: 620, arco: 90, giro: x.suave ? 0 : 540, fin: () => {
-        ({ beso: son.muac, brindis: son.chinchin, pina: son.toc, carbon: son.toc })[k]?.() ?? son.chof()
+        ({ beso: son.muac, brindis: son.chinchin, pina: son.toc, carbon: son.toc, chancla: son.chas, gallina: son.coco, abrazo: son.muac, billetes: () => son.ficha(1) })[k]?.() ?? son.chof()
         if (mio) navigator.vibrate?.(x.suave ? 30 : [50, 30, 50])
         if (!x.suave && !quieto()) (mio ? tapete.current : tapete.current?.querySelector(`[data-s="${seat}"] .pk-cara`))?.animate([0, -9, 8, -5, 3, 0].map((d) => ({ transform: `translate(${d}px, ${-d / 3}px) rotate(${d}deg)` })), { duration: 380 })
         const e = document.createElement('img'); e.src = x.mancha || x.src; e.alt = ''; e.className = `fx-mancha ${x.rebota ? 'bota' : ''} ${mio ? 'mia' : ''}`; e.style.left = `${a[0]}%`; e.style.top = `${a[1]}%`; c.append(e); setTimeout(() => e.remove(), x.rebota ? 900 : 2600)
       } })
+    },
+    // Caritas que salen de alguien y suben
+    burbujas(src, [x, y], n = 6) {
+      const c = capa.current; if (!c || quieto()) return
+      for (let i = 0; i < n; i++) {
+        const e = document.createElement('img'), lado = (i % 2 ? 1 : -1) * (6 + i * 5), s = 20 + ((i * 7) % 14)
+        e.src = src; e.alt = ''; e.className = 'fx-sube'; e.style.width = `${s}px`; e.style.left = `${x}%`; e.style.top = `${y}%`; c.append(e)
+        const a = e.animate([{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 0 }, { transform: `translate(calc(-50% + ${lado}px), -90%) scale(1)`, opacity: 1, offset: 0.2 }, { transform: `translate(calc(-50% + ${lado * 1.6}px), -${260 + i * 40}%) rotate(${lado}deg) scale(1.1)`, opacity: 0 }], { duration: 1500 + i * 90, delay: i * 90, easing: 'cubic-bezier(.2,.7,.5,1)', fill: 'backwards' })
+        a.onfinish = a.oncancel = () => e.remove()
+      }
+    },
+    // Alguien pega un grito; n son los que ya se han sumado
+    grito(g, [x, y], n, todos) {
+      const c = capa.current; if (!c) return
+      g.son(n)
+      const e = document.createElement('img'); e.src = g.src; e.alt = ''; e.className = 'fx-grito'; e.style.left = `${Math.max(14, Math.min(86, x))}%`; e.style.top = `${Math.max(12, Math.min(88, y))}%`; e.style.setProperty('--t', Math.min(1.5, 1 + n * 0.08)); c.append(e); setTimeout(() => e.remove(), 1900)
+      if (n < 2) return
+      F.cartel(g.junta(n, todos), g.cls, 1900); F.tiembla(); navigator.vibrate?.([30, 40, 30])
+      if (n > 3) F.lluvia([g.src], 8 + n * 2, 1700)
     },
     tiembla() { if (!quieto()) tapete.current?.animate([0, -7, 6, -5, 4, -2, 0].map((x) => ({ transform: `translate(${x}px, ${x / 2}px)` })), { duration: 420 }) },
   }
@@ -90,7 +112,7 @@ export function crearFx(capa, tapete) {
 }
 
 export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra, mazo: suyo, dorso }) {
-  const prev = useRef(null), visto = useRef(0), tirado = useRef({})
+  const prev = useRef(null), visto = useRef(0), tirado = useRef({}), coro = useRef({})
   const C = useRef(null)
   C.current = { sitio, nombre, alfombra, suyo, dorso }
   const api = useRef(null)
@@ -114,6 +136,21 @@ export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra, maz
       const mio = a.id === meId, P = (q) => (q.id === meId ? [50, 88] : S(q).cara)
       F.tira(s.tiro.k, P(s), P(a), a.seat, mio)
       if (mio) setTimeout(() => F.flota(`De ${nombre(s)}`, 'no', [50, 74]), 640)
+    })
+    // Lo que acaba de decir cada uno: caritas, gritos a coro y lo que va para alguien
+    t.seats.forEach((s) => {
+      const a = antes(s); if (!s.say || !a || a.say === s.say) return
+      const sitioDe = s.id === meId ? [50, 84] : S(s).cara, g = GRITOS[s.say]
+      if (g) {
+        const ya = Date.now(), c = (coro.current[s.say] ||= {}); c[s.id] = ya
+        const n = Object.values(c).filter((x) => ya - x < 9000).length
+        F.grito(g, sitioDe, n, n >= t.seats.length)
+      } else if (CARAS.includes(s.say)) F.burbujas(caraSrc(s.say), sitioDe)
+      else if (DIRIGIDAS.some((f) => s.say.startsWith(`${f}, `))) {
+        const otro = t.seats.find((x) => x !== s && aQuien(s.say, nombre(x))); if (!otro) return
+        const mio = otro.id === meId
+        if (mio) { F.flota(`${nombre(s)}: para ti`, 'sube', [50, 74]); synth.tone(880, 0.14, 'triangle', 0.09, 1175); navigator.vibrate?.([40, 40, 40]) }
+      }
     })
     if (t.bb > p.bb) { F.cartel(`¡Suben las ciegas! ${t.sb} y ${t.bb}`, 'gala', 2600); son.suben() }
     // Alguien enseña sus cartas sin tener por qué
