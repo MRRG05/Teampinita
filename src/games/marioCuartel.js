@@ -1,6 +1,7 @@
-// «Cosas de Mario», 1 de enero: Operación Resaca. Instrucción, pista americana, asalto al tanque de cartón, bandera y Leo.
-import { TROPA, NOMBRE, OBST, PIEZAS, rr, circ, ell, line, bandera, paintCuartel, paintMonte, paintCalle, drawObst, drawChurro, paintBatalla, sacos, drawCanon, drawPolvoron, drawElfo, drawBola, drawBecario, makeTanque, drawDiana, paintCasa, drawLeo } from './cuartelArt'
-import { EXCUSA, AYES } from './marioDatos'
+// «Cosas de Mario», 1 de enero: Operación Resaca. Instrucción, bandera y Leo, y el asalto en 2D para móviles sin 3D.
+import { TROPA, PIEZAS, rr, circ, ell, line, bandera, paintCuartel, paintBatalla, sacos, drawCanon, drawPolvoron, drawElfo, drawBola, drawBecario, makeTanque, drawDiana, paintCasa, drawLeo } from './cuartelArt'
+import { drawBolsa } from './resacaArt'
+import { EXCUSA } from './marioDatos'
 import { sfx, synth } from './sfx'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, q) => a + (b - a) * q
@@ -52,61 +53,8 @@ export function instruccion(K) {
   }
 }
 
-// ---------- 3b. LA PISTA AMERICANA ----------
-// Una calle por recluta: tocar su calle = saltar; deslizar hacia abajo (y mantener) = arrastrarse bajo la alambrada.
-export function pista(K) {
-  const { ctx, W, H, dpr, G } = K, r = K.rng(5), k = clamp(Math.min(H / 600, W / 370), 0.72, 1.25), top = Math.max(K.top + 14, H * 0.17), dur = 44, tw = Math.ceil(W * 1.15), monte = K.hoja((g) => paintMonte(g, W, top))
-  const LN = [[0, 2], [9, 3], [25, 4]], n0 = (t) => LN.filter(([a]) => t >= a).at(-1)[1], calles = {}, calle = (n, i) => (calles[n + '-' + i] ||= paintCalle(tw, (H - top) / n, dpr, i)); for (const n of [2, 3, 4]) for (let i = 0; i < n; i++) calle(n, i)
-  const V0 = W * 0.5, V1 = W * 0.86, dist = (t) => { const q = Math.max(0, t); return V0 * q + ((V1 - V0) * q * q) / (2 * dur) }, vel = (t) => V0 + ((V1 - V0) * Math.max(0, t)) / dur, rx = W * 0.22
-  const cola = r.shuffle(TROPA), S = { obs: [], n: 2, i: 0, L: [] }, JT = 0.66, RADIO = 11
-  const nuevo = (t) => ({ who: cola[S.i++ % cola.length], salto: -9, rep: 0, down: null, caido: -9, pasa: 0, entra: t, sale: 0 })
-  for (let i = 0; i < 4; i++) S.L.push(nuevo(i < 2 ? -9 : LN[i - 1][0]))
-  // guion de obstáculos: igual para todos. tm = cuándo llega a la altura del recluta
-  { let tm = 1.9; const last = [0, 0, 0, 0], tipos = ['valla', 'tronco', 'charco', 'ruedas', 'cotillon']; while (tm < dur - 1.2) { const n = n0(tm - 1.4), q = tm / dur, libres = [0, 1, 2, 3].filter((l) => l < n && tm - last[l] > 1.25); if (libres.length) { const l = r.pick(libres), al = tm > 13 && r.next() < 0.27; S.obs.push({ l, k: al ? 'alambre' : r.pick(tipos), tm, d: dist(tm) }); last[l] = tm + (al ? 0.35 : 0) } else if (r.next() < 0.5) { /* respiro */ } tm += lerp(1.02, 0.5, q) + r.next() * 0.22 }
-    for (let l = 0; l < 4; l++) { const de = S.obs.filter((o) => o.l === l); for (let i = 1; i < de.length; i++) if (de[i].tm - de[i - 1].tm > 2.7 && r.next() < 0.7) { const c = (de[i].tm + de[i - 1].tm) / 2; S.obs.push({ l, k: 'churro', tm: c, d: dist(c) }) } } }
-  const lane = (y) => clamp(Math.floor(((y - top) / (H - top)) * S.n), 0, S.n - 1)
-  const alto = (L, t) => { const q = (t - L.salto) / JT; return q > 0 && q < 1 ? 4 * q * (1 - q) : 0 }, repta = (L, t) => (L.down && L.down.rep) || t < L.rep
-  const salta = (L, t) => { if (t - L.salto > JT && t - L.caido > 0.85) { L.salto = t; synth.tone(330, 0.13, 'square', 0.045, 660); return true } }
-  const cae = (L, o, x, y, t) => { o.hecho = true; L.caido = t; L.down = null; L.rep = 0; K.falla(0, x, y, AYES[Math.floor(Math.random() * AYES.length)]); synth.noise(0.2, 0.35, 900, 200); sfx.bad(); K.shake(5) }
-  return {
-    id: 'pista', dur, S, musica: 'diana', tino: () => [W * 0.44, top + 3, 0.55 * k],
-    banner: { tag: 'OPERACIÓN RESACA', name: 'La pista americana', desc: 'Toca una calle y su recluta salta' },
-    lane, rx, vel, alto,
-    update(dt, t) {
-      const n = n0(t); if (n !== S.n) { S.n = n; sfx.level(); S.aviso2 = t } const s = dist(t), h = (H - top) / S.n, z = Math.min(1.15 * k, h / 112), v = vel(t)
-      for (const o of S.obs) {
-        if (o.hecho || o.l >= S.n) continue; const x = rx + o.d - s, L = S.L[o.l], y = top + h * (o.l + 0.5) - 6; if (x > rx + 90 * z || L.sale) continue
-        const w = o.k === 'churro' ? 20 : OBST[o.k].w * 0.5 * z * 0.82, a = alto(L, t) * 54 * z
-        if (o.k === 'churro') { if (Math.abs(x - rx) < 26 * z && a > 20 * z) { o.hecho = true; K.hit(45, rx, y - 50 * z, '¡churro!'); G.churros++; sfx.good() } else if (x < rx - 40 * z) o.hecho = true; continue }
-        const dentro = Math.abs(x - rx) < w + RADIO * z
-        if (dentro && t - L.caido > 1.5) { if (o.k === 'alambre' ? !repta(L, t) : a < OBST[o.k].h * 0.72 * z + 2) { cae(L, o, rx + 30, y - 60 * z, t); L.pasa = Math.max(0, L.pasa - 1); continue } }
-        if (x < rx - w - RADIO * z) { o.hecho = true; if (t - L.caido > 1.5) { L.pasa++; K.hit(o.k === 'alambre' ? 50 : 35, rx, y - 62 * z); G.obst++; synth.tone(880, 0.06, 'sine', 0.07) } if (L.pasa >= 6) { L.sale = t; K.puntos(100, W * 0.5, y - 30 * z, `¡${NOMBRE[L.who]}: APTO!`); G.aptos++; sfx.star() } }
-      }
-      S.L.forEach((L, i) => { if (L.sale && t - L.sale > 0.75) S.L[i] = nuevo(t); if (L.cola && t - L.salto > JT) { if (t - L.cola < 0.2) salta(L, t); L.cola = 0 } })
-      // aviso de la primera alambrada
-      const al = S.obs.find((o) => o.k === 'alambre'); if (al && !S.vio && al.tm - t < 2.1) S.vio = t
-    },
-    down(x, y, id, t) { if (y < top) return; const L = S.L[lane(y)]; if (L.sale) return; L.down = { id, y, t, rep: false }; if (!salta(L, t)) L.cola = t },
-    move(x, y, id, t) { for (const L of S.L) if (L.down?.id === id && !L.down.rep && y - L.down.y > 13) { L.down.rep = true; L.salto = -9; L.cola = 0; L.rep = t + 0.62; synth.noise(0.14, 0.16, 1200, 300) } },
-    up(id) { for (const L of S.L) if (L.down?.id === id) L.down = null },
-    draw(t) {
-      ctx.drawImage(monte, 0, 0, W, H); const s = dist(t), h = (H - top) / S.n, z = Math.min(1.15 * k, h / 112)
-      for (let i = 0; i < S.n; i++) { const y = top + h * i, c = calle(S.n, i), off = Math.round((s % tw) * dpr) / dpr; ctx.drawImage(c, -off, y, tw, h); if (off > tw - W) ctx.drawImage(c, tw - off, y, tw, h) }
-      for (let i = 0; i < S.n; i++) {
-        const gy = top + h * i + h * 0.76, L = S.L[i], a = alto(L, t), cd = t - L.caido < 0.85, rp = repta(L, t) && !cd, ent = clamp((t - L.entra) / 0.4, 0, 1), x = rx + (L.sale ? ((t - L.sale) / 0.7) ** 2 * W : -(1 - ent) * W * 0.4)
-        for (const o of S.obs) if (o.l === i && !(o.hecho && o.k === 'churro')) { const ox = rx + o.d - s; if (ox < -70 || ox > W + 70) continue; if (o.k === 'churro') drawChurro(ctx, ox, gy - 66 * z, z, t); else if (o.k !== 'alambre') drawObst(ctx, o.k, ox, gy + 2, z, t) }
-        ell(ctx, x, gy, (20 - a * 8) * z, (5 - a * 2) * z, 'rgba(60,35,20,.35)'); const tocado = t - L.caido < 1.5 && !cd
-        K.tropa(ctx, L.who, cd ? 'caida' : rp ? 'repta' : a > 0 ? 'salto' : 'r' + (Math.floor(t * 10 + i) % 2), cd ? 'dizzy' : a > 0 || L.sale ? 'happy' : 'idle', x, gy - a * 54 * z, z, { a: tocado ? 0.7 : 1 })
-        if (!cd && a === 0 && !rp && Math.floor(t * 10 + i) % 2) for (const q of [0, 1]) ell(ctx, x - (18 + q * 11) * z, gy - 1 - q * 3, (5 + q * 2) * z, (3 + q) * z, `rgba(240,215,180,${0.5 - q * 0.2})`)
-        for (const o of S.obs) if (o.l === i && o.k === 'alambre') { const ox = rx + o.d - s; if (ox > -90 && ox < W + 90) drawObst(ctx, 'alambre', ox, gy + 6 * z, z, t) } // por delante: se pasa por debajo
-        for (let j = 0; j < 6; j++) circ(ctx, 12 + j * 9, top + h * i + 11, 3.1, j < L.pasa ? '#ffe066' : 'rgba(30,50,30,.35)')
-      }
-      if (S.vio && t - S.vio < 3.4) K.pildora('Alambrada: ¡desliza hacia abajo en su calle!', H - 24, (t - S.vio) / 3.4)
-    },
-  }
-}
-
-// ---------- 3c. EL ASALTO ----------
+// ---------- EL ASALTO, EN 2D ----------
+// Solo sale si el móvil no puede con el shooter en 3D (marioTiros.js).
 // Tocar = cañonazo (el polvorón tarda en llegar: hay que apuntar por delante). La diana pega el triple. ¡AL SUELO! cubre a la tropa.
 export function asalto(K) {
   const { ctx, W, H, dpr, G } = K, r = K.rng(6), k = clamp(Math.min(H / 600, W / 370), 0.72, 1.25), hz = Math.max(H * 0.24, K.top + 72 * k), tr = H - 92 * k, ty = hz + (tr - hz) * 0.4, dur = 60, TS = 1.18 * k, VIDA = 230
@@ -202,6 +150,7 @@ export function casa(K) {
       const des = t > 3, sal = clamp((t - 4.6) / 0.35, 0, 1); K.tropa(ctx, 'paula', 'idle', t > 5 ? 'happy' : 'idle', W * 0.8, fy + (H - fy) * 0.28, 1.12 * k)
       drawLeo(ctx, W * 0.54, gy, 1.12 * k, des ? (t > 4.6 ? 'happy' : 'calm') : 'sleep', sal)
       K.tropa(ctx, 'mario', anda ? 'r' + (Math.floor(t * 8) % 2) : t > 3.5 ? 'saludo' : 'firmes', t > 5 ? 'happy' : t > 3 && t < 3.7 ? 'oops' : 'idle', mx, gy + 16 * k, 1.24 * k)
+      drawBolsa(ctx, mx + (anda ? 26 : 34) * k, gy + (anda ? -14 : 24) * k, 1.05 * k) // los churros, sanos y salvos
       if (t > 1.7 && t < 3) K.bocadillo(mx + 10 * k, gy - 100 * k, 'Shhh… que duerme el jefe', { s: 14 * k }); if (t > 3.6 && t < 7) K.bocadillo(mx + 14 * k, gy - 100 * k, '¡Sin novedad, mi general!', { s: 14.5 * k }); if (t > 7.2 && t < 10.4) K.bocadillo(W * 0.54, gy - 126 * k, `¡${G.mule || 'Tinotaki'}!`, { s: 19 * k, bg: '#ffe066' }); if (t > 8.2 && t < 11.6) K.bocadillo(W * 0.8, fy - 78 * k, 'Mario… ¿su primera palabra es ESA?', { s: 13.5 * k, bg: '#ffe9ec' })
       if (!des) K.txt('z z z', W * 0.54, gy - 130 * k - Math.sin(t * 2) * 4, 17 * k, '#fff', '#3a6a80', 4); K.cartel('El único que manda más que el capitán', 'Leo, general de la casa', t - 4.8, Math.max(H * 0.17, K.top + 14))
     },

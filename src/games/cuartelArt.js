@@ -78,41 +78,6 @@ export function paintCuartel(g, m, { mastil = true } = {}) {
 }
 export function paintMastil(g, [x, y0, y1]) { ell(g, x, y1 + 2, 17, 5, 'rgba(40,30,60,.3)'); box(g, x - 12, y1 - 7, 24, 9, 2, '#d8cfc6'); box(g, x - 8, y1 - 13, 16, 8, 2, '#efe8e0'); line(g, x, y1 - 10, x, y0, '#eef2f7', 4.4); line(g, x + 1.2, y1 - 10, x + 1.2, y0, '#aab4c4', 1.4); circ(g, x, y0 - 3, 4.6, '#ffd23f') }
 
-// ---------- la pista americana (fase 2) ----------
-export function paintMonte(g, W, H) { // telón de fondo
-  g.fillStyle = vert(g, 0, H, [[0, '#6f9fe0'], [0.6, '#ffd6ad'], [1, '#fff1cc']]); g.fillRect(0, 0, W, H); const S = Math.min(1.35, W / 375)
-  circ(g, W * 0.8, H * 0.36, 15 * S, '#fff8d8'); g.globalAlpha = 0.28; circ(g, W * 0.8, H * 0.36, 27 * S, '#fff8d8'); g.globalAlpha = 1
-  montes(g, W, H, H * 0.62, '#a5a9d2', 5); montes(g, W, H, H * 0.4, '#8398b8', 14); const r = makeRng(8)
-  for (let i = 0; i < 16; i++) pino(g, (W * i) / 15, H + 2, (0.5 + r.next() * 0.35) * S, true)
-  // tiendas de campaña y pancarta de la salida
-  for (const [a, c1, c2] of [[0.3, '#7d9150', '#5e7038'], [0.47, '#8d9a58', '#6a7a40']]) { const x = W * a; poly(g, [[x - 30 * S, H], [x - 2 * S, H - 32 * S], [x + 8 * S, H - 32 * S], [x + 36 * S, H]], c2); poly(g, [[x - 30 * S, H], [x - 2 * S, H - 32 * S], [x + 22 * S, H]], c1); poly(g, [[x - 11 * S, H], [x - 2 * S, H - 28 * S], [x + 6 * S, H]], '#3a3f28') }
-}
-export function paintCalle(w, h, dpr, i) { // una calle: trozo que se repite
-  const c = document.createElement('canvas'); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); const g = c.getContext('2d', { alpha: false }); g.scale(dpr, dpr); const r = makeRng(60 + i), top = h * 0.5
-  g.fillStyle = vert(g, 0, top, [[0, '#7fae6c'], [1, '#8fbc72']]); g.fillRect(0, 0, w, top + 1); g.fillStyle = vert(g, top, h, [[0, '#d9a86e'], [0.2, '#c48f58'], [1, '#a87446']]); g.fillRect(0, top, w, h - top)
-  const put = (f) => (x) => { f(x); f(x - w); f(x + w) } // sin costura al repetir
-  for (let k = 0; k < 9; k++) { const x = (w * (k + r.next() * 0.6)) / 9; const y = 4 + r.next() * top * 0.4, a = 18 + r.next() * 22, b = 4 + r.next() * 4; put((q) => ell(g, q, y, a, b, 'rgba(255,255,255,.72)'))(x) }
-  for (let k = 0; k < 34; k++) { const x = r.next() * w, y = 5 + r.next() * (top - 8); put((q) => { for (const d of [-1, 0, 1]) line(g, q + d * 2.4, y, q + d * 4.4, y - 7 + Math.abs(d) * 2, ['#5f9455', '#a8cf84', '#6fa35c'][k % 3], 1.5) })(x) }
-  g.fillStyle = '#8d5f38'; g.beginPath(); g.moveTo(0, top); for (let k = 0; k <= 24; k++) g.lineTo((w * k) / 24, top + (k % 24 ? Math.sin(k * 2.3) * 1.6 : 0)); g.lineTo(w, top + 4); g.lineTo(0, top + 4); g.fill()
-  for (let k = 0; k < 26; k++) { const x = r.next() * w, y = top + 9 + r.next() * (h - top - 14), a = 2 + r.next() * 5; put((q) => ell(g, q, y, a, a * 0.5, k % 3 ? 'rgba(110,70,40,.4)' : 'rgba(255,226,180,.45)'))(x) }
-  for (let k = 0; k < 5; k++) { const x = r.next() * w, y = h - 10 - r.next() * (h - top - 26); put((q) => { ell(g, q, y, 5, 2.4, 'rgba(90,55,30,.35)'); ell(g, q + 13, y + 5, 5, 2.4, 'rgba(90,55,30,.35)') })(x) }
-  box(g, -4, h - 5, w + 8, 6, 0, '#7a4f30'); for (let k = 0; k < 6; k++) { const x = (w * (k + 0.5)) / 6; line(g, x, h - 1, x, h - 11, '#f3ead6', 4); line(g, x, h - 8, x, h - 10, '#d6283b', 4) }
-  g.strokeStyle = '#f3ead6'; g.lineWidth = 1.4; for (let k = 0; k < 6; k++) { const x0 = (w * (k - 0.5)) / 6; g.beginPath(); g.moveTo(x0, h - 9); g.quadraticCurveTo(x0 + w / 12, h - 4, x0 + w / 6, h - 9); g.stroke() }
-  return c
-}
-// Obstáculos: (x, y) = centro en el suelo. Se saltan todos menos la alambrada, que se pasa por debajo.
-export const OBST = { valla: { w: 26, h: 27 }, tronco: { w: 34, h: 22 }, charco: { w: 52, h: 5 }, ruedas: { w: 34, h: 25 }, cotillon: { w: 40, h: 20 }, alambre: { w: 86, h: 0 } }
-export function drawObst(g, k, x, y, s, t = 0) {
-  g.save(); g.translate(x, y); g.scale(s, s)
-  if (k !== 'charco') ell(g, 0, 1, OBST[k].w * 0.62, 5, 'rgba(50,30,20,.3)')
-  if (k === 'valla') { for (const d of [-9, 9]) box(g, d - 3, -29, 6, 31, 1.5, '#8a5a36'); for (const b of [-26, -14]) { box(g, -15, b, 30, 9, 2, '#fff'); g.save(); rr(g, -15, b, 30, 9, 2); g.clip(); for (let i = -2; i < 4; i++) poly(g, [[i * 11, b], [i * 11 + 6, b], [i * 11 + 1, b + 9], [i * 11 - 5, b + 9]], '#d6283b'); g.restore() } }
-  if (k === 'tronco') { box(g, -20, -22, 36, 21, 10, '#7a4c2e'); box(g, -18, -20, 32, 6, 3, '#96643f'); for (const a of [-12, -2, 6]) line(g, a, -9, a + 6, -9, '#5a3520', 1.8); ell(g, 14, -11, 8, 11, '#e0b27c'); g.strokeStyle = '#a8743f'; g.lineWidth = 1.4; for (const q of [0.72, 0.44, 0.18]) { g.beginPath(); g.ellipse(14, -11, 8 * q, 11 * q, 0, 0, TAU); g.stroke() } ell(g, -8, -21, 9, 3.4, '#fff') }
-  if (k === 'charco') { ell(g, 0, 3, 32, 8.5, '#6d4527'); ell(g, 0, 2, 28, 6.5, '#8a5a34'); ell(g, -5, 1, 17, 3, '#a97548'); const q = (Math.max(0, t) * 0.8) % 1; g.strokeStyle = `rgba(255,232,196,${0.7 * (1 - q)})`; g.lineWidth = 1.4; g.beginPath(); g.ellipse(7, 2, 3 + q * 13, 1 + q * 3, 0, 0, TAU); g.stroke() }
-  if (k === 'ruedas') { for (const [a, b] of [[-9, -8], [9, -8], [0, -20]]) { ell(g, a, b, 12.5, 8.5, '#2a2a33'); ell(g, a, b - 1.5, 7, 4, '#5a5a68'); ell(g, a, b - 0.5, 5, 2.6, '#15151b') } ell(g, 0, -27, 8, 2.4, '#fff') }
-  if (k === 'cotillon') { ell(g, 0, -6, 23, 9, '#d6283b'); ell(g, -9, -11, 10, 8, '#ffd23f'); ell(g, 10, -10, 11, 8, '#3fa7d6'); poly(g, [[-7, -9], [4, -27], [11, -8]], '#ff70a6'); circ(g, 4, -27, 3.4, '#fff'); line(g, -18, -10, -25, -22, '#7dffb0', 3.4); circ(g, -25, -23, 3, '#ffe066'); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < 13; i++) g.lineTo(-14 + i * 2.6, -4 + Math.sin(i * 1.3) * 3); g.stroke() }
-  if (k === 'alambre') { for (const d of [-40, 0, 40]) { line(g, d, 1, d, -42, '#6a452b', 5); line(g, d - 1, 0, d - 1, -41, '#8f6340', 2) } for (const b of [-40, -32]) { line(g, -42, b, 42, b, '#5c6676', 2); for (let i = -4; i <= 4; i++) { line(g, i * 10 - 3, b - 3.6, i * 10 + 3, b + 3.6, '#8792a6', 1.6); line(g, i * 10 + 3, b - 3.6, i * 10 - 3, b + 3.6, '#8792a6', 1.6) } } box(g, -15, -57, 30, 14, 3, '#ffd23f'); poly(g, [[-5, -53], [5, -53], [0, -46]], INK) }
-  g.restore()
-}
 export function drawChurro(g, x, y, s, t) { g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha = 0.3; circ(g, 0, 0, 17 + Math.sin(t * 6) * 1.5, '#fff3b0'); g.globalAlpha = 1; g.rotate(Math.sin(t * 3) * 0.18); g.strokeStyle = '#a8641f'; g.lineWidth = 7.4; g.lineCap = 'round'; const p = () => { g.beginPath(); g.moveTo(-5, 11); g.bezierCurveTo(-15, -8, -4, -15, 0, -12); g.bezierCurveTo(13, -8, 6, 6, -5, 2); g.stroke() }; p(); g.strokeStyle = '#e8a44c'; g.lineWidth = 4.6; p(); g.strokeStyle = '#ffd592'; g.lineWidth = 1.2; p(); for (const [a, b] of [[-8, -3], [0, -12], [7, -4], [-4, 7]]) circ(g, a, b, 0.9, '#fff'); g.restore() }
 
 // ---------- el campo de batalla (fase 3) ----------

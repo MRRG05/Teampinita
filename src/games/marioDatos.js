@@ -51,4 +51,35 @@ export const EXCUSA = {
   antonio: 'Me pesa hasta el casco', pablo: '¿Ha sonado la alarma?', michel: '¿Es la prueba 1 de la gimkana?', alvarito: 'Me he quedado en la Madrugá', miguel: 'Eso no entra en el examen', esther: 'Señores pasajeros, me mareo',
   claudia: '¡Espera, que lo grabo!', mabel: '¡Que son las 7!', cristina: '¿Quién se ha peído?', andrea: 'Me he anestesiado sola', carmen: 'Yo libro los festivos', camille: 'Pardon, mon capitaine',
 }
-export const AYES = ['¡Mi cabeza!', '¡El turrón, que sube!', '¡Llamad a Andrea!', '¡Socorro, prim!', '¡Barro en festivo!']
+
+// La radio: [quién, qué dice, cara]. Se pasa tocando
+export const RADIO = [
+  ['paula', 'Mario, ¿me recibes? Aquí Paula, desde casa.', 'happy'],
+  ['mario', 'Aquí el capitán. La tropa tiene una resaca que no se tiene en pie.', 'idle'],
+  ['paula', 'Pues la cosa está peor. El becario ha robado LOS CHURROS.', 'oops'],
+  ['mario', '¿¿Los churros del 1 de enero??', 'shout'],
+  ['paula', 'Y a media compañía, de rehén. Están en su base de cartón, vigilada por los elfos.', 'idle'],
+  ['mario', 'Entro solo. Sin hacer ruido. No sabrán ni que he estado.', 'angry'],
+  ['paula', 'Mario, tú no has entrado callado en un sitio en tu vida.', 'happy'],
+]
+// Las tres salas de la infiltración. # cajas · = muro · T pino · o barril (se ve por encima) · E salida. Guardias: p = ronda (casillas),
+// tipo 0-2 o 'v' (muñeco vigía, no se le puede tumbar); mira = hacia dónde mira en grados (0 derecha, 90 abajo, 180 izquierda, 270 arriba)
+export const SALAS = [
+  { nombre: 'El patio', nota: '', letrero: 'BASE SECRETA', tema: 'patio', inicio: [5, 16], churros: [[1, 10], [9, 5], [2, 2]],
+    mapa: ['====EEE====', '=.........=', '=.......#.=', '=.##....#.=', '=.##..##..=', '=.....##..=', '=..T......=', '=......T..=', '=##....###=', '=.........=', '=...##....=', '=...##..T.=', '=.........=', '=.T....##.=', '=......##.=', '=.........=', '=.........=', '==========='],
+    guardias: [{ p: [[5, 13]], mira: [270] }, { p: [[1, 9], [9, 9]], espera: 0.9 }, { p: [[5, 7], [5, 2]], espera: 0.8, tipo: 2 }] },
+  { nombre: 'El almacén', nota: 'Aquí guardan los regalos sin entregar', letrero: 'NO PASAR (PORFA)', tema: 'almacen', inicio: [5, 17], churros: [[9, 3], [1, 8], [5, 12]],
+    mapa: ['=====E=====', '=.........=', '=.##.#.##.=', '=.##.#.##.=', '=.##.#.##.=', '=.........=', '=.##.o.##.=', '=.##.#.##.=', '=.##.#.##.=', '=.........=', '=o###.###o=', '=.........=', '=.##...##.=', '=.##.#.##.=', '=.........=', '=##.....##=', '=.........=', '=.........=', '==========='],
+    guardias: [{ p: [[1, 14], [9, 14]], espera: 0.7, tipo: 1 }, { p: [[9, 9], [1, 9]], espera: 0.7 }, { p: [[4, 5], [4, 1], [6, 1], [6, 5]], espera: 0.4, tipo: 2 }, { p: [[9, 6]], mira: [270, 90], cada: 2.6 }] },
+  { nombre: 'El fuerte de cartón', nota: 'Cuidado con las luces: hacen de alarma', letrero: 'CHURROS. NO TOCAR', tema: 'fuerte', inicio: [5, 17], churros: [[1, 14], [5, 8], [9, 3]],
+    mapa: ['=====E=====', '=.........=', '=.###.###.=', '=.#.....#.=', '=.........=', '=.........=', '=##.###.##=', '=.........=', '=.T.....T.=', '=.#.###.#.=', '=.........=', '=.........=', '=###.#.###=', '=.........=', '=..##.##..=', '=.........=', '=.........=', '=.........=', '==========='],
+    luces: [{ y: 15, x0: 1, x1: 10, on: 1.5, off: 1.9, fase: 0 }, { y: 4, x0: 1, x1: 10, on: 1.4, off: 1.8, fase: 1 }],
+    guardias: [{ p: [[1, 13], [9, 13]], espera: 0.6, tipo: 1 }, { p: [[5, 10]], tipo: 'v', mira: [90, 0, 90, 180], cada: 1.9 }, { p: [[2, 7], [8, 7]], espera: 0.7, tipo: 2 }, { p: [[3, 3]], tipo: 'v', mira: [0, 90], cada: 2.4 }, { p: [[9, 1], [1, 1]], espera: 0.8 }] },
+]
+export const PILLADO = ['¿A dónde vas con esos galones?', '¡Eh! ¡Esa caja tiene patas!', 'El de los churros. Fuera.', 'Te he oído pensar desde aquí.', '¡Que venga el becario!']
+export const CAJA_DICE = ['¿Esta caja estaba aquí?', 'Pone que no hay nadie.', 'Bah, será del becario.', 'Qué caja más guapa.']
+
+// El shooter
+export const ELFOS_DICEN = ['¡El de los churros!']
+export const BECARIO_DICE = ['¡Nadie me quita el festivo!', '¡Que es cartón del bueno!', '¡Hoy cobro doble, eh!']
+export const RENDIDO = '¡Me rindo! ¡Y encima en festivo!'

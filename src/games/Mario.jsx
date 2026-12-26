@@ -8,35 +8,39 @@ import { TROPA, rr, preload, listo, makeTropa, paintCuartel } from './cuartelArt
 import { drawTinotaki, drawPapel, drawPinaca } from './marioArt'
 import { muletilla, santuario, apertura } from './marioNoche'
 import { cuaderno, herencia } from './marioCuentos'
-import { instruccion, pista, asalto, izada, casa } from './marioCuartel'
+import { instruccion, asalto, izada, casa } from './marioCuartel'
+import { radio, sigilo } from './marioSigilo'
+import { tiros } from './marioTiros'
 import './mario.css'
 
 // Cosas de Mario: 1) inventa de madrugada la muletilla definitiva, 2) hereda el pub y contrata según la Regla de Oro y
-// 3) el 1 de enero toca diana a la tropa con resaca (instrucción, pista americana y asalto). Al final manda Leo.
+// 3) el 1 de enero toca diana a la tropa con resaca, se cuela en la base del becario (vista desde arriba) y la toma a tiros en primera persona. Al final manda Leo.
 // Cada parte es un objeto con su propio reloj: { dur, banner, update(dt, t), draw(t), down, move, up }. t < 0 mientras sale el
 // cartel. Las escenas (escena: true) no llevan reloj en pantalla y se saltan tocando.
 // El Tinotaki (alguien muy random, según Miguel) se asoma una vez en cada parte jugable. No se explica.
-const PARTES = [cuaderno, muletilla, herencia, santuario, apertura, instruccion, pista, asalto, izada, casa], JUEGO = [1, 3, 5, 6, 7]
+const PARTES = [cuaderno, muletilla, herencia, santuario, apertura, instruccion, radio, sigilo, (K) => (K.tresd ? tiros(K) : asalto(K)), izada, casa] // sin 3D en el móvil, el asalto de siempre, en 2D
+const JUEGO = [1, 3, 5, 7, 8]
 const LEAD = 2, TINO = 1.9
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
 export default function Mario({ seed, theme = {}, onFinish, onParte }) {
-  const canvasRef = useRef(null)
+  const canvasRef = useRef(null), glRef = useRef(null), tresd = useRef(null)
   const [started, setStarted] = useState(false)
   const [hud, setHud] = useState({ left: 60, total: 60, score: 0, mult: 1, n: 0, escena: false })
   const [banner, setBanner] = useState(null)
   const [end, setEnd] = useState(null)
   const hudRef = useRef(null)
   useEffect(() => {
+    const m3 = import('./marioTiros3d').then((m) => { tresd.current = m }).catch(() => {})
     preload(); const letra = document.fonts?.load('700 30px Gotica', 'Pq')
     if (!theme.directo) return // directo: solo en el ensayo, entra en la parte elegida sin portada, en cuanto están las caras
-    let fuera = false; const ini = Date.now(), id = setInterval(() => { if (caras() || Date.now() - ini > 4000) { clearInterval(id); Promise.resolve(letra).catch(() => {}).then(() => { if (!fuera) setStarted(true) }) } }, 60)
+    let fuera = false; const ini = Date.now(), id = setInterval(() => { if (caras() || Date.now() - ini > 4000) { clearInterval(id); Promise.all([Promise.resolve(letra).catch(() => {}), m3]).then(() => { if (!fuera) setStarted(true) }) } }, 60)
     return () => { fuera = true; clearInterval(id) }
   }, [])
 
   useEffect(() => {
     if (!started) return
-    const cv = canvasRef.current, ctx = cv.getContext('2d', { alpha: false }), dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, top = Math.max(50, hudRef.current.getBoundingClientRect().bottom - cv.getBoundingClientRect().top + 4) // top: hasta dónde llega el marcador
+    const cv = canvasRef.current, ctx = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, top = Math.max(50, hudRef.current.getBoundingClientRect().bottom - cv.getBoundingClientRect().top + 4) // top: hasta dónde llega el marcador
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.scale(dpr, dpr)
     const G = { score: 0, racha: 0, mejor: 0, muletillas: 0, pegados: 0, mule: '', oros: 0, fichados: 0, plantilla: [], pro: null, pillados: 0, obst: 0, aptos: 0, churros: 0, tiros: 0, dianas: 0, elfos: 0, cubiertos: 0, tanque: 0, tinos: 0 }
     let now = 0, temblor = 0, floats = [], parts = [], ph = null, idx = -1, t0 = 0, tino = null
@@ -44,7 +48,7 @@ export default function Mario({ seed, theme = {}, onFinish, onParte }) {
 
     // ---------- herramientas comunes ----------
     const K = {
-      ctx, W, H, top, dpr, G, rng: (n) => makeRng(seed + n * 101), tropa: makeTropa(dpr, 1.25), caras: makeFaces(dpr),
+      ctx, W, H, top, dpr, G, gl: glRef.current, tresd: tresd.current, rng: (n) => makeRng(seed + n * 101), tropa: makeTropa(dpr, 1.25), caras: makeFaces(dpr),
       hoja(f, alpha) { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d', { alpha: !!alpha }); g.scale(dpr, dpr); f(g); return c },
       shake: (n) => { temblor = Math.max(temblor, n) },
       float: (x, y, t, c = '#ffe066', s = 17) => floats.push({ x, y, t, c, s, at: now }),
@@ -64,8 +68,8 @@ export default function Mario({ seed, theme = {}, onFinish, onParte }) {
     // ---------- de una parte a otra ----------
     const lista = PARTES.map((f, i) => [f, i]).filter(([, i]) => i >= (theme.desde || 0)) // theme.desde: solo para ensayar
     function pasa() {
-      idx++; if (idx >= lista.length) return acaba()
-      ph = lista[idx][0](K); ph.n = lista[idx][1]; ph.pasada = false; t0 = now + (ph.escena ? 0 : LEAD); floats = []; if (ph.musica) musica.play(ph.musica, 1); ph.empieza?.(); onParte?.(ph.n)
+      ph?.fin?.(); idx++; if (idx >= lista.length) return acaba()
+      try { ph = lista[idx][0](K) } catch (e) { if (!K.tresd) throw e; console.warn(e); K.tresd = null; ph = lista[idx][0](K) } glRef.current.style.display = ph.tres ? 'block' : 'none'; ph.n = lista[idx][1]; ph.pasada = false; t0 = now + (ph.escena ? 0 : LEAD); floats = []; if (ph.musica) musica.play(ph.musica, 1); ph.empieza?.(); onParte?.(ph.n)
       if (ph.escena) setBanner(null); else { setBanner({ ...ph.banner, i: idx }); if (idx) sfx.level() }
       if (ph.tino) { const r = K.rng(40 + ph.n); tino = { at: ph.dur * (0.32 + r.next() * 0.36), izq: r.next() < 0.5, x: 0, y: 0, visto: 0 } } else tino = null
     }
@@ -73,7 +77,7 @@ export default function Mario({ seed, theme = {}, onFinish, onParte }) {
     function acaba() {
       if (hecho) return; hecho = true; ph = null; if (G.tinos === JUEGO.length) G.score += 300
       const total = Math.round(G.score)
-      setEnd({ total, title: G.mule ? `¡${G.mule}!` : '¡A sus órdenes!', rows: [['📓 Muletillas pegadas', G.muletillas], ['🍺 Aciertos en el Santuario', G.fichados], ['🫵 Pillados en formación', G.pillados], ['🏃 Obstáculos superados', G.obst], ['💥 Tanque de cartón', G.tanque ? 'destruido' : 'se escapó'], ['🐟 Tinotakis', `${G.tinos}/${JUEGO.length}`], ['⚡ Mejor racha', G.mejor]] })
+      setEnd({ total, title: G.mule ? `¡${G.mule}!` : '¡A sus órdenes!', rows: [['📓 Muletillas pegadas', G.muletillas], ['🍺 Aciertos en el Santuario', G.fichados], ['🫵 Pillados en formación', G.pillados], ['🥖 Churros recuperados', `${G.churros}/9`], ['🙌 Rehenes a salvo', G.rescatados || 0], ['💥 Tanque de cartón', G.tanque ? 'destruido' : 'se escapó'], ['🐟 Tinotakis', `${G.tinos}/${JUEGO.length}`], ['⚡ Mejor racha', G.mejor]] })
     }
 
     // ---------- el Tinotaki ----------
@@ -117,7 +121,7 @@ export default function Mario({ seed, theme = {}, onFinish, onParte }) {
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
-    return () => { cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', down); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up) }
+    return () => { cancelAnimationFrame(raf); ph?.fin?.(); cv.removeEventListener('pointerdown', down); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up) }
   }, [started])
 
   const src = usePortada(started || theme.directo)
@@ -126,8 +130,9 @@ export default function Mario({ seed, theme = {}, onFinish, onParte }) {
     <Ready title={theme.gameName || 'Cosas de Mario'} icon="🪖" music="cuaderno" cover={{ ...PORTADA, by: 'El juego del capitán Mario', heroes: src ? [{ src, h: 100 }] : [] }} onGo={() => setStarted(true)}>
       <p><b>1 · La muletilla definitiva.</b> De madrugada, Mario crea. <b>Memoriza la palabra</b> y toca sus trozos <b>en orden</b>. Si aparece <b>P</b>, disimula: no toques nada.</p>
       <p><b>2 · El Santuario.</b> Mario hereda el Dr Daniels y tiene que cumplir la <b>Regla de Oro</b> de las contrataciones. Solo valen las <b>mujeres guapas</b>, aunque no sepan ni sumar. ¿20 años de hostelería? <b>Ya te llamamos</b>.</p>
-      <p><b>3 · Operación Resaca.</b> 1 de enero, 7:00. <b>Toca a quien haga mal la orden.</b> Y ojo: si Mario no dice «¡AR!», no se mueve nadie.</p>
-      <p><b>La pista americana:</b> toca una calle y su recluta <b>salta</b>; <b>desliza hacia abajo</b> y se arrastra. <b>El asalto:</b> toca para disparar polvorones y pulsa <b>¡Al suelo!</b> cuando dispare el becario.</p>
+      <p><b>3 · Operación Resaca.</b> 1 de enero, 7:00. <b>Toca a quien haga mal la orden.</b> Si Mario no dice «¡AR!», no se mueve nadie.</p>
+      <p><b>La infiltración.</b> El becario ha robado los churros. <b>Arrastra el dedo</b> para moverte, que no te vean, y a la guardia <b>por la espalda</b>. Dentro de la <b>caja</b>, quieto, no existes.</p>
+      <p><b>El asalto, en primera persona.</b> <b>Toca</b> para disparar o deja el dedo puesto. Si viene una bola, reviéntala o <b>¡al suelo!</b> A los rehenes, ni tocarlos.</p>
       <p>Si ves un <b>Tinotaki</b>, tócalo. No preguntes.</p>
     </Ready>
   )
@@ -138,6 +143,7 @@ export default function Mario({ seed, theme = {}, onFinish, onParte }) {
         <HUD left={hud.escena || end ? null : hud.left} total={hud.total} score={hud.score} extra={<span className={`pill ${hud.mult > 1 ? 'hot' : ''}`}>⚡ ×{String(hud.mult).replace('.', ',')}</span>} />
         <div className="mr-parts">{JUEGO.map((n, i) => <i key={n} className={i < parte || end || (i === parte && hud.escena) ? 'ya' : i === parte ? 'on' : ''} />)}</div>
       </div>
+      <canvas ref={glRef} className="mr-gl" />
       <canvas ref={canvasRef} className="mr-canvas" />
       {hud.salta && !end && <div className="mr-skip">Toca para saltar</div>}
       {banner && !end && <div className="phase-banner" key={banner.i}><small>{banner.tag}</small>{banner.name}<span>{banner.desc}</span></div>}
@@ -147,7 +153,7 @@ export default function Mario({ seed, theme = {}, onFinish, onParte }) {
 }
 
 // ---------- portada ----------
-const PORTADA = { bg: (g, w, h) => paintCuartel(g, { W: w, H: h, hy: h * 0.42 }, { mastil: false }), tint: ['#ffe066', '#3f5a2a'], time: '6 min', props: ['📓', '🍺', '🐟'] }
+const PORTADA = { bg: (g, w, h) => paintCuartel(g, { W: w, H: h, hy: h * 0.42 }, { mastil: false }), tint: ['#ffe066', '#3f5a2a'], time: '9 min', props: ['📓', '🍺', '🐟'] }
 const GENTE = TROPA.slice(0, 6), caras = (l = TROPA) => [...l, 'mario'].every((w) => listo(w, 'shout') && listo(w, 'happy') && listo(w, 'sleep'))
 function usePortada(off) { // Mario con el megáfono, el cuaderno, el Tinotaki y parte de la tropa
   const [src, setSrc] = useState(null)

@@ -51,9 +51,15 @@ const TRACKS = {
       + 'E5:2 D5 C5 G4:2 G4:2 A4 B4 C5 A4 G4:4 A4:2 C5:2 F5:3 E5 D5:4 -:2 G4 G4 E5:2 D5 C5 G4:2 G5:2 A5 G5 F5 E5 D5:2 A5:2 G5:2 F5 E5 D5:2 B4:2 C5:4 G4:2 C5:2',
     chords: 'C|C|G|C|C|F|G|C|C|F C|F|G|C|F Dm|G|C' },
   aventura: { bpm: 112, bar: 8, beat: 2, key: 2, lead: 'marimba', alt: 'caja', drums: 'salto', chords: 'C|G|Am|F|C|G|F G|C', gen: 0.55 },
+  sigilo: { bpm: 96, bar: 8, beat: 2, key: -5, lead: 'caja', alt: 'marimba', drums: 'puntillas', // de puntillas por la base del becario
+    mel: 'A4 -:2 A4 C5 -:3 E5 -:2 D5 C5:2 -:2 A4 -:2 A4 C5 -:3 D#5:2 D5:2 -:4 F4 -:2 F4 A4 -:3 C5 -:2 B4 A4:2 -:2 E5 -:2 D#5 E5 -:3 B4:2 G#4:2 -:4',
+    chords: 'Am|Am|Am|Dm|F|F|E|E' },
+  asalto: { bpm: 152, bar: 8, beat: 2, key: 0, lead: 'chip', alt: 'marimba', drums: 'marcha', // se acabó el sigilo
+    mel: 'A4 A4 C5 A4 D5 A4 E5:2 A4 A4 C5 A4 G5 E5 D5:2 F4 F4 A4 F4 C5 F4 F5:2 G4 G4 B4 G4 D5 G4 G5:2 A5:2 G5 E5 D5:2 E5:2 C5:2 D5 E5 A4:4 F5:2 E5 D5 C5:2 D5:2 E5 E5 G#5 E5 B5:4',
+    chords: 'Am|Am|F|G|Am|C|Dm|E' },
 }
 const DRUMS = { // k bombo suave · s escobilla · h cascabel · un carácter por paso del compás
-  lofi: 'k-s-kks-', bossa: 'k-hkh-kh', marcha: 'k-s-khsh', salto: 'khshkhsh', suave: 'h---h---', vals: 'k---h---h---', vals2: 'k-h-h-', nieve: 'k--h--s--h--',
+  lofi: 'k-s-kks-', bossa: 'k-hkh-kh', marcha: 'k-s-khsh', salto: 'khshkhsh', suave: 'h---h---', vals: 'k---h---h---', vals2: 'k-h-h-', nieve: 'k--h--s--h--', puntillas: 'k--h--s-',
 }
 
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
