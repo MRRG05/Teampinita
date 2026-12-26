@@ -14,3 +14,5 @@ export const CAJAS = [
 ]
 export const TORRES = [[-6.6, -55.5], [6.4, -56.5], [-3.6, -71], [9, -72]] // garitas: suelo a 2,9 m
 export const SUELO_TORRE = 2.9
+
+export const ESCALA = 1.35 // del tanque

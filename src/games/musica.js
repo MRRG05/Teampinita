@@ -57,6 +57,9 @@ const TRACKS = {
   asalto: { bpm: 152, bar: 8, beat: 2, key: 0, lead: 'chip', alt: 'marimba', drums: 'marcha', // se acabó el sigilo
     mel: 'A4 A4 C5 A4 D5 A4 E5:2 A4 A4 C5 A4 G5 E5 D5:2 F4 F4 A4 F4 C5 F4 F5:2 G4 G4 B4 G4 D5 G4 G5:2 A5:2 G5 E5 D5:2 E5:2 C5:2 D5 E5 A4:4 F5:2 E5 D5 C5:2 D5:2 E5 E5 G#5 E5 B5:4',
     chords: 'Am|Am|F|G|Am|C|Dm|E' },
+  jefe: { bpm: 164, bar: 8, beat: 2, key: -2, lead: 'chip', alt: 'chip', drums: 'marcha', // el tanque del becario
+    mel: 'A4 -:1 A4 A4 C5 -:1 B4 A4 G#4 -:1 G#4 G#4 B4 -:1 A4 G#4 A4 -:1 A4 C5 E5 -:1 D#5 E5 F5:2 E5:2 D5:2 B4:2 A4 A5 -:1 A5 G5 -:1 F5 E5 F5 F5 -:1 E5 D5 -:1 C5 D5 E5:2 G#5:2 B5:2 G#5:2 A5:4 E5:2 A4:2',
+    chords: 'Am|E|Am|Dm|Am|F|E|Am' },
 }
 const DRUMS = { // k bombo suave · s escobilla · h cascabel · un carácter por paso del compás
   lofi: 'k-s-kks-', bossa: 'k-hkh-kh', marcha: 'k-s-khsh', salto: 'khshkhsh', suave: 'h---h---', vals: 'k---h---h---', vals2: 'k-h-h-', nieve: 'k--h--s--h--', puntillas: 'k--h--s-',

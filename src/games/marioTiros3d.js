@@ -6,6 +6,7 @@ import {
 } from 'three'
 import { rr, circ, ell, poly, bandera } from './cuartelArt'
 import { CAJAS, TORRES, SUELO_TORRE } from './marioMapa'
+import { creaTanque } from './marioTanque3d'
 
 const box = (g, x, y, w, h, r, c) => { g.fillStyle = c; rr(g, x, y, w, h, Math.min(r, w / 2, h / 2)); g.fill() }
 const word = (g, t, x, y, s, c, font = 'Lilita, system-ui') => { g.font = `900 ${s}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText(t, x, y) }
@@ -43,7 +44,7 @@ export function creaBase(cv, W, H, dpr) {
   const esc = new Scene(), cam = new PerspectiveCamera(FOV, W / H, 0.1, 160), T = texturas(), DEN = new Color('#2b1c33'), FUE = new Color('#e9cfe0'), TIE = new Color('#6a4a70'), NIE = new Color('#8a90c8'), LUZ = new Color('#ffe9d8'), ALBA = new Color('#e6e4ff'); esc.background = DEN.clone(); esc.fog = new Fog(DEN.clone(), 9, 44)
   const hemi = new HemisphereLight('#ffe9d8', '#6a4a70', 2.1), sol = new DirectionalLight('#ffe2b0', 1.7); sol.position.set(4, 9, 8); esc.add(hemi, sol)
   const lam = (map, o = {}) => new MeshLambertMaterial({ map, ...o }), pon = (geo, mat, x, y, z, ry = 0) => { const m = new Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; esc.add(m); return m }, color = (c) => new MeshLambertMaterial({ color: c })
-  const cuerpos = [] // cajas sólidas para los disparos: { x, z, w, h, d, ry, y }
+  const pilas = [], cuerpos = [] // cajas sólidas para los disparos: { x, z, w, h, d, ry, y }
 
   // almacén
   const dentro = new Group(), fuera = new Group(); esc.add(dentro, fuera); const a = (m, g) => { g.add(m); return m }
@@ -77,8 +78,8 @@ export function creaBase(cv, W, H, dpr) {
   }
   // cajas
   { const geo = new BoxGeometry(1, 1, 1), sombra = new MeshBasicMaterial({ color: '#1c1238', transparent: true, opacity: 0.26, depthWrite: false }), gs = new PlaneGeometry(1, 1), mats = T.cartones.map((t) => lam(t)), nev = color('#f8fbff')
-    const caja = (x, y, z, w, h, d, ry, i) => { const m = new Mesh(geo, mats[i % 4]); m.position.set(x, y + h / 2, z); m.scale.set(w, h, d); m.rotation.y = ry; esc.add(m); if (z < -35) { const s = new Mesh(geo, nev); s.position.set(x, y + h + 0.04, z); s.scale.set(w * 1.03, 0.11, d * 1.05); s.rotation.y = ry; esc.add(s) } }
-    CAJAS.forEach(([x, z, w, h, d, ry], i) => { if (h > 2) { caja(x, 0, z, w, h / 2, d, ry, i); caja(x + 0.05, h / 2, z, w * 0.96, h / 2, d * 0.96, ry + 0.05, i + 1) } else if (w > 1.55) { caja(x - w / 4, 0, z, w / 2, h, d, ry, i); caja(x + w / 4, 0, z, w / 2, h * 0.94, d, ry - 0.05, i + 3) } else caja(x, 0, z, w, h, d, ry, i); const s = new Mesh(gs, sombra); s.rotation.x = -Math.PI / 2; s.rotation.z = ry; s.position.set(x + 0.12, 0.012, z + 0.14); s.scale.set(w * 1.3, d * 1.45, 1); esc.add(s); cuerpos.push({ x, z, w, h, d, ry, y: 0 }) })
+    let de = null; const caja = (x, y, z, w, h, d, ry, i) => { const m = new Mesh(geo, mats[i % 4]); m.position.set(x, y + h / 2, z); m.scale.set(w, h, d); m.rotation.y = ry; esc.add(m); de?.push(m); if (z < -35) { const s = new Mesh(geo, nev); s.position.set(x, y + h + 0.04, z); s.scale.set(w * 1.03, 0.11, d * 1.05); s.rotation.y = ry; esc.add(s); de?.push(s) } }
+    CAJAS.forEach(([x, z, w, h, d, ry], i) => { de = pilas[i] = []; if (h > 2) { caja(x, 0, z, w, h / 2, d, ry, i); caja(x + 0.05, h / 2, z, w * 0.96, h / 2, d * 0.96, ry + 0.05, i + 1) } else if (w > 1.55) { caja(x - w / 4, 0, z, w / 2, h, d, ry, i); caja(x + w / 4, 0, z, w / 2, h * 0.94, d, ry - 0.05, i + 3) } else caja(x, 0, z, w, h, d, ry, i); const s = new Mesh(gs, sombra); s.rotation.x = -Math.PI / 2; s.rotation.z = ry; s.position.set(x + 0.12, 0.012, z + 0.14); s.scale.set(w * 1.3, d * 1.45, 1); esc.add(s); de.push(s); cuerpos.push({ x, z, w, h, d, ry, y: 0, nido: i }) }); de = null
     for (let i = 0; i < 16; i++) { const d = i % 2 ? 1 : -1, z = 2 - i * 2.2, h = 0.7 + azar(i) * 0.9; caja(d * 4.65, 0, z, 0.95, h, 1 + azar(i + 4) * 0.5, azar(i + 2) * 0.3, i) }
   }
   // nieve que cae
@@ -95,18 +96,14 @@ export function creaBase(cv, W, H, dpr) {
   const revienta = (x, y, z, n, cols, f = 1) => { for (let i = 0; i < n; i++) { const k = sig++ % NT, an = Math.random() * 6.28, v = (1 + Math.random() * 3) * f; vivos[k] = { v: 1.3, x, y, z, vx: Math.cos(an) * v, vy: (2 + Math.random() * 3.4) * f, vz: Math.sin(an) * v, r: Math.random() * 6, vr: 4 + Math.random() * 9, s: 0.5 + Math.random() * 0.9 }; trozos.setColorAt(k, new Color(cols[i % cols.length])) } if (trozos.instanceColor) trozos.instanceColor.needsUpdate = true }
 
   // ---------- el tanque ----------
-  const tanque = new Group(); tanque.visible = false; esc.add(tanque)
-  const PT = {}; { const L = (f, w = 512, h = 256) => lam(T.mk(w, h, f)), base = (g, w, h, c = '#d3a066') => { g.fillStyle = c; g.fillRect(0, 0, w, h); for (let k = 0; k < h / 8; k++) { g.fillStyle = k % 2 ? 'rgba(120,70,25,.08)' : 'rgba(255,240,205,.1)'; g.fillRect(0, k * 8, w, 4) } g.strokeStyle = 'rgba(92,50,16,.7)'; g.lineWidth = 8; g.strokeRect(2, 2, w - 4, h - 4) }
-    const cara = L((g, w, h) => { base(g, w, h); g.fillStyle = 'rgba(255,248,224,.85)'; g.fillRect(230, 0, 50, h); g.save(); g.translate(122, 120); g.rotate(-0.06); word(g, 'MUY FRÁGIL', 0, 0, 40, '#a5172c'); g.restore(); for (const x of [350, 430]) { poly(g, [[x - 28, 130], [x, 84], [x + 28, 130]], '#6e3f18'); g.fillStyle = '#6e3f18'; g.fillRect(x - 9, 126, 18, 54) } for (let i = 0; i < 17; i++) circ(g, i * 32, 14 + (i % 2) * 9, 8, ['#ff5a6e', '#ffe066', '#7dffb0', '#7fd3ff'][i % 4]) }), lado = L((g, w, h) => { base(g, w, h, '#bb884c'); word(g, 'DEVOLVER A: BECARIO', 256, 130, 36, '#6e3f18') }), top = L((g, w, h) => { base(g, w, h, '#e2ba88'); g.fillStyle = 'rgba(255,248,224,.85)'; g.fillRect(230, 0, 50, h) }), tor = L((g, w, h) => { base(g, w, h, '#dcac74'); word(g, 'REGALOS', 116, 128, 42, '#7a4a22'); word(g, '½ JORNADA', 392, 128, 34, '#a5172c') })
-    const g1 = new Group(); g1.add(Object.assign(new Mesh(new BoxGeometry(4.2, 1.35, 2.8), [lado, lado, top, top, cara, cara]), {})); g1.children[0].position.y = 1.15; tanque.add(g1); PT.casco = g1; const g2 = new Group(); const t1 = new Mesh(new BoxGeometry(2.1, 0.95, 1.7), [lado, lado, top, top, tor, tor]); t1.position.y = 0.48; g2.add(t1); g2.position.set(0, 1.82, -0.1); tanque.add(g2); PT.torre = g2
-    const solapa = new BoxGeometry(2, 0.05, 0.75), mso = color('#ecc48e'); PT.solapas = [[-1, 0.6], [1, -0.6]].map(([d, r]) => { const s = new Mesh(solapa, mso); s.position.set(d * 1.3, 1.02, 0); s.rotation.z = r; s.rotation.y = Math.PI / 2; g2.add(s); return s }); PT.alas = [-1, 1].map((d) => { const s = new Mesh(new BoxGeometry(0.06, 0.95, 2.3), mso); s.position.set(d * 2.35, 1.35, 0); s.rotation.z = -d * 0.45; tanque.add(s); return s })
-    const rueda = new CylinderGeometry(0.42, 0.42, 0.36, 18), lata = lam(T.mk(128, 128, (g) => { circ(g, 64, 64, 64, '#c8d2de'); circ(g, 64, 64, 52, '#d6283b'); circ(g, 64, 64, 34, '#ffd23f'); circ(g, 64, 64, 10, '#3a2718') })), canto = color('#aab4c4'); PT.ruedas = []; for (const d of [-1, 1]) for (let i = 0; i < 4; i++) { const r = new Mesh(rueda, [canto, lata, lata]); r.rotation.z = Math.PI / 2; r.position.set(d * 1.95, 0.42, -1.05 + i * 0.7); tanque.add(r); PT.ruedas.push(r) } for (const d of [-1.35, -0.45, 0.45, 1.35]) { const r = new Mesh(rueda, [canto, lata, lata]); r.rotation.x = Math.PI / 2; r.position.set(d, 0.42, 1.32); tanque.add(r); PT.ruedas.push(r) }
-    const rayas = T.mk(128, 256, (g) => { g.fillStyle = '#d6283b'; g.fillRect(0, 0, 128, 256); g.fillStyle = '#fff'; for (let i = -3; i < 9; i++) poly(g, [[0, i * 44], [128, i * 44 - 64], [128, i * 44 - 40], [0, i * 44 + 24]], '#fff') }), tubo = new Group(), t2 = new Mesh(new CylinderGeometry(0.3, 0.26, 2.1, 18), lam(rayas)); t2.rotation.x = Math.PI / 2; t2.position.z = 1.05; const aro = new Mesh(new CylinderGeometry(0.38, 0.38, 0.16, 18), color('#a51d2e')); aro.rotation.x = Math.PI / 2; aro.position.z = 2.08; const boca = new Mesh(new CircleGeometry(0.25, 18), new MeshBasicMaterial({ color: '#1c0a10' })); boca.position.z = 2.17; const bola = new Mesh(new CircleGeometry(0.6, 20), new MeshBasicMaterial({ color: '#e8f4ff', transparent: true, opacity: 0.9 })); bola.position.z = 2.3; tubo.add(t2, aro, boca, bola); tubo.position.set(0, 0.45, 0.72); g2.add(tubo); PT.tubo = tubo; PT.bola = bola; const s = new Mesh(SOMB, MS); s.rotation.x = -Math.PI / 2; s.scale.set(3.7, 2.7, 1); s.position.y = 0.015; tanque.add(s); PT.sombra = s }
+  const st = new Mesh(SOMB, MS); st.rotation.x = -Math.PI / 2; const { tanque, PT } = creaTanque(T, lam, st); esc.add(tanque)
+
+  const rompeCaja = (i) => { const c = cuerpos.findIndex((q) => q.nido === i); if (c < 0) return false; const { x, z, h } = cuerpos[c]; cuerpos.splice(c, 1); pilas[i].forEach((m) => (m.visible = false)); revienta(x, h * 0.6, z, 12, ['#d3a066', '#ecc48e', '#b98449', '#fff'], 1.4); return true } // un nido que salta por los aires
 
   const v = new Vector3(), mira = new Vector3(), lentos = { n: 0, s: 0 }
   R.compile(esc, cam)
   return {
-    cam, R, cuerpos, tanque, PT, tex, lamina, revienta, trozos,
+    cam, R, cuerpos, rompeCaja, tanque, PT, tex, lamina, revienta, trozos,
     camara(x, y, z, lx, ly, lz, giroZ = 0) { cam.position.set(x, y, z); cam.lookAt(mira.set(lx, ly, lz)); cam.rotateZ(giroZ); cam.updateMatrixWorld() },
     pantalla(x, y, z) { v.set(x, y, z).project(cam); return [(v.x * 0.5 + 0.5) * W, (0.5 - v.y * 0.5) * H, v.z < 1] },
     dist: (x, y, z) => Math.hypot(cam.position.x - x, cam.position.y - y, cam.position.z - z), focal: H / 2 / Math.tan((FOV * Math.PI) / 360),

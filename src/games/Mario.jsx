@@ -153,7 +153,7 @@ export default function Mario({ seed, theme = {}, onFinish, onParte }) {
 }
 
 // ---------- portada ----------
-const PORTADA = { bg: (g, w, h) => paintCuartel(g, { W: w, H: h, hy: h * 0.42 }, { mastil: false }), tint: ['#ffe066', '#3f5a2a'], time: '9 min', props: ['📓', '🍺', '🐟'] }
+const PORTADA = { bg: (g, w, h) => paintCuartel(g, { W: w, H: h, hy: h * 0.42 }, { mastil: false }), tint: ['#ffe066', '#3f5a2a'], time: '11 min', props: ['📓', '🍺', '🐟'] }
 const GENTE = TROPA.slice(0, 6), caras = (l = TROPA) => [...l, 'mario'].every((w) => listo(w, 'shout') && listo(w, 'happy') && listo(w, 'sleep'))
 function usePortada(off) { // Mario con el megáfono, el cuaderno, el Tinotaki y parte de la tropa
   const [src, setSrc] = useState(null)

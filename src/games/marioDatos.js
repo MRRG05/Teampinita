@@ -81,5 +81,6 @@ export const CAJA_DICE = ['¿Esta caja estaba aquí?', 'Pone que no hay nadie.',
 
 // El shooter
 export const ELFOS_DICEN = ['¡El de los churros!']
-export const BECARIO_DICE = ['¡Nadie me quita el festivo!', '¡Que es cartón del bueno!', '¡Hoy cobro doble, eh!']
+export const BECARIO_DICE = ['¡Nadie me quita el festivo!', '¡Que es cartón del bueno!', '¡Hoy cobro doble, eh!', '¡Que dan las doce! ¡Ahí va la gorda!']
+export const BECARIO_EMBISTE = ['¡Quita, que no tengo carné!', '¡No sé dónde está el freno!']
 export const RENDIDO = '¡Me rindo! ¡Y encima en festivo!'
