@@ -7,6 +7,7 @@ import { Avatar } from '../caras'
 import { TrofeosHoy } from './Trofeos'
 import { CasinoHoy } from './CasinoHoy'
 import { HypeHour } from './Hype'
+import { TrivialJuego, TrivialPanel } from './Trivial'
 import { MisionCard, useMision } from './Mision'
 import { FraseCard, useFrase } from './Frase'
 import { ask, notify, SinAtras, useOcupado, useWakeLock } from '../ui'
@@ -21,16 +22,17 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   const ready = open && (!dayKey || galaFor === dayKey)
   const [err, setErr] = useState('')
   const [playing, setPlaying] = useState(null) // {attempt_id, seed, kind, n}
+  const [trivial, setTrivial] = useState(null) // trivial con reloj en marcha: { desde, directo }
   const [result, setResult] = useState(null)
   const [tease, setTease] = useState(null) // { next, offset } → el juego siguiente, sin decir de quién es
   const opens = tease?.next && new Date(tease.next.opens_at).getTime()
   const now = useServerNow(tease?.offset || 0, opens)
   const [busy, setBusy] = useState(false)
-  useWakeLock(!!playing)
+  useWakeLock(!!playing || !!trivial)
   const [pushAsk, setPushAsk] = useState(() => (pushSupported() && Notification.permission === 'default') || (isIOS() && !isStandalone()))
 
   const hype = !!data?.today && now >= Date.parse(data.today.close_at) && data.today.close_at < data.today.reveal_at // del cierre a la gala
-  const [cover, closeCover] = useDayCover((data?.today?.counts || me.tester) && data?.today?.day, data?.today?.game_key, ready && !playing && !result && !hype)
+  const [cover, closeCover] = useDayCover((data?.today?.counts || me.tester) && data?.today?.day, data?.today?.game_key, ready && !playing && !trivial && !result && !hype)
   useEffect(() => { if (hype) closeCover() }, [hype])
 
   const [mision, loadMision] = useMision(A)
@@ -54,13 +56,13 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   const lastLoad = useRef(0), retraso = useRef(Math.random() * 1500)
   useEffect(() => {
     // cada móvil con un retraso distinto (hasta segundo y medio), para que no pregunten todos en el mismo instante
-    if (playing || !data?.today || new Date(data.today.reveal_at).getTime() + retraso.current > now || Date.now() - lastLoad.current < 2000) return
+    if (playing || trivial || !data?.today || new Date(data.today.reveal_at).getTime() + retraso.current > now || Date.now() - lastLoad.current < 2000) return
     lastLoad.current = Date.now(); load()
   }, [now])
   useEffect(() => { if (data) onDay?.(dayKey) }, [data?.today?.day, data?.season_over])
   // últimos 10 segundos: cuenta atrás a pantalla completa, que aguanta hasta que sale la portada del día nuevo
   const [launch, setLaunch] = useState(null)
-  useEffect(() => { const left = opens - now; if (ready && !playing && !result && left > 0 && left <= 10000) setLaunch(tease.next) }, [now])
+  useEffect(() => { const left = opens - now; if (ready && !playing && !trivial && !result && left > 0 && left <= 10000) setLaunch(tease.next) }, [now])
   useEffect(() => { if (cover) setLaunch(null) }, [cover])
   useEffect(() => {
     if (!launch) return
@@ -159,6 +161,8 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     )
   }
 
+  if (trivial) return <TrivialJuego A={A} {...trivial} total={data.trivia.length} secs={data.trivia_reloj?.secs} onClose={() => { setTrivial(null); load() }} />
+
   async function answer(n, i) {
     const q = data.trivia[n]
     if (!me.tester && !(await ask(`¿Respuesta final: "${q.o[i]}"? No se puede cambiar.`))) return
@@ -222,7 +226,8 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
       <GameCard slot={1} G={G} tries={triesOf(1)} atts={atts} busy={busy} play={play} tester={me.tester} />
       {G2 && <GameCard slot={2} G={G2} tries={triesOf(2)} atts={atts} busy={busy} play={play} tester={me.tester} />}
 
-      {(data.trivia || []).length > 0 && (
+      {(data.trivia || []).length > 0 && data.trivia_reloj && <TrivialPanel data={data} tester={me.tester} onPlay={(desde, directo) => setTrivial({ desde, directo })} />}
+      {(data.trivia || []).length > 0 && !data.trivia_reloj && (
         <div id="trivial" className="panel tv">
           <h3>🧠 Trivial del día <small>· 2 puntos por acierto</small></h3>
           {data.trivia.map((q, n) => {
