@@ -6,6 +6,7 @@ import { crupierSrc } from '../crupier'
 import { fanfarria } from '../fanfarria'
 import { LOGOS } from '../logos'
 import { cartaSrc } from '../poker'
+import { GRITOS } from '../pokerGritos'
 import { Titulo } from '../games/portada'
 import { sfx } from '../games/sfx'
 import { lookDe } from '../looks'
@@ -23,6 +24,7 @@ const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta
 // pronto: todavía no se ha abierto. Se cuenta como adelanto y, cuando se abra, vuelve a salir ya como noticia
 const NOTICIAS = [
   { k: 'video-quintowar', titular: 'VÍDEO DEL MALO', foto: '/serie/quintowar.jpg', img: () => <img src="/serie/quintowar.jpg" alt="" />, boton: 'Ver el vídeo', t: 'Capítulo especial', s: () => 'Niñas contra niños. Menos de un minuto, con sonido.', video: ESPECIAL, desde: ESPECIAL.desde },
+  { k: 'manada', titular: '¡AUUUUUH!', foto: GRITOS['¡AUUUUUH!'].src, boton: 'Ir al póker', img: () => <img src={GRITOS['¡AUUUUUH!'].src} alt="" />, t: 'Aullidos en el póker', s: () => 'Aúlla y que se sume la manada, pon caras nuevas, dile algo a quien quieras y tira la chancla.', ir: { sala: 'poker' } },
   { k: 'elfos', titular: 'PÓKER CON LA L', foto: LOGOS.elfos, boton: 'Ir a la Mesa L', img: () => <img src={LOGOS.elfos} alt="" />, t: 'Mesa L (prácticas)', s: () => 'Tú contra dos elfos, barato y sin prisa. Y si estás sin piñitas, la casa te presta 20 fichas.', ir: { sala: 'poker', mesa: 'elfos' } },
   { k: 'barajas', titular: 'BARAJAS NUEVAS', foto: cartaSrc(23, 'dorada'), boton: 'Ver las barajas', img: () => <img src={cartaSrc(23, 'dorada')} alt="" />, t: 'Elige tu baraja', s: () => 'Cartas nuevas en todas las mesas y seis barajas en la tienda, desde 100 piñitas. La que uses solo la ves tú.', ir: { sala: 'tienda', seccion: 'baraja' } },
   { k: 'crupier', titular: 'NUEVO CRUPIER', foto: crupierSrc('guino'), boton: 'Ir a la Mesa Jamón', img: () => <img src={crupierSrc('guino')} alt="" />, t: 'Don Piña reparte en la Mesa Jamón', s: () => 'Ciegas de 2 y 5, tapete nuevo y su propia baraja. Se entra con 50 a 400.', ir: { sala: 'poker', mesa: 4 } },
