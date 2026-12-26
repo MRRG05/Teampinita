@@ -298,7 +298,7 @@ function Mesa({ A, me, d, id, reload, onClose }) {
   useWakeLock(!!yo)
   const cap = t?.cap || 8, grande = cap > 8, segs = t?.secs || 30, crupier = CON_CRUPIER.includes(t?.id), sitios = crupier ? (grande ? SITIOS14_C : SITIOS_C) : grande ? SITIOS14 : SITIOS
   const base = yo?.seat || 1, donde = (seat) => { const r = (seat - base + cap) % cap; return { cara: yo && r === 0 ? [50, 103] : sitios[r][0], apuesta: sitios[r][1] } }
-  const deMesa = crupier ? 'dorada' : 'royal', baraja = useBaraja(useLook(me.name)?.baraja, deMesa)
+  const deMesa = !crupier ? 'royal' : grande ? 'gran' : 'dorada', baraja = useBaraja(useLook(me.name)?.baraja, deMesa)
   const fx = usePokerFx(t, { dorso: dorsoSrc(baraja), capa, tapete, sitio: donde, meId: me.id, nombre: (s) => corto(quien(d, s.id).name), alfombra: (s) => !!lookDe(quien(d, s.id).name)?.entrada, ...(crupier && { mazo: MAZO }) })
   useEffect(() => {
     if (!t) return

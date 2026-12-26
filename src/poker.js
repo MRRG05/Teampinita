@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { dibujaCarta, dibujaDorso, paloSuelto } from './cartas'
+import { cartaGran, dibujaCarta, dibujaDorso, dorsoGran, paloSuelto } from './cartas'
 
 // Póker: valor de las manos (la misma cuenta que pk_rank en la base de datos) y dibujo de las cartas.
 // Carta = palo * 13 + número (0 = dos … 12 = as). Palos: picas, corazones, tréboles, diamantes.
@@ -45,8 +45,8 @@ export const MANOS = [
 const uri = (s) => `data:image/svg+xml,${encodeURIComponent(s)}`
 const memo = {}
 export const paloSrc = (p) => (memo[`p${p}`] ||= uri(paloSuelto(p)))
-// Las barajas: 'royal' y 'dorada' son de la casa; las de la tienda se descargan aparte y, hasta que llegan, se juega con la de la mesa
-const casa = { royal: [(c) => dibujaCarta(c), () => dibujaDorso()], dorada: [(c) => dibujaCarta(c, true), () => dibujaDorso(true)] }
+// Las barajas: 'royal', 'dorada' y 'gran' (la de la Gran Mesa) son de la casa; las de la tienda se descargan aparte y, hasta que llegan, se juega con la de la mesa
+const casa = { royal: [(c) => dibujaCarta(c), () => dibujaDorso()], dorada: [(c) => dibujaCarta(c, true), () => dibujaDorso(true)], gran: [cartaGran, dorsoGran] }
 const oyen = new Set()
 let tienda, pide
 export const cargaBarajas = () => (pide ||= import('./barajas').then((m) => { tienda = m.BARAJAS; oyen.forEach((f) => f()) }, () => { pide = null }))
