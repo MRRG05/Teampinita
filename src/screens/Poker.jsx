@@ -185,11 +185,11 @@ function Crupier({ t, fin, ganan, nombre, mira }) {
     const p = antes.current; antes.current = t
     if (!p) return void (t.stage !== 'wait' && dice('saludo', t.hand))
     const misma = t.hand === p.hand, todo = t.seats.find((s) => s.status === 'allin' && p.seats.some((x) => x.id === s.id && x.status === 'in')), sale = misma && t.board.length > p.board.length && !show
-    const sube = misma && t.stage === p.stage && t.cur - p.cur >= 8 * t.bb && t.seats.find((s) => s.bet === t.cur), vuela = t.seats.find((s) => s.tiro && s.tiro.n !== p.seats.find((x) => x.id === s.id)?.tiro?.n)
+    const sube = misma && t.stage === p.stage && t.cur - p.cur >= 6 * t.bb && t.seats.find((s) => s.bet === t.cur), vuela = t.seats.find((s) => s.tiro && s.tiro.n !== p.seats.find((x) => x.id === s.id)?.tiro?.n)
     if (t.bb > p.bb) dice('suben', t.hand)
     else if (todo && misma) dice('todo', t.hand + todo.seat, nombre(todo))
     else if (sube) dice('sube', t.hand + sube.seat, nombre(sube))
-    else if (sale) { const q = asoma(t.board, p.board.length), h = t.hand + t.board.length; if (q && h % 2) dice(q, h >> 1, '', { espera: true }); else if (h % 3 === 0) dice('mesa', t.hand * 5 + t.board.length, '', { espera: true }) }
+    else if (sale) { const q = asoma(t.board, p.board.length), h = t.hand + t.board.length; if (q && h % 2) dice(q, h >> 1, '', { espera: true }); else if (h % 2 === 0) dice('mesa', t.hand * 5 + t.board.length, '', { espera: true }) }
     else if (vuela) dice('tiran', vuela.tiro.n + t.hand, '', { espera: true })
     const ens = Object.entries((show && t.last.ensena) || {}).find(([k]) => !p.last?.ensena?.[k])
     if (ens && t.last.solo && t.last.seats.some((x) => x.seat === +ens[0] && x.win > 0) && esFarol(ens[1].cards, t.last.board)) dice('farol', t.hand, nombre(ens[1]))
@@ -217,9 +217,9 @@ function Crupier({ t, fin, ganan, nombre, mira }) {
     const ts = [['lento', 0.45], ['dormido', 0.78]].map(([q, x]) => { const queda = t.left - t.secs * (1 - x); return queda > 0 && setTimeout(() => dice(q, t.hand + turno.seat, nombre(turno)), queda * 1000) })
     return () => ts.forEach(clearTimeout)
   }, [t.hand, t.stage, t.turn, t.cur])
-  // Recién repartidas las cartas, a veces toca pulla: una de cada tres manos, o de cada dos si hay mucha gente, que duran más
+  // Recién repartidas las cartas, a veces toca pulla: una de cada dos manos, o dos de cada tres si hay mucha gente, que duran más
   const pre = t.stage === 'pre'
-  useEffect(() => { if (!pre || (t.seats.length > 6 ? t.hand % 2 === 0 : t.hand % 3)) return; const i = setTimeout(() => pica(t.hand), 2700); return () => clearTimeout(i) }, [t.hand, pre])
+  useEffect(() => { if (!pre || (t.seats.length > 6 ? t.hand % 3 === 0 : t.hand % 2)) return; const i = setTimeout(() => pica(t.hand), 2700); return () => clearTimeout(i) }, [t.hand, pre])
   // Sin partida: espera, y va soltando cosas
   useEffect(() => {
     if (t.stage !== 'wait') return
