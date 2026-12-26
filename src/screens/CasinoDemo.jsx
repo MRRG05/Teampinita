@@ -8,6 +8,7 @@ import { fmtShort } from '../util'
 import munecos from '../../supabase/022_munecos.sql?raw'
 import rasgos from '../../supabase/066_rasgos.sql?raw'
 import adornos from '../../supabase/089_titulos_marcos.sql?raw'
+import barajas from '../../supabase/090_barajas.sql?raw'
 import atuendos from '../../supabase/067_atuendos_lujo.sql?raw'
 import monedas from '../../supabase/028_monedas.sql?raw'
 import lujo from '../../supabase/035_lujo.sql?raw'
@@ -22,7 +23,7 @@ import Wall from './Wall'
 const NAMES = ['Alvarito', 'Andrea Zapico', 'Antonio', 'Camille', 'Carmen', 'Claudia', 'Cristi', 'Esther', 'Mabel', 'Mario', 'Michel', 'Miguel', 'Pablo', 'Paula']
 const ICONS = ['⚡', '💉', '🚒', '🥐', '🏖️', '📣', '👶', '✈️', '💊', '🪖', '📜', '💻', '🧠', '🍎']
 const PRECIO = { santa: 50, reno: 50, cotillon: 60, elfo: 80, gafas: 100, cordobes: 130, pina: 200, corona: 400, nieve: 40, espumillon: 70, luces: 110, fuego: 180, oro: 300, polvoron: 30, cunado: 40, siesta: 40, gambas: 50, vip: 60, ludopata: 70, leyenda: 80, jeque: 150, lobo: 250, caramelo: 60, nevada: 60, noche: 100, neon: 140, dorado: 250, beso: 15, carbon: 25, tomate: 25, payaso: 30, rotulador: 40, limpiar: 10 }
-for (const [, id, precio] of (munecos + rasgos + atuendos + adornos + monedas + lujo).matchAll(/\('([a-z]+(?:-[a-z]+)?)','[a-z]+',(\d+)\)/g)) PRECIO[id] = +precio // las piezas del muñeco y las monedas, con los precios de verdad
+for (const [, id, precio] of (munecos + barajas + rasgos + atuendos + adornos + monedas + lujo).matchAll(/\('([a-z]+(?:-[a-z]+)?)','[a-z]+',(\d+)\)/g)) PRECIO[id] = +precio // las piezas del muñeco y las monedas, con los precios de verdad
 const ME = 12, dia = (i) => new Date(Date.UTC(2026, 11, 23 + i)).toISOString().slice(0, 10)
 const rnd = (n) => Math.floor(Math.random() * n), de = (a) => a[rnd(a.length)], hace = (m) => new Date(Date.now() - m * 60000).toISOString(), en = (h) => new Date(Date.now() + h * 3600000).toISOString()
 const medianoche = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return new Date(d - Date.now() < 600000 ? +d + 86400000 : +d).toISOString() }
@@ -130,7 +131,7 @@ function servidor(limpio) {
     saveLook: async (look) => {
       const falta = Object.values(look).filter((k) => k && !tengo.includes(k)), total = falta.reduce((a, k) => a + PRECIO[k], 0)
       cobrarme(total); yo.gastado += total; tengo.push(...falta)
-      const { gorro, marco, titulo, muro, broma, moneda, tapete, entrada, trono } = looks.Miguel || {}; looks.Miguel = { gorro, marco, titulo, muro, broma, moneda, tapete, entrada, trono, ...look }
+      const { gorro, marco, titulo, muro, broma, moneda, tapete, entrada, trono, baraja } = looks.Miguel || {}; looks.Miguel = { gorro, marco, titulo, muro, broma, moneda, tapete, entrada, trono, baraja, ...look }
     },
     spin: async (bets) => {
       const stake = cobrarme(Object.values(bets).reduce((a, x) => a + x, 0)), n = rnd(37), pays = Object.entries(bets).reduce((a, [k, v]) => a + (acierta(k, n) ? v * paga(k) : 0), 0)
