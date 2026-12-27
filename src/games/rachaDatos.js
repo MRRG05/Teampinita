@@ -15,13 +15,15 @@ export function diaDe(n, N) {
 // racha: true → es el otro de la racha y solo quiere vídeos. temas: lo que le gusta (sale debajo de su cara).
 export const MOVILES = [
   { de: 'miguel', caso: '#2f7fd6', gente: [
-    { k: 'claudia', name: 'Claudia', racha: true, faces: ['claudia'], temas: ['🎬', '🔥'], c: '#ff7ab0', ok: ['¡JAJAJAJA!', '¡Que me meo!', '¡Te lo iba a mandar yo!', '¡Buenísimo!', '¡Otro, otro!'], no: ['¿Esto es para mí?', '¿Te has equivocado?', '¡Yo quiero un vídeo!'] },
+    { k: 'claudia', name: 'Claudia', racha: true, faces: ['claudia'], temas: ['🎬', '🔥'], app: 'PiñaTok', c: '#ff7ab0', ok: ['¡JAJAJAJA!', '¡Que me meo!', '¡Te lo iba a mandar yo!', '¡Buenísimo!', '¡Otro, otro!'], no: ['¿Esto es para mí?', '¿Te has equivocado?', '¡Yo quiero un vídeo!'] },
     { k: 'mario', name: 'Mario', faces: ['mario'], temas: ['🪖', '🍼'], c: '#8fc04a', ok: ['¡A sus órdenes!', '¡Viva!', 'Se lo enseño a Paula', '¡Orden cumplida!', '¡Grande!'], no: ['¿Mande?', 'Esto no es lo mío', 'Permiso para no reírme'], out: 'Leyendo el BOE' },
+    // el grupo de siempre: lo lee todo y no contesta nadie. Uno de cada tres envíos arranca un «jaja»
+    { k: 'pinita', name: 'Team Piñita', grupo: true, faces: [], temas: ['🍍', '📣'], c: '#ffd84d', ok: ['jaja'], no: ['✓✓ Visto por 13', 'Ese no es de aquí', 'Miguel, te has colado'], out: 'Silenciado 8 horas' },
     { k: 'pablo', name: 'Pablo', faces: ['pablo'], temas: ['💻', '⏰'], c: '#4fc3f7', ok: ['Me representa', '¡Compila!', 'Jajaja, qué dolor', 'Lo pongo de alarma', '¡Soy yo!'], no: ['Error 404', '¿Y esto?', 'No me ejecuta'], out: 'Se ha dormido' },
     { k: 'afpv', name: 'AFPV', faces: ['antonio', 'alvarito', 'michel'], temas: ['⚽', '🍻'], c: '#ffb43c', ok: ['😂😂😂😂', '¡GOOOL!', '¡Se sale!', '¡Ponte otra!', '¡Fijado en el grupo!'], no: ['¿Quién ha metido a este?', '…visto por 5', 'Grupo equivocado, tío'], out: 'Hablando del tiempo' },
   ] },
   { de: 'claudia', caso: '#ff6fa8', gente: [
-    { k: 'miguel', name: 'Miguel', racha: true, faces: ['miguel'], temas: ['🎬', '🔥'], c: '#4aa3ff', ok: ['¡JAJAJA, me parto!', '¡Este, este!', '¡Lo pongo en clase!', '¡Qué arte!', '¡Otro, venga!'], no: ['¿Y el vídeo?', '¿Eso era para mí?', '¡Que se rompe!'] },
+    { k: 'miguel', name: 'Miguel', racha: true, faces: ['miguel'], temas: ['🎬', '🔥'], app: 'PiñaTok', c: '#4aa3ff', ok: ['¡JAJAJA, me parto!', '¡Este, este!', '¡Lo pongo en clase!', '¡Qué arte!', '¡Otro, venga!'], no: ['¿Y el vídeo?', '¿Eso era para mí?', '¡Que se rompe!'] },
     { k: 'mabel', name: 'Mabel', faces: ['mabel'], temas: ['👸', '💊'], c: '#ff5a6e', ok: ['¡Ay, qué mono!', '¡Lo quiero!', 'Con receta y todo', '¡Me lo guardo!', '¡Mágico!'], no: ['Eso no lo dispenso', '¿Qué es esto?', 'Uy, no'], out: 'Colocando jarabes' },
     { k: 'michel', name: 'Michel', faces: ['michel'], temas: ['🏛️', '📚'], c: '#c99a5b', ok: ['¡Histórico!', '¡Esto cae seguro!', 'Me lo apunto', '¡Con fuentes!', '¡Magnífico!'], no: ['Sin rigor alguno', '¿Fuentes?', 'No entra en el temario'], out: 'Subrayando el tema 34' },
     { k: 'ninas', name: 'Las niñas', faces: ['cristina', 'carmen', 'andrea'], temas: ['💅', '☕'], c: '#c58bff', ok: ['¡¡TÍAAA!!', '¡Me MUERO!', '¡Cuéntalo TODO!', '¡Fuerte, fuerte!', '¡Al grupo YA!'], no: ['Tía, ¿qué?', 'No lo pillo', '¿Eso iba aquí?'], out: 'Van a dar un paseo' },
@@ -74,6 +76,18 @@ export const PIOS = {
     [1, '@audio_largo', 'Audio importante: escuchar con palomitas'], [0, '@ya_salgo', '«Ya salgo». Está en la ducha'], [1, '@finde_ya', 'Escapada rural: ¿quién conduce? Silencio'],
   ],
 }
+// ---------- el grupo que te deja en visto ----------
+export const GRUPO = [
+  [0, '@pina_con_gafas', 'Una piña con gafas de sol. No hay más. Es perfecto'], [1, '@grupo_vivo', 'Estudio: a cada grupo lo mantiene vivo UNA persona'], [1, '@doble_check', 'Dejar en visto ya cuenta como deporte de equipo'],
+  [0, '@pina_en_pizza', 'Piña en la pizza: 14 personas, 14 opiniones, 0 respuestas'], [1, '@un_jaja', 'Un simple «jaja» puede salvar un grupo'], [1, '@la_encuesta', 'Encuesta en el grupo: 14 personas, 1 voto. El de quien la puso'],
+  [0, '@pina_colada', 'Cómo abrir una piña en 10 segundos (dura 4 minutos)'], [1, '@cena_ya', 'Cena de grupo con fecha confirmada: primavera de 2031'], [1, '@en_linea', '«En línea». Todos. Y aquí no habla nadie'], [0, '@pina_bailona', 'Una piña baila mejor que yo. Pasadlo'],
+]
+export const JAJAS = ['jaja', 'JAJAJA', '😂😂😂', '¡Buenísimo!', 'Me meo', '👏👏', 'Ya lo había visto']
+export const CONTESTAN = {
+  antonio: 'Estaba apagando algo', pablo: 'Perdón, dormía', michel: '¡Histórico!', mario: '¡Presente!', alvarito: '¡Ole ahí!', esther: 'Iba en modo avión', claudia: '¡Te lo iba a mandar yo!', mabel: '¡Ay, qué risa!',
+  cristina: 'Estaba en un parto', andrea: 'Me he despertado', carmen: '¡Qué arte!', camille: 'Mdr 😂', paula: 'So funny!',
+}
+export const EXCUSAS = ['Luego lo veo', 'Te leí y se me pasó', 'Lo tengo silenciado', '✓✓ visto a las 14:02', 'Contesté con la mente', 'No tenía cobertura', 'Pensé que ya había contestado', 'Que conteste otro']
 export const PUBLI = [
   ['🎰', '¡ENHORABUENA!', 'Eres el visitante 1.000.000'], ['🔗', 'REENVÍA A 15', 'o se te cae el pelo'], ['💸', 'HAZTE RICO', 'durmiendo (curso: 999 €)'], ['🍪', 'ACEPTA', 'las 847 cookies'],
   ['🛋️', 'COMPRA 1', 'y paga 4. ¡Solo hoy!'], ['🐔', 'TU PRIMO', 'te invita a su granja'], ['🧴', 'EL TRUCO', 'que odian los fontaneros'], ['😴', '3 HORAS', 'Cómo madrugar (parte 1)'],
