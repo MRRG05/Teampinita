@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, useCountdown, Scene, Summary, Burst } from './common'
 import { sfx } from './sfx'
+import { musica } from './musica'
 import { bustSrc } from './paulaArt'
 
 // El psicotécnico de Pablo (psicólogo reconvertido en informático, opos aprobadas, fumador).
@@ -147,14 +148,14 @@ function Bulbs({ bits, lit, onTap, big }) {
   )
 }
 
-export default function Psico({ seed, theme, onFinish }) {
+export default function Psico({ seed, theme, onFinish, onParte }) {
   const name = theme.heroName || 'Pablo'
   const rng = useRef(null)
   if (!rng.current) rng.current = makeRng(seed)
   const smokeRng = useRef(null)
   if (!smokeRng.current) smokeRng.current = makeRng(seed + 777)
-  const [started, setStarted] = useState(false)
-  const [ph, setPh] = useState(0)
+  const [started, setStarted] = useState(!!theme.directo)
+  const [ph, setPh] = useState(theme.directo ? theme.desde : 0) // directo y desde: solo en los ensayos, para entrar en una prueba concreta
   const [intro, setIntro] = useState(true)
   const [n, setN] = useState(0)
   const [q, setQ] = useState(() => makeQ(rng.current, 0, 0))
@@ -171,6 +172,7 @@ export default function Psico({ seed, theme, onFinish }) {
 
   useEffect(() => {
     if (!started) return
+    onParte?.(ph)
     clearTimeout(pending.current); setFlash(null)
     setIntro(true); setN(0); setLit(0); setSmoke([]); S.current.taps = 0
     setQ(makeQ(rng.current, ph, 0)); setSay({ t: PHASES[ph].say, mood: null, id: Date.now() })
@@ -180,6 +182,7 @@ export default function Psico({ seed, theme, onFinish }) {
   }, [started, ph])
 
   useEffect(() => () => clearTimeout(pending.current), [])
+  useEffect(() => { if (theme.directo) musica.play('estudio') }, []) // sin portada, la música empieza aquí
 
   // Fase final: el humo de Pablo va tapando la hoja
   useEffect(() => {
