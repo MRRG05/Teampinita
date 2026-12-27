@@ -14,7 +14,7 @@ const CAPS = Array.from({ length: DIAS }, (_, i) => {
   return { day, n: i + 1, titulo: TITULOS[day] || `Capítulo ${i + 1}` }
 })
 // Capítulo especial, fuera de la numeración y con hora propia (public/serie/quintowar.*). Va detrás del 5
-export const ESPECIAL = { day: 'quintowar', n: 5.5, titulo: 'QuintoWar', pie: 'Capítulo especial', desde: Date.parse('2026-12-26T13:00:00+01:00') }
+const ESPECIAL = { day: 'quintowar', n: 5.5, titulo: 'QuintoWar', pie: 'Capítulo especial', desde: Date.parse('2026-12-26T13:00:00+01:00') }
 CAPS.splice(5, 0, ESPECIAL)
 
 export default function Cine() {
