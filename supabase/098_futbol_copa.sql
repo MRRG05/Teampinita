@@ -4,7 +4,7 @@
 --   21:00          la previa: con los juegos ya cerrados, sale el cuadro con los ocho primeros
 --   21:20 a 21:48  la copa: cuatro cuartos, dos semifinales y la final; los empates, a penaltis
 --   21:48          la entrega de la copa. A las 21:52 ha acabado todo, antes de la gala de las 22:00. El resto del día, amistosos.
--- Empieza el día que diga app_config: insert into app_config values ('futbol_copa', '2026-12-28'); sin esa clave, el fútbol sigue como en la 095.
+-- Empieza el día que diga app_config: insert into app_config values ('futbol_copa', 'AAAA-MM-DD'); sin esa clave, el fútbol sigue como en la 095.
 -- La hora de la copa se cambia con la clave futbol_copa_hora ('21:20' si no está): vale a partir de la próxima liga que empiece, y lo demás se mueve con ella.
 -- Tiene que caer en un minuto múltiplo de 4, porque los partidos van de 4 en 4.
 -- Hay dos apuestas largas, en la misma tabla de siempre: quién gana la liga (hasta que empieza) y quién gana la copa (de la previa al primer cuarto).
