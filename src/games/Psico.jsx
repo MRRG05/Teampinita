@@ -1,13 +1,13 @@
 import { despacho } from './amorFondos'
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
-import { Ready, HUD, useCountdown, Scene, Summary, Burst } from './common'
+import { Ready, HUD, Scene, Summary, Burst } from './common'
 import { sfx } from './sfx'
 import { musica } from './musica'
 import { bustSrc } from './paulaArt'
 
 // El psicotécnico de Pablo (psicólogo reconvertido en informático, opos aprobadas, fumador).
-// 5 fases de 55/55/40/50/55 s (≈4,5 min): series psicotécnicas, luces en binario, test de Stroop,
+// 5 fases de 55/55/40/50/55 s (≈5 min; el reloj se para mientras se ve si has acertado): series psicotécnicas, luces en binario, test de Stroop,
 // la mesa de Pablo (memoria: un elfo le quita o le pone algo) y examen final mezclado con el humo del cigarro de Pablo tapando la hoja.
 // Acierto +100 (+20 por racha, máx. +200), fallo −50. Humo apartado +10.
 // Al final, la puntuación se traduce en "nota de la oposición" (sobre 10).
@@ -43,26 +43,26 @@ function numOpts(rng, r, spread) {
 function makeSeries(rng, lvl) {
   const kinds = lvl < 3 ? ['ar', 'emo', 'let'] : lvl < 7 ? ['ar', 'geo', 'alt', 'emo', 'let', 'inc'] : ['geo', 'alt', 'fib', 'sq', 'inc', 'let2', 'emo4']
   const k = rng.pick(kinds)
-  let items = [], ans, opts
-  if (k === 'ar') { const a = rng.int(1, 20), d = rng.int(2, 9) * (lvl > 4 && rng.next() < 0.3 ? -1 : 1), a0 = d < 0 ? a + 60 : a; items = [0, 1, 2, 3, 4].map(i => a0 + i * d); ans = a0 + 5 * d; opts = numOpts(rng, ans, 6) }
-  if (k === 'geo') { const a = rng.int(1, 4), m = rng.pick([2, 3]); items = [0, 1, 2, 3].map(i => a * m ** i); ans = a * m ** 4; opts = numOpts(rng, ans, Math.max(6, ans / 4 | 0)) }
-  if (k === 'alt') { const a = rng.int(10, 30), p = rng.int(3, 9), q = rng.int(1, p - 1); let v = a; items = [v]; for (let i = 1; i < 6; i++) { v += i % 2 ? p : -q; items.push(v) } ans = v - q; opts = rng.shuffle([ans, v + p, v - p, v + q].filter((x, i, s) => s.indexOf(x) === i)); if (opts.length < 4) opts = numOpts(rng, ans, 5) }
-  if (k === 'fib') { let a = rng.int(1, 5), b = rng.int(1, 6); items = [a, b]; for (let i = 0; i < 3; i++) { [a, b] = [b, a + b]; items.push(b) } ans = a + b; opts = numOpts(rng, ans, 5) }
-  if (k === 'sq') { const s = rng.int(1, 6); items = [0, 1, 2, 3, 4].map(i => (s + i) ** 2); ans = (s + 5) ** 2; opts = numOpts(rng, ans, 8) }
-  if (k === 'inc') { const a = rng.int(1, 10), d0 = rng.int(1, 3); let v = a; items = [v]; for (let i = 0; i < 4; i++) { v += d0 + i; items.push(v) } ans = v + d0 + 4; opts = rng.shuffle([ans, ans - 1, ans + 1, v + d0 + 3 === ans - 1 ? ans + 2 : v + d0 + 3].filter((x, i, s) => s.indexOf(x) === i)); if (opts.length < 4) opts = numOpts(rng, ans, 4) }
+  let items = [], ans, opts, why
+  if (k === 'ar') { const a = rng.int(1, 20), d = rng.int(2, 9) * (lvl > 4 && rng.next() < 0.3 ? -1 : 1), a0 = d < 0 ? a + 60 : a; items = [0, 1, 2, 3, 4].map(i => a0 + i * d); ans = a0 + 5 * d; opts = numOpts(rng, ans, 6); why = d < 0 ? `${-d} menos cada vez` : `${d} más cada vez` }
+  if (k === 'geo') { const a = rng.int(1, 4), m = rng.pick([2, 3]); items = [0, 1, 2, 3].map(i => a * m ** i); ans = a * m ** 4; opts = numOpts(rng, ans, Math.max(6, ans / 4 | 0)); why = `cada uno es el anterior × ${m}` }
+  if (k === 'alt') { const a = rng.int(10, 30), p = rng.int(3, 9), q = rng.int(1, p - 1); let v = a; items = [v]; for (let i = 1; i < 6; i++) { v += i % 2 ? p : -q; items.push(v) } ans = v - q; opts = rng.shuffle([ans, v + p, v - p, v + q].filter((x, i, s) => s.indexOf(x) === i)); if (opts.length < 4) opts = numOpts(rng, ans, 5); why = `primero +${p}, luego −${q}` }
+  if (k === 'fib') { let a = rng.int(1, 5), b = rng.int(1, 6); items = [a, b]; for (let i = 0; i < 3; i++) { [a, b] = [b, a + b]; items.push(b) } ans = a + b; opts = numOpts(rng, ans, 5); why = 'cada uno es la suma de los dos anteriores' }
+  if (k === 'sq') { const s = rng.int(1, 6); items = [0, 1, 2, 3, 4].map(i => (s + i) ** 2); ans = (s + 5) ** 2; opts = numOpts(rng, ans, 8); why = `números al cuadrado: ${s + 5} × ${s + 5}` }
+  if (k === 'inc') { const a = rng.int(1, 10), d0 = rng.int(1, 3); let v = a; items = [v]; for (let i = 0; i < 4; i++) { v += d0 + i; items.push(v) } ans = v + d0 + 4; opts = rng.shuffle([ans, ans - 1, ans + 1, v + d0 + 3 === ans - 1 ? ans + 2 : v + d0 + 3].filter((x, i, s) => s.indexOf(x) === i)); if (opts.length < 4) opts = numOpts(rng, ans, 4); why = 'cada salto es uno más grande' }
   if (k === 'let' || k === 'let2') {
     // sin cruzar la N/Ñ para que no haya dudas
     let idx
     if (k === 'let') {
       const back = rng.next() < 0.35
       const s = back ? rng.int(24, 25) : rng.pick([rng.int(0, 3), rng.int(14, 15)])
-      idx = [0, 1, 2, 3, 4, 5].map(i => s + (back ? -2 : 2) * i)
+      idx = [0, 1, 2, 3, 4, 5].map(i => s + (back ? -2 : 2) * i); why = back ? 'de dos en dos y hacia atrás' : 'de dos en dos'
     } else {
       const s = rng.int(0, 3)
-      idx = [0, 1, 2, 3, 4, 5].map(i => (i % 2 ? 25 - s - (i - 1) / 2 : s + i / 2))
+      idx = [0, 1, 2, 3, 4, 5].map(i => (i % 2 ? 25 - s - (i - 1) / 2 : s + i / 2)); why = 'una del principio y otra del final'
     }
     items = idx.slice(0, 5).map(i => ABC[i]); ans = ABC[idx[5]]
-    const o = new Set([ans]); for (const d of rng.shuffle([-2, -1, 1, 2, 3])) { if (o.size < 4 && idx[5] + d >= 0 && idx[5] + d < 26) o.add(ABC[idx[5] + d]) }
+    const o = new Set([ans]); for (const d of rng.shuffle([-3, -2, -1, 1, 2, 3])) { if (o.size < 4 && idx[5] + d >= 0 && idx[5] + d < 26) o.add(ABC[idx[5] + d]) }
     opts = rng.shuffle([...o])
   }
   if (k === 'emo' || k === 'emo4') {
@@ -73,8 +73,9 @@ function makeSeries(rng, lvl) {
     items = seq.slice(0, len); ans = seq[len]
     opts = rng.shuffle([...new Set([ans, pool[0], pool[1], pool[2], pool[3]])].slice(0, 4))
     if (!opts.includes(ans)) opts[0] = ans
+    why = 'el dibujo se repite'
   }
-  return { type: 'series', items, ans, opts }
+  return { type: 'series', items, ans, opts, why }
 }
 
 function makeBin(rng, lvl) {
@@ -117,6 +118,32 @@ function makeQ(rng, ph, n) {
   if (ph === 3) return makeMesa(rng, n)
   const t = rng.pick(['series', 'series', 'bin', 'stroop', 'mesa'])
   return t === 'mesa' ? makeMesa(rng, 3) : t === 'series' ? makeSeries(rng, 7 + n) : t === 'bin' ? makeBin(rng, 6 + n) : makeStroop(rng, 9, true)
+}
+
+// Lo que se dice al fallar: cuál era la buena y por qué
+function solucion(q) {
+  if (q.type === 'series') return <>Era <b>{q.ans}</b>: {q.why}</>
+  if (q.type === 'binread') return <>Era <b>{q.n}</b>{q.n & (q.n - 1) ? ` = ${[...Array(q.bits).keys()].reverse().filter((b) => (q.n >> b) & 1).map((b) => 2 ** b).join(' + ')}` : ''}</>
+  if (q.type === 'stroop') return q.rule === 'ink' ? <>La tinta era <b>{COL[q.ans].n}</b></> : <>Ponía <b>{COL[q.ans].n}</b></>
+  return q.mode === 'falta' ? <>Se ha llevado <b>{q.ans}</b></> : <>Ha puesto <b>{q.ans}</b></>
+}
+
+// Cuenta atrás que se puede parar: el tiempo de ver el resultado no se le quita a nadie
+function useReloj(seconds, running, paused, onEnd) {
+  const [left, setLeft] = useState(seconds)
+  const queda = useRef(seconds), fin = useRef(onEnd); fin.current = onEnd
+  useEffect(() => { if (running) { queda.current = seconds; setLeft(seconds) } }, [running, seconds])
+  useEffect(() => {
+    if (!running || paused) return
+    let antes = performance.now()
+    const id = setInterval(() => {
+      const t = performance.now(); queda.current = Math.max(0, queda.current - (t - antes) / 1000); antes = t
+      setLeft(queda.current)
+      if (queda.current <= 0) { clearInterval(id); fin.current?.() }
+    }, 100)
+    return () => clearInterval(id)
+  }, [running, paused, seconds])
+  return left
 }
 
 // Pablo en chibi (sin rasgos reales): sudadera de informático, libreta de psicólogo y su cigarro
@@ -187,8 +214,8 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
   const [say, setSay] = useState({ t: PHASES[0].say, mood: null, id: 0 })
   const [smoke, setSmoke] = useState([])
   const [end, setEnd] = useState(null)
-  const pending = useRef(null)
-  const S = useRef({ score: 0, ok: PHASES.map(() => 0), ko: 0, best: 0, streak: 0, per: PHASES.map(() => 0), taps: 0, puffs: 0 })
+  const pending = useRef(null), desde = useRef(0), sigueRef = useRef(null)
+  const S = useRef({ score: 0, ok: PHASES.map(() => 0), mal: PHASES.map(() => 0), best: 0, streak: 0, per: PHASES.map(() => 0), taps: 0, puffs: 0 })
 
   useEffect(() => {
     if (!started) return
@@ -197,7 +224,7 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
     setIntro(true); setN(0); setLit(0); setSmoke([]); S.current.taps = 0
     setQ(makeQ(rng.current, ph, 0)); setSay({ t: PHASES[ph].say, mood: null, id: Date.now() })
     if (ph > 0) sfx.level()
-    const t = setTimeout(() => setIntro(false), 1900)
+    const t = setTimeout(() => setIntro(false), ph > 0 && !theme.directo ? 2600 : 1900) // con el resultado de la prueba anterior, un poco más
     return () => clearTimeout(t)
   }, [started, ph])
 
@@ -219,35 +246,47 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
   }, [ph, intro, end])
 
   const PT = TIMES[ph]
-  const left = useCountdown(PT, started && !intro && !end, () => {
+  const left = useReloj(PT, started && !intro && !end, !!flash, () => {
     if (ph < FIN) { setPh(ph + 1); return }
     const s = S.current
-    const nota = Math.min(10, s.score / 1900)
+    const nota = Math.min(10, s.score / 2000)
     const apto = nota >= 5
     setEnd({
       total: s.score,
       title: `Nota: ${nota.toFixed(2).replace('.', ',')} · ${nota >= 8 ? '¡PLAZA! 🏆' : apto ? 'APTO ✅' : 'NO APTO 📚'}`,
-      rows: [...PHASES.map((p, i) => [`${i + 1}. ${p.name}`, `${s.ok[i]} ✅ · ${s.per[i]}`]), ['Humo apartado 💨', s.puffs], ['Fallos', s.ko], ['Mejor racha 🔥', s.best]],
+      rows: [...PHASES.map((p, i) => [`${i + 1}. ${p.name}`, `${s.ok[i]} ✅ ${s.mal[i]} ❌ · ${s.per[i]}`]), ['Humo apartado 💨', s.puffs], ['Mejor racha 🔥', s.best]],
     })
   })
 
+  const pita = left <= 3 && left > 0 && !intro && !end ? Math.ceil(left) : 0
+  useEffect(() => { if (pita) sfx.tap() }, [pita])
+
+  // Pregunta siguiente. Tras un fallo da tiempo a leer cuál era la buena, y un toque lo adelanta
+  function sigue() {
+    clearTimeout(pending.current)
+    setFlash(null); setBurst(null); setN(n + 1); setQ(makeQ(rng.current, ph, n + 1)); setLit(0); S.current.taps = 0; desde.current = performance.now()
+  }
+
   function result(ok, x, y, half = false, pick = null) {
-    if (flash || end || intro) return
+    if (flash || end || intro || performance.now() - desde.current < 120) return // 120 ms: que un doble toque no conteste la siguiente
     const s = S.current
     const before = s.score
     if (ok) {
       const pts = Math.round((100 + 20 * Math.min(s.streak, 10)) * (half ? 0.5 : 1))
       s.score += pts; s.ok[ph]++; s.streak++; s.best = Math.max(s.best, s.streak)
-      setBurst({ id: Date.now(), x, y, text: `+${pts}` }); sfx.good()
-      if (s.streak % 4 === 0 || Math.random() < 0.18) setSay({ t: GOOD[(Math.random() * GOOD.length) | 0], mood: 'good', id: Date.now() })
+      setBurst({ id: Date.now(), x, y }); sfx.good()
+      if (say.mood === 'bad' || s.streak % 4 === 0 || Math.random() < 0.18) setSay({ t: GOOD[(Math.random() * GOOD.length) | 0], mood: 'good', id: Date.now() })
     } else {
-      s.score = Math.max(0, s.score - 50); s.ko++; s.streak = 0; sfx.bad()
+      s.score = Math.max(0, s.score - 50); s.mal[ph]++; s.streak = 0; sfx.bad()
       setSay({ t: BAD[(Math.random() * BAD.length) | 0], mood: 'bad', id: Date.now() })
     }
     s.per[ph] += s.score - before
-    setScore(s.score); setStreak(s.streak); setFlash({ ok, x, y, pick })
-    pending.current = setTimeout(() => { setFlash(null); setN(n + 1); setQ(makeQ(rng.current, ph, n + 1)); setLit(0); s.taps = 0 }, ok ? 260 : q.type === 'mesa' ? 1000 : 650)
+    setScore(s.score); setStreak(s.streak); setFlash({ ok, pick, half, pts: s.score - before, at: performance.now() })
+    const stroop = q.type === 'stroop' // el Stroop va a toda prisa
+    pending.current = setTimeout(() => sigueRef.current(), ok ? (stroop ? 420 : 650) : stroop ? 1100 : 1900)
   }
+
+  sigueRef.current = sigue
 
   function choose(v, i) {
     const x = i % 2 ? 75 : 25, y = i < 2 ? 62 : 82
@@ -273,10 +312,10 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
   }
 
   if (!started) return (
-    <Ready title={theme.gameName || `El psicotécnico de ${name}`} icon={<Pablo mood="good" big />} variant="office" music="estudio" cover={{ bg: despacho(), heroes: [{ src: bustSrc('pablo', 'happy'), h: 98 }], tint: ['#9ff2d8', '#23558f'], by: `El juego de ${name}`, time: '4:20 min', props: ['🧠', '💡', '📋'] }} onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || `El psicotécnico de ${name}`} icon={<Pablo mood="good" big />} variant="office" music="estudio" cover={{ bg: despacho(), heroes: [{ src: bustSrc('pablo', 'happy'), h: 98 }], tint: ['#9ff2d8', '#23558f'], by: `El juego de ${name}`, time: '5 min', props: ['🧠', '💡', '📋'] }} onGo={() => setStarted(true)}>
       <p>{name} (psicólogo, ahora informático y con plaza 😎) es el tribunal de tu oposición navideña.</p>
-      <p><b>5 pruebas (algo más de 4 minutos)</b>: series, binario con bombillas, test de Stroop, la mesa de {name} y examen final… con humo.</p>
-      <p>Acierto <b>+100</b> y extra por racha 🔥. Fallo <b>−50</b>. Al final, tu nota.</p>
+      <p><b>5 pruebas (unos 5 minutos)</b>: series, binario con bombillas, test de Stroop, la mesa de {name} y examen final… con humo.</p>
+      <p>Acierto <b>+100</b> y extra por racha 🔥. Fallo <b>−50</b>. El reloj se para mientras ves si has acertado. Al final, tu nota.</p>
     </Ready>
   )
 
@@ -284,7 +323,8 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
   const picked = flash?.pick
   const curSum = lit
   return (
-    <Scene variant="office" back={despacho()}>
+    <Scene variant="office" back={despacho()} onPointerDown={() => { if (flash && !flash.ok && performance.now() - flash.at > 450) sigue() }}>
+      {flash && <div className={`ps-tinte ${flash.ok ? 'ok' : 'bad'}`} aria-hidden />}
       <HUD left={intro ? PT : left} score={score} extra={streak >= 2 ? <span className="pill fire">🔥 x{streak}</span> : <span className="pill">{ph + 1}/{PHASES.length} · #{n + 1}</span>} />
       <Cig frac={(intro ? PT : left) / PT} />
       <div className="ps-tribunal">
@@ -294,21 +334,22 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
         </div>
         <div className="ps-bubble" key={say.id}><small>{name.toUpperCase()} · TRIBUNAL</small>{say.t}</div>
       </div>
-      {intro && !end ? <div className="lvl-intro ps-intro"><div className="ps-intro-ico">{P.icon}</div><small>PRUEBA {ph + 1} DE {PHASES.length}</small>{P.name}<span>{P.desc}</span></div> : (
+      {intro && !end ? <div className="lvl-intro ps-intro"><div className="ps-intro-ico">{P.icon}</div><small>PRUEBA {ph + 1} DE {PHASES.length}</small>{P.name}<span>{P.desc}</span>
+        {ph > 0 && !theme.directo && <em className="ps-antes">{PHASES[ph - 1].name}: {S.current.ok[ph - 1]} ✅ {S.current.mal[ph - 1]} ❌ · {S.current.per[ph - 1]} puntos</em>}</div> : (
         <div className="ps-main">
           <Wall />
           {q.type === 'series' && <>
-            <Card kind="paper" flash={flash}>
+            <Card kind="paper" flash={flash} q={q}>
               <div className="ps-head">OPOSICIÓN · TALLER DEL POLO NORTE · Nº {n + 1}</div>
               <div className="ps-ask">¿Qué sigue en la serie?</div>
               <div className={`ps-series ${q.items.length > 5 ? 'many' : ''}`} key={ph + '-' + n}>
-                {q.items.map((it, i) => <span key={i}>{it}</span>)}<span className="ps-q">?</span>
+                {q.items.map((it, i) => <span key={i}>{it}</span>)}<span className={`ps-q ${flash ? 'ya' : ''}`}>{flash ? q.ans : '?'}</span>
               </div>
             </Card>
             <Opts q={q} flash={flash} picked={picked} onPick={choose} render={(o) => o} />
           </>}
           {q.type === 'binread' && <>
-            <Card kind="term" flash={flash}>
+            <Card kind="term" flash={flash} q={q}>
               <div className="ps-head">pablo@polonorte:~$ ./leer_luces<i className="ps-cursor" /></div>
               <div className="ps-ask">¿Qué número marcan las luces?</div>
               <Bulbs bits={q.bits} lit={q.n} />
@@ -316,15 +357,15 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
             <Opts q={q} flash={flash} picked={picked} onPick={choose} render={(o) => o} />
           </>}
           {q.type === 'binset' && <>
-            <Card kind="term" flash={flash}>
+            <Card kind="term" flash={flash} q={q}>
               <div className="ps-head">pablo@polonorte:~$ ./encender {q.n}<i className="ps-cursor" /></div>
               <div className="ps-ask">Enciende las luces que sumen</div>
-              <div className="ps-target"><b>{q.n}</b><span className={curSum > q.n ? 'over' : ''}>ahora: {curSum}</span></div>
+              <div className="ps-target"><b>{q.n}</b><span className={curSum > q.n ? 'over' : ''}>{curSum > q.n ? `llevas ${curSum}: te pasas` : `llevas ${curSum}`}</span></div>
             </Card>
             <Bulbs bits={q.bits} lit={lit} onTap={toggle} big />
           </>}
           {q.type === 'stroop' && <>
-            <Card kind="lab" flash={flash}>
+            <Card kind={`lab ${q.rule}`} flash={flash} q={q}>
               <div className={`ps-rule ${q.rule}`} key={q.rule + n}>{q.rule === 'ink' ? '🎨 Toca el COLOR de la tinta' : '📖 ¡Ojo! Toca lo que PONE'}</div>
               <div className="ps-word" style={{ color: COL[q.ink].c }} key={ph + '-' + n}>{COL[q.w].n}</div>
             </Card>
@@ -333,7 +374,7 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
           {q.type === 'mesa' && <Mesa key={ph + '-' + n} q={q} flash={flash} picked={picked} onPick={result} />}
           {burst && <Burst key={burst.id} x={burst.x} y={burst.y} text={burst.text} />}
           {smoke.map(p => (
-            <button key={p.id} className="ps-smoke" style={{ left: `${p.x}%`, top: `${p.y}%`, width: p.s, height: p.s * 0.72 }} onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); blow(p.id) }} aria-label="Apartar humo" />
+            <button key={p.id} className={`ps-smoke ${flash ? 'claro' : ''}`} style={{ left: `${p.x}%`, top: `${p.y}%`, width: p.s, height: p.s * 0.72 }} onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); blow(p.id) }} aria-label="Apartar humo" />
           ))}
         </div>)}
       {end && <Summary title={end.title} rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}
@@ -354,12 +395,12 @@ function Mesa({ q, flash, picked, onPick }) {
   const cosas = di ? q.luego : q.antes
   const pica = (v, i, x, y) => { if (di) onPick(v === q.ans, x, y, false, i) }
   return <>
-    <Card kind="mesa" flash={flash}>
+    <Card kind="mesa" flash={flash} q={q}>
       <div className="ps-ask">{paso === 'mira' ? '👀 Memoriza la mesa' : paso === 'elfo' ? '¡Eh, tú! ¡El elfo!' : nuevo ? 'Toca lo que ha puesto el elfo' : '¿Qué se ha llevado el elfo?'}</div>
       <div className={`ps-cosas ${paso}`}>
         {cosas.map((c, i) => (
           <button key={i} disabled={!di || !nuevo} onPointerDown={(e) => { e.preventDefault(); if (nuevo && c) pica(c, i, 14 + (i % 4) * 24, i < 4 ? 40 : 60) }}
-            className={`${c ? '' : 'hueco'} ${flash && nuevo && picked === i ? (flash.ok ? 'ok' : 'bad') : ''} ${flash && !flash.ok && nuevo && c === q.ans ? 'reveal' : ''}`}>{c}</button>
+            className={`${c ? '' : flash ? 'ok' : 'hueco'} ${nuevo ? marca(flash, picked === i, c === q.ans) : ''}`}>{c || (flash && q.ans)}</button>
         ))}
         {paso === 'elfo' && <div className="ps-elfo" aria-hidden><span>🧝💨</span></div>}
       </div>
@@ -368,7 +409,7 @@ function Mesa({ q, flash, picked, onPick }) {
       {paso === 'mira' && <button className="ps-listo" onPointerDown={(e) => { e.preventDefault(); sfx.tap(); setPaso('elfo') }}>¡La tengo! ⏩</button>}
       {di && !nuevo && <div className="ps-opts mesa">
         {q.opts.map((o, i) => (
-          <button key={i} className={`ps-opt ${flash && picked === i ? (flash.ok ? 'ok' : 'bad') : ''} ${flash && !flash.ok && o === q.ans ? 'reveal' : ''}`}
+          <button key={i} className={`ps-opt ${marca(flash, picked === i, o === q.ans)}`}
             onPointerDown={(e) => { e.preventDefault(); pica(o, i, 14 + i * 24, 80) }}>{o}</button>
         ))}
       </div>}
@@ -376,14 +417,17 @@ function Mesa({ q, flash, picked, onPick }) {
   </>
 }
 
-function Card({ kind, flash, children }) {
+function Card({ kind, flash, q, children }) {
   return (
     <div className={`ps-card ${kind} ${flash ? (flash.ok ? 'ok' : 'bad') : ''}`}>
       {kind === 'paper' && <><Holly /><span className="ps-pencil">✏️</span></>}
       {kind === 'term' && <><div className="ps-dots"><i /><i /><i /></div><SantaHat /></>}
-      {kind === 'lab' && <div className="ps-clip" />}
+      {kind.startsWith('lab') && <div className="ps-clip" />}
       {children}
-      {flash && <div className={`ps-stamp ${flash.ok ? 'ok' : 'bad'}`}>{flash.ok ? 'APTO' : 'NO APTO'}</div>}
+      {flash && <div className={`ps-fb ${flash.ok ? 'ok' : 'bad'}`} role="status">
+        <strong>{flash.ok ? '✔ ¡BIEN!' : '✘ FALLO'}{flash.pts !== 0 && <i>{flash.pts > 0 ? '+' : '−'}{Math.abs(flash.pts)}</i>}</strong>
+        {flash.ok ? flash.half && <span>Con menos toques vale el doble</span> : <span>{solucion(q)}</span>}
+      </div>}
     </div>
   )
 }
@@ -444,16 +488,20 @@ function Wall() {
   )
 }
 
+// Con el resultado a la vista: la buena en verde, la que se ha tocado mal en rojo y el resto apagadas
+const marca = (flash, elegida, buena) => (!flash ? '' : buena ? 'ok' : elegida ? 'bad' : 'off')
+
 function Opts({ q, flash, picked, onPick, render, stroop }) {
   return (
     <div className={`ps-opts ${stroop ? 'stroop' : ''}`}>
-      {q.opts.map((o, i) => (
-        <button key={i}
-          className={`ps-opt ${flash && picked === i ? (flash.ok ? 'ok' : 'bad') : ''} ${flash && !flash.ok && o === q.ans ? 'reveal' : ''}`}
-          onPointerDown={(e) => { e.preventDefault(); onPick(o, i) }}>
-          <i>{'abcd'[i]}</i><span>{render(o)}</span>
-        </button>
-      ))}
+      {q.opts.map((o, i) => {
+        const m = marca(flash, picked === i, o === q.ans)
+        return (
+          <button key={i} className={`ps-opt ${m}`} onPointerDown={(e) => { e.preventDefault(); onPick(o, i) }}>
+            <i>{m === 'ok' ? '✔' : m === 'bad' ? '✘' : 'abcd'[i]}</i><span>{render(o)}</span>
+          </button>
+        )
+      })}
     </div>
   )
 }
