@@ -71,3 +71,37 @@ export function escenaCopa({ modo, clubes, gente = [], escala }) {
     }
   }
 }
+
+// El estadio cerrado, de 360 x 232, según la hora del día: la fachada, la verja con su candado, el luminoso y un reno que se ha colado
+export function fachada({ escala, hora = 12 }) {
+  const E = min(3, escala), F = document.createElement('canvas'), noche = hora >= 19 || hora < 7, tarde = hora >= 17 && !noche, f = F.getContext('2d'); F.width = W * E; F.height = 232 * E; f.scale(E, E)
+  const caja = (x, y, w, h, q, c, borde = TINTA, l = 2) => { f.fillStyle = c; f.beginPath(); f.roundRect(x, y, w, h, q); f.fill(); if (l) { f.strokeStyle = borde; f.lineWidth = l; f.stroke() } }
+  const cielo = f.createLinearGradient(0, 0, 0, 190); (noche ? ['#0a0f3c', '#2a2470', '#4a3a8c'] : tarde ? ['#3b4a9c', '#e0788a', '#ffc37a'] : ['#4aa8ec', '#9ad6fb', '#dff3ff']).forEach((c, i) => cielo.addColorStop(i / 2, c)); f.fillStyle = cielo; f.fillRect(0, 0, W, 232)
+  if (noche) { for (let i = 0; i < 60; i++) { f.fillStyle = `rgba(255,255,255,${0.3 + (i % 5) * 0.14})`; f.fillRect((i * 137.5) % 360, (i * 41) % 120, 1.3, 1.3) } f.fillStyle = '#fff6d0'; f.beginPath(); f.arc(318, 30, 14, 0, TAU); f.fill(); f.fillStyle = '#141a54'; f.beginPath(); f.arc(312, 26, 12, 0, TAU); f.fill() } else { f.fillStyle = tarde ? '#ffe3a0' : '#fff4b8'; f.beginPath(); f.arc(316, 34, 15, 0, TAU); f.fill() }
+  f.fillStyle = noche ? '#1b1d55' : tarde ? '#7a5a92' : '#8fc3df'; for (let i = 0; i < 13; i++) { const h = 24 + ((i * 37) % 30); f.fillRect(i * 29 - 6, 152 - h, 25, h); f.fillStyle = noche ? '#ffd45a' : 'rgba(255,255,255,.55)'; for (let k = 0; k < 3; k++) if ((i + k) % 2) f.fillRect(i * 29 - 1 + k * 7, 160 - h, 3, 4); f.fillStyle = noche ? '#1b1d55' : tarde ? '#7a5a92' : '#8fc3df' }
+  // torres de luz, apagadas
+  for (const x of [30, 330]) { f.strokeStyle = '#3a4066'; f.lineWidth = 4; f.beginPath(); f.moveTo(x, 160); f.lineTo(x, 34); f.stroke(); caja(x - 17, 18, 34, 20, 3, '#565d88'); f.fillStyle = '#8b92b8'; for (let i = 0; i < 6; i++) { f.beginPath(); f.arc(x - 11 + (i % 3) * 11, 24 + (i > 2 ? 8 : 0), 3, 0, TAU); f.fill() } }
+  // la fachada, con arcos y banderines
+  f.fillStyle = noche ? '#b9673d' : '#e08a52'; f.strokeStyle = TINTA; f.lineWidth = 2.4; f.beginPath(); f.moveTo(20, 196); f.lineTo(20, 104); f.quadraticCurveTo(W / 2, 62, 340, 104); f.lineTo(340, 196); f.closePath(); f.fill(); f.stroke()
+  f.fillStyle = noche ? '#8f4a2c' : '#c26d3c'; f.beginPath(); f.moveTo(20, 116); f.quadraticCurveTo(W / 2, 74, 340, 116); f.lineTo(340, 108); f.quadraticCurveTo(W / 2, 66, 20, 108); f.fill()
+  for (const x of [42, 82, 254, 294]) { f.fillStyle = '#2a1a3c'; f.beginPath(); f.moveTo(x, 196); f.lineTo(x, 146); f.arc(x + 12, 146, 12, PI, 0); f.lineTo(x + 24, 196); f.closePath(); f.fill(); f.lineWidth = 2; f.stroke(); f.strokeStyle = 'rgba(255,255,255,.28)'; f.lineWidth = 1.6; f.beginPath(); for (let k = 1; k < 4; k++) { f.moveTo(x + k * 6, 137); f.lineTo(x + k * 6, 196) } f.stroke(); f.strokeStyle = TINTA }
+  for (let i = 0; i < 9; i++) { const x = 38 + i * 35.5, y = 100 - sin((i / 8) * PI) * 21; f.strokeStyle = '#3a2418'; f.lineWidth = 1.6; f.beginPath(); f.moveTo(x, y + 2); f.lineTo(x, y - 18); f.stroke(); f.fillStyle = ['#e0243a', '#ffcf33', '#12924f', '#7a3fc9', '#2563d8'][i % 5]; f.beginPath(); f.moveTo(x, y - 18); f.lineTo(x + 13, y - 13.5); f.lineTo(x, y - 9); f.fill() }
+  // el luminoso
+  caja(112, 88, 136, 42, 6, '#15131f', '#0a0812', 3); caja(116, 92, 128, 34, 4, '#241d12', TINTA, 0)
+  // la verja con la cadena
+  f.fillStyle = '#1a1030'; f.fillRect(128, 140, 104, 56); f.strokeStyle = '#c9cfe6'; f.lineWidth = 3; f.beginPath(); for (let i = 0; i < 11; i++) { f.moveTo(131 + i * 9.8, 142); f.lineTo(131 + i * 9.8, 196) } f.moveTo(128, 150); f.lineTo(232, 150); f.moveTo(128, 186); f.lineTo(232, 186); f.stroke(); f.strokeStyle = TINTA; f.lineWidth = 2.4; f.strokeRect(128, 140, 104, 56)
+  // la calle, con nieve
+  f.fillStyle = noche ? '#cfd8f5' : '#f4f9ff'; f.beginPath(); f.moveTo(0, 196); for (let x = 0; x <= W; x += 30) f.quadraticCurveTo(x + 15, 190 + ((x * 7) % 5), x + 30, 196); f.lineTo(W, 232); f.lineTo(0, 232); f.fill(); f.fillStyle = 'rgba(90,110,180,.18)'; f.fillRect(0, 214, W, 18)
+  const copos = Array.from({ length: 34 }, (_, i) => [(i * 97) % 360, (i * 61) % 232, 9 + (i % 5) * 4, 1 + (i % 3) * 0.6])
+  const reno = (g, R) => { const come = sin(R * 2.2) * 1.6, x = 282, y = 210; g.save(); g.translate(x, y); g.lineCap = g.lineJoin = 'round'; g.fillStyle = 'rgba(40,50,110,.25)'; g.beginPath(); g.ellipse(2, 10, 26, 4.5, 0, 0, TAU); g.fill(); g.strokeStyle = '#5a3418'; g.lineWidth = 4.4; g.beginPath(); for (const p of [-13, -7, 9, 15]) { g.moveTo(p, -6); g.lineTo(p, 9) } g.stroke()
+    g.fillStyle = '#9a6238'; g.beginPath(); g.ellipse(1, -12, 20, 10.5, 0, 0, TAU); g.fill(); g.strokeStyle = '#3a2010'; g.lineWidth = 1.6; g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(21, -15, 3.6, 0, TAU); g.fill()
+    g.save(); g.translate(-18, -14); g.rotate(-0.25 + come * 0.05); g.strokeStyle = '#9a6238'; g.lineWidth = 8; g.beginPath(); g.moveTo(2, 0); g.lineTo(-9, 7); g.stroke(); g.fillStyle = '#9a6238'; g.beginPath(); g.ellipse(-14, 10 + come, 8, 5.6, 0.4, 0, TAU); g.fill(); g.strokeStyle = '#3a2010'; g.lineWidth = 1.4; g.stroke(); g.fillStyle = '#e0243a'; g.beginPath(); g.arc(-20.5, 13 + come, 2.8, 0, TAU); g.fill(); g.fillStyle = '#17110a'; g.beginPath(); g.arc(-14, 7.6 + come, 1.4, 0, TAU); g.fill()
+    g.strokeStyle = '#6b4322'; g.lineWidth = 2.2; for (const d of [-3, 3]) { g.beginPath(); g.moveTo(-10 + d, 5 + come); g.lineTo(-9 + d * 2, -9 + come); g.moveTo(-9.5 + d * 1.6, -3 + come); g.lineTo(-15 + d * 2.6, -8 + come); g.stroke() } g.restore(); g.restore() }
+  return (g, R, cuenta) => {
+    g.drawImage(F, 0, 0, W, 232); g.textAlign = 'center'; g.textBaseline = 'middle'
+    g.font = "400 11px 'Lilita', system-ui"; g.fillStyle = '#ff9d2e'; g.fillText('ABRE EN', W / 2, 98.5); g.font = "400 21px 'Lilita', system-ui"; g.fillStyle = '#ffc23d'; g.shadowColor = '#ff8a00'; g.shadowBlur = 9; for (const [i, c] of [...cuenta].entries()) g.fillText(c, W / 2 + (i - 3.5) * 13, 114); g.shadowBlur = 0
+    g.save(); g.translate(W / 2, 151); g.rotate(sin(R * 1.6) * 0.045); g.strokeStyle = '#8d93ad'; g.lineWidth = 2; g.beginPath(); g.moveTo(-24, 12); g.lineTo(0, -4); g.lineTo(24, 12); g.stroke(); g.fillStyle = '#fff'; g.strokeStyle = '#b3202e'; g.lineWidth = 3; g.beginPath(); g.roundRect(-37, 11, 74, 21, 4); g.fill(); g.stroke(); g.font = "400 15.5px 'Lilita', system-ui"; g.fillStyle = '#b3202e'; g.fillText('CERRADO', 0, 22.5); g.restore()
+    reno(g, R)
+    g.fillStyle = '#fff'; for (const [x, y, v, q] of copos) { g.beginPath(); g.arc((x + sin(R + y) * 6 + W) % W, (y + R * v) % 232, q, 0, TAU); g.fill() }
+  }
+}

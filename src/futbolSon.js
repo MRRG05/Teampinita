@@ -42,6 +42,10 @@ export const campoSon = {
   palo() { if (!on()) return; synth.tone(1240, 0.7, 'triangle', 0.16, 1200); synth.tone(2480, 0.4, 'sine', 0.06) },
   guante() { if (!on()) return; synth.noise(0.12, 0.34, 1500, 250); synth.tone(150, 0.12, 'sine', 0.16, 70) },
   red() { if (!on()) return; synth.noise(1.3, 0.34, 1700, 600); synth.tone(98, 0.4, 'sine', 0.24, 44) },
+  // En la sala de prensa: un murmullo por sílaba, con un tono para cada persona, y los disparos de las cámaras
+  habla(quien, i) { if (!on()) return; synth.tone(150 + ((quien * 37) % 14) * 13 + ((i * 7) % 5) * 9, 0.07, 'triangle', 0.075, 130 + ((quien * 37) % 14) * 11) },
+  fotos() { if (!on()) return; for (let i = 0; i < 5; i++) synth.noise(0.035, 0.09, 6000, 2500, 0.1 + i * 0.19 + (i % 2) * 0.06) },
+  aviso() { if (!on()) return; synth.tone(1175, 0.12, 'triangle', 0.07); synth.tone(1568, 0.22, 'triangle', 0.07, null, 0.1) },
   uy() { if (!on()) return; synth.tone(420, 0.7, 'triangle', 0.05, 210); synth.tone(330, 0.75, 'triangle', 0.05, 170) },
   gol() {
     if (!on()) return; synth.noise(2.6, 0.42, 1700, 500); synth.tone(98, 0.6, 'sine', 0.3, 44)

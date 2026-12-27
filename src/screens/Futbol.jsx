@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar } from '../caras'
-import { corto, fmtCuota, marcar, quien } from '../casino'
+import { corto, fmtCuota, marcar, quien, vistos } from '../casino'
 import Confeti from '../confeti'
-import { FORMA, ICONO, LIGA, MAX_APUESTAS, PREMIO_MAX, PREVIA, REGALOS, ROL, RONDA, TIPOS, TORNEO, TURNO, acierta, cartel, decirApuesta, eqDe, esCopa, hora, horario, premio, regalo, rolDe, segura, sinPartido } from '../futbol'
+import { FORMA, GALA, ICONO, JORNADAS, LIGA, MAX_APUESTAS, PREMIO_MAX, REGALOS, ROL, RONDA, TIPOS, TORNEO, TURNO, acierta, campoDe, cartel, decirApuesta, eqDe, esCopa, hora, horario, premio, regalo, rolDe, segura, sinPartido, turnoDe } from '../futbol'
 import { club } from '../futbolClubes'
 import { DURA, ESPERA, LARGO, PENAL, jugar } from '../futbolPartido'
+import { dichos } from '../futbolPrensa'
 import { campoSon } from '../futbolSon'
 import { isMuted, setMuted, sfx } from '../games/sfx'
 import { notify, useOcupado } from '../ui'
 import { Fichas } from './Casino'
 import { Pin } from './CasinoHoy'
-import { Copa, Cuadro, Escena, Escudo, Himno, Largas, Liga, MesaLarga, Rotulo, falta } from './FutbolLiga'
+import { Cerrado, Goles } from './FutbolCerrado'
+import { Copa, Cuadro, Escena, Escudo, Himno, Largas, Liga, MesaLarga, Normas, Rotulo, fecha } from './FutbolLiga'
+import { Sala } from './FutbolPrensa'
 import { estadio } from './estadioArt'
 import './carreras.css'
 import './futbol.css'
@@ -35,9 +38,19 @@ export default function Futbol({ A, me, d, reload, setHold, inicial, saltar }) {
   const vivo = useRef(true), pidiendo = useRef(false), sucio = useRef(false), ultima = useRef(0), tele = useRef(null)
   const [saldo, setSaldo] = useState(d.yo.saldo)
   useEffect(() => { if (!sucio.current) setSaldo(d.yo.saldo) }, [d.yo.saldo])
+  // En la liga hay siete campos a la vez: campo es el que se está viendo (0, el principal), y sigo, si se quiere siempre el del club propio
+  const campo = useRef(0), turno = useRef(null), [sigo, setSigo] = useState(() => !!vistos(me.id).sigo), sigue = useRef(sigo); sigue.current = sigo
+  const [repe, setRepe] = useState(null), arriba = useRef(null)
   const pedir = useCallback(async (ya) => {
     if (pidiendo.current || (ya !== true && Date.now() - ultima.current < 1500)) return; pidiendo.current = true; ultima.current = Date.now()
-    try { const r = conOff(await A.futbol()); if (vivo.current && r) setC(r); return r } catch { await new Promise((ok) => setTimeout(ok, 2500)) } finally { pidiendo.current = false }
+    try {
+      let r = conOff(await A.futbol(campo.current))
+      if (r?.campos && turnoDe(r.slot) !== turno.current) { // jornada nueva: al campo principal, o al de mi club
+        turno.current = turnoDe(r.slot); const mio = sigue.current ? r.campos.findIndex((x) => x.eq.includes(r.clubes.indexOf(me.id) + 1)) : 0, va = Math.max(0, mio)
+        campo.current = va; if (va !== campoDe(r.slot)) r = conOff(await A.futbol(va))
+      } else if (r && !r.campos) campo.current = 0
+      if (vivo.current && r) setC(r); return r
+    } catch { await new Promise((ok) => setTimeout(ok, 2500)) } finally { pidiendo.current = false }
   }, [A])
   useEffect(() => { vivo.current = true; if (!c || Date.now() + c.off - new Date(c.now) > 5000) pedir(); return () => { vivo.current = false; campoSon.para(); setHold?.(null); if (sucio.current) reload() } }, [])
   const seg = useCallback(() => (c ? (Date.now() + c.off - new Date(c.abre)) / 1000 : 0), [c])
@@ -51,11 +64,15 @@ export default function Futbol({ A, me, d, reload, setHold, inicial, saltar }) {
     const tic = () => {
       const s = seg(); setX(s)
       if (document.visibilityState !== 'visible') return
+      if (c.comp === 'cerrado') { // cerrado no se pregunta nada: solo al cobrar la liga y cuando toca abrir
+        const v = c.slot + s / TURNO, abre = c.slot < c.l ? c.l : c.slot < c.h ? c.h : c.l + 360
+        if (v >= abre + espera / TURNO) return void pedir(); if (c.slot === c.l + JORNADAS && s >= 9 + espera * 8) una('g', async () => { await pedir(true); await reload() }); return
+      }
       if (s >= TURNO + espera) return void pedir()
-      if (sin && (c.comp === 'gala' || c.slot === c.h - PREVIA) && s >= 9 + espera * 8) una('g', async () => { await pedir(true); await reload() }) // se acaban de pagar las apuestas a campeón
+      if (c.comp === 'gala' && s >= 9 + espera * 8) una('g', async () => { await pedir(true); await reload() }) // se acaban de pagar las apuestas a campeón
       if (!sin && s >= H.apuesta + 0.2 + espera && !c.res) return void pedir()
       if (s >= H.apuesta - 30 + espera * 8 && s < H.apuesta) una('m', () => pedir())
-      if (!sin && s >= H.pago + 0.5 + espera && c.apuestas.some((b) => b.who === me.id)) una('p', async () => { await pedir(true); sucio.current = false; marcar(me.id, 'partido', c.slot); await reload(); setHold?.(null) })
+      if (!sin && s >= H.pago + 0.5 + espera && (c.apuestas.some((b) => b.who === me.id) || c.campos?.some((y) => y.mia))) una('p', async () => { await pedir(true); sucio.current = false; marcar(me.id, 'partido', c.slot); await reload(); setHold?.(null) })
     }
     tic(); const i = setInterval(tic, 250), ver = () => (document.visibilityState === 'visible' ? tic() : campoSon.para())
     document.addEventListener('visibilitychange', ver)
@@ -70,6 +87,7 @@ export default function Futbol({ A, me, d, reload, setHold, inicial, saltar }) {
   const comp = c?.comp, copa = esCopa(comp), sin = sinPartido(comp), H = horario(comp)
   const k = useMemo(() => (c ? cartelDe(c.slot, c.eq, c.comp, c.clubes, d) : null), [c?.slot])
   const m = useMemo(() => (c?.res ? jugar({ ...c.res, nombre: nom }) : null), [c?.slot, !!c?.res])
+  const ms = useCampos(c, d)
   const t = x - H.saque, fase = sin ? 'escena' : !c || x < H.apuesta ? 'apuestas' : t < 0 ? 'saque' : t < (m?.fin ?? DURA) + CIERRE ? 'juego' : 'final'
   useOcupado(fase === 'saque' || fase === 'juego')
   const mias = c ? c.apuestas.filter((b) => b.who === me.id) : []
@@ -77,70 +95,81 @@ export default function Futbol({ A, me, d, reload, setHold, inicial, saltar }) {
   useEffect(() => { if (fase !== 'saque' && fase !== 'final') return; const r = tele.current?.getBoundingClientRect(); if (r && (r.top < 0 || r.bottom > innerHeight + 40)) tele.current.scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'start' }) }, [fase, c?.slot])
   // La liga solo se pregunta con su pestaña abierta, y se refresca al cambiar de partido
   useEffect(() => {
-    if (!c?.comp || vista === 'partido') return
+    if (!c?.comp || (vista === 'partido' && c.comp !== 'cerrado')) return
     let ya = true; const i = setTimeout(async () => { try { const r = await A.liga(); if (ya && r?.on) setLiga(r) } catch { /* se queda la de antes */ } }, liga ? Math.random() * 6000 : 0)
     return () => { ya = false; clearTimeout(i) }
-  }, [vista, c?.slot])
+  }, [vista, c && turnoDe(c.slot), c?.comp])
   if (!c) return <div className="cs-felt cr fb center"><p className="cs-ask">Pintando las líneas del campo…</p></div>
   async function salta() { sfx.tap(); saltar(); await pedir(true) }
   async function apostar(kind, a, b, stake, slot = c.slot) {
-    try { const r = await A.futbolApostar(slot, kind, a, b, stake); sfx.star(); sucio.current = true; setSaldo(r.saldo); setHold?.(r.saldo); 
-      if (kind === 'liga') setLiga((y) => ({ ...y, larga: { ...y.larga, apuestas: r.apuestas } })); if (kind === 'copa') setLiga((y) => (y?.cuadro ? { ...y, cuadro: { ...y.cuadro, apuestas: r.apuestas } } : y))
-      setC((y) => ({ ...y, quedan: r.quedan, ...(kind === 'copa' && y.cuadro ? { cuadro: { ...y.cuadro, apuestas: r.apuestas } } : {}), ...(y.slot === slot && !sinPartido(y.comp) ? { apuestas: r.apuestas } : {}) })); return true
+    try {
+      const r = await A.futbolApostar(slot, kind, a, b, stake); sfx.star(); sucio.current = true; setSaldo(r.saldo); setHold?.(r.saldo)
+      const enCuadro = (q) => !q ? q : kind === 'copa' ? { ...q, apuestas: r.apuestas } : q.antes ? { ...q, antes: q.antes.map((y, i) => (q.h + 1 + i === slot ? { ...y, apuestas: r.apuestas } : y)) } : q
+      setLiga((y) => y && { ...y, cuadro: enCuadro(y.cuadro), ...(kind === 'liga' ? { larga: { ...y.larga, apuestas: r.apuestas } } : {}) })
+      setC((y) => ({ ...y, quedan: r.quedan, cuadro: enCuadro(y.cuadro), ...(y.slot === slot && !sinPartido(y.comp) ? { apuestas: r.apuestas, campos: y.campos?.map((z, i) => (i === campoDe(slot) ? { ...z, mia: true, van: r.apuestas.length } : z)) } : {}) })); return true
     } catch (e) { notify(e.message); if (/Ya no se admiten/.test(e.message)) pedir(true) }
   }
-  const P = { c, d, me, k, m, nom, x, t, fase, mias, copa }, K = (e) => club(e, c.clubes, d), ahora = +new Date(c.abre) + x * 1000, L = { d, me, ahora, saldo, quedan: c.quedan, apostar }, deCopa = copa || sin
-  const pestañas = comp && <div className="fl-vistas" role="tablist">{[['partido', '⚽', 'Partido'], ['liga', '🥇', 'Liga'], ['copa', '🍍', 'Piñampions']].map(([q, i, n]) => <button key={q} role="tab" aria-selected={vista === q} className={vista === q ? 'on' : ''} onClick={() => { sfx.tap(); setVista(q) }}>{i} {n}</button>)}</div>
-  if (comp && vista !== 'partido') return <>{pestañas}{!liga ? <div className="cs-felt cr fb center"><p className="cs-ask">Buscando la clasificación…</p></div> : vista === 'liga' ? <Liga l={liga} {...L} /> : <Copa l={liga} q={c.cuadro || liga.cuadro} {...L} />}</>
+  const P = { c, d, me, k, m, nom, x, t, fase, mias, copa }, K = (e) => club(e, c.clubes, d), ahora = +new Date(c.abre) + x * 1000, irA = (i) => { sfx.tap(); campo.current = i; pedir(true) }
+  const onVer = async (id) => { sfx.tap(); try { setRepe(await A.futbolRepe(id)); setTimeout(() => arriba.current?.scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'start' }), 60) } catch (e) { notify(e.message) } }
+  const L = { d, me, ahora, saldo, quedan: c.quedan, apostar, onVer }, enLiga = comp === 'liga'
+  const pestañas = comp && <div className="fl-vistas cuatro" role="tablist" ref={arriba}>{[['partido', '🏟️', 'Estadio'], ['liga', '🥇', 'Liga'], ['copa', '🍍', 'Copa'], ['goles', '👟', 'Goles']].map(([q, i, n]) => <button key={q} role="tab" aria-selected={vista === q && !repe} className={vista === q && !repe ? 'on' : ''} onClick={() => { sfx.tap(); setRepe(null); setVista(q) }}>{i} {n}</button>)}</div>
+  const ultimas = c.mias.length > 0 && <div className="panel"><h3>Tus últimas apuestas</h3>{c.mias.map((b, i) => <div key={i} className={`cs-line ${b.payout ? 'ok' : 'no'}`}><span><em>{ICONO[b.kind]} {b.kind === 'liga' || b.kind === 'copa' ? `${b.kind === 'liga' ? 'Campeón de liga' : 'Campeón de copa'}: ${K(b.a).name}` : decirApuesta(b, { ...cartelDe(b.slot, b.eq, null, c.clubes, d), copa: b.copa }, () => corto(quien(d, b.quien).name))}</em></span><Neto n={b.payout - b.stake} /></div>)}</div>
+  if (repe) return <>{pestañas}<Repe key={repe.slot} r={repe} d={d} me={me} onFin={() => setRepe(null)} mudo={mudo} /></>
+  if (comp && vista !== 'partido') return <>{pestañas}{!liga ? <div className="cs-felt cr fb center"><p className="cs-ask">Buscando la clasificación…</p></div> : vista === 'liga' ? <Liga l={liga} {...L} /> : vista === 'goles' ? <Goles l={liga} d={d} /> : <Copa l={liga} q={c.cuadro || liga.cuadro} {...L} />}</>
+  if (comp === 'cerrado') return <>{pestañas}<Cerrado {...L} c={c} l={liga} A={A} onPiques={(q, mal) => (q ? setLiga((y) => ({ ...y, piques: q })) : notify(mal))} />{ultimas}<Normas l={c.l} h={c.h} />{saltar && <button className="cr-salta" onClick={salta}>⏩ Adelantar<small>Solo en el ensayo</small></button>}</>
   const silencio = <button className="cr-mudo" aria-label={mudo ? 'Activar el sonido' : 'Quitar el sonido'} onClick={() => { setMuted(!mudo); setMudo(!mudo); if (!mudo) campoSon.para() }}>{mudo ? '🔇' : '🔊'}</button>
-  if (sin) { const q = c.cuadro, gala = comp === 'gala', largas = q && { apuestas: q.apuestas, clubes: c.clubes, d, me }; return (
+  if (sin) { const q = c.cuadro, gala = comp === 'gala', que = c.slot - c.h, ultima = que === GALA + 1, largas = q && { apuestas: q.apuestas, clubes: c.clubes, d, me }
+    const canta = gala ? x - HIMNO_EN : que === 0 && x < 60 ? x - HIMNO_EN : ultima || que === 5 ? 1e6 : x - (TURNO - 25)
+    return (
     <>
       {pestañas}
       <div className="cs-felt cr fb copa">
-        <Rotulo ronda={gala ? '¡Tenemos campeón!' : `Empieza a las ${hora(c.h)}`} sub={gala ? null : `Faltan ${falta(c.h * TURNO * 1000 - ahora)}`} />
-        <Escena modo={comp} clubes={q ? q.cuartos.map(K) : []} campeon={gala && q?.copa ? K(q.copa) : null} d={d}><Himno s={gala ? x - HIMNO_EN : x - (c.slot === c.h - 1 ? TURNO - 25 : 1e6)} mudo={mudo} />{silencio}</Escena>
+        <Rotulo ronda={gala ? '¡Tenemos campeón!' : que === 0 ? 'La previa' : 'Rueda de prensa'} sub={gala || ultima ? null : `${{ 0: 'Primer cuarto', 5: 'Semifinales', 8: 'Tercer puesto', 10: 'La final' }[que]} en ${reloj(TURNO - x)}`} />
+        {!q ? <p className="cs-ask">Preparando los micrófonos…</p> : gala ? <Escena modo="gala" clubes={[]} campeon={q.copa ? K(q.copa) : null} d={d}><Himno s={canta} mudo={mudo} />{silencio}</Escena>
+          : <Sala {...{ que, q, d, me, K }} slot={c.slot} clubes={c.clubes} s={x}><Himno s={canta} mudo={mudo} />{silencio}</Sala>}
         {gala && q?.copa && <><p className="cs-ask">{K(q.copa).cap} levanta la Piña de Plata con el {K(q.copa).name}</p>{q.apuestas.some((b) => b.who === me.id && b.a === q.copa) && <Confeti power={150} y={0.35} />}</>}
-        {q && !gala && <p className="cs-ask">La {LIGA} de hoy es del {K(q.liga).name}, de {K(q.liga).cap}. Este es el cuadro:</p>}
-        {q && <Cuadro {...{ q, d, me }} clubes={c.clubes} />}
-        {q && (gala ? <Largas {...largas} gana={q.copa} /> : <MesaLarga kind="copa" titulo="¿Quién levanta la Piña de Plata?" nota="Se cierra con las apuestas del primer cuarto." ops={q.cuartos.map((e, i) => [e, q.cuotas[i]])} {...largas} saldo={saldo} quedan={c.quedan} apostar={(kind, a, stake) => apostar(kind, a, null, stake, q.h + 7)} />)}
-        {saltar && <button className="cr-salta" onClick={salta}>⏩ {gala ? 'Siguiente partido' : c.slot === c.h - 1 ? 'A los cuartos' : 'Adelantar'}<small>Solo en el ensayo</small></button>}
+        {q && <Cuadro {...{ q, d, me, onVer }} clubes={c.clubes} />}
+        {q && (que === 0 ? <MesaLarga kind="copa" titulo="¿Quién levanta la Piña de Plata?" nota="Se cierra con las apuestas del primer cuarto." ops={q.cuartos.map((e, i) => [e, q.cuotas[i]])} {...largas} saldo={saldo} quedan={c.quedan} apostar={(kind, a, stake) => apostar(kind, a, null, stake, q.h + GALA)} /> : <Largas {...largas} gana={q.copa} />)}
+        {saltar && <button className="cr-salta" onClick={salta}>⏩ {ultima ? 'Se acabó por hoy' : 'Adelantar'}<small>Solo en el ensayo</small></button>}
       </div>
     </>) }
   return (
     <>
       {pestañas}
       <div className={`cs-felt cr fb ${copa ? 'copa' : ''}`}>
-        {copa && <Rotulo ronda={RONDA[comp]} sub={comp === 'final' ? null : comp === 'semis' ? `${c.j - 3} de 2` : `${c.j + 1} de 4`} />}
-        {comp && !copa && c.h > c.slot && <button className="fl-banda" onClick={() => { sfx.tap(); setVista('copa') }}><b>🍍 {TORNEO}</b><span>A las {hora(c.h)}, en {falta(c.h * TURNO * 1000 - ahora)}</span></button>}
-        <div className="cs-close"><b>{copa ? '🏟️' : '⚽'} {k.name}{comp === 'liga' && <small>{LIGA}, jornada {1 + Math.floor(c.j / 7)}</small>}{comp === 'amistoso' && <small>Amistoso</small>}</b><span>{fase === 'apuestas' ? `Cierra en ${reloj(H.apuesta - x)}` : fase === 'final' ? `Otro en ${reloj(TURNO - x)}` : '🔴 En directo'}</span></div>
+        {copa && <Rotulo ronda={RONDA[comp]} sub={comp === 'semis' ? `${c.j - 3} de 2` : comp === 'cuartos' ? `${c.j + 1} de 4` : null} />}
+        
+        <div className="cs-close"><b>{copa ? '🏟️' : '⚽'} {k.name}{enLiga && <small>{LIGA}, jornada {1 + Math.floor(c.j / 7)} de {JORNADAS}</small>}</b><span>{fase === 'apuestas' ? `Cierra en ${reloj(H.apuesta - x)}` : fase === 'final' ? `Otro en ${reloj(TURNO - x)}` : '🔴 En directo'}</span></div>
         <div className="fb-tele" ref={tele}><Marcador {...P} />
         <div className={`cr-tele ${fase === 'apuestas' ? 'corta' : ''}`}>
           <Tele {...P} seg={seg} />
           {fase === 'apuestas' && x > H.apuesta - 11 && <div className="cr-cierra" key={Math.ceil(H.apuesta - x)}><small>Se cierran las apuestas</small>{Math.max(1, Math.ceil(H.apuesta - x))}</div>}
           {copa && <Himno s={x - HIMNO_EN + ([0, 4, 6].includes(c.j) ? 0 : ESTRIBILLO)} mudo={mudo} />}
           {silencio}
+          {enLiga && <Aviso {...P} ms={ms} onIr={irA} />}
           {fase === 'final' && m && <Final {...P} />}
         </div></div>
         {(fase === 'saque' || fase === 'juego') && <Voz {...P} />}
+        {copa && c.cuadro && (fase === 'apuestas' || fase === 'saque') && <Dichos c={c} K={K} d={d} />}
+        {enLiga && <Carrusel {...P} ms={ms} onIr={irA} sigo={sigo} onSigo={() => { const q = !sigo; setSigo(q); marcar(me.id, 'sigo', q); if (q) { const i = c.campos.findIndex((y) => y.eq.includes(c.clubes.indexOf(me.id) + 1)); if (i >= 0 && i !== campoDe(c.slot)) return irA(i) } sfx.tap() }} />}
         {fase === 'apuestas' && <Mesa key={c.slot} {...P} saldo={saldo} apostar={apostar} />}
         {fase !== 'apuestas' && <Apostado {...P} />}
         {saltar && (fase === 'apuestas' ? x < H.apuesta - 3 : fase === 'final') && <button className="cr-salta" onClick={salta}>⏩ {fase === 'final' ? 'Siguiente partido' : 'No esperar: ¡que empiece ya!'}<small>Solo en el ensayo</small></button>}
       </div>
       {fase === 'apuestas' && c.apuestas.length > 0 && <div className="panel"><h3>Lo que se cuece en la grada</h3><Lista {...P} bets={c.apuestas} /></div>}
-      {deCopa && c.cuadro && <div className="cs-felt cr fb copa"><p className="cs-ask">El cuadro</p><Cuadro q={c.cuadro} {...{ d, me }} clubes={c.clubes} /></div>}
-      {comp === 'cuartos' && c.cuadro && new Date(c.cuadro.cierra) > ahora && <div className="cs-felt cr fb copa"><MesaLarga kind="copa" titulo="¿Quién levanta la Piña de Plata?" nota="Última oportunidad: se cierra con las apuestas de este partido." ops={c.cuadro.cuartos.map((e, i) => [e, c.cuadro.cuotas[i]])} apuestas={c.cuadro.apuestas} clubes={c.clubes} {...L} apostar={(kind, a, stake) => apostar(kind, a, null, stake, c.h + 7)} /></div>}
-      {(c.ultimos.length > 0 || c.mias.length > 0) && <div className="panel">
-        {c.ultimos.length > 0 && <h3>Últimos partidos</h3>}
-        <div className="fb-ultimos">{c.ultimos.map(([s, a, b, e1, e2, g = a > b ? 1 : a < b ? 2 : 0]) => { const e = cartelDe(s, [e1, e2], null, c.clubes, d).eq; return <p key={s}><span className={g === 1 ? 'g' : ''}>{e[1].name}</span><Escudo e={e[1]} size={26} /><b>{a} - {b}</b><Escudo e={e[2]} size={26} /><span className={g === 2 ? 'g' : ''}>{e[2].name}</span></p> })}</div>
-        {c.mias.length > 0 && <><h3 style={{ marginTop: 14 }}>Tus últimas apuestas</h3>{c.mias.map((b, i) => <div key={i} className={`cs-line ${b.payout ? 'ok' : 'no'}`}><span><em>{ICONO[b.kind]} {b.kind === 'liga' || b.kind === 'copa' ? `${b.kind === 'liga' ? 'Campeón de liga' : 'Campeón de copa'}: ${K(b.a).name}` : decirApuesta(b, { ...cartelDe(b.slot, b.eq, null, c.clubes, d), copa: b.copa }, () => corto(quien(d, b.quien).name))}</em></span><Neto n={b.payout - b.stake} /></div>)}</>}
-      </div>}
+      {copa && c.cuadro && <div className="cs-felt cr fb copa"><p className="cs-ask">El cuadro</p><Cuadro q={c.cuadro} {...{ d, me, onVer }} clubes={c.clubes} /></div>}
+      {comp === 'cuartos' && c.cuadro && new Date(c.cuadro.cierra) > ahora && <div className="cs-felt cr fb copa"><MesaLarga kind="copa" titulo="¿Quién levanta la Piña de Plata?" nota="Última oportunidad: se cierra con las apuestas de este partido." ops={c.cuadro.cuartos.map((e, i) => [e, c.cuadro.cuotas[i]])} apuestas={c.cuadro.apuestas} clubes={c.clubes} {...L} apostar={(kind, a, stake) => apostar(kind, a, null, stake, c.h + GALA)} /></div>}
+      {c.ultimos.length > 0 && <div className="panel"><h3>Últimos partidos</h3>
+        <div className="fb-ultimos">{c.ultimos.map(([s, a, b, , , g]) => { const e = cartel(s).eq; return <p key={s}><span className={g === 1 ? 'g' : ''}>{e[1].name}</span><Escudo e={e[1]} size={26} /><b>{a} - {b}</b><Escudo e={e[2]} size={26} /><span className={g === 2 ? 'g' : ''}>{e[2].name}</span></p> })}</div></div>}
+      {ultimas}
+      {comp && <Normas l={c.l} h={c.h} />}
       <div className="panel rules">
-        <h3>¿Cómo va?</h3>
-        <p>Hay un partido cada 4 minutos y todo el grupo ve el mismo a la vez. {comp ? 'Cada persona capitanea su club y juega de delantera; los otros ocho de cada partido salen a suertes, y los cuatro que sobran animan desde abajo.' : 'En cada uno salen a suertes los dos equipos y los diez que juegan; los otros cuatro animan desde abajo.'}</p>
+        <h3>{comp ? '¿Y las apuestas?' : '¿Cómo va?'}</h3>
+        {!comp && <p>Hay un partido cada 4 minutos y todo el grupo ve el mismo a la vez. En cada uno salen a suertes los dos equipos y los diez que juegan; los otros cuatro animan desde abajo.</p>}
         <p>También se sortea cómo viene cada uno, desde «{FORMA[1].slice(3)}» hasta «{FORMA[5].slice(3)}». De ahí salen las cuotas: lo que pasa 1 de cada 4 veces paga x4. El tope es x100.</p>
         <p>En «Goleador» ganas si esa persona marca al menos un gol, aunque su equipo pierda. Los goles que anula el VAR no cuentan.</p>
         <p>La casa no se queda nada. Encima, tus {REGALOS} primeras apuestas del día, juntando carreras y fútbol, pagan un 10 % más si aciertas.</p>
-        <p>Hasta {MAX_APUESTAS} apuestas por partido, de 10 a 100 piñitas, con un premio máximo de 1.000 por apuesta. El resultado se sortea con esas probabilidades al cerrar las apuestas. Saber de fútbol no sirve de nada.</p>
+        <p>Hasta {MAX_APUESTAS} apuestas por {enLiga ? 'jornada' : 'partido'}, de 10 a 100 piñitas, con un premio máximo de 1.000 por apuesta. El resultado se sortea con esas probabilidades al cerrar las apuestas. Saber de fútbol no sirve de nada.</p>
       </div>
     </>
   )
@@ -263,6 +292,61 @@ function Final({ c, d, k, m, mias, nom, copa }) {
       <div className="fb-figura"><Cara d={d} k={k} q={figura} size={58} mood="happy" /><span><small>La figura</small><b>{nom(figura.n)}</b><small>{[suyos && `${suyos} ${suyos > 1 ? 'goles' : 'gol'}`, paradas && `${paradas} ${paradas > 1 ? 'paradas' : 'parada'}`].filter(Boolean).join(' y ') || 'Por correr mucho'}</small></span></div>
       {mias.length > 0 && <p className={neto > 0 ? 'up' : 'dn'}>{neto > 0 ? '¡Te llevas ' : neto === 0 ? 'Te quedas como estabas ' : 'Te dejas '}{neto !== 0 && <Pin n={Math.abs(neto)} />}{neto > 0 ? '!' : ''}</p>}
       {neto > 0 && <Confeti power={150} y={0.35} />}
+    </div>
+  )
+}
+
+// Los otros campos de la jornada. Los goles de cada uno se sacan de su propio guion, de uno en uno y sin prisa para no atascar el móvil
+function useCampos(c, d) {
+  const [ms, setMs] = useState({}), listo = !!c?.campos?.[0].res, v = c && turnoDe(c.slot)
+  useEffect(() => {
+    setMs({}); if (!listo) return; let vivo = true, i = 0
+    const uno = () => { if (!vivo || i > 6) return; const r = c.campos[i].res, m = jugar({ ...r, nombre: (n) => corto(quien(d, r.q[n - 1]).name) }), k = i++; setMs((y) => ({ ...y, [k]: m })); setTimeout(uno, 90) }
+    const z = setTimeout(uno, 250); return () => { vivo = false; clearTimeout(z) }
+  }, [v, listo])
+  return ms
+}
+const vanDe = (m, t) => { const g = m.marcador(Math.min(t, DURA)); return [g.a.length, g.b.length] }
+function Carrusel({ c, d, me, ms, t, fase, onIr, sigo, onSigo }) {
+  const aqui = campoDe(c.slot)
+  return (
+    <div className="fc-carrusel" role="group" aria-label="Los siete partidos de la jornada">
+      {c.campos.map((x, i) => { const E = x.eq.map((e) => club(e, c.clubes, d)), m = ms[i], van = m && t >= 0 ? vanDe(m, t) : null, gol = van && m.tantos.some((g) => t >= g.t && t < g.t + 4); return (
+        <button key={i} className={`${i === aqui ? 'on' : ''} ${gol ? 'gol' : ''}`} aria-pressed={i === aqui} aria-label={`Ir al ${E[0].name} contra ${E[1].name}`} onClick={() => i !== aqui && onIr(i)}>
+          {E.map((k, j) => <span key={j} className={k.id === me.id ? 'yo' : ''}><Escudo e={k} size={18} /><b>{k.abr}</b><i>{van ? van[j] : ''}</i></span>)}{x.mia ? <em>🎟️</em> : i === 0 && fase === 'apuestas' ? <em>TV</em> : null}
+        </button>) })}
+      <button className={`sigue ${sigo ? 'on' : ''}`} aria-pressed={sigo} onClick={onSigo}>{sigo ? '📌 Siguiendo a tu club' : '📌 Seguir a tu club'}</button>
+    </div>
+  )
+}
+// Un gol en otro campo, cantado encima del partido que se está viendo
+function Aviso({ c, d, ms, t, fase, onIr }) {
+  const aqui = campoDe(c.slot), son = useRef(0)
+  let g = null; if (fase === 'juego') for (const [i, m] of Object.entries(ms)) if (+i !== aqui) for (const y of m.tantos) if (t >= y.t && t < y.t + 4.5 && (!g || y.t > g.t)) g = { ...y, i: +i, m }
+  useEffect(() => { if (g && son.current !== g.t) { son.current = g.t; campoSon.aviso() } }, [g?.t])
+  if (!g) return null
+  const x = c.campos[g.i], E = x.eq.map((e) => club(e, c.clubes, d)), [a, b] = vanDe(g.m, t)
+  return <button className="fc-aviso" key={`${g.i}${g.t}`} onClick={() => onIr(g.i)}><Escudo e={E[g.e - 1]} size={30} /><span><b>¡Gol de {corto(quien(d, x.res.q[g.n - 1]).name)}!</b><small>{E[0].name} {a} - {b} {E[1].name}</small></span></button>
+}
+// Lo que se dicen los dos capitanes antes de cada partido de copa
+function Dichos({ c, K, d }) {
+  const l = useMemo(() => dichos(c.slot, c.cuadro, (e) => ({ ...K(e), nombre: quien(d, K(e).id).name }), c.eq), [c.slot])
+  return <div className="fc-dichos">{l.map((x, i) => <p key={i}>{x}</p>)}</div>
+}
+
+// La repetición de un partido: el mismo dibujo y la misma locución, con un reloj propio
+function Repe({ r, d, me, onFin, mudo }) {
+  const H = horario(r.comp), k = useMemo(() => cartelDe(r.slot, r.eq, r.comp, r.clubes, d), [r]), nom = useCallback((n) => corto(quien(d, r.juegan.find((y) => y.n === n).quien).name), [r]), m = useMemo(() => jugar({ ...r.res, nombre: nom }), [r])
+  const t0 = useRef(Date.now() + 2500), [t, setT] = useState(-2.5), c = r, copa = esCopa(r.comp), fin = m.fin ?? DURA, seg = useCallback(() => H.saque + (Date.now() - t0.current) / 1000, [r])
+  useEffect(() => { const i = setInterval(() => setT(seg() - H.saque), 200); return () => { clearInterval(i); campoSon.para() } }, [seg])
+  const ir = (n) => { sfx.tap(); t0.current = Date.now() - n * 1000; setT(n) }, sig = m.tantos.find((g) => g.t - 6 > t), acabado = t >= fin + CIERRE, fase = t < 0 ? 'saque' : acabado ? 'final' : 'juego', P = { c, d, me, k, m, nom, t, fase, mias: [], copa, mudo }
+  useOcupado(fase === 'juego')
+  return (
+    <div className={`cs-felt cr fb ${copa ? 'copa' : ''}`}>
+      <div className="cs-close"><b>📼 {r.comp === 'liga' ? `${LIGA}, jornada ${1 + Math.floor(r.j / 7)}` : `${TORNEO}: ${RONDA[r.comp].toLowerCase()}`}<small>{fecha(r.dia)}</small></b><span>Repetición</span></div>
+      <div className="fb-tele"><Marcador {...P} /><div className="cr-tele"><Tele {...P} seg={seg} />{fase === 'final' ? <Final {...P} /> : <span className="fz-sello">REPETICIÓN</span>}</div></div>
+      {fase !== 'final' && <Voz {...P} />}
+      <div className="fz-mandos"><button onClick={() => ir(-1)}>⏮️ Desde el principio</button><button onClick={() => ir(sig ? sig.t - 6 : m.tanda && t < DURA ? DURA - 1 : fin + CIERRE)}>⏩ {sig ? 'Siguiente gol' : m.tanda && t < DURA ? 'A los penaltis' : 'Al final'}</button><button onClick={() => { sfx.tap(); onFin() }}>✕ Cerrar</button></div>
     </div>
   )
 }
