@@ -68,6 +68,10 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     return () => clearTimeout(t)
   }, [launch, data?.today?.day])
   useOcupado(!!(cover || launch || result || busy))
+  // Lo que falta por jugar va arriba. A quien vuelve con todo hecho le salen primero el sobre, el casino y los trofeos.
+  // Se decide al entrar (y con cada día nuevo), para que nada cambie de sitio mientras se está jugando.
+  const orden = useRef({})
+  if (data?.today && orden.current.day !== data.today.day) orden.current = { day: data.today.day, hecho: pendingToday(data)?.left === 0 }
   const countdown = launch && <FinalCountdown next={launch} left={new Date(launch.opens_at) - now} />
 
   if (err) return <div className="panel err">{err} <button className="btn" onClick={() => { setErr(''); load() }}>Reintentar</button></div>
@@ -199,6 +203,16 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     )
   }
 
+  const resto = (
+    <>
+      {extras}
+      {fraseCard}
+      <RastroDelMalo hoy={t} onVer={onHack} />
+      <InstallBanner compact />
+      {pushPanel}
+    </>
+  )
+
   return (
     <div className="today">
       {resultPop}
@@ -211,13 +225,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
       </DayCover>
 
       <TodoStrip data={data} tester={me.tester} />
-      {extras}
-      {fraseCard}
-      <RastroDelMalo hoy={t} onVer={onHack} />
-
-      <InstallBanner compact />
-
-      {pushPanel}
+      {orden.current.hecho && resto}
 
       <GameCard slot={1} G={G} tries={triesOf(1)} atts={atts} busy={busy} play={play} tester={me.tester} />
       {G2 && <GameCard slot={2} G={G2} tries={triesOf(2)} atts={atts} busy={busy} play={play} tester={me.tester} />}
@@ -241,6 +249,8 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
           <p className="hint">{Object.keys(data.my_answers || {}).length >= data.trivia.length ? '¡Trivial completado! Las respuestas correctas se ven tras la gala.' : 'Una sola oportunidad por pregunta. Las correctas se ven tras la gala.'}</p>
         </div>
       )}
+
+      {!orden.current.hecho && resto}
 
       <div className="panel">
         <h3>¿Quién ha jugado hoy?</h3>
@@ -326,7 +336,7 @@ async function saveFinish(A, attempt, score) {
     try { await A.finish(attempt, score); return true }
     catch (e) {
       if (/ya terminó/i.test(e.message)) return true // el envío anterior sí llegó
-      if (!/conexión|fetch|network|failed/i.test(e.message)) { notify(e.message); return true }
+      if (e.code === 'P0001') { notify(e.message); return true } // lo ha rechazado la propia app; cualquier otro fallo (sin red, base de datos ahogada) se reintenta
     }
   }
   const list = JSON.parse(localStorage.getItem(PENDING) || '[]').filter(x => x.attempt !== attempt)
@@ -340,7 +350,7 @@ async function retryPendingFinish(A) {
   const left = []
   for (const x of list) {
     try { await A.finish(x.attempt, x.score) }
-    catch (e) { if (/conexión|fetch|network|failed/i.test(e.message)) left.push(x) }
+    catch (e) { if (e.code !== 'P0001') left.push(x) }
   }
   if (left.length) localStorage.setItem(PENDING, JSON.stringify(left)); else localStorage.removeItem(PENDING)
 }

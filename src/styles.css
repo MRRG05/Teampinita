@@ -10,13 +10,12 @@ body {
   background: radial-gradient(circle at 20% 0%, #c21d36 0, var(--red-d) 45%, var(--red-dd) 100%) fixed;
   overscroll-behavior: none;
 }
-body::before { /* nieve */
-  content: ''; position: fixed; inset: 0; pointer-events: none; opacity: .35; z-index: 0;
-  background-image: radial-gradient(#fff 1.2px, transparent 1.6px), radial-gradient(#fff 1px, transparent 1.4px);
-  background-size: 60px 60px, 90px 90px; background-position: 0 0, 30px 45px;
-  animation: snow 18s linear infinite;
-}
-@keyframes snow { to { background-position: 0 600px, 30px 945px; } }
+/* nieve: dos capas que bajan justo lo que mide su dibujo y vuelven a empezar. Se mueven enteras (transform); mover el fondo obligaba al móvil a repintar la pantalla en cada fotograma */
+body::before, body::after { content: ''; position: fixed; inset: -90px 0 0; pointer-events: none; opacity: .35; z-index: 0; will-change: transform; }
+body::before { background: radial-gradient(#fff 1.2px, transparent 1.6px) 0 30px / 60px 60px; animation: nieve1 1.8s linear infinite; }
+body::after { background: radial-gradient(#fff 1px, transparent 1.4px) 30px 45px / 90px 90px; animation: nieve2 1.8s linear infinite; }
+@keyframes nieve1 { to { transform: translateY(60px); } }
+@keyframes nieve2 { to { transform: translateY(90px); } }
 #root { position: relative; z-index: 1; }
 button { font: inherit; cursor: pointer; }
 input, select, textarea { font: inherit; padding: 10px 12px; border-radius: 12px; border: 2px solid #e8d8c6; background: #fff; width: 100%; color: var(--ink); }
