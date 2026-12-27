@@ -11,13 +11,14 @@ const trae = () => import('./Noticias'), Noticias = perezoso(trae)
 
 // La tarjeta de PiñaNews en «Hoy». Hay una edición por jornada: sale media hora después de la gala y dura hasta la siguiente. Sin aviso ni ventana: quien quiera, le da.
 export function NoticiasHoy({ A, me, goWall }) {
-  const [n, setN] = useState(null), [b, setB] = useState(null), [abre, setAbre] = useState(false)
+  const [n, setN] = useState(() => { const x = A.visto('get_noticias'); return x?.on ? x : null }), [b, setB] = useState(null), [abre, setAbre] = useState(false)
   useEffect(() => {
-    const mira = () => { if (document.visibilityState === 'visible') A.noticias().then((x) => setN(x?.on ? x : null)).catch(() => {}) }
-    mira()
-    const i = setInterval(mira, 5 * 60000)
-    document.addEventListener('visibilitychange', mira)
-    return () => { clearInterval(i); document.removeEventListener('visibilitychange', mira) }
+    const mira = (edad) => { if (document.visibilityState === 'visible') A.noticias(edad).then((x) => setN(x?.on ? x : null)).catch(() => {}) }
+    const vuelve = () => mira(60000)
+    vuelve()
+    const i = setInterval(vuelve, 5 * 60000)
+    document.addEventListener('visibilitychange', vuelve)
+    return () => { clearInterval(i); document.removeEventListener('visibilitychange', vuelve) }
   }, [A])
   if (!n) return null
   const nueva = vistos(me.id).noticias !== n.dia

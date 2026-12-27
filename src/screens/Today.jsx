@@ -16,7 +16,7 @@ import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
 export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack, casino, goCasino, goRanking }) {
-  const [data, setData] = useState(null)
+  const [data, setData] = useState(() => A.visto('get_today')) // lo último que se vio hoy, mientras llega lo de ahora
   // La portada espera a saber si antes toca la gala de ESTE día (App va un paso por detrás cuando entra el día nuevo)
   const dayKey = data?.today?.day || (data?.season_over ? 'final' : null)
   const ready = open && (!dayKey || galaFor === dayKey)
@@ -35,9 +35,10 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   useEffect(() => { if (hype) closeCover() }, [hype])
 
   const [mision, loadMision] = useMision(A)
-  useEffect(() => { if (data?.today) loadMision() }, [data?.today?.day]) // al cambiar el día, sobre nuevo
+  const dia = data?.today?.day, primero = useRef({}) // sobre y frase ya se piden al entrar: aquí, solo si después cambia algo
+  useEffect(() => { if (primero.current.dia && dia && dia !== primero.current.dia) loadMision(); primero.current.dia = dia }, [dia]) // al cambiar el día, sobre nuevo
   const [frase, loadFrase] = useFrase(A)
-  useEffect(() => { if (data?.today) loadFrase() }, [data?.today?.day, hype]) // frase nueva con el día y votación al cerrarse los juegos
+  useEffect(() => { const k = dia && `${dia}${hype}`; if (primero.current.k && k && k !== primero.current.k) loadFrase(); primero.current.k = k }, [dia, hype]) // frase nueva con el día y votación al cerrarse los juegos
 
   const retry = useRef(0)
   useEffect(() => () => clearTimeout(retry.current), [])

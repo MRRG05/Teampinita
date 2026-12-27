@@ -11,13 +11,13 @@ export const Pin = ({ n, sign = false }) => <span className="pin-n"><img src={PI
 // Estado del casino para toda la app. Si no está encendido (o el servidor aún no lo conoce), se queda en null y no sale nada.
 export function useCasino(A, key) {
   const [data, setData] = useState(null)
-  const load = useCallback(() => (A ? Promise.all([A.casino(), A.quien().catch(() => null)]).then(([d, q]) => {
+  const load = useCallback((edad) => (A ? Promise.all([A.casino(edad), A.quien(edad).catch(() => null)]).then(([d, q]) => {
     const on = d?.on ? { ...d, quien: q, offset: new Date(d.now) - Date.now() } : null
     setLooks(on?.looks); setData(on); return on
   }).catch(() => null) : Promise.resolve(null)), [A])
   useEffect(() => { setData(null); setLooks(null) }, [A])
   useEffect(() => {
-    const go = () => document.visibilityState === 'visible' && load()
+    const go = () => document.visibilityState === 'visible' && load(20000) // al ir de pestaña en pestaña no hace falta preguntar cada vez
     go()
     const i = setInterval(go, 45000)
     document.addEventListener('visibilitychange', go)
