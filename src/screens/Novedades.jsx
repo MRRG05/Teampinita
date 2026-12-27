@@ -20,6 +20,7 @@ import { PegatinasAnuncio } from './MuroExtra'
 import './movida.css'
 
 const GolAnuncio = lazy(() => import('./GolAnuncio'))
+const AnuncioPinampions = lazy(() => import('./AnuncioPinampions'))
 export const REGALO = 50 // solo para el cartel; lo que cae lo decide el servidor (casino_estreno)
 const MAX = 3 // las que salen de una vez. Las demás se dan por vistas: son las menos importantes y siguen en su sitio
 const IMPOSTOR = Date.parse('2026-12-26T11:00:00+01:00')
@@ -27,9 +28,11 @@ const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta
 
 // Lo nuevo, de más a menos importante. Para anunciar otra cosa, se añade aquí con su clave: solo saldrá lo que cada persona no haya visto
 // escena: un dibujo animado que sale en grande si es la primera de la lista. pre: la línea de encima del título
+// entera: un anuncio propio a pantalla completa, que sale solo; las demás noticias esperan a la vez siguiente. si: solo cuando se cumpla
 // pronto: todavía no se ha abierto. Se cuenta como adelanto y, cuando se abra, vuelve a salir ya como noticia
 const FUTBOL = Date.parse('2026-12-26T22:15:00+01:00') // la misma hora que la clave futbol de app_config
 const NOTICIAS = [
+  { k: 'pinampions', entera: AnuncioPinampions, si: (d) => !!d.pinampions, ir: { sala: 'futbol', club: true } },
   { k: 'muro', titular: '¡MURO NUEVO!', escena: PegatinasAnuncio, img: () => <i>💬</i>, boton: 'Ir al muro', t: 'Pegatinas en el muro', s: () => 'Manda a cualquiera del grupo hecho una pegatina y contesta a cada mensaje. Y ojo al ranking: ahora se ve quién adelanta a quién.', desde: ESTRENO, ir: { muro: true } },
   { k: 'lobo', titular: '¡QUE VIENE EL LOBO!', foto: GRITOS['¡AUUUUUH!'].src, boton: 'Ir a jugar', img: () => <img src={GRITOS['¡AUUUUUH!'].src} alt="" />, t: 'El Lobo', s: () => 'Lobos, vidente, bruja y cazador. De noche devoran y de día votáis. Está en el Salón.', ir: { lobo: true } },
   { k: 'futbol', titular: '¡HAY FÚTBOL!', escena: GolAnuncio, pre: (me) => `${me.name.split(' ')[0]}, te han convocado`, img: () => <i>⚽</i>, boton: '¡Al estadio!', t: 'Fútbol en el casino', s: () => 'Un partido cada 4 minutos, y jugáis vosotros. Apuesta a quién gana, al resultado o a quién marca.', desde: FUTBOL, ir: { sala: 'futbol' } },
@@ -46,31 +49,32 @@ const NOTICIAS = [
   { k: 'adornos', titular: 'MARCOS Y TÍTULOS NUEVOS', img: (me) => <Avatar name={me.name} emoji={me.emoji} size={42} look={{ ...lookDe(me.name), broma: null, gorro: null, marco: 'marco-dragon' }} />, t: 'Marcos y títulos nuevos', s: () => '13 marcos y 19 títulos más en la tienda, desde 30 piñitas.', ir: { sala: 'tienda', seccion: 'marco' } },
 ]
 
-const abierta = (x) => !x.desde || Date.now() >= x.desde // con hora de salida: antes de ella no se cuenta nada
+const abierta = (x, d) => (!x.desde || Date.now() >= x.desde) && (!x.si || (!!d && x.si(d))) // con hora de salida: antes de ella no se cuenta nada
 
 // prueba: la clave de una noticia, para verla en un ensayo aunque no haya llegado su hora
-export default function Novedades({ d, me, pausa: ocupado, onOpen, prueba }) {
+export default function Novedades({ d, me, pausa: ocupado, onOpen, prueba, onCierra }) {
   const pausa = ocupado || avisadoHoy(me.id)
   const [lista, setLista] = useState(() => (prueba ? NOTICIAS.filter((x) => x.k === prueba) : null))
   const [video, setVideo] = useState(null)
   const [, setHora] = useState(0)
   useEffect(() => { // si la app está abierta cuando llega la hora, sale sin tener que volver a entrar
-    const t = NOTICIAS.filter((x) => !abierta(x)).map((x) => setTimeout(() => setHora(x.desde), Math.min(x.desde - Date.now() + 500, 2 ** 31 - 1)))
+    const t = NOTICIAS.filter((x) => x.desde && !abierta(x)).map((x) => setTimeout(() => setHora(x.desde), Math.min(x.desde - Date.now() + 500, 2 ** 31 - 1)))
     return () => t.forEach(clearTimeout)
   }, [])
   const v = vistos(me.id), sabe = v.novedades || []
-  const toca = !prueba && !!d && !lista && !pausa && !!v.anuncio && (!!v.anuncioExtras || !d.extra) && NOTICIAS.some((x) => abierta(x) && !x.pronto?.(d) && !sabe.includes(x.k))
+  const toca = !prueba && !!d && !lista && !pausa && !!v.anuncio && (!!v.anuncioExtras || !d.extra) && NOTICIAS.some((x) => abierta(x, d) && !x.pronto?.(d) && !sabe.includes(x.k))
   useEffect(() => {
     if (!toca) return
-    const i = setInterval(() => { if (!libre()) return; setLista(NOTICIAS.filter((x) => abierta(x) && !sabe.includes(x.k)).map((x) => ({ ...x, pronto: !!x.pronto?.(d) }))); fanfarria.tachan(true) }, 1200)
+    const i = setInterval(() => { if (!libre()) return; const l = NOTICIAS.filter((x) => abierta(x, d) && !sabe.includes(x.k)), sola = l.find((x) => x.entera); setLista((sola ? [sola] : l).map((x) => ({ ...x, pronto: !!x.pronto?.(d) }))); fanfarria.tachan(true) }, 1200)
     return () => clearInterval(i)
   }, [toca])
-  const cerrar = (x) => { sfx.tap(); marcarAviso(me.id, 'novedades', [...new Set([...sabe, ...lista.filter((x) => !x.pronto).map((x) => x.k)])]); setLista(null); if (x?.video) setVideo(x.video); else if (x) onOpen(x.ir) }
+  const cerrar = (x) => { sfx.tap(); marcarAviso(me.id, 'novedades', [...new Set([...sabe, ...lista.filter((x) => !x.pronto).map((x) => x.k)])]); setLista(null); onCierra?.(); if (x?.video) setVideo(x.video); else if (x) onOpen(x.ir) }
   useOcupado(!!lista || !!video)
   useAtras(!!lista, () => cerrar())
   useAtras(!!video, () => setVideo(null))
   if (video) return <Sala c={video} volver="Volver" onClose={() => setVideo(null)} />
   if (!lista) return null
+  if (lista[0].entera) { const Entera = lista[0].entera; return <Suspense fallback={null}><Entera d={d} me={me} cerrar={(va) => cerrar(va && lista[0])} /></Suspense> }
   const jefa = lista.find((x) => !x.pronto), salen = [jefa, ...lista.filter((x) => x !== jefa)].slice(0, MAX), Escena = jefa.escena, grande = !!jefa.foto // el dibujo de la primera va en grande
   return (
     <div className="an gn-an nv" role="dialog" aria-modal="true" aria-label="Novedades">

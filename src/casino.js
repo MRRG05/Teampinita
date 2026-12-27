@@ -22,7 +22,8 @@ export const APUESTAS = [
   { k: 'olvida', icon: '😴', name: 'Se olvida', ask: '¿A quién se le pasa jugar?', say: (a) => `A ${a} se le olvida jugar` },
 ]
 export const corto = (n) => (n || '¿?').split(' ')[0]
-export const quien = (d, id) => d.gente.find((p) => p.id === id) || { id, name: 'Modo pruebas', emoji: '🕵️' }
+export const extras = {} // quien no es del grupo pero sale en una sala: los futbolistas inventados (futbolJugadores.js)
+export const quien = (d, id) => d.gente.find((p) => p.id === id) || extras[id] || { id, name: 'Modo pruebas', emoji: '🕵️' }
 export const decir = (d, b) => APUESTAS.find((x) => x.k === b.kind).say(corto(quien(d, b.target).name), b.rival && corto(quien(d, b.rival).name))
 // La misma cuenta que tp_cuota_duelo en la base de datos
 export const cuotaDuelo = (a, b) => Math.round(Math.min(6, Math.max(1.1, (0.95 * (a.w + b.w)) / a.w)) * 10) / 10

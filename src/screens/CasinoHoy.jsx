@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BROMA, contestados, corto, marcar, meRetan, quien, vistos } from '../casino'
 import { Avatar } from '../caras'
-import { setLooks } from '../looks'
+import { setLooks, setPremios } from '../looks'
 import { PINITA } from '../tiendaArt'
 import { fmtLeft } from '../util'
 import './casino.css'
@@ -11,11 +11,11 @@ export const Pin = ({ n, sign = false }) => <span className="pin-n"><img src={PI
 // Estado del casino para toda la app. Si no está encendido (o el servidor aún no lo conoce), se queda en null y no sale nada.
 export function useCasino(A, key) {
   const [data, setData] = useState(null)
-  const load = useCallback((edad) => (A ? Promise.all([A.casino(edad), A.quien(edad).catch(() => null)]).then(([d, q]) => {
-    const on = d?.on ? { ...d, quien: q, offset: new Date(d.now) - Date.now() } : null
-    setLooks(on?.looks); setData(on); return on
+  const load = useCallback((edad) => (A ? Promise.all([A.casino(edad), A.quien(edad).catch(() => null), A.copa?.(edad).catch(() => null)]).then(([d, q, p]) => {
+    const on = d?.on ? { ...d, quien: q, pinampions: p?.cal, offset: new Date(d.now) - Date.now() } : null
+    setLooks(on?.looks); setPremios(on && p); setData(on); return on
   }).catch(() => null) : Promise.resolve(null)), [A])
-  useEffect(() => { setData(null); setLooks(null) }, [A])
+  useEffect(() => { setData(null); setLooks(null); setPremios(null) }, [A])
   useEffect(() => {
     const go = () => document.visibilityState === 'visible' && load(20000) // al ir de pestaña en pestaña no hace falta preguntar cada vez
     go()
