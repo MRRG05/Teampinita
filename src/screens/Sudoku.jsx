@@ -162,6 +162,8 @@ function General({ me, list }) {
 }
 
 const BIT = (n) => 1 << n
+// Los números a lápiz de una casilla. Cada uno tiene su sitio fijo, del 1 arriba a la izquierda al 9 abajo a la derecha
+const apuntes = (notas) => [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => notas & BIT(n))
 const LUCES = ['#ff4d62', '#ffd45a', '#4fc3ff', '#5fe08a']
 const CHISPAS = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * 6.283, d = 46 + (i % 3) * 24; return { '--x': `${Math.round(Math.cos(a) * d)}px`, '--y': `${Math.round(Math.sin(a) * d - 14)}px`, background: LUCES[i % 4] } })
 // Cada número suena con su nota, como una marimba
@@ -247,9 +249,9 @@ function Partida({ A, me, x, hora, onFin, onSalir }) {
               {TODAS.map((i) => {
                 const f = FILA(i), c = COL(i), b = brilla?.casillas.has(i), u = ult.i === i
                 return (
-                  <button key={i} className={pinta(i)} style={{ '--e': f + c, ...(b && { '--d': `${Math.max(Math.abs(f - FILA(brilla.desde)), Math.abs(c - COL(brilla.desde))) * 50}ms` }) }} aria-pressed={i === sel} aria-label={`Fila ${f + 1}, columna ${c + 1}, ${t.g[i] ? `${t.g[i]}${mal.has(i) ? ', repetido' : ''}` : 'vacía'}`} onClick={() => { if (envio) return; sfx.tap(); setSel(i === sel ? null : i) }}>
+                  <button key={i} className={pinta(i)} style={{ '--e': f + c, ...(b && { '--d': `${Math.max(Math.abs(f - FILA(brilla.desde)), Math.abs(c - COL(brilla.desde))) * 50}ms` }) }} aria-pressed={i === sel} aria-label={`Fila ${f + 1}, columna ${c + 1}, ${t.g[i] ? `${t.g[i]}${mal.has(i) ? ', repetido' : ''}` : t.notas[i] ? `a lápiz ${apuntes(t.notas[i]).join(', ')}` : 'vacía'}`} onClick={() => { if (envio) return; sfx.tap(); setSel(i === sel ? null : i) }}>
                     {b && <u key={brilla.n} />}
-                    {t.g[i] ? <b key={`${b ? brilla.n : ''}/${u ? ult.n : ''}`} className={b ? 'salta' : u ? (ult.mal ? 'choca' : 'cae') : ''}>{t.g[i]}</b> : t.notas[i] ? <span className="su-notas">{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <i key={n} className={n === num ? 'on' : ''}>{t.notas[i] & BIT(n) ? n : ''}</i>)}</span> : null}
+                    {t.g[i] ? <b key={`${b ? brilla.n : ''}/${u ? ult.n : ''}`} className={b ? 'salta' : u ? (ult.mal ? 'choca' : 'cae') : ''}>{t.g[i]}</b> : t.notas[i] ? <span className="su-notas">{apuntes(t.notas[i]).map((n) => <i key={n} className={n === num ? 'on' : ''} style={{ gridArea: `${Math.ceil(n / 3)} / ${((n - 1) % 3) + 1}` }}>{n}</i>)}</span> : null}
                   </button>
                 )
               })}
