@@ -336,7 +336,7 @@ async function saveFinish(A, attempt, score) {
     try { await A.finish(attempt, score); return true }
     catch (e) {
       if (/ya terminó/i.test(e.message)) return true // el envío anterior sí llegó
-      if (!/conexión|fetch|network|failed/i.test(e.message)) { notify(e.message); return true }
+      if (e.code === 'P0001') { notify(e.message); return true } // lo ha rechazado la propia app; cualquier otro fallo (sin red, base de datos ahogada) se reintenta
     }
   }
   const list = JSON.parse(localStorage.getItem(PENDING) || '[]').filter(x => x.attempt !== attempt)
@@ -350,7 +350,7 @@ async function retryPendingFinish(A) {
   const left = []
   for (const x of list) {
     try { await A.finish(x.attempt, x.score) }
-    catch (e) { if (/conexión|fetch|network|failed/i.test(e.message)) left.push(x) }
+    catch (e) { if (e.code !== 'P0001') left.push(x) }
   }
   if (left.length) localStorage.setItem(PENDING, JSON.stringify(left)); else localStorage.removeItem(PENDING)
 }
