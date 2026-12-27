@@ -1,5 +1,4 @@
 // Dibujos de «Que no se rompa la racha»: escenarios del año, la llama, Miguel y Claudia, El Bajón y las tarjetas del móvil.
-import { headSrc, maneSrc, shirtOf } from './paulaArt'
 import { makeRng } from './rng'
 
 const TAU = 6.2832
@@ -117,41 +116,6 @@ export function drawLlama(g, x, y, r, t, { mood = 'ok', tier = 0, pop = 0 } = {}
   g.restore()
 }
 
-// ---------- Miguel y Claudia de cuerpo entero, con el móvil. Cada postura se pinta una vez ----------
-const imgs = {}
-const img = (src) => { if (!imgs[src]) { imgs[src] = new Image(); imgs[src].src = src } return imgs[src] }
-const ok = (im) => im.complete && im.naturalWidth
-export const DUO_MOODS = ['idle', 'happy', 'oops', 'sad']
-export const cargarDuo = () => ['miguel', 'claudia'].forEach((k) => { DUO_MOODS.forEach((m) => img(headSrc(k, m))); if (maneSrc(k)) img(maneSrc(k)) })
-const COLOR = { miguel: ['#2f6fb0', '#2c3350', '#f0bd95', '#2f7fd6'], claudia: ['#ff8fb5', '#6a4a8c', '#f6cfac', '#ff6fa8'] }
-function cuerpo(g, k, pose) {
-  const [shirt, legs, skin, caso] = COLOR[k], up = pose === 'salta', wo = pose === 'susto', th = pose === 'lanza'
-  const S = (c, w, ...p) => line(g, c, w, ...p)
-  if (up) { S(legs, 8.5, [-6, -18], [-13, -6]); S(legs, 8.5, [6, -18], [13, -6]); ell(g, -15, -3, 7, 4, '#3a2030', 0.4); ell(g, 15, -3, 7, 4, '#3a2030', -0.4) } else { S(legs, 8.5, [-5.5, -18], [-6, -4]); S(legs, 8.5, [5.5, -18], [6, -4]); ell(g, -8, -1.5, 7, 4, '#3a2030'); ell(g, 8, -1.5, 7, 4, '#3a2030') }
-  if (k === 'claudia') P(g, legs, [-11, -26], [11, -26], [15, -11], [-15, -11])
-  g.fillStyle = shirt; g.beginPath(); g.moveTo(-10, -39); g.quadraticCurveTo(0, -43, 10, -39); g.quadraticCurveTo(14, -30, 12.5, -17); g.lineTo(-12.5, -17); g.quadraticCurveTo(-14, -30, -10, -39); g.fill(); g.strokeStyle = 'rgba(40,20,40,.35)'; g.lineWidth = 1.4; g.stroke()
-  circ(g, 0, -28, 5.4, 'rgba(255,255,255,.9)'); g.save(); g.translate(0, -27.4); g.scale(0.23, 0.23); lengua(g, 13, 0, 0); g.fillStyle = '#ff7a1f'; g.fill(); g.restore() // camiseta de la racha
-  const movil = (x, y, rot) => { g.save(); g.translate(x, y); g.rotate(rot); box(g, -6, -10, 12, 20, 3, caso); box(g, -4.4, -8, 8.8, 15.5, 1.5, '#dff6ff'); circ(g, 0, 0, 2.6, '#ff7a1f'); g.restore() }
-  if (up) { S(shirt, 7, [-10, -36], [-21, -50]); S(shirt, 7, [10, -36], [21, -50]); circ(g, -23, -53, 4.4, skin); movil(23, -60, 0.2); circ(g, 23, -54, 4.4, skin) }
-  else if (wo) { S(shirt, 7, [-10, -36], [-19, -30], [-17, -42]); S(shirt, 7, [10, -36], [19, -30], [17, -42]) }
-  else if (th) { S(shirt, 7, [-10, -36], [-17, -26]); circ(g, -17, -23, 4.4, skin); S(shirt, 7, [10, -36], [22, -40]); movil(28, -44, 0.5); circ(g, 25, -41, 4.4, skin) }
-  else { S(shirt, 7, [-10, -36], [-15, -26], [-5, -23]); S(shirt, 7, [10, -36], [15, -26], [6, -23]); movil(1, -25, 0); circ(g, -5.5, -21, 4, skin); circ(g, 7, -21, 4, skin) }
-  return () => { if (wo) { circ(g, -16, -46, 4.6, skin); circ(g, 16, -46, 4.6, skin) } }
-}
-export function makeDuo(dpr, big) {
-  const done = {}, BW = 92, BH = 112, OX = 46, OY = 104, z = dpr * big
-  const make = (k, pose, mood) => {
-    const h = img(headSrc(k, mood)), ms = maneSrc(k), m = ms && img(ms); if (!ok(h) || (m && !ok(m))) return null
-    const c = document.createElement('canvas'); c.width = Math.ceil(BW * z); c.height = Math.ceil(BH * z); const g = c.getContext('2d'); g.scale(z, z); g.translate(OX, OY)
-    if (m) g.drawImage(m, -43, -88, 86, 86); const post = cuerpo(g, k, pose); g.drawImage(h, -43, -88, 86, 86); post(); return c
-  }
-  return (ctx, k, pose, mood, x, y, s, { flip = false, rot = 0, sy = 1 } = {}) => {
-    const id = k + pose + mood, c = done[id] || (done[id] = make(k, pose, mood)); if (!c) return
-    ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(flip ? -1 : 1, sy); ctx.drawImage(c, -OX * s, -OY * s, BW * s, BH * s); ctx.restore()
-  }
-}
-export const camiseta = shirtOf
-
 // ---------- El Bajón: la pereza hecha nube, con manta y ojeras ----------
 export function drawBajon(g, x, y, s, t, { mood = 'ok', soplo = 0, k = 1 } = {}) { // mood: ok | dolor | ko
   g.save(); g.translate(x, y + Math.sin(t * 1.6) * 4 * s); g.scale(s, s); if (mood === 'dolor') g.rotate(Math.sin(t * 50) * 0.05); if (mood === 'ko') g.rotate(Math.sin(t * 9) * 0.12)
@@ -224,11 +188,3 @@ export function makeCarta(d, dpr, z) { // tarjeta ya pintada; el emoji de los v�
 }
 
 // ---------- portada ----------
-export function portadaDuo() {
-  const inner = (src, x, y, w) => `<image href="${src.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" x="${x}" y="${y}" width="${w}" height="${w}"/>`
-  const pers = (k, x, mood, s) => { const [shirt, legs, skin, caso] = COLOR[k], m = maneSrc(k); return `<g transform="translate(${x} 262) scale(${2.2 * s} 2.2)"><g transform="scale(${s} 1)">${m ? inner(m, -43, -88, 86) : ''}</g><path d="M-6 -18 V-4 M6 -18 V-4" stroke="${legs}" stroke-width="9" stroke-linecap="round"/><ellipse cx="-8" cy="-1" rx="7" ry="4" fill="#3a2030"/><ellipse cx="8" cy="-1" rx="7" ry="4" fill="#3a2030"/>${k === 'claudia' ? `<path d="M-11 -26 H11 L15 -11 H-15Z" fill="${legs}"/>` : ''}<path d="M-10 -39 Q0 -43 10 -39 Q14 -30 12.5 -17 H-12.5 Q-14 -30 -10 -39Z" fill="${shirt}"/><path d="M-10 -36 L-17 -25" stroke="${shirt}" stroke-width="7" stroke-linecap="round"/><circle cx="-17" cy="-22" r="4.4" fill="${skin}"/><path d="M10 -36 L23 -41" stroke="${shirt}" stroke-width="7" stroke-linecap="round"/><g transform="translate(28 -46) rotate(14)"><rect x="-6.5" y="-11" width="13" height="22" rx="3" fill="${caso}"/><rect x="-4.6" y="-8.6" width="9.2" height="17" rx="1.6" fill="#dff6ff"/></g><circle cx="25" cy="-42" r="4.4" fill="${skin}"/><g transform="scale(${s} 1)">${inner(headSrc(k, mood), -43, -88, 86)}</g></g>` }
-  const lla = (r, c) => `<path transform="scale(${r})" d="M0 .95C.72 .95 1 .45 .93 -.05C.88 -.42 .7 -.55 .68 -1C.45 -.8 .42 -.7 .36 -.6C.4 -1.02 .18 -1.3 .06 -1.76C-.06 -1.25 -.44 -1.05 -.46 -.6C-.55 -.7 -.62 -.8 -.7 -1.08C-.78 -.6 -.96 -.4 -.95 0C-1 .5 -.72 .95 0 .95Z" fill="${c}"/>`
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 270" width="800" height="540"><defs><radialGradient id="z"><stop offset="0" stop-color="#ffb43c" stop-opacity=".75"/><stop offset="1" stop-color="#ffb43c" stop-opacity="0"/></radialGradient></defs><circle cx="200" cy="140" r="135" fill="url(#z)"/>
-  <g transform="translate(200 176)">${lla(74, '#f0451f')}<g transform="translate(0 11)">${lla(57, '#ff9a2e')}<g transform="translate(0 11)">${lla(39, '#ffe066')}</g></g><g fill="#3a0f1a"><ellipse cx="-24" cy="10" rx="9" ry="12"/><ellipse cx="24" cy="10" rx="9" ry="12"/></g><circle cx="-21" cy="6" r="3.5" fill="#fff"/><circle cx="27" cy="6" r="3.5" fill="#fff"/><path d="M-13 26 A13 13 0 0 0 13 26Z" fill="#8a1a2e"/><ellipse cx="-43" cy="27" rx="9" ry="5" fill="#ff5a6e" opacity=".5"/><ellipse cx="43" cy="27" rx="9" ry="5" fill="#ff5a6e" opacity=".5"/></g>
-  ${pers('miguel', 98, 'happy', 1)}${pers('claudia', 302, 'happy', -1)}</svg>`)
-}

@@ -22,12 +22,6 @@ export const MOVILES = [
     { k: 'pablo', name: 'Pablo', faces: ['pablo'], temas: ['💻', '⏰'], c: '#4fc3f7', ok: ['Me representa', '¡Compila!', 'Jajaja, qué dolor', 'Lo pongo de alarma', '¡Soy yo!'], no: ['Error 404', '¿Y esto?', 'No me ejecuta'], out: 'Se ha dormido' },
     { k: 'afpv', name: 'AFPV', faces: ['antonio', 'alvarito', 'michel'], temas: ['⚽', '🍻'], c: '#ffb43c', ok: ['😂😂😂😂', '¡GOOOL!', '¡Se sale!', '¡Ponte otra!', '¡Fijado en el grupo!'], no: ['¿Quién ha metido a este?', '…visto por 5', 'Grupo equivocado, tío'], out: 'Hablando del tiempo' },
   ] },
-  { de: 'claudia', caso: '#ff6fa8', gente: [
-    { k: 'miguel', name: 'Miguel', racha: true, faces: ['miguel'], temas: ['🎬', '🔥'], app: 'PiñaTok', c: '#4aa3ff', ok: ['¡JAJAJA, me parto!', '¡Este, este!', '¡Lo pongo en clase!', '¡Qué arte!', '¡Otro, venga!'], no: ['¿Y el vídeo?', '¿Eso era para mí?', '¡Que se rompe!'] },
-    { k: 'mabel', name: 'Mabel', faces: ['mabel'], temas: ['👸', '💊'], c: '#ff5a6e', ok: ['¡Ay, qué mono!', '¡Lo quiero!', 'Con receta y todo', '¡Me lo guardo!', '¡Mágico!'], no: ['Eso no lo dispenso', '¿Qué es esto?', 'Uy, no'], out: 'Colocando jarabes' },
-    { k: 'michel', name: 'Michel', faces: ['michel'], temas: ['🏛️', '📚'], c: '#c99a5b', ok: ['¡Histórico!', '¡Esto cae seguro!', 'Me lo apunto', '¡Con fuentes!', '¡Magnífico!'], no: ['Sin rigor alguno', '¿Fuentes?', 'No entra en el temario'], out: 'Subrayando el tema 34' },
-    { k: 'ninas', name: 'Las niñas', faces: ['cristina', 'carmen', 'andrea'], temas: ['💅', '☕'], c: '#c58bff', ok: ['¡¡TÍAAA!!', '¡Me MUERO!', '¡Cuéntalo TODO!', '¡Fuerte, fuerte!', '¡Al grupo YA!'], no: ['Tía, ¿qué?', 'No lo pillo', '¿Eso iba aquí?'], out: 'Van a dar un paseo' },
-  ] },
 ]
 
 // ---------- vídeos de PiñaTok: [emoji, título, color, color] ----------
@@ -60,21 +54,6 @@ export const PIOS = {
     [1, '@canita_aqui', 'Una y nos vamos. Son las seis de la mañana'], [0, '@el_porterazo', 'El portero se ha dejado los guantes. Y las ganas'], [1, '@tapeo_serio', 'Ranking de tortillas de gasolinera. Ojo a la 3'],
     [0, '@arbitro_no', 'Era penalti. Lo ha visto hasta mi abuela por la radio'], [1, '@la_ronda', 'Hoy pago yo. Es una foto de un unicornio'], [0, '@var_del_barrio', 'Fichaje bomba en el fútbol sala: viene con rodillera'],
   ],
-  mabel: [
-    [0, '@princesa_cita', 'Princesa pierde el zapato y pide cita previa'], [1, '@tiene_receta', '«¿Tiene receta?» Grandes éxitos, volumen 2'], [0, '@castillo_ya', 'Castillo de cuento hecho con cajas de zapatos. Lloro'],
-    [1, '@jarabe_fresa', 'Jarabe sabor fresa: análisis serio (repite tres veces)'], [0, '@bibidi', 'Canciones de princesas, 10 horas seguidas. Voy por la 9'], [1, '@tiritas_monas', 'Tiritas con dibujitos. ¿Para niños? Ja'],
-    [0, '@orejitas', 'Dos horas de cola por una foto con un ratón. Repetiría'], [1, '@termometro', 'El termómetro también está harto de ti'], [0, '@hada_madrina', 'Hada madrina busca calabaza con la ITV pasada'],
-  ],
-  michel: [
-    [0, '@romanos_hoy', 'Los romanos también se quejaban del calor. Hilo'], [1, '@opo_ducha', 'Recita 71 temas en la ducha. Los vecinos ya aprueban'], [0, '@bigotes_epicos', 'Bigotes que cambiaron la historia'],
-    [1, '@tema34', 'El tema 34 cae seguro (no cae)'], [0, '@carlos_v', 'Carlos V también lo dejaba todo para mañana'], [1, '@subrayador', 'Subrayador amarillo declarado patrimonio'],
-    [0, '@quinientos', 'Hoy hace 500 años de algo. Abro hilo'], [1, '@el_tribunal', 'El tribunal ha sonreído. Sospechoso'], [0, '@pergamino', 'Encuentran un pergamino: era la lista de la compra'],
-  ],
-  ninas: [
-    [1, '@plan_cena', 'Plan de cena: 214 mensajes, 0 fechas'], [0, '@unas_navidad', 'Uñas navideñas nivel catedral'], [1, '@cinco_minutos', 'Cafelito de 5 minutos. Han pasado 3 horas'],
-    [0, '@outfit_total', 'El vestido ideal. Queda la talla que no es'], [1, '@salseo_real', 'Salseo con pruebas, capítulo 3'], [0, '@foto47', 'Foto número 47. En esta salimos bien TODAS'],
-    [1, '@audio_largo', 'Audio importante: escuchar con palomitas'], [0, '@ya_salgo', '«Ya salgo». Está en la ducha'], [1, '@finde_ya', 'Escapada rural: ¿quién conduce? Silencio'],
-  ],
 }
 // ---------- el grupo que te deja en visto ----------
 export const GRUPO = [
@@ -92,7 +71,7 @@ export const PUBLI = [
   ['🎰', '¡ENHORABUENA!', 'Eres el visitante 1.000.000'], ['🔗', 'REENVÍA A 15', 'o se te cae el pelo'], ['💸', 'HAZTE RICO', 'durmiendo (curso: 999 €)'], ['🍪', 'ACEPTA', 'las 847 cookies'],
   ['🛋️', 'COMPRA 1', 'y paga 4. ¡Solo hoy!'], ['🐔', 'TU PRIMO', 'te invita a su granja'], ['🧴', 'EL TRUCO', 'que odian los fontaneros'], ['😴', '3 HORAS', 'Cómo madrugar (parte 1)'],
 ]
-// Lo que cuela El Bajón en la fase final
-export const PEREZA = ['¿Y si lo dejamos por hoy?', 'Total, es un numerito…', 'Mañana mandas dos y ya', 'Qué pereza, ¿no?', 'El móvil está taaan lejos…', 'Si nadie se va a enterar…', 'Cierra los ojitos…']
-export const BAJON = { hola: 'Hola… soy El Bajón… vengo a apagar eso…', dolor: ['¡Ay, dopamina!', '¡Me estoy… animando!', '¡Qué risa, no!', '¡Eso hace gracia!', '¡Puaj, alegría!'], negro: '¿Y si apago la luz…?', ko: '¡¡Me ha dado… la RISA!!' }
+// Las excusas que tapan a El Bajón en la batalla final
+export const EXCUSITAS = ['Qué pereza', 'Luego lo mando', 'Mañana van dos', '5 minutitos', 'Ya si eso…', 'Sin cobertura', 'Me he dormido', 'Total, un día…', 'Estoy liado', 'No hay wifi', 'Se me pasó', 'Es muy tarde']
+export const BAJON = { hola: 'Hola… soy El Bajón… vengo a apagar eso…', dolor: ['¡Ay, dopamina!', '¡Me estoy… animando!', '¡Qué risa, no!', '¡Eso hace gracia!', '¡Puaj, alegría!'], ko: '¡¡Me ha dado… la RISA!!' }
 export const TODOS = ['antonio', 'pablo', 'michel', 'mario', 'alvarito', 'esther', 'mabel', 'cristina', 'andrea', 'carmen', 'camille', 'paula']
