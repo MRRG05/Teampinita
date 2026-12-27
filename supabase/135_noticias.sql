@@ -8,6 +8,17 @@ create table if not exists noticias (dia date primary key, datos jsonb not null,
 alter table noticias enable row level security;
 revoke all on noticias from public, anon, authenticated;
 
+-- Lo del Gran Premio (140), si ya está puesto: las apuestas pagadas, las piñitas que se ponen para abrir la pista y el bote de quien acierta la final
+create or replace function nt_gp(p_dia date) returns table(who int, juego text, puesto int, n int, suelta boolean) language plpgsql stable security definer set search_path = public set jit = off as $$
+begin
+  if to_regclass('public.gp_bets') is null then return; end if;
+  return query execute $q$ with v as (select tp_abre($1) as a, tp_abre($1 + 1) as b)
+    select x.player_id, 'carreras', x.stake, x.payout - x.stake, true from gp_bets x, v where not x.prueba and x.payout is not null and x.at >= v.a and x.at < v.b
+    union all select h.player_id, 'carreras', h.n, -h.n, false from gp_hucha h, v where h.at >= v.a and h.at < v.b
+    union all select q, 'carreras', 0, d.bote / cardinality(d.para), false from gp_dias d, unnest(d.para) q where d.dia = $1 and d.bote is not null $q$ using p_dia;
+exception when undefined_table or undefined_column then return;
+end $$;
+
 -- Todo lo que se jugó en el casino durante una jornada: quién, a qué, cuánto puso y cuánto ganó o perdió (n, con signo).
 -- No están los regalos, los rascas ni la frase: no son apuestas. Carreras y fútbol salen de sus tablas, una fila por apuesta ya pagada.
 create or replace function nt_jugadas(p_dia date) returns table(who int, juego text, puesto int, n int, suelta boolean) language sql stable security definer set search_path = public set jit = off as $$
@@ -19,6 +30,7 @@ create or replace function nt_jugadas(p_dia date) returns table(who int, juego t
     amount, what in ('ruleta', 'tragaperras', 'doble', 'blackjack')
   from m where what in ('ruleta', 'tragaperras', 'doble', 'bote', 'poker', 'elfos', 'bingo') or (what = 'blackjack' and detail is not null)
   union all select x.player_id, 'carreras', x.stake, x.payout - x.stake, true from carrera_bets x, v where not x.prueba and x.payout is not null and x.at >= v.a and x.at < v.b and x.player_id in (select id from g)
+  union all select * from nt_gp(p_dia) x where x.who in (select id from g)
   union all select x.player_id, 'futbol', x.stake, x.payout - x.stake, true from futbol_bets x, v where not x.prueba and x.payout is not null and x.at >= v.a and x.at < v.b and x.player_id in (select id from g)
   union all select b.player_id, 'apuestas', b.stake, b.payout - b.stake, false from bets b where b.day = p_dia and b.settled_at is not null and b.player_id in (select id from g)
   union all select y.id, 'retos', r.stake, case when r.winner is null then 0 when r.winner = y.id then r.stake else -r.stake end, false
@@ -29,8 +41,12 @@ $$;
 create or replace function nt_torneos(p_dia date) returns jsonb language plpgsql stable security definer set search_path = public set jit = off as $$
 declare r jsonb := '{}'; j jsonb;
 begin
-  if to_regprocedure('public.gp_noticia(date)') is not null then -- la pone la migración del Gran Premio: { "podio": [id, id, id] }
-    begin execute 'select gp_noticia($1)::jsonb' into j using p_dia; if j is not null then r := r || jsonb_build_object('gp', j); end if; exception when others then null; end;
+  if to_regclass('public.gp_carreras') is not null then -- los tres primeros de la final
+    begin
+      execute $q$ select jsonb_build_object('podio', jsonb_agg((select (e->>'quien')::int from jsonb_array_elements(c.corren) e where (e->>'n')::int = o.n) order by o.i))
+        from gp_carreras c, unnest(c.orden) with ordinality o(n, i) where c.dia = $1 and c.ronda = 4 and c.dia >= gp_desde() and o.i <= 3 having count(*) = 3 $q$ into j using p_dia;
+      if j is not null then r := r || jsonb_build_object('gp', j); end if;
+    exception when others then null; end;
   end if;
   if to_regclass('public.futbol_dia') is not null then
     begin
@@ -53,7 +69,7 @@ create or replace function nt_datos(p_dia date) returns jsonb language sql stabl
   gente as (select who, sum(n)::int as n, count(*) as veces from j group by 1),
   -- por persona y mesa, para saber en cuál ganó o perdió cada una
   donde as (select who, juego, sum(n)::int as n from j group by 1, 2),
-  dep as (select who, sum(n)::int as n, count(*) as veces, count(*) filter (where n > 0) as aciertos from j where juego in ('carreras', 'futbol') group by 1),
+  dep as (select who, sum(n)::int as n, count(*) filter (where suelta) as veces, count(*) filter (where suelta and n > 0) as aciertos from j where juego in ('carreras', 'futbol') group by 1),
   -- la carrera de coches con más apuestas: ahí corre la gente del grupo
   car as (select x.slot, count(*) as apuestas, count(distinct x.player_id) as gente, count(*) filter (where x.payout > 0) as aciertos from carrera_bets x, v where not x.prueba and x.payout is not null and x.slot % 2 = 1 and x.at >= v.a and x.at < v.b group by 1 order by 2 desc, 1 desc limit 1)
   select jsonb_build_object(
@@ -87,13 +103,14 @@ begin
       -- por si nadie ha abierto el casino desde la gala: se paga lo que quede y se cierra la liga de fútbol, si la hay
       perform tp_pagar_apuestas(), cr_pagar(), fb_pagar();
       if to_regprocedure('public.fb_al_dia()') is not null then begin execute 'select fb_al_dia()'; exception when others then null; end; end if;
+      if to_regprocedure('public.gp_pagar()') is not null then begin execute 'select gp_pagar()'; exception when others then null; end; end if;
       j := nt_datos(d.day); insert into noticias(dia, datos) values (d.day, j);
     end if;
   end if;
   return json_build_object('on', true, 'dia', d.day, 'sale', d.reveal_at + interval '30 minutes', 'gente', (select json_agg(json_build_object('id', id, 'name', name, 'emoji', emoji) order by id) from players where not hidden), 'datos', j);
 end $$;
 
--- get_varios, sobre lo que haya puesto: solo se añade a la lista
+-- get_varios, sobre lo que haya puesto: solo se añade a la lista. La 098 y la 140 la escriben entera: si alguna va después, hay que volver a aplicar este archivo (se puede)
 do $$
 declare f text := pg_get_functiondef('get_varios(int, text, text[])'::regprocedure);
 begin
@@ -102,6 +119,6 @@ begin
   execute replace(f, '''get_casino''', '''get_casino'', ''get_noticias''');
 end $$;
 
-revoke all on function nt_jugadas(date), nt_torneos(date), nt_datos(date) from public, anon, authenticated;
+revoke all on function nt_gp(date), nt_jugadas(date), nt_torneos(date), nt_datos(date) from public, anon, authenticated;
 revoke all on function get_noticias(int, text) from public;
 grant execute on function get_noticias(int, text) to anon, authenticated;
