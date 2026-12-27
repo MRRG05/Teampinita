@@ -102,7 +102,7 @@ export default function Carreras({ A, me, d, reload, setHold, inicial, saltar })
         <h3>¿Cómo va?</h3>
         <p>Sale una carrera cada 3 minutos, una de renos y otra de coches, y todo el grupo ve la misma a la vez. Se apuesta hasta 6 segundos antes de la salida. El circuito cambia en cada carrera de coches.</p>
         <p>Antes de cada carrera se sortea lo fuerte que viene cada uno, y de ahí sale su probabilidad de ganar. La cuota es esa probabilidad del revés: quien gana 1 de cada 4 veces paga x4, y quien gana 1 de cada 20, x20. El tope es x100.</p>
-        <p>La casa no se queda nada. Encima, tus {REGALOS} primeras apuestas del día pagan un 10 % más si aciertas.</p>
+        <p>La casa no se queda nada. Encima, tus {REGALOS} primeras apuestas del día, contando también las del fútbol, pagan un 10 % más si aciertas.</p>
         <p>Hasta {MAX_APUESTAS} apuestas por carrera, de 10 a 100 piñitas, con un premio máximo de 1.000 por apuesta. El orden de llegada se sortea con esas probabilidades al salir: los pinchazos, los boxes y los regalos del cielo son parte del espectáculo y no lo cambian. Conducir bien en la vida real no sirve de nada.</p>
       </div>
     </>

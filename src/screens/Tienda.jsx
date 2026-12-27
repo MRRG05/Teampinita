@@ -7,6 +7,7 @@ import { ALFOMBRA, TRONO, simboloSrc } from '../tiendaArt'
 import { ask, notify, useOcupado } from '../ui'
 import { Pin } from './CasinoHoy'
 import Editor, { BotonAtuendos, BotonEditor } from './Editor'
+import { Abanico } from './Barajas'
 import { Caras } from './Casino'
 import Lamina, { Moneda } from './Lamina'
 import { Tapete } from './Poker'
@@ -43,6 +44,7 @@ export default function Tienda({ A, me, d, reload, victima: name, editor: abiert
       <div className="cs-prob" ref={prob}>
         <div className="cs-secs">{Object.entries(TIENDA).filter(([k]) => k !== 'moneda' || d.rasca != null).map(([k, x]) => <button key={k} className={`chip ${kind === k ? 'sel' : ''}`} aria-pressed={kind === k} onClick={() => { setKind(k); setSel(null) }}>{x.icon} {x.name}</button>)}</div>
         {kind === 'moneda' ? <div className="cs-rasca"><Lamina key={`${sel}${mine.moneda}`} moneda={sel || mine.moneda} me={me}><div className="rc-casillas">{['pina', 'estrella', 'regalo'].map((k) => <span key={k} className="rc-c"><img src={simboloSrc(k)} alt="" /></span>)}</div></Lamina><p>Pruébala: rasca las bolas. Solo cambia el dibujo; los premios son los mismos.</p></div>
+          : kind === 'baraja' ? <div className="cs-mesa baraja"><Abanico b={sel || mine.baraja} cartas={[null, 24, 36, 48, 12]} /><small>{sel || mine.baraja ? 'Solo la ves tú, en el póker y el blackjack' : 'Ahora juegas con la de cada mesa'}</small></div>
           : sel === 'tapete' || sel === 'alfombra' ? <div className={`cs-mesa ${sel}`}><Tapete de={sel === 'tapete' ? me.name : null} siempre /><span className="cs-silla"><Avatar name={me.name} emoji={me.emoji} size={46} /><span className={`pk-placa ${sel === 'alfombra' ? 'vip' : ''}`}><b>{corto(me.name)}</b><span>200</span></span></span>{sel === 'alfombra' && <div key={sel} className="fx-cartel gala"><b>¡Abran paso a {corto(me.name)}!</b></div>}</div> : <>
         <div className="cs-espejo">
           {faceSrc(shown.name) ? <Muneco name={shown.name} look={look} /> : <Avatar name={shown.name} emoji={shown.emoji} size={92} look={look} />}
@@ -55,22 +57,22 @@ export default function Tienda({ A, me, d, reload, victima: name, editor: abiert
           <div className="cs-mini"><Avatar name={shown.name} emoji={shown.emoji} size={40} look={look} badge /><Avatar name={shown.name} emoji={shown.emoji} size={28} look={look} /><small>Así saldrá en el ranking y el muro</small></div>
         </div></>}
         <div className="cs-pie">
-          {!sel ? <p>{esBroma ? 'Elige una broma y a quién se la gastas' : kind === 'moneda' ? 'Toca una moneda para probarla' : lujo ? 'Para quien sepa ahorrar. Toca algo para verlo puesto' : 'Toca algo para probártelo'}</p>
+          {!sel ? <p>{esBroma ? 'Elige una broma y a quién se la gastas' : kind === 'moneda' ? 'Toca una moneda para probarla' : kind === 'baraja' ? 'Toca una baraja para verla' : lujo ? 'Para quien sepa ahorrar. Toca algo para verlo puesto' : 'Toca algo para probártelo'}</p>
             : esBroma ? <button className="cs-go" disabled={busy || !v || price > d.yo.saldo} onClick={buy}>{!v ? 'Elige a la víctima abajo' : price > d.yo.saldo ? `Te faltan ${price - d.yo.saldo} piñitas` : `Gastársela a ${corto(v.name)} · ${price}`}</button>
-              : owned ? <button className="cs-go alt" disabled={busy} onClick={() => run(() => A.wear(hueco, worn ? null : sel), () => sfx.tap())}>{kind === 'moneda' ? (worn ? 'Volver a la piñita' : 'Rascar con esta') : hueco === 'tapete' || hueco === 'entrada' ? (worn ? 'Dejar de usarlo' : 'Usarlo') : worn ? 'Quitármelo' : 'Ponérmelo'}</button>
+              : owned ? <button className="cs-go alt" disabled={busy} onClick={() => run(() => A.wear(hueco, worn ? null : sel), () => sfx.tap())}>{kind === 'moneda' ? (worn ? 'Volver a la piñita' : 'Rascar con esta') : kind === 'baraja' ? (worn ? 'Volver a la de la mesa' : 'Jugar con esta') : hueco === 'tapete' || hueco === 'entrada' ? (worn ? 'Dejar de usarlo' : 'Usarlo') : worn ? 'Quitármelo' : 'Ponérmelo'}</button>
                 : <button className="cs-go" disabled={busy || price > d.yo.saldo} onClick={buy}>{price > d.yo.saldo ? `Te faltan ${price - d.yo.saldo} piñitas` : `Comprar por ${price}`}</button>}
         </div>
       </div>
       <div className="panel">
         {lujo && <BotonAtuendos d={d} me={me} onOpen={() => setEditor('ropa')} />}
         <div className={`cs-items ${kind}`}>
-          {Object.entries(TIENDA[kind].items).map(([k, name]) => {
+          {Object.entries(TIENDA[kind].items).filter(([k]) => d.items[k] != null).sort((a, b) => d.items[a[0]] - d.items[b[0]]).map(([k, name]) => {
             const has = d.tengo.includes(k), h = lujo ? LUJO[k] : kind
             return (
               <button key={k} className={`${sel === k ? 'sel' : ''} ${has ? 'has' : ''}`} aria-pressed={sel === k} onClick={() => { sfx.tap(); setSel(sel === k ? null : k) }}>
-                {kind === 'moneda' ? <Moneda k={k} name={me.name} emoji={me.emoji} /> : h === 'tapete' ? <span className="cs-ov"><Tapete de={me.name} siempre /></span> : h === 'entrada' || h === 'trono' ? <img src={h === 'trono' ? TRONO : ALFOMBRA} alt="" /> : lujo && h === 'titulo' ? <Titulo k={k} /> : kind === 'muro' ? <span className={`msg mb-${k}`}>¡Os reviento!</span> : h !== 'titulo' && <Avatar name={me.name} emoji={me.emoji} size={54} look={{ ...mine, gorro: null, marco: null, broma: esBroma ? { item: k, hasta: '2100-01-01' } : null, ...(esBroma ? {} : { [h]: k }) }} />}
+                {kind === 'moneda' ? <Moneda k={k} name={me.name} emoji={me.emoji} /> : kind === 'baraja' ? <Abanico b={k} /> : h === 'tapete' ? <span className="cs-ov"><Tapete de={me.name} siempre /></span> : h === 'entrada' || h === 'trono' ? <img src={h === 'trono' ? TRONO : ALFOMBRA} alt="" /> : lujo && h === 'titulo' ? <Titulo k={k} /> : kind === 'muro' ? <span className={`msg mb-${k}`}>¡Os reviento!</span> : h !== 'titulo' && <Avatar name={me.name} emoji={me.emoji} size={54} look={{ ...mine, gorro: null, marco: null, broma: esBroma ? { item: k, hasta: '2100-01-01' } : null, ...(esBroma ? {} : { [h]: k }) }} />}
                 <b>{name}</b>{lujo && <small>{LUCE[k]}</small>}
-                {mine[h] === k ? <em className="on">{['moneda', 'tapete', 'entrada'].includes(h) ? 'En uso' : 'Puesto'}</em> : has ? <em>Tuyo</em> : <Pin n={d.items[k]} />}
+                {mine[h] === k ? <em className="on">{['moneda', 'tapete', 'entrada', 'baraja'].includes(h) ? 'En uso' : 'Puesto'}</em> : has ? <em>Tuyo</em> : <Pin n={d.items[k]} />}
               </button>
             )
           })}

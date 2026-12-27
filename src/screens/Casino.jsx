@@ -1,7 +1,9 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Avatar, Mote } from '../caras'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
+import useParaFuera from '../paraFuera'
+import { perezoso } from '../perezoso'
 import { sfx } from '../games/sfx'
 import { Titulo } from '../games/portada'
 import { APUESTAS, TIENDA, cobra, contestados, corto, cuotaDuelo, decir, fmtCuota, marcar, meRetan, quien, vistos } from '../casino'
@@ -11,18 +13,17 @@ import { Pin, sinCobrar } from './CasinoHoy'
 import Bote, { Campeon } from './Bote'
 import Ganar, { Ganado } from './Ganar'
 import Misterio from './Misterio'
-import Poker from './Poker'
 import Quien from './Quien'
 import Rasca from './Rasca'
 import Retos from './Retos'
 import Ruleta from './Ruleta'
-import Tienda from './Tienda'
 import Tragaperras from './Tragaperras'
 
-const Bingo = lazy(() => import('./Bingo')) // va aparte: pesa y solo se usa cuando hay partida
-const Blackjack = lazy(() => import('./Blackjack')) // va aparte: solo se descarga al entrar en la mesa
-const Carreras = lazy(() => import('./Carreras'))
-const SALAS = [['bingo', '🎱', 'Bingo'], ['apuestas', '🔮', 'Apuestas'], ['carreras', '🏁', 'Carreras'], ['traga', '🎰', 'Tragaperras'], ['ruleta', '🎡', 'Ruleta'], ['poker', '🃏', 'Póker'], ['blackjack', '♠️', 'Blackjack'], ['retos', '⚔️', 'Retos'], ['tienda', '🛍️', 'Tienda'], ['ricos', '🤑', 'Ricos']]
+const Bingo = perezoso(() => import('./Bingo')) // va aparte: pesa y solo se usa cuando hay partida
+const Blackjack = perezoso(() => import('./Blackjack')) // va aparte: solo se descarga al entrar en la mesa
+const Poker = perezoso(() => import('./Poker')), Tienda = perezoso(() => import('./Tienda'))
+const Carreras = perezoso(() => import('./Carreras')), Futbol = perezoso(() => import('./Futbol'))
+const SALAS = [['bingo', '🎱', 'Bingo'], ['apuestas', '🔮', 'Apuestas'], ['futbol', '⚽', 'Fútbol'], ['carreras', '🏁', 'Carreras'], ['traga', '🎰', 'Tragaperras'], ['ruleta', '🎡', 'Ruleta'], ['poker', '🃏', 'Póker'], ['blackjack', '♠️', 'Blackjack'], ['retos', '⚔️', 'Retos'], ['tienda', '🛍️', 'Tienda'], ['ricos', '🤑', 'Ricos']]
 
 export default function Casino({ A, me, d, reload, ir }) {
   const [sala, setSala] = useState(() => ir?.sala || (meRetan(d, me).length || contestados(d, me).length ? 'retos' : 'apuestas'))
@@ -49,11 +50,21 @@ export default function Casino({ A, me, d, reload, ir }) {
     A.carreras?.().then((c) => { if (!vivo || !c) return; if (!c.on) return cerrado('carreras'); setCarreras({ ...c, off: new Date(c.now) - Date.now() }); if (c.mias[0] && vistos(me.id).carrera !== c.mias[0].slot) { marcar(me.id, 'carrera', c.mias[0].slot); reload() } }).catch(() => {})
     return () => { vivo = false }
   }, [A])
+  // Y el fútbol. Antes de su hora no se ve nada, ni en silueta
+  const [futbol, setFutbol] = useState(null)
+  useEffect(() => {
+    let vivo = true, t = 0
+    // Si se viene del anuncio, se insiste un poco: el reloj del móvil puede ir algo por delante del servidor
+    const otra = (n) => { if (vivo && ir?.sala === 'futbol' && n < 12) t = setTimeout(() => pregunta(n + 1), 4000) }
+    const pregunta = (n) => A.futbol?.().then((c) => { if (!vivo) return; if (!c?.on) return otra(n); setFutbol({ ...c, off: new Date(c.now) - Date.now() }); if (ir?.sala === 'futbol') { marcar(me.id, 'futbol', 1); setTimeout(() => document.querySelector('.cs-tabs')?.scrollIntoView({ behavior: 'smooth' }), 350) } if (c.mias[0] && vistos(me.id).partido !== c.mias[0].slot) { marcar(me.id, 'partido', c.mias[0].slot); reload() } }).catch(() => otra(n))
+    pregunta(0); return () => { vivo = false; clearTimeout(t) }
+  }, [A])
+  const caja = useParaFuera()
   const P = { A, me, d, reload, setHold, go: setSala, onMas: () => { sfx.tap(); setMas(true) } }
   const retos = meRetan(d, me).length + contestados(d, me).length
-  const salas = SALAS.filter(([k]) => (k !== 'poker' || d.poker) && (k !== 'traga' || d.traga) && (k !== 'blackjack' || bj) && (k !== 'bingo' || bingo) && (k !== 'carreras' || carreras))
+  const salas = SALAS.filter(([k]) => (k !== 'poker' || d.poker) && (k !== 'traga' || d.traga) && (k !== 'blackjack' || bj) && (k !== 'bingo' || bingo) && (k !== 'carreras' || carreras) && (k !== 'futbol' || futbol))
   return (
-    <div className="cs">
+    <div className="cs" ref={caja}>
       <div className="cs-top">
         <div className="cs-bulbs" aria-hidden="true">{Array.from({ length: 15 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>
         <Titulo text="Casino Piñita" />
@@ -64,16 +75,18 @@ export default function Casino({ A, me, d, reload, ir }) {
       {d.bote && <Campeon d={d} me={me} parado={hold == null} />}
       {d.extra && <Ganado d={d} me={me} onMas={P.onMas} />}
       {mas && d.extra && <Ganar d={d} onClose={() => setMas(false)} />}
-      <div className={`tr-tabs cs-tabs ${salas.length === 9 ? 'dos tres' : salas.length > 6 || sombras.length ? 'dos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={`${sala === k ? 'on' : ''} ${k === 'ruleta' && d.bote?.hay >= d.bote?.minimo ? 'hot' : ''}`} aria-pressed={sala === k} onClick={() => { setSeccion(0); setSala(k); if (['carreras', 'blackjack'].includes(k)) marcar(me.id, k, 1) }}><i>{i}</i>{l}{k === 'ruleta' && d.bote?.hay >= d.bote?.minimo && <em className="bo-hot">🔥</em>}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'bingo' && ['sala', 'juego'].includes(bingo.juego?.estado) && <em className="nueva">Ya</em>}{k === 'carreras' && !vistos(me.id).carreras && <em className="nueva">Nueva</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}{k === 'blackjack' && (!vistos(me.id).blackjack ? <em className="nueva">Nueva</em> : bj.gente.length > 0 && <em className="en">{bj.gente.length}</em>)}</button>)}<Misterio ks={['bingo', 'carreras'].filter((k) => sombras.includes(k))} /></div>
+      <div className={`tr-tabs cs-tabs ${salas.length === 9 ? 'dos tres' : salas.length > 6 || sombras.length ? 'dos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={`${sala === k ? 'on' : ''} ${k === 'ruleta' && d.bote?.hay >= d.bote?.minimo ? 'hot' : ''}`} aria-pressed={sala === k} onClick={() => { setSeccion(0); setSala(k); if (['futbol', 'carreras', 'blackjack'].includes(k)) marcar(me.id, k, 1) }}><i>{i}</i>{l}{k === 'ruleta' && d.bote?.hay >= d.bote?.minimo && <em className="bo-hot">🔥</em>}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'bingo' && ['sala', 'juego'].includes(bingo.juego?.estado) && <em className="nueva">Ya</em>}{k === 'carreras' && !vistos(me.id).carreras && <em className="nueva">Nueva</em>}{k === 'futbol' && !vistos(me.id).futbol && <em className="nueva">Nuevo</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}{k === 'blackjack' && (!vistos(me.id).blackjack ? <em className="nueva">Nueva</em> : bj.gente.length > 0 && <em className="en">{bj.gente.length}</em>)}</button>)}<Misterio ks={['bingo', 'carreras'].filter((k) => sombras.includes(k))} /></div>
       {sala === 'apuestas' && <Apuestas {...P} />}
       {sala === 'bingo' && bingo && <Suspense fallback={<div className="loading">Cargando…</div>}><Bingo {...P} inicial={bingo} /></Suspense>}
       {sala === 'carreras' && carreras && <Suspense fallback={<div className="loading">Cargando…</div>}><Carreras {...P} inicial={carreras} /></Suspense>}
+      {sala === 'futbol' && futbol && <Suspense fallback={<div className="loading">Cargando…</div>}><Futbol {...P} inicial={futbol} /></Suspense>}
+      {sala === 'futbol' && !futbol && <div className="cs-felt"><p className="cs-ask">Abriendo las puertas del estadio…</p></div>}
       {sala === 'traga' && d.traga && <Tragaperras {...P} />}
       {sala === 'ruleta' && <Ruleta {...P} />}
-      {sala === 'poker' && d.poker && <Poker {...P} mesa={mesa} onMesa={() => setMesa(null)} />}
+      {sala === 'poker' && d.poker && <Suspense fallback={<div className="cs-felt"><p className="cs-ask">Abriendo las mesas…</p></div>}><Poker {...P} mesa={mesa} onMesa={() => setMesa(null)} /></Suspense>}
       {sala === 'blackjack' && bj && <Suspense fallback={<div className="cs-felt"><p className="cs-ask">Abriendo la mesa…</p></div>}><Blackjack {...P} ve={bj} /></Suspense>}
       {sala === 'retos' && <Retos {...P} />}
-      {sala === 'tienda' && <Tienda key={seccion} {...P} seccion={seccion ? 'moneda' : null} victima={ir?.victima} editor={ir?.editor} />}
+      {sala === 'tienda' && <Suspense fallback={<div className="loading">Cargando…</div>}><Tienda key={seccion} {...P} seccion={seccion ? 'moneda' : ir?.seccion || null} victima={ir?.victima} editor={ir?.editor} /></Suspense>}
       {sala === 'ricos' && <Ricos {...P} />}
       <p className="cs-legal">Las piñitas son de mentira: no se compran, no se cambian por nada y no dan puntos en la liga.</p>
     </div>

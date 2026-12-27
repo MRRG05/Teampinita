@@ -1,4 +1,4 @@
-// Servidor de mentira del ensayo del impostor (/?impostor=1): las mismas reglas que 070_impostor.sql, en la memoria del móvil. Los demás
+// Servidor de mentira del ensayo del impostor (/?impostor=1): las mismas reglas que 070_impostor.sql y 100_impostor_parar.sql, en la memoria del móvil. Los demás
 // se apuntan, dan pistas y votan solos. Estas palabras son solo del ensayo: las de verdad están en la base de datos.
 const PALABRAS = [
   ['El roscón de Reyes', 'Navidad', ['sorpresa', 'nata', 'haba', 'enero', 'redondo', 'corona', 'fruta', 'desayuno', 'trampa', 'figurita']],
@@ -33,10 +33,13 @@ export function servidorImpostor({ gente, ME, papel }) {
     if (imp) { g.estado = 'adivina'; g.adivina = s } else if (g.fallos >= g.max) acaba('impostor'); else ronda()
   }
   const responde = (t) => { const x = p(g.adivina); x.intento = t; if (t && clave(t) === clave(g.w[0])) acaba('impostor'); else if (g.p.some((y) => y.imp && !y.fuera)) ronda(); else acaba('grupo') }
+  const para = (q) => { g.votos = []; p(q).fuera = g.ronda; g.rondas.push({ r: g.ronda, sale: q, imp: true, para: true, at: new Date().toISOString(), votos: [] }); g.estado = 'adivina'; g.adivina = q; g.turno = null }
   const vota = (q, a) => { g.votos = [...g.votos.filter((v) => v.p !== q), { p: q, a }]; if (g.votos.length >= votan().length) recuento() }
   // Lo que hacen los demás en cada momento
   function bots() {
     if (g.estado === 'pistas' && g.turno && g.turno !== ME) luego(() => { const x = p(g.turno), ya = g.pistas.map((q) => q.t), libre = (x.imp ? DISIMULO : g.w[2]).filter((t) => !ya.includes(t)); g.pistas.push({ v: g.vuelta, p: x.id, t: al(libre.length ? libre : ['paso palabra']) }); sigue(); sube() }, 2200 + Math.random() * 1800)
+    const listo = g.estado === 'pistas' && !g.turno && g.p.find((x) => x.imp && !x.fuera && x.id !== ME) // a veces, el impostor se la juega
+    if (listo && Math.random() < 0.3) luego(() => { para(listo.id); sube() }, 9000)
     if (g.estado === 'votar' && !g.votando) {
       g.votando = true
       votan().filter((x) => x.id !== ME).forEach((x, i) => { const f = () => { if (g.estado !== 'votar') return; const ops = g.p.filter((y) => !y.fuera && y.id !== x.id), mal = ops.filter((y) => y.imp); vota(x.id, (!x.imp && mal.length && Math.random() < 0.5 ? al(mal) : al(ops)).id); sube() }; f.libre = true; luego(f, 1500 + i * 900 + Math.random() * 900) })
@@ -79,6 +82,7 @@ export function servidorImpostor({ gente, ME, papel }) {
     impostorPista: async (_, t) => { if (!p(ME).imp && ` ${clave(t)} `.includes(` ${clave(g.w[0])} `)) fallo('¡Que estás diciendo la palabra! Da una pista'); if (g.pistas.some((q) => clave(q.t) === clave(t))) fallo('Esa pista ya la ha dado alguien'); g.pistas.push({ v: g.vuelta, p: ME, t }); sigue(); sube() },
     impostorVoto: async (_, a) => { vota(ME, a); sube() },
     impostorAdivina: async (_, t) => { responde(t); sube() },
+    impostorParar: async () => { if (!p(ME).imp || p(ME).fuera || !['pistas', 'votar'].includes(g.estado)) fallo('Ahora no se puede parar la partida'); para(ME); sube() },
     impostorMando: async (_, que, v, arg) => { if (v !== g.v && ['vuelta', 'saltar', 'rendir', 'buena', 'otra'].includes(que)) return; const f = MANDO[que]; f(arg); sube() },
     impostorPalabras: async () => ({ total: PALABRAS.length + mias.length, grupo: mias.length, mias: [...mias] }),
     impostorPalabra: async (word, cat) => { mias.unshift({ id: Math.random(), word, cat, salio: false }) },

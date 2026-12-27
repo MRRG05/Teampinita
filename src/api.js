@@ -1,14 +1,17 @@
-import { createClient } from '@supabase/supabase-js'
-
 const URL = import.meta.env.VITE_SUPABASE_URL || 'https://rjjfeqijmxgwfekjopkp.supabase.co'
 const KEY = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_LiJDAZtJzT8yQD9_pRKbcg_xzkLErjM'
 export const VAPID_PUBLIC = import.meta.env.VITE_VAPID_PUBLIC || 'BMeZZk2_K-Mkz2WaTfuJuR0gdAI6i6jDzX-OVo6Mr1enHqCBfss8S6B2P-ha_WIN0S_QSL8c_leW7c39Lwt09ww'
 
-const sb = createClient(URL, KEY, { auth: { persistSession: false } })
-
+// La app solo llama a funciones de la base de datos, así que basta con fetch: la librería de Supabase pesaba casi la cuarta parte de lo que se descarga al abrir.
+// Los errores que lanza la propia app llevan el código P0001. Con cualquier otro (o sin código: no hay red) se puede volver a intentar
 async function call(fn, args = {}) {
-  const { data, error } = await sb.rpc(fn, args)
-  if (error) throw Object.assign(new Error(error.message || 'Error de conexión'), { code: error.code })
+  let r, data
+  try {
+    r = await fetch(`${URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) })
+    const t = await r.text()
+    data = t ? JSON.parse(t) : null
+  } catch { throw new Error('Error de conexión') }
+  if (!r.ok) throw Object.assign(new Error(data?.message || 'Error de conexión'), { code: data?.code })
   return data
 }
 
@@ -126,7 +129,8 @@ export function authed(s) {
     blackjackPlay: (ronda, n, act) => guardar('blackjack_play', { ...a, p_ronda: ronda, p_n: n, p_act: act }),
     blackjackSay: (say) => guardar('blackjack_say', { ...a, p_say: say }),
     blackjackCall: () => guardar('blackjack_call', a),
-    carreras: () => call('get_carreras', a),
+    carreras: () => leer('get_carreras'), futbol: () => leer('get_futbol'),
+    futbolApostar: (slot, kind, x, y, stake) => guardar('futbol_apostar', { ...a, p_slot: slot, p_kind: kind, p_a: x, p_b: y, p_stake: stake }),
     carrerasApostar: (slot, kind, x, y, stake) => guardar('carreras_apostar', { ...a, p_slot: slot, p_kind: kind, p_a: x, p_b: y, p_stake: stake }),
     bingo: (con = null) => call('get_bingo', { ...a, p_con: con }),
     bingoPulso: (game) => call('bingo_pulso', { ...a, p_game: game }),
@@ -147,11 +151,29 @@ export function authed(s) {
     impostorPista: (game, texto) => guardar('impostor_pista', { ...a, p_game: game, p_texto: texto }),
     impostorVoto: (game, quien) => guardar('impostor_voto', { ...a, p_game: game, p_a: quien }),
     impostorAdivina: (game, texto) => guardar('impostor_adivina', { ...a, p_game: game, p_texto: texto }),
+    impostorParar: (game) => guardar('impostor_parar', { ...a, p_game: game }),
     impostorMando: (game, que, v, arg = null) => guardar('impostor_mando', { ...a, p_game: game, p_que: que, p_v: v, p_arg: arg }),
+    lobo: (game = null, v = null) => call('get_lobo', { ...a, p_game: game, p_v: v, p_ver: 2 }),
+    loboAbrir: () => guardar('lobo_abrir', a),
+    loboEntrar: (game) => guardar('lobo_entrar', { ...a, p_game: game }),
+    loboSalir: (game, quien = null) => guardar('lobo_salir', { ...a, p_game: game, p_quien: quien }),
+    loboElige: (game, ronda, quien) => guardar('lobo_elige', { ...a, p_game: game, p_ronda: ronda, p_a: quien }),
+    loboBruja: (game, ronda, salva, mata) => guardar('lobo_bruja', { ...a, p_game: game, p_ronda: ronda, p_salva: salva, p_mata: mata }),
+    loboFlecha: (game, x, y) => guardar('lobo_flecha', { ...a, p_game: game, p_a: x, p_b: y }),
+    loboDispara: (game, quien) => guardar('lobo_dispara', { ...a, p_game: game, p_a: quien }),
+    loboVoto: (game, ronda, quien) => guardar('lobo_voto', { ...a, p_game: game, p_ronda: ronda, p_a: quien }),
+    loboMando: (game, que, v, arg = null) => guardar('lobo_mando', { ...a, p_game: game, p_que: que, p_v: v, p_arg: arg }),
+    zonas: () => call('get_zonas', a),
+    zonasFechas: (plan) => guardar('zonas_fechas', { ...a, p_plan: plan }),
+    guerra: (v = null) => call('get_quintowar', { ...a, p_v: v }),
+    guerraOrden: (turno, ficha, orden) => call('qw_orden', { ...a, p_turno: turno, p_ficha: ficha, p_orden: orden }),
+    guerraRecurso: (turno, ap) => call('qw_recurso', { ...a, p_turno: turno, p_ap: ap }),
+    zonasAbrir: (si) => guardar('zonas_abrir', { ...a, p_si: si }),
     impostorPalabras: () => call('get_impostor_palabras', a),
     impostorPalabra: (word, cat) => guardar('impostor_palabra', { ...a, p_word: word, p_cat: cat }),
     impostorQuitar: (word) => guardar('impostor_quitar', { ...a, p_word: word }),
     adminOverview: () => call('admin_overview', a),
+    adminCopias: () => call('admin_copias', a),
     adminSaveDay: (day) => guardar('admin_save_day', { ...a, p_day: day }),
     adminAddPlayer: (name, pin) => guardar('admin_add_player', { ...a, p_name: name, p_new_pin: pin }),
     adminSetPin: (player, pin) => guardar('admin_set_pin', { ...a, p_player: player, p_new_pin: pin }),

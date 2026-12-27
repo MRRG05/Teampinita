@@ -6,7 +6,7 @@ const GENTE = [13, 9, 3, 6, 8, 1, 10, 14, 4, 11, 2, 7, 5]
 
 export function blackjackDemo({ ME, saldo, mover, fallo, cuantos = 7 }) {
   const m = { v: 1, ronda: 0, estado: 'apuestas', ends: 0, banca: [], neto: -340, manos: [] }
-  const bots = GENTE.slice(0, cuantos).map((id, i) => ({ id, racha: [0, 3, -1, 1, 0, -4, 2][i % 7], loco: [0.3, 0.02, 0.15, 0.05][i % 4], di: 0, say: null, hoy: [-65, 120, -40, 35, 10, -185, 70][i % 7], rondas: 9 + i, mejor: [1, 4, 1, 2, 1, 2, 3][i % 7], golpe: [25, 75, 10, 37, 25, 50, 50][i % 7] }))
+  const bots = GENTE.slice(0, cuantos).map((id, i) => ({ id, racha: [0, 3, -1, 1, 0, -4, 2][i % 7], loco: [0.3, 0.02, 0.15, 0.05][i % 4], di: 0, say: null, hoy: [-997, 120, -65, 35, -310, -185, -620][i % 7], rondas: 9 + i, mejor: [1, 4, 1, 2, 1, 2, 3][i % 7], golpe: [25, 75, 10, 37, 25, 50, 50][i % 7] }))
   const yo = { id: ME, racha: 0, say: null, di: 0, hoy: 0, rondas: 0, mejor: 0, golpe: 0 }
   let viendo = 0, avisado = false, dentro = false
   const cambia = () => { m.v++ }

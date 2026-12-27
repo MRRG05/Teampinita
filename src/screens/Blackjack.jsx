@@ -4,12 +4,16 @@ import { Avatar } from '../caras'
 import { corto, quien } from '../casino'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
+import { useLook } from '../looks'
+import { useBaraja } from '../poker'
+import { CaraDelDia, PLACA, estadoDe } from '../ruina'
 import { sfx } from '../games/sfx'
 import { ask, notify, useWakeLock } from '../ui'
 import { Fichas } from './Casino'
 import { Pin } from './CasinoHoy'
 import Estreno from './Estreno'
-import { Carta, MiReloj } from './Poker'
+import { BotonBaraja } from './Barajas'
+import { Baraja, Carta, MiReloj } from './Poker'
 import { crearFx, son } from './pokerFx'
 import './blackjack.css'
 
@@ -39,7 +43,7 @@ export default function Blackjack({ A, me, d, reload, ve }) {
       {x.hoy?.length > 0 && <div className="panel bj-marca"><Marcador hoy={x.hoy} d={d} me={me} /></div>}
       <div className="panel rules bj-reglas"><h3>¿Cómo se juega?</h3><Reglas /></div>
       <Estreno A={A} me={me} juego="blackjack" nombre="el blackjack" pausa={en} reload={reload} />
-      {en && <Mesa A={A} me={me} d={d} onClose={() => { setEn(false); reload() }} />}
+      {en && <Mesa A={A} me={me} d={d} reload={reload} onClose={() => { setEn(false); reload() }} />}
     </>
   )
 }
@@ -55,7 +59,7 @@ function Marcador({ hoy, d, me }) {
     <>
       <h3>El marcador de hoy</h3>
       <div className="bj-hitos">{hitos.map(([i, t, q, n]) => <div key={t}><i>{i}</i><small>{t}</small><b>{q}</b><em>{n}</em></div>)}</div>
-      <ol className="bj-lista">{hoy.map((x) => { const p = quien(d, x.id), pos = 1 + hoy.filter((y) => y.n > x.n).length; return <li key={x.id} className={x.id === me.id ? 'yo' : ''}><span>{pos}</span><Avatar name={p.name} emoji={p.emoji} size={30} /><b>{N(x.id)}</b><small>{x.rondas} {x.rondas === 1 ? 'ronda' : 'rondas'}</small><em className={x.n > 0 ? 'mas' : x.n < 0 ? 'menos' : ''}>{firma(x.n)}</em></li> })}</ol>
+      <ol className="bj-lista">{hoy.map((x) => { const p = quien(d, x.id), pos = 1 + hoy.filter((y) => y.n > x.n).length; return <li key={x.id} className={x.id === me.id ? 'yo' : ''}><span>{pos}</span><CaraDelDia p={p} n={x.n} rey={x.n > 0 && x.n === rey.n} /><div><b>{N(x.id)}</b><small>{x.rondas} {x.rondas === 1 ? 'ronda' : 'rondas'}{x.n < 0 && ` · ${estadoDe(x.n)}`}</small>{x.n <= -PLACA && <u>🏦 Mecenas de la banca</u>}</div><em className={x.n > 0 ? 'mas' : x.n < 0 ? 'menos' : ''}>{firma(x.n)}</em></li> })}</ol>
     </>
   )
 }
@@ -92,7 +96,8 @@ function useMesa(A) {
   return { t, mal, pon, pull }
 }
 
-function Mesa({ A, me, d, onClose }) {
+function Mesa({ A, me, d, reload, onClose }) {
+  const baraja = useBaraja(useLook(me.name)?.baraja)
   const { t, mal, pon, pull } = useMesa(A)
   const [saldo, setSaldo] = useState(d.yo.saldo) // sin contar lo que se está cobrando hasta que se destapa la banca
   const [monto, setMonto] = useState(10)
@@ -193,8 +198,8 @@ function Mesa({ A, me, d, onClose }) {
   const espera = banca ? (fin ? 'Otra ronda en unos segundos' : 'Juega la banca') : juego ? (faltan.length ? `${faltan.length > 3 ? `Faltan ${faltan.length} por jugar` : `${faltan.length > 1 ? 'Faltan' : 'Falta'} ${lista(faltan.map(N))}`}` : 'Juega la banca') : ''
 
   return (
-    <div className="pk-show bj" role="dialog" aria-modal="true">
-      <div className="pk-top"><button onClick={salir}>Salir</button><span><b>Mesa de blackjack</b><small>{mal > 2 ? 'Sin conexión, reintentando…' : deLaBanca(banca && !fin ? t.neto + t.manos.reduce((a, x) => a + x.pago - x.bet, 0) : t.neto)}</small></span><button aria-label="Cómo se juega" onClick={() => setAbre('ayuda')}>?</button></div>
+    <Baraja.Provider value={baraja}><div className="pk-show bj" role="dialog" aria-modal="true">
+      <div className="pk-top"><button onClick={salir}>Salir</button><span><b>Mesa de blackjack</b><small>{mal > 2 ? 'Sin conexión, reintentando…' : deLaBanca(banca && !fin ? t.neto + t.manos.reduce((a, x) => a + x.pago - x.bet, 0) : t.neto)}</small></span><BotonBaraja A={A} me={me} d={d} reload={reload} mesa="royal" /><button aria-label="Cómo se juega" onClick={() => setAbre('ayuda')}>?</button></div>
       <div ref={tapete} className={`bj-tapete n${otros.length > 8 ? 13 : otros.length > 4 ? 8 : 4}`}>
         <div className="bj-fieltro"><svg viewBox="0 0 400 120" aria-hidden="true"><path id="bjarco" d="M18 12Q200 128 382 12" fill="none" /><text><textPath href="#bjarco" startOffset="50%" textAnchor="middle">EL BLACKJACK PAGA 2 A 1</textPath></text></svg></div>
         <div className="bj-banca">
@@ -245,7 +250,7 @@ function Mesa({ A, me, d, onClose }) {
       {abre === 'ayuda' && <div className="modal-bg" onClick={() => setAbre(null)}><div className="modal pk-ayuda bj-reglas"><h3>¿Cómo se juega?</h3><Reglas /><button className="btn primary big">Vale</button></div></div>}
       {Array.isArray(abre) && <div className="modal-bg" onClick={() => setAbre(null)}><div className="modal pk-ayuda bj-marca">{abre.length ? <Marcador hoy={abre} d={d} me={me} /> : <><h3>El marcador de hoy</h3><p>Todavía no ha jugado nadie. La primera ronda lo estrena.</p></>}<button className="btn primary big">Vale</button></div></div>}
       {fin && neto > 0 && <Confeti power={bjMio || neto >= 50 || cobran > 2 && cobran === orden.length ? 170 : 60} y={0.6} />}
-    </div>
+    </div></Baraja.Provider>
   )
 }
 
