@@ -7,7 +7,6 @@ import { Avatar } from '../caras'
 import { TrofeosHoy } from './Trofeos'
 import { CasinoHoy } from './CasinoHoy'
 import { HypeHour } from './Hype'
-import { MisionCard, useMision } from './Mision'
 import { FraseCard, useFrase } from './Frase'
 import { ask, notify, SinAtras, useOcupado, useWakeLock } from '../ui'
 import { RastroDelMalo } from '../hackeo'
@@ -33,8 +32,6 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   const [cover, closeCover] = useDayCover((data?.today?.counts || me.tester) && data?.today?.day, data?.today?.game_key, ready && !playing && !result && !hype)
   useEffect(() => { if (hype) closeCover() }, [hype])
 
-  const [mision, loadMision] = useMision(A)
-  useEffect(() => { if (data?.today) loadMision() }, [data?.today?.day]) // al cambiar el día, sobre nuevo
   const [frase, loadFrase] = useFrase(A)
   useEffect(() => { if (data?.today) loadFrase() }, [data?.today?.day, hype]) // frase nueva con el día y votación al cerrarse los juegos
 
@@ -176,7 +173,6 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
 
   const extras = (
     <div className="hoy-extras">
-      <MisionCard A={A} me={me} data={mision} reload={loadMision} now={now} />
       {casino && <CasinoHoy d={casino} me={me} onOpen={goCasino} />}
       {trofeos?.[me.name] && <TrofeosHoy d={trofeos[me.name]} onOpen={goTrophies} />}
     </div>
