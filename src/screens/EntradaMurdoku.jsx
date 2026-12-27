@@ -13,7 +13,7 @@ export default function EntradaMurdoku({ A, me, abierto = false, onPremio }) {
   useEffect(() => { mira() }, [A])
   if (!x) return null
   const quedan = x.casos.filter((c) => !c.yo?.resuelto)
-  const texto = quedan.length > 1 ? `Tienes ${quedan.length} casos sin resolver.` : quedan.length ? `Caso ${quedan[0].k}: ${quedan[0].titulo}. ¿Quién era ??? disfrazado?` : x.casos.length < x.total ? 'Todo resuelto. Mañana, otro caso.' : 'Has resuelto todos los casos.'
+  const texto = quedan.length > 1 ? `Tienes ${quedan.length} casos sin resolver.` : quedan.length ? `Caso ${quedan[0].k}: ${quedan[0].titulo}. ¿Quién era ??? disfrazado?` : x.casos.length < x.total && !x.prueba ? 'Todo resuelto. Mañana, otro caso.' : 'Has resuelto todos los casos.'
   return (
     <>
       <button className={`im-entrada mk-entrada ${quedan.length ? 'ya' : ''}`} onClick={() => { sfx.tap(); setDentro(true) }}>

@@ -41,7 +41,7 @@ export default function Murdoku({ A, me, inicial, onClose, onPremio }) {
         <MuteBtn className="im-mute" />
       </div>
       {normas && <div className="im-in" ref={ref}><Normas onVer={() => setNormas(false)} /></div>}
-      {fase === 'juego' && c && <div className="mk-caja" hidden={normas}><Juego key={c.k} A={A} me={me} c={c} cambia={cambia} onResuelto={(r) => { cambia({ yo: { ...c.yo, premio: r.premio, resuelto: new Date().toISOString() }, final: r.final, nuevo: true, gente_ok: [...c.gente_ok.filter((n) => n !== me.name), me.name] }); setFase('final'); onPremio?.() }} /></div>}
+      {fase === 'juego' && c && <div className="mk-caja" hidden={normas}><Juego key={c.k} A={A} me={me} c={c} cambia={cambia} onResuelto={(r) => { cambia({ yo: { ...c.yo, premio: r.premio, resuelto: new Date().toISOString() }, final: r.final, nuevo: true, gente_ok: x.prueba ? [] : [...c.gente_ok.filter((n) => n !== me.name), me.name] }); setFase('final'); onPremio?.() }} /></div>}
       {!normas && fase !== 'juego' && (
         <div className="im-in" ref={ref}>
           {fase === 'lista' ? <Casos x={x} onAbre={abre} /> : fase === 'intro' ? <Intro c={c} onJugar={jugar} /> : <Final key={c.k} c={c} me={me} sig={x.casos.find((q) => q.k !== c.k && !q.yo?.resuelto)} onSig={(q) => { cambia({ nuevo: false }); abre(q) }} onLista={() => { cambia({ nuevo: false }); atras() }} />}
@@ -70,8 +70,8 @@ function Casos({ x, onAbre }) {
           </button>
         ))}
       </div>
-      {x.casos.length < x.total && <p className="im-nota">{x.abre ? `El caso ${x.casos.length + 1} se abre a las ${fmtTime(x.abre)}.` : 'Mañana, otro caso.'} Son {x.total} en total y ninguno caduca.</p>}
-      {hechos > 0 && <p className="im-nota">Llevas {hechos} de {x.total}.</p>}
+      {x.casos.length < x.total && <p className="im-nota">{x.prueba ? `Estos son los ${x.casos.length} primeros casos.` : x.abre ? `El caso ${x.casos.length + 1} se abre a las ${fmtTime(x.abre)}.` : 'Mañana, otro caso.'} Son {x.total} en total y ninguno caduca.</p>}
+      {hechos > 0 && <p className="im-nota">Llevas {hechos} de {x.prueba ? x.casos.length : x.total}.</p>}
     </div>
   )
 }

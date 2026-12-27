@@ -20,13 +20,15 @@ export function Fuego({ nivel, fuerza, aro, className = '' }) {
       const a = aro?.current?.getBoundingClientRect(); R = a && { x: (a.left - r.left + a.width / 2) * E, y: (a.top - r.top + a.height / 2) * E, r: (a.width / 2) * E }
     }
     mide(); const ro = new ResizeObserver(mide); ro.observe(cv)
+    let fuera = false; const io = window.IntersectionObserver && new IntersectionObserver((es) => { fuera = !es.at(-1).isIntersecting }); io?.observe(cv) // sin nadie mirando no se pinta
     const nace = (px, py, t, v = 1) => P.push({ x: px, y: py, vx: (Math.random() - 0.5) * 9 * E, vy: -(38 + Math.random() * 62) * E * v, r: t * (0.5 + Math.random() * 0.75) * E, l: 1, d: 1 + Math.random() * 1.5, f: Math.random() * 6 })
     const chispa = () => P.push({ s: 1, x: Math.random() * W, y: H * (0.6 + Math.random() * 0.4), vx: (Math.random() - 0.5) * 34 * E, vy: -(70 + Math.random() * 120) * E, r: (1.3 + Math.random() * 1.7) * E, l: 1, d: 0.35 + Math.random() * 0.4, f: Math.random() * 6 })
     const pinta = (now) => {
       id = requestAnimationFrame(pinta)
+      if (fuera || now - antes < 30) return // 30 fotogramas por segundo: borroso como es, no se nota, y gasta la mitad
       if (!W) return mide()
       const dt = Math.min(0.05, (now - antes) / 1000 || 0.016); antes = now
-      lento = lento * 0.95 + (dt > 0.03 ? 0.05 : 0); if (lento > 0.6) { mitad = Math.max(0.35, mitad * 0.7); lento = 0 } // móvil justo: menos llamas
+      lento = lento * 0.95 + (dt > 0.045 ? 0.05 : 0); if (lento > 0.6) { mitad = Math.max(0.35, mitad * 0.7); lento = 0 } // móvil justo: menos llamas
       const f = fuerza?.current ?? 1, n = nv.current, calor = [0.3, 0.75, 1, 1.25, 1.55][n] * f * mitad
       const alto = Math.min(1.5, H / (150 * E)), t = (17 + 5 * n) * Math.min(1.3, 0.5 + alto * 0.55)
       for (let k = Math.min(1.7, calor) * dt * W * 0.62; k > Math.random(); k--) { const px = Math.random() * W; nace(px, H + t * 0.5 * E, t, (0.5 + alto * 0.95) * (0.55 + 0.75 * Math.abs(Math.sin(px / W * 9 + now / 900)))) }
@@ -42,7 +44,7 @@ export function Fuego({ nivel, fuerza, aro, className = '' }) {
       x.globalAlpha = 1
     }
     id = requestAnimationFrame(pinta)
-    return () => { cancelAnimationFrame(id); ro.disconnect() }
+    return () => { cancelAnimationFrame(id); ro.disconnect(); io?.disconnect() }
   }, [])
   return <canvas ref={ref} className={`fuego ${className}`} aria-hidden="true" />
 }
