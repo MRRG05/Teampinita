@@ -8,7 +8,10 @@ export const RONDAS = [
   { name: '1.ª semifinal', corta: 'Semi 1', icon: '🏎️', semi: true, dice: 'Pasan los cuatro primeros' }, { name: '1.ª de renos', corta: 'Renos', icon: '🦌', dice: 'Para coger aire. O perderlo' },
   { name: '2.ª semifinal', corta: 'Semi 2', icon: '🏎️', semi: true, dice: 'Quedan cuatro plazas' }, { name: '2.ª de renos', corta: 'Renos', icon: '🦌', dice: 'La última antes de la final' },
   { name: 'La gran final', corta: 'Final', icon: '🏆', final: true, dice: 'Ocho coches y una copa' },
+  { name: 'Carrera fuera de hora', icon: '🏎️', extra: true, dice: 'El premio gordo, en el Gran Premio' }, // no es de la sesión: la abre quien pone piñitas
 ]
+// Abrir la pista fuera de hora: lo que hay que juntar, cuántas al día y hasta cuánto se apuesta. Lo que se pone va al bote del siguiente Gran Premio
+export const PISTA = { meta: 50, dia: 4, apuesta: 50, premio: 500 }, BOTE = 100 // lo que pone la casa cada día
 const DE = ['del Polvorón', 'de Triana', 'del Turrón', 'del Roscón', 'de Montequinto', 'de la Zambomba']
 export const nombreGP = (final) => `Gran Premio ${DE[partes(circuitoDe(Math.floor(final / 2)).v).forma]}`
 

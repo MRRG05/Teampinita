@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { COLOR, MAX_APUESTAS, PAGO, PREMIO_MAX, REGALOS, RENOS, TIPOS, TURNO, acierta, correr, decirApuesta, lugar, pinta, premio, regalo, tiempos } from '../carreras'
-import { RONDAS } from '../granPremio'
+import { PISTA, RONDAS } from '../granPremio'
 import { ICONO } from '../carrerasCoches'
 import { pistaSon } from '../carrerasSon'
 import { Avatar, faceSrc } from '../caras'
@@ -85,7 +85,7 @@ export default function Carreras({ A, me, d, reload, setHold, inicial, saltar })
   return (
     <>
       <div className={`cs-felt cr ${c.tipo}`}>
-        <div className="cs-close"><b>{ronda ? <>{ronda.icon} {ronda.name}<small>{name}{tiempo && ` · ${tiempo}`}</small></> : <>{coches ? '🏎️' : '🦌'} {name}{tiempo && <small>{tiempo}</small>}</>}</b><span>{fase === 'apuestas' ? `Cierra en ${reloj(APUESTA - x)}` : fase === 'podio' && ronda?.final ? 'Se acabó' : fase === 'podio' ? `Otra en ${reloj(TURNO - x)}` : '🔴 En directo'}</span></div>
+        <div className="cs-close"><b>{ronda ? <>{ronda.icon} {ronda.name}<small>{name}{tiempo && ` · ${tiempo}`}</small></> : <>{coches ? '🏎️' : '🦌'} {name}{tiempo && <small>{tiempo}</small>}</>}</b><span>{fase === 'apuestas' ? `Cierra en ${reloj(APUESTA - x)}` : fase === 'podio' && (ronda?.final || c.extra) ? 'Se acabó' : fase === 'podio' ? `Otra en ${reloj(TURNO - x)}` : '🔴 En directo'}</span></div>
         <div className={`cr-tele ${fase === 'apuestas' ? 'corta' : ''} ${arriba ? 'arriba' : ''}`} ref={tele}>
           <Tele {...P} seg={seg} />
           <Rotulos {...P} />
@@ -93,9 +93,10 @@ export default function Carreras({ A, me, d, reload, setHold, inicial, saltar })
           {fase === 'podio' && carrera && <Podio {...P} />}
         </div>
         {(fase === 'salida' || fase === 'carrera') && <><Voz {...P} /><Clasificacion {...P} /></>}
+        {fase === 'apuestas' && c.bote > 0 && <p className="gp-bote"><span>Bote para quien acierte quién gana</span><Pin n={c.bote} /></p>}
         {fase === 'apuestas' && <Mesa key={c.slot} {...P} saldo={saldo} apostar={apostar} />}
         {fase !== 'apuestas' && <Apostado {...P} />}
-        {saltar && (fase === 'apuestas' ? x < APUESTA - 3 : fase === 'podio') && <button className="cr-salta" onClick={salta}>⏩ {fase === 'podio' ? (ronda?.final ? 'Ver cómo queda el día' : 'Siguiente carrera') : 'No esperar: ¡que salgan ya!'}<small>Solo en el ensayo</small></button>}
+        {saltar && (fase === 'apuestas' ? x < APUESTA - 3 : fase === 'podio') && <button className="cr-salta" onClick={salta}>⏩ {fase === 'podio' ? (c.extra ? 'Volver' : ronda?.final ? 'Ver cómo queda el día' : 'Siguiente carrera') : 'No esperar: ¡que salgan ya!'}<small>Solo en el ensayo</small></button>}
       </div>
       {fase === 'apuestas' && c.apuestas.length > 0 && <div className="panel"><h3>Lo que se cuece en la grada</h3><Lista {...P} bets={c.apuestas} /></div>}
       {!ronda && <><div className="panel">
@@ -194,7 +195,7 @@ export function Mesa({ c, d, nom, mias, saldo, apostar }) {
   const dichos = useMemo(() => pinta(c.tipo, c.corren, c.slot), [c.slot]), T = TIPOS[kind], par = kind === 'pareja', lista = sel.length === (par ? 2 : 1)
   const cuotaPar = (a, b) => c.parejas.find((p) => p[0] === Math.min(a, b) && p[1] === Math.max(a, b))?.[2]
   const odds = !lista ? null : par ? cuotaPar(...sel) : c.corren.find((q) => q.n === sel[0])[kind]
-  const max = odds ? Math.min(100, saldo, Math.floor(PREMIO_MAX / odds / 10) * 10) : 0, bet = [100, 50, 20, 10].find((n) => n <= Math.min(stake, max)) || 0
+  const tope = c.extra ? PISTA.apuesta : 100, max = odds ? Math.min(tope, saldo, Math.floor((c.extra ? PISTA.premio : PREMIO_MAX) / odds / 10) * 10) : 0, bet = [100, 50, 20, 10].find((n) => n <= Math.min(stake, max)) || 0
   const toca = (n) => { sfx.tap(); setSel(sel.includes(n) ? sel.filter((y) => y !== n) : par ? [...sel, n].slice(-2) : [n]) }
   const pie = (q) => (!par ? q[kind] && fmtCuota(q[kind]) : sel.length === 1 && sel[0] !== q.n ? fmtCuota(cuotaPar(sel[0], q.n)) : sel.includes(q.n) ? '✓' : '')
   async function manda() { setBusy(true); if (await apostar(kind, sel[0], sel[1] ?? null, bet)) setSel([]); setBusy(false) }
@@ -213,7 +214,7 @@ export function Mesa({ c, d, nom, mias, saldo, apostar }) {
       </div>
       {lista && odds && mias.length < MAX_APUESTAS && (
         <div className="cs-bet"><p><b>{decirApuesta(modo(c), { kind, a: sel[0], b: sel[1] }, nom)}</b> <em>{fmtCuota(odds)}</em></p>
-          <Fichas value={bet} onChange={setStake} max={max} opts={[10, 20, 50, 100]} todo={false} />
+          <Fichas value={bet} onChange={setStake} max={max} opts={[10, 20, 50, 100].filter((n) => n <= tope)} todo={false} />
           <button className="cs-go" disabled={busy || !bet} onClick={manda}>{!bet ? 'No te llegan las piñitas' : <>Apostar {bet}<small>Si aciertas, cobras {premio({ stake: bet, odds })}{c.quedan > 0 && ` + ${regalo({ stake: bet, odds, regalo: true })} de regalo`}</small></>}</button></div>)}
       {lista && mias.length >= MAX_APUESTAS && <p className="cs-ask">Ya llevas {MAX_APUESTAS} apuestas en esta carrera. ¡A mirar!</p>}
       {!lista && mias.length > 0 && <div className="cr-llevo">{mias.map((b, i) => <p key={i}>🎟️ {decirApuesta(modo(c), b, nom)} <b>{b.stake} a {fmtCuota(b.odds)}</b></p>)}</div>}
