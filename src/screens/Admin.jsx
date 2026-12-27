@@ -50,6 +50,22 @@ export default function Admin({ A }) {
 
       <Players A={A} o={o} load={load} pinsText={pinsText} />
       <Bonus A={A} o={o} load={load} />
+      <Copias A={A} />
+    </div>
+  )
+}
+
+// La copia de cada noche (supabase/125_copias.sql). Se avisa si lleva más de un día sin hacerse
+function Copias({ A }) {
+  const [c, setC] = useState(null)
+  useEffect(() => { A.adminCopias().then(setC).catch(() => {}) }, [])
+  if (!c) return null
+  const vieja = !c.ultima || Date.now() - Date.parse(c.ultima) > 26 * 3600e3
+  return (
+    <div className="panel">
+      <h3>💾 Copia de seguridad</h3>
+      <p>{vieja ? '⚠️ ' : '✅ '}{c.ultima ? `La última es del ${new Date(c.ultima).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.` : 'Todavía no hay ninguna.'}{vieja && c.ultima && ' Esta noche no se ha hecho: díselo a Claude.'}</p>
+      <p className="hint">Se hace sola cada noche y se guardan las 14 últimas{c.noches > 0 && `. Ahora hay ${c.noches}, y ocupan ${(c.kb / 1024).toLocaleString('es-ES', { maximumFractionDigits: 1 })} MB`}.</p>
     </div>
   )
 }
