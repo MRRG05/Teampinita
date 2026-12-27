@@ -11,108 +11,139 @@ async function insiste(f, pausas) {
   return f()
 }
 
-// Trivial con reloj, dentro de «Hoy»: las preguntas no se ven hasta abrirlas
-export function TrivialPanel({ data, tester, cerrado, onPlay }) {
-  const { secs, open } = data.trivia_reloj, total = data.trivia.length, mias = data.my_answers || {}
-  const hechas = Object.keys(mias).length, fin = hechas >= total
+// Trivial estilo Pasapalabra, dentro de «Hoy»: las preguntas no se ven hasta empezar y hay un solo reloj para todas
+export function TrivialPanel({ A, data, tester, reload, onPlay }) {
+  const { secs, left } = data.trivia_reloj, total = data.trivia.length, mias = data.my_answers || {}
+  const fin = Object.keys(mias).length >= total, empezado = left != null && !fin, agotado = empezado && left <= 0
+  // Se le acabó el tiempo con la app cerrada: el servidor apunta lo que faltaba como sin contestar
+  useEffect(() => { if (agotado) A.triviaOpen().then(reload, () => {}) }, [agotado])
   return (
     <div id="trivial" className="panel tv">
       <h3>🧠 Trivial del día <small>· 2 puntos por acierto</small></h3>
       <div className="tvr-fila">
         {data.trivia.map((_, n) => {
-          const m = mias[n]
-          return <div key={n} className={`tvr-q ${m == null ? '' : m < 0 ? 'tarde' : 'ok'}`}><b>{n + 1}</b><span>{m == null ? (open === n ? '⏳ A medias' : '🔒 Oculta') : m < 0 ? '⏰ Sin tiempo' : '✅ Contestada'}</span></div>
+          const m = mias[n], tarde = m < 0 || (m == null && agotado)
+          return <div key={n} className={`tvr-q ${tarde ? 'tarde' : m == null ? '' : 'ok'}`}><b>{n + 1}</b><span>{tarde ? '⏰ Sin tiempo' : m == null ? '🔒 Oculta' : '✅ Contestada'}</span></div>
         })}
       </div>
-      {fin ? <p className="hint">¡Trivial completado! Las preguntas y las respuestas correctas se ven tras la gala.</p>
-        : <p className="hint">Hazlo cuando quieras, pero con reloj: cada pregunta está oculta hasta que la abres y tienes {secs} segundos para contestarla.</p>}
-      {(!fin || tester) && <button className="btn primary big" disabled={cerrado} onClick={() => onPlay(fin ? 0 : open ?? hechas, open != null)}>{fin ? '🕵️ Repetir (modo pruebas)' : open != null ? `⏳ Seguir con la ${open + 1}: el reloj corre` : hechas ? `▶️ Seguir con la pregunta ${hechas + 1}` : '▶️ Empezar el trivial'}</button>}
+      {fin || agotado ? <p className="hint">¡Trivial terminado! Las preguntas y las respuestas correctas se ven tras la gala.</p>
+        : <p className="hint">Hazlo cuando quieras, pero de una vez: al empezar se destapan las {total} preguntas y tienes {secs} segundos para todas.</p>}
+      {((!fin && !agotado) || tester) && <button className="btn primary big" onClick={() => onPlay(empezado && !agotado)}>{fin || agotado ? '🕵️ Repetir (modo pruebas)' : empezado ? '⏳ Seguir: el reloj corre' : '▶️ Empezar el trivial'}</button>}
     </div>
   )
 }
 
-export function TrivialJuego({ A, desde, directo, total, secs, onClose }) {
-  const [n, setN] = useState(desde)
-  const [fase, setFase] = useState('lista') // lista → abriendo → pregunta → guardando → hecha
-  const [p, setP] = useState(null) // { q, o, h, hasta, secs }
-  const [queda, setQueda] = useState(0)
-  const [nota, setNota] = useState(null) // cómo acabó la anterior: 'ok' o 'tarde'
-  const [elegida, setElegida] = useState(null)
-  const ocupado = useRef(false), vivo = useRef(true)
+const R = 60, VUELTA = 2 * Math.PI * R
+function Rosco({ total, queda, secs, dadas, pasadas, actual }) {
+  const s = Math.ceil(queda)
+  return (
+    <div className={`rosco ${s <= 10 ? 'prisa' : ''}`} role="timer" aria-label={`Quedan ${s} segundos`}>
+      <svg viewBox="0 0 148 148" aria-hidden="true"><circle cx="74" cy="74" r={R} /><circle cx="74" cy="74" r={R} strokeDasharray={VUELTA} strokeDashoffset={VUELTA * (1 - Math.min(1, queda / secs))} /></svg>
+      <strong>{s}</strong>
+      {Array.from({ length: total }, (_, n) => {
+        const g = (-90 + (n * 360) / total) * (Math.PI / 180), d = dadas[n]
+        return <span key={n} className={`${d == null ? (pasadas.includes(n) ? 'pasa' : '') : d < 0 ? 'no' : 'ya'} ${n === actual ? 'aqui' : ''}`} style={{ transform: `translate(${Math.cos(g) * R}px, ${Math.sin(g) * R}px)` }}>{n + 1}</span>
+      })}
+    </div>
+  )
+}
+
+export function TrivialJuego({ A, directo, total, secs, onClose }) {
+  const [fase, setFase] = useState(directo ? 'abriendo' : 'lista') // lista → abriendo → juego → cerrando → fin
+  const [p, setP] = useState(null) // { qs, secs, hasta }
+  const [queda, setQueda] = useState(secs)
+  const [dadas, setDadas] = useState({}) // pregunta → opción elegida
+  const [cola, setCola] = useState([]) // preguntas por contestar; «pasapalabra» manda la primera al final
+  const [pasadas, setPasadas] = useState([])
+  const envios = useRef([]), abriendo = useRef(false), cerrado = useRef(false), vivo = useRef(true), ultimo = useRef(0)
   useEffect(() => { vivo.current = true; return () => { vivo.current = false } }, [])
 
-  async function abrir(k) {
-    if (ocupado.current) return
-    ocupado.current = true
-    setN(k); setFase('abriendo'); setElegida(null)
+  async function abrir() {
+    if (abriendo.current) return
+    abriendo.current = true; setFase('abriendo')
     try {
-      const r = await insiste(() => A.triviaOpen(k), [400, 1200, 2500])
+      const r = await insiste(() => A.triviaOpen(), [400, 1200, 2500])
       if (!vivo.current) return
-      if (!r.q) { setNota('tarde'); setFase('hecha'); return }
-      setP({ ...r, hasta: Date.now() + r.left * 1000 }); setQueda(r.left); setFase('pregunta'); sfx.go()
+      if (!r.qs) { setQueda(0); setFase('fin'); return }
+      const quedan = r.qs.map((_, n) => n).filter((n) => r.mias[n] == null)
+      setDadas(Object.fromEntries(Object.entries(r.mias))); setCola(quedan)
+      setP({ qs: r.qs, secs: r.secs, hasta: Date.now() + r.left * 1000 }); setQueda(r.left)
+      setFase(quedan.length ? 'juego' : 'fin'); sfx.go()
     } catch (e) {
-      if (vivo.current) { onClose(); notify(e.code === 'P0001' ? e.message : 'No hay conexión. Vuelve a entrar cuanto antes: si la pregunta ha llegado a abrirse, su reloj sigue corriendo.') }
-    } finally { ocupado.current = false }
+      if (vivo.current) { onClose(); notify(e.code === 'P0001' ? e.message : 'No hay conexión. Vuelve a entrar cuanto antes: si el trivial ha llegado a empezar, su reloj sigue corriendo.') }
+    } finally { abriendo.current = false }
   }
-  useEffect(() => { if (directo) abrir(desde) }, [])
+  useEffect(() => { if (directo) abrir() }, [])
 
-  async function contestar(i) {
-    if (ocupado.current) return
-    ocupado.current = true
-    setElegida(i); setFase('guardando')
-    if (i < 0) sfx.bad(); else sfx.tap()
-    let bien = i >= 0
-    try { await insiste(() => A.answer(i, n), [500, 1500, 3000]) }
-    catch (e) {
-      // «Ya respondiste»: el envío anterior sí llegó
-      if (!/ya respondiste/i.test(e.message)) { bien = false; if (vivo.current) { onClose(); notify(e.code === 'P0001' ? e.message : 'No se ha podido guardar la respuesta: no hay conexión.') } return }
-    } finally { ocupado.current = false }
-    if (vivo.current) { setP(null); setNota(bien ? 'ok' : 'tarde'); setFase('hecha') }
+  // Espera a que salgan las respuestas y, si se acabó el tiempo, el servidor cierra lo que faltaba
+  async function cerrar(aTiempo) {
+    if (cerrado.current) return
+    cerrado.current = true; setFase('cerrando')
+    if (aTiempo) sfx.star(); else sfx.bad()
+    const mal = (await Promise.all(envios.current)).filter(Boolean)
+    if (!aTiempo) await insiste(() => A.triviaOpen(), [600, 1500]).catch(() => {})
+    if (!vivo.current) return
+    setFase('fin')
+    if (mal.length) notify(mal[0])
   }
 
-  const ultimo = useRef(0)
+  function contestar(i) {
+    const n = cola[0]
+    if (fase !== 'juego' || n == null || Date.now() >= p.hasta) return
+    sfx.tap()
+    // Se envía sin esperar, para no gastar reloj. «Ya respondiste» = el envío anterior sí llegó
+    envios.current.push(insiste(() => A.answer(i, n), [500, 1500, 3000]).then(() => null, (e) => (/ya respondiste/i.test(e.message) ? null : e.code === 'P0001' ? e.message : `No se ha podido guardar la respuesta ${n + 1}: no hay conexión.`)))
+    const resto = cola.slice(1)
+    setDadas((d) => ({ ...d, [n]: i })); setCola(resto)
+    if (!resto.length) cerrar(true)
+  }
+  const pasar = () => { sfx.flip(); setPasadas((x) => [...new Set([...x, cola[0]])]); setCola(([a, ...r]) => [...r, a]) }
+
   useEffect(() => {
-    if (fase !== 'pregunta') return
+    if (fase !== 'juego') return
     const t = setInterval(() => {
       const q = Math.max(0, (p.hasta - Date.now()) / 1000), s = Math.ceil(q)
       setQueda(q)
-      if (s <= 5 && s > 0 && s !== ultimo.current) sfx.tap()
+      if (s <= 10 && s > 0 && s !== ultimo.current) sfx.tap()
       ultimo.current = s
-      if (q <= 0) { clearInterval(t); contestar(-1) }
+      if (q <= 0) { clearInterval(t); cerrar(false) }
     }, 100)
     return () => clearInterval(t)
   }, [fase, p])
 
-  const fin = fase === 'hecha' && n + 1 >= total
+  const n = cola[0], q = p?.qs[n], hechas = Object.values(dadas).filter((x) => x >= 0).length
+  const rosco = (d) => <Rosco total={total} queda={queda} secs={p?.secs || secs} dadas={d} pasadas={pasadas} actual={fase === 'juego' ? n : -1} />
   return (
     <div className="playing tvr">
       <SinAtras />
-      <div className="playing-bar">🧠 Trivial · pregunta {n + 1} de {total}</div>
-      {(fase === 'pregunta' || fase === 'guardando') && p && (
+      <div className="playing-bar">🧠 Trivial del día</div>
+      {fase === 'juego' && q && (
         <div className="tvr-juego">
-          <div className={`tvr-reloj ${queda <= 5 ? 'prisa' : ''}`} role="timer" aria-label={`Quedan ${Math.ceil(queda)} segundos`}><b>{Math.ceil(queda)}</b><i><u style={{ width: `${Math.min(100, (queda / p.secs) * 100)}%` }} /></i></div>
-          <p className="tvr-texto">{p.q}</p>
-          <div className="tvr-ops">{(p.o || []).map((o, i) => <button key={i} className={elegida === i ? 'on' : ''} disabled={fase !== 'pregunta'} onClick={() => contestar(i)}>{o}</button>)}</div>
-          <p className="tvr-pie">{fase === 'guardando' ? 'Guardando…' : 'Lo primero que toques es tu respuesta.'}</p>
+          {rosco(dadas)}
+          <div className="tvr-carta" key={`${n}-${cola.length}`}>
+            <p className="tvr-texto">{q.q}</p>
+            <div className="tvr-ops">{(q.o || []).map((o, i) => <button key={i} onClick={() => contestar(i)}>{o}</button>)}</div>
+          </div>
+          {cola.length > 1 ? <button className="tvr-pasa" onClick={pasar}>Pasapalabra</button> : <p className="tvr-pie">Es la última que te queda.</p>}
         </div>
       )}
-      {fase === 'abriendo' && <div className="tvr-centro"><p>Abriendo la pregunta…</p></div>}
-      {fase === 'lista' && !directo && (
+      {(fase === 'abriendo' || fase === 'cerrando') && <div className="tvr-centro">{fase === 'cerrando' && rosco(dadas)}<p>{fase === 'abriendo' ? 'Preparando las preguntas…' : 'Guardando tus respuestas…'}</p></div>}
+      {fase === 'lista' && (
         <div className="tvr-centro">
-          <div className="emoji-xl">⏱️</div>
-          <h2>{secs} segundos por pregunta</h2>
-          <p>Al abrir una pregunta empieza a correr el reloj, y no se para aunque salgas de la app. Entre una y otra puedes descansar.</p>
-          <button className="btn primary big" onClick={() => abrir(n)}>Abrir la pregunta {n + 1}</button>
+          {rosco({})}
+          <h2>{total} preguntas, {secs} segundos</h2>
+          <p>Lo primero que toques es tu respuesta. Si dudas, di «pasapalabra» y vuelves a ella al final.</p>
+          <p>El reloj no se para aunque salgas de la app.</p>
+          <button className="btn primary big" onClick={abrir}>¡Empezar!</button>
           <button className="tvr-luego" onClick={onClose}>Ahora no</button>
         </div>
       )}
-      {fase === 'hecha' && (
+      {fase === 'fin' && (
         <div className="tvr-centro">
-          <div className="emoji-xl">{nota === 'ok' ? '🔒' : '⏰'}</div>
-          <h2>{nota === 'ok' ? 'Respuesta guardada' : 'Se acabó el tiempo'}</h2>
-          <p>{fin ? 'Has terminado el trivial. Las respuestas correctas se ven tras la gala.' : nota === 'ok' ? 'Las correctas se ven tras la gala.' : 'Esta se queda sin contestar.'}</p>
-          {fin ? <button className="btn primary big" onClick={onClose}>Terminar</button>
-            : <><button className="btn primary big" onClick={() => abrir(n + 1)}>Abrir la pregunta {n + 2}</button><button className="tvr-luego" onClick={onClose}>Seguir más tarde</button></>}
+          {rosco(Object.fromEntries(Array.from({ length: total }, (_, k) => [k, dadas[k] ?? -1])))}
+          <h2>{hechas >= total ? '¡Rosco completado!' : '¡Tiempo!'}</h2>
+          <p>{hechas >= total ? `Te han sobrado ${Math.ceil(queda)} segundos.` : `Has contestado ${hechas} de ${total}.`} Las respuestas correctas se ven tras la gala.</p>
+          <button className="btn primary big" onClick={onClose}>Terminar</button>
         </div>
       )}
     </div>

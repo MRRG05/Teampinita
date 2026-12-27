@@ -22,7 +22,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   const ready = open && (!dayKey || galaFor === dayKey)
   const [err, setErr] = useState('')
   const [playing, setPlaying] = useState(null) // {attempt_id, seed, kind, n}
-  const [trivial, setTrivial] = useState(null) // trivial con reloj en marcha: { desde, directo }
+  const [trivial, setTrivial] = useState(null) // trivial con reloj abierto: { directo }
   const [result, setResult] = useState(null)
   const [tease, setTease] = useState(null) // { next, offset } → el juego siguiente, sin decir de quién es
   const opens = tease?.next && new Date(tease.next.opens_at).getTime()
@@ -226,7 +226,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
       <GameCard slot={1} G={G} tries={triesOf(1)} atts={atts} busy={busy} play={play} tester={me.tester} />
       {G2 && <GameCard slot={2} G={G2} tries={triesOf(2)} atts={atts} busy={busy} play={play} tester={me.tester} />}
 
-      {(data.trivia || []).length > 0 && data.trivia_reloj && <TrivialPanel data={data} tester={me.tester} onPlay={(desde, directo) => setTrivial({ desde, directo })} />}
+      {(data.trivia || []).length > 0 && data.trivia_reloj && <TrivialPanel A={A} data={data} tester={me.tester} reload={load} onPlay={(directo) => setTrivial({ directo })} />}
       {(data.trivia || []).length > 0 && !data.trivia_reloj && (
         <div id="trivial" className="panel tv">
           <h3>🧠 Trivial del día <small>· 2 puntos por acierto</small></h3>
