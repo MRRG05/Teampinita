@@ -1,0 +1,91 @@
+// Dibujos del Murdokupiña: el plano de cada caso (suelos, paredes y muebles) y los dos de siempre, ??? y el becario.
+// Van como imagen (data URI): el modo oscuro forzado de algunos móviles cambia los colores del SVG suelto.
+import { pisable } from './murdoku.js'
+
+const cache = {}
+const uri = (k, f) => (cache[k] ||= `data:image/svg+xml,${encodeURIComponent(f())}`)
+const svg = (box, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${body}</svg>`
+const G = (w) => `stroke="#3b2618" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`
+const T = G(2.2)
+const N = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('')
+const caja = (x, y, w, h, r, c, x2 = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" ${T} ${x2}/>`
+const som = (x, y, rx, ry = 4) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#2a1408" opacity=".2"/>`
+
+// Cada mueble se dibuja en una casilla de 64 x 64 (o varias a lo ancho: W). La franja de arriba, hasta 14, se deja libre para el nombre de la sala
+const DIBUJO = {
+  silla: () => `${som(32, 59, 19)}<path d="M17 58 V46 M47 58 V46" ${G(5)}/>${caja(15, 15, 34, 30, 8, '#c9803f')}<path d="M24 20 V40 M32 20 V40 M40 20 V40" stroke="#8f5422" stroke-width="3"/>${caja(12, 40, 40, 11, 5, '#e9a45c')}`,
+  sofa: (W) => `${som(W / 2, 59, W / 2 - 6)}${caja(8, 16, W - 16, 30, 10, '#d9485f')}<path d="M${W / 2} 20 V42" stroke="#9d2238" stroke-width="2.200"/>${caja(4, 28, 13, 28, 6, '#ef6a7e')}${caja(W - 17, 28, 13, 28, 6, '#ef6a7e')}${caja(15, 40, W - 30, 15, 5, '#f58a99')}`,
+  sillon: () => `${som(32, 60, 26)}${caja(10, 14, 44, 38, 14, '#5b2a7a')}<path d="M18 22 Q32 14 46 22" stroke="#8c55b0" stroke-width="3" fill="none"/>${caja(5, 32, 13, 26, 6, '#7a3fa0')}${caja(46, 32, 13, 26, 6, '#7a3fa0')}${caja(16, 42, 32, 15, 5, '#a066c8')}`,
+  alfombra: (W) => `<path d="M8 20 H${W - 8} L${W - 4} 58 H4Z" fill="#c4304a" ${T}/><path d="M13 25 H${W - 13} L${W - 10} 53 H10Z" fill="none" stroke="#ffd98a" stroke-width="2.600"/>${N(Math.round(W / 64), (i) => `<path d="M${22 + i * 64} 39 l10 -8 l10 8 l-10 8Z" fill="#ffd98a"/>`)}`,
+  cama: (W) => `${som(W / 2, 60, W / 2 - 5)}${caja(4, 16, W - 8, 42, 7, '#a86a3a')}${caja(9, 20, W - 18, 34, 6, '#fff7ea')}${caja(12, 24, 22, 26, 6, '#ffffff')}${caja(38, 20, W - 47, 34, 6, '#5aa7d8')}<path d="M46 20 V54" stroke="#2f7cae" stroke-width="3"/>`,
+  camilla: (W) => `${som(W / 2, 60, W / 2 - 8)}<path d="M14 58 V44 M${W - 14} 58 V44" ${G(4)}/>${caja(6, 20, W - 12, 28, 8, '#dff3f1')}${caja(10, 24, 16, 20, 6, '#fff')}<path d="M${W - 24} 24 V44" stroke="#58b3a7" stroke-width="4"/>`,
+  banco: () => `${som(32, 59, 25)}<path d="M13 58 V44 M51 58 V44" ${G(5)}/>${caja(5, 17, 54, 9, 4, '#8fbf6a')}${caja(5, 28, 54, 9, 4, '#8fbf6a')}${caja(3, 41, 58, 10, 4, '#b4dc8c')}`,
+  charco: () => `<path d="M8 40 Q4 24 22 24 Q34 14 46 24 Q62 26 56 42 Q58 56 38 55 Q18 60 8 40Z" fill="#6cc4ee" stroke="#2f86b8" stroke-width="2.200"/><path d="M18 35 Q26 29 36 31 M34 47 Q42 48 47 42" stroke="#e4f8ff" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  mesa: (W) => `${som(W / 2, 60, W / 2 - 7)}<path d="M13 58 V34 M${W - 13} 58 V34" ${G(6)}/>${caja(4, 22, W - 8, 17, 6, '#b9713a')}<path d="M10 28 H${W - 14}" stroke="#e3a467" stroke-width="3" stroke-linecap="round"/><circle cx="${W / 2}" cy="22" r="6" fill="#fff" ${T}/><path d="M${W / 2 - 3} 17 q3 -5 6 0" stroke="#d9485f" stroke-width="3" fill="none"/>`,
+  planta: () => `${som(32, 60, 14)}<path d="M32 42 Q10 40 11 22 Q26 22 32 40 Q30 18 40 13 Q50 24 33 42 Q40 26 55 28 Q53 42 32 43Z" fill="#43a55b" ${T}/><path d="M19 42 H45 L41 60 H23Z" fill="#dd7a45" ${T}/>`,
+  arbol: () => `${som(32, 61, 16)}${caja(27, 50, 10, 10, 2, '#7a4a24')}<path d="M32 12 L44 27 H39 L50 40 H44 L56 53 H8 L20 40 H14 L25 27 H20Z" fill="#1f8a4c" ${T}/><circle cx="26" cy="35" r="3.500" fill="#ff5a6e"/><circle cx="39" cy="44" r="3.500" fill="#ffd45a"/><circle cx="21" cy="48" r="3.500" fill="#7fd3ff"/><path d="M32 6 l2.500 5 l5.500 .6 l-4 3.800 l1 5.400 l-5 -2.700 l-5 2.700 l1 -5.400 l-4 -3.800 l5.500 -.6Z" fill="#ffd45a" stroke="#a96c00" stroke-width="1.200"/>`,
+  estante: () => `${som(32, 61, 25)}${caja(7, 14, 50, 46, 4, '#9a5f30')}<path d="M11 18 H53 V34 H11Z M11 39 H53 V56 H11Z" fill="#5f3617"/>${[['#e8505f', 13, 20, 14], ['#ffd45a', 20, 22, 12], ['#5aa7d8', 27, 19, 15], ['#6fc07a', 40, 21, 13], ['#fff', 14, 43, 13], ['#d98ad8', 26, 42, 14], ['#ffa552', 34, 44, 12], ['#5aa7d8', 44, 41, 15]].map(([c, x, y, h]) => `<rect x="${x}" y="${y}" width="6" height="${h}" fill="${c}"/>`).join('')}`,
+  tele: () => `${som(32, 61, 22)}${caja(20, 50, 24, 9, 3, '#6b4324')}${caja(5, 15, 54, 36, 5, '#23202b')}<rect x="10" y="20" width="44" height="26" rx="2" fill="#4fc3e8"/><path d="M10 40 L24 28 L34 38 L42 31 L54 42 V46 H10Z" fill="#fff"/><circle cx="45" cy="26" r="3.500" fill="#ffe27a"/>`,
+  caja: () => `${som(32, 61, 23)}${caja(9, 24, 46, 35, 3, '#d9a15e')}<path d="M9 24 L16 15 H48 L55 24Z" fill="#efc083" ${T}/><rect x="27" y="15" width="10" height="24" fill="#c4304a"/><path d="M15 50 h9 M15 54 h6" stroke="#8a5a28" stroke-width="2"/>`,
+  nevera: () => `${som(32, 61, 18)}${caja(14, 13, 36, 47, 6, '#e9f3fa')}<path d="M14 31 H50" stroke="#3b2618" stroke-width="2"/><path d="M20 20 V26 M20 36 V46" stroke="#7d93a5" stroke-width="4" stroke-linecap="round"/><rect x="33" y="35" width="10" height="9" fill="#ffe27a"/><circle cx="38" cy="22" r="3" fill="#ff5a6e"/>`,
+  mostrador: (W) => `${som(W / 2, 61, W / 2 - 4)}${caja(4, 28, W - 8, 31, 4, '#a5622f')}${N(Math.round(W / 24), (i) => `<rect x="${10 + i * ((W - 18) / Math.round(W / 24))}" y="36" width="${(W - 18) / Math.round(W / 24) - 5}" height="17" rx="2" fill="#c98148"/>`)}${caja(2, 20, W - 4, 11, 4, '#f0c78c')}${caja(W - 28, 12, 17, 12, 3, '#6d7f92')}`,
+  camion: (W) => `${som(W / 2, 61, W / 2 - 5)}${caja(4, 18, W - 48, 34, 5, '#d9213b')}${caja(W - 48, 14, 44, 38, 7, '#ee3b54')}<path d="M${W - 38} 20 H${W - 16} L${W - 10} 34 H${W - 38}Z" fill="#bfe9ff" ${T}/><rect x="4" y="38" width="${W - 8}" height="5" fill="#fff"/><path d="M12 24 H${W - 58} M12 31 H${W - 58} ${N(Math.floor((W - 70) / 14), (i) => `M${18 + i * 14} 24 V31 `)}" stroke="#ffe9a8" stroke-width="3"/>${caja(W - 34, 9, 14, 6, 3, '#4fc3ff')}${[24, W - 26].map((x) => `<circle cx="${x}" cy="53" r="8" fill="#23202b"/><circle cx="${x}" cy="53" r="3.500" fill="#c9ced6"/>`).join('')}`,
+  manguera: () => `${som(32, 59, 22)}<circle cx="31" cy="38" r="18" fill="none" stroke="#3b2618" stroke-width="10"/><circle cx="31" cy="38" r="18" fill="none" stroke="#e8505f" stroke-width="6"/><circle cx="31" cy="38" r="9" fill="none" stroke="#3b2618" stroke-width="8"/><circle cx="31" cy="38" r="9" fill="none" stroke="#e8505f" stroke-width="4.500"/><path d="M47 47 L57 55" stroke="#3b2618" stroke-width="10" stroke-linecap="round"/><path d="M50 49 L57 55" stroke="#ffd45a" stroke-width="6" stroke-linecap="round"/>`,
+  maleta: () => `${som(32, 61, 21)}<path d="M23 24 V14 H41 V24" ${G(4.5)} fill="none"/>${caja(9, 23, 46, 35, 6, '#3f8fd0')}<path d="M20 23 V58 M44 23 V58" stroke="#1f5f93" stroke-width="4"/>${caja(26, 33, 13, 10, 2, '#ffd45a')}`,
+  incubadora: () => `${som(32, 61, 21)}${caja(12, 43, 40, 16, 4, '#8fd0c8')}<path d="M9 43 V28 Q9 14 24 14 H40 Q55 14 55 28 V43Z" fill="#dff6ff" ${T}/><circle cx="25" cy="33" r="7" fill="#ffd9be" ${T}/><path d="M31 40 Q34 26 47 33 V42 H31Z" fill="#ffc8dc" ${T}/><path d="M17 20 Q22 17 28 17" stroke="#fff" stroke-width="3" fill="none"/>`,
+  pizarra: () => `${som(32, 61, 21)}<path d="M15 60 L20 46 M49 60 L44 46" ${G(4)}/>${caja(4, 15, 56, 33, 3, '#b9713a')}<rect x="8" y="19" width="48" height="25" fill="#24604a"/><path d="M13 27 H34 M13 33 H28 M40 26 l5 9 l5 -12" stroke="#eafff3" stroke-width="2.400" fill="none" stroke-linecap="round"/>`,
+  ordenador: () => `${som(32, 61, 22)}${caja(5, 46, 54, 7, 3, '#b9713a')}<path d="M11 60 V53 M53 60 V53" ${G(4)}/>${caja(12, 15, 40, 26, 4, '#2d3140')}<rect x="16" y="19" width="32" height="18" fill="#7dffb0"/><path d="M19 24 H34 M19 29 H42 M19 34 H30" stroke="#0c5a30" stroke-width="2"/><path d="M27 46 L30 41 H34 L37 46Z" fill="#c9ced6" ${T}/>`,
+  pino: () => `${som(32, 61, 17)}${caja(27, 46, 10, 14, 2, '#7a4a24')}<path d="M32 9 L50 32 H43 L56 51 H8 L21 32 H14Z" fill="#2e7d4a" ${T}/><path d="M32 9 L41 21 Q32 26 23 21Z M14 32 Q24 38 32 33 Q41 38 50 32 L45 26 H19Z" fill="#fff" opacity=".9"/>`,
+  fuente: () => `${som(32, 61, 27)}<path d="M5 44 H59 Q57 60 32 60 Q7 60 5 44Z" fill="#c9cfd8" ${T}/><ellipse cx="32" cy="44" rx="27" ry="7" fill="#8fdcff" ${T}/>${caja(28, 24, 8, 20, 3, '#dfe3ea')}<path d="M32 24 Q32 12 20 18 Q15 24 16 40 M32 24 Q32 12 44 18 Q49 24 48 40" stroke="#5ab8ea" stroke-width="3.500" fill="none" stroke-linecap="round"/>`,
+  barril: () => `${som(32, 61, 19)}<path d="M15 16 H49 Q57 37 49 59 H15 Q7 37 15 16Z" fill="#b9713a" ${T}/><path d="M12 26 H52 M12 49 H52" stroke="#6d7785" stroke-width="5"/><path d="M26 17 Q22 37 26 58 M38 17 Q42 37 38 58" stroke="#7d4822" stroke-width="2" fill="none"/>`,
+  farolillo: () => `${som(32, 61, 13)}<path d="M32 8 V16 M32 50 V58" stroke="#3b2618" stroke-width="2.500"/><ellipse cx="32" cy="34" rx="21" ry="18" fill="#ff5a4a" ${T}/><path d="M32 16 V52 M22 18 Q15 34 22 50 M42 18 Q49 34 42 50" stroke="#fff" stroke-width="3.500" fill="none" opacity=".85"/><rect x="24" y="13" width="16" height="5" rx="2" fill="#ffd45a" ${T}/><path d="M27 52 V60 M32 52 V62 M37 52 V60" stroke="#ffd45a" stroke-width="2.600"/>`,
+  ruleta: () => `${som(32, 60, 26)}<ellipse cx="32" cy="38" rx="28" ry="22" fill="#7a4320" ${T}/><ellipse cx="32" cy="35" rx="22" ry="16" fill="#1f6b45"/>${N(12, (i) => { const a = i * 0.5236, b = a + 0.5236, p = (r, q, z) => `${(32 + r * Math.cos(z)).toFixed(1)} ${(35 + q * Math.sin(z)).toFixed(1)}`; return `<path d="M32 35 L${p(21, 15, a)} L${p(21, 15, b)}Z" fill="${i % 2 ? '#d9213b' : '#23202b'}"/>` })}<ellipse cx="32" cy="35" rx="9" ry="6.500" fill="#ffc93a" ${T}/><circle cx="45" cy="28" r="3" fill="#fff"/>`,
+  traga: () => `${som(32, 61, 20)}${caja(10, 13, 40, 47, 7, '#d9213b')}<path d="M16 20 H44" stroke="#ffd45a" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 7"/>${caja(15, 26, 30, 14, 2, '#fff')}<path d="M25 26 V40 M35 26 V40" stroke="#3b2618" stroke-width="1.600"/><circle cx="20" cy="33" r="3.500" fill="#ffb41f"/><circle cx="30" cy="33" r="3.500" fill="#ffb41f"/><circle cx="40" cy="33" r="3.500" fill="#ffb41f"/>${caja(18, 47, 24, 7, 3, '#7a0d20')}<path d="M50 36 H56 V22" ${G(3.5)} fill="none"/><circle cx="56" cy="20" r="5" fill="#ffd45a" ${T}/>`,
+  chimenea: () => `${caja(5, 14, 54, 46, 3, '#b5563f')}<path d="M5 24 H59 M5 34 H16 M48 34 H59 M5 44 H16 M48 44 H59 M20 14 V24 M36 14 V24 M50 24 V34" stroke="#7d3324" stroke-width="2"/><path d="M16 60 V38 Q16 29 32 29 Q48 29 48 38 V60Z" fill="#2a1408" ${T}/><path d="M32 59 Q19 57 24 46 Q27 49 28 44 Q29 38 35 35 Q34 42 39 46 Q45 57 32 59Z" fill="#ff8a1f"/><path d="M32 59 Q26 57 30 49 Q37 52 35 58Z" fill="#ffe27a"/>`,
+  lona: (W) => `${som(W / 2, 61, W / 2 - 4)}<path d="M5 60 Q8 40 18 33 Q24 12 ${W / 2 - 8} 15 Q${W / 2 + 4} 8 ${W / 2 + 14} 17 Q${W - 22} 16 ${W - 16} 36 Q${W - 6} 44 ${W - 5} 60 Q${W - 20} 54 ${W - 34} 60 Q${W / 2} 53 ${W / 2 - 14} 60 Q24 54 5 60Z" fill="#6d6a8a" ${T}/><path d="M26 34 Q34 44 30 56 M${W / 2 + 6} 20 Q${W / 2 + 2} 38 ${W / 2 + 10} 54 M${W - 26} 30 Q${W - 34} 42 ${W - 28} 55" stroke="#4a4766" stroke-width="3" fill="none"/><path d="M${W / 2 - 14} 10 q-6 -5 0 -9 M${W / 2 + 16} 11 q6 -5 0 -9" stroke="#fff" stroke-width="3" fill="none" opacity=".75" stroke-linecap="round"/>`,
+  jaula: () => `${som(32, 61, 21)}${caja(9, 52, 46, 8, 3, '#6d7785')}<path d="M11 52 V30 Q11 14 32 14 Q53 14 53 30 V52" fill="#2a2440" fill-opacity=".25" ${T}/><path d="M19 52 V20 M27 52 V15 M37 52 V15 M45 52 V20" stroke="#8d97a5" stroke-width="3.500"/><path d="M11 34 H53" stroke="#8d97a5" stroke-width="3"/>${caja(28, 32, 9, 10, 2, '#ffc93a')}`,
+}
+
+// Suelos: [fondo, color del dibujo, tipo]
+const SUELOS = [['#ffe3b3', '#f1c886', 'tabla'], ['#cfe8f5', '#a9d3e8', 'losa'], ['#d9efc4', '#b6da98', 'punto'], ['#f3d3e4', '#e4b1cd', 'losa'], ['#ddd3f5', '#c1b2ea', 'tabla'], ['#ffd6c2', '#f3b397', 'punto'], ['#cdeee6', '#a0d9cc', 'tabla'], ['#ece6d8', '#d3c9b3', 'losa']]
+export const suelo = (i) => SUELOS[i % SUELOS.length][0]
+const patron = (i) => {
+  const [a, b, t] = SUELOS[i % SUELOS.length]
+  const d = t === 'tabla' ? `<path d="M0 16 H64 M0 32 H64 M0 48 H64 M0 64 H64 M20 0 V16 M48 16 V32 M12 32 V48 M40 48 V64" stroke="${b}" stroke-width="2" fill="none"/>` : t === 'losa' ? `<path d="M0 0 H32 V32 H0Z M32 32 H64 V64 H32Z" fill="${b}" opacity=".55"/>` : N(4, (k) => `<circle cx="${16 + (k % 2) * 32}" cy="${16 + (k >> 1) * 32}" r="3.500" fill="${b}"/>`)
+  return `<pattern id="s${i}" width="64" height="64" patternUnits="userSpaceOnUse"><rect width="64" height="64" fill="${a}"/>${d}</pattern>`
+}
+const corto = (s) => s.replace(/^(el|la|los|las) /, '')
+
+// El plano entero
+export const planoSrc = (c) => uri(`plano-${c.k}-${c.lugar}-${c.salas.join('')}`, () => {
+  const n = c.n, L = n * 64, zs = [...new Set(c.salas.join(''))].sort(), en = (x, y) => c.salas[y]?.[x]
+  let fondo = '', rejilla = '', pared = '', nombres = ''
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const z = en(x, y)
+    fondo += `<rect x="${x * 64}" y="${y * 64}" width="64.500" height="64.500" fill="url(#s${zs.indexOf(z)})"/>`
+    if (x && en(x - 1, y) !== z) pared += `M${x * 64} ${y * 64} V${y * 64 + 64} `; else if (x) rejilla += `M${x * 64} ${y * 64} V${y * 64 + 64} `
+    if (y && en(x, y - 1) !== z) pared += `M${x * 64} ${y * 64} H${x * 64 + 64} `; else if (y) rejilla += `M${x * 64} ${y * 64} H${x * 64 + 64} `
+  }
+  // el nombre, en la hilera más larga de la sala (y la más alta, si empatan)
+  for (const z of zs) {
+    let m = [0, 0, 0]
+    c.salas.forEach((r, y) => { const x = r.indexOf(z), w = r.lastIndexOf(z) - x + 1; if (x >= 0 && w > m[2]) m = [x, y, w] })
+    const t = corto(c.nombres[z]).toUpperCase(), s = Math.min(n > 7 ? 16 : 14, (m[2] * 64 - 10) / (t.length * 0.62))
+    nombres += `<text x="${m[0] * 64 + 6}" y="${m[1] * 64 + 15}" font-size="${s.toFixed(1)}">${t}</text>`
+  }
+  // donde no cabe nadie, el suelo va un poco más oscuro
+  const cosas = c.cosas.map(([k, x, y, w = 1]) => `<g transform="translate(${x * 64} ${y * 64})">${pisable(k) ? '' : `<rect width="${w * 64}" height="64" fill="#4a2c1a" opacity=".13"/>`}${DIBUJO[k](w * 64)}</g>`).join('')
+  return svg(`-5 -5 ${L + 10} ${L + 10}`, `<defs>${zs.map((_, i) => patron(i)).join('')}</defs>${fondo}<path d="${rejilla}" stroke="#7a5a3a" stroke-opacity=".28" stroke-width="1.500"/>${cosas}<path d="${pared}" stroke="#4a2c1a" stroke-width="7" stroke-linecap="round" fill="none"/><path d="${pared}" stroke="#8a5a38" stroke-width="2.500" stroke-linecap="round" fill="none"/><rect x="0" y="0" width="${L}" height="${L}" rx="4" fill="none" stroke="#4a2c1a" stroke-width="9"/>
+<g font-family="system-ui,-apple-system,Roboto,sans-serif" font-weight="800" fill="#4a2c1a" stroke="#fffaf0" stroke-width="3.500" stroke-linejoin="round" paint-order="stroke">${nombres}</g>`)
+})
+export const cosaSrc = (k) => uri(`cosa-${k}`, () => svg('0 6 64 58', DIBUJO[k](64)))
+
+// ??? de cuerpo presente: capucha, ojos rojos y guantes. Nada más, que todavía no se sabe quién es
+export const maloSrc = () => uri('malo', () => svg('0 0 200 200', `<defs><radialGradient id="o"><stop offset="0" stop-color="#ff3a2a" stop-opacity=".75"/><stop offset="1" stop-color="#ff3a2a" stop-opacity="0"/></radialGradient><linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b3470"/><stop offset=".6" stop-color="#17132f"/><stop offset="1" stop-color="#0a0818"/></linearGradient></defs>
+<path d="M12 200 Q14 128 46 106 Q38 24 100 14 Q162 24 154 106 Q186 128 188 200Z" fill="url(#c)" stroke="#8f86d8" stroke-width="3"/><path d="M62 104 Q54 44 100 36 Q146 44 138 104 Q100 130 62 104Z" fill="#05040c"/>
+<circle cx="80" cy="82" r="26" fill="url(#o)"/><circle cx="120" cy="82" r="26" fill="url(#o)"/><path d="M64 74 Q80 74 93 88 Q74 96 64 74Z M136 74 Q120 74 107 88 Q126 96 136 74Z" fill="#ff2b22"/><ellipse cx="81" cy="83" rx="2.600" ry="5" fill="#ffe0a8"/><ellipse cx="119" cy="83" rx="2.600" ry="5" fill="#ffe0a8"/>
+<g fill="#e9e4f7" stroke="#17132f" stroke-width="3"><path d="M44 176 Q38 150 56 148 Q60 138 68 146 Q78 142 78 154 Q90 158 84 172 Q70 190 44 176Z"/><path d="M156 176 Q162 150 144 148 Q140 138 132 146 Q122 142 122 154 Q110 158 116 172 Q130 190 156 176Z"/></g>`))
+export const becarioSrc = () => uri('becario', () => svg('0 0 200 200', `<g stroke="#17301f" stroke-width="4" stroke-linejoin="round"><path d="M46 200 Q46 152 100 150 Q154 152 154 200Z" fill="#2f8a55"/><path d="M36 96 L8 78 Q12 112 42 118Z M164 96 L192 78 Q188 112 158 118Z" fill="#8fce9c"/><ellipse cx="100" cy="108" rx="62" ry="54" fill="#a6dfb0"/><path d="M38 84 Q48 22 112 12 Q150 10 176 46 Q150 40 146 52 Q160 66 162 84 Q100 58 38 84Z" fill="#c4304a"/><path d="M34 92 Q100 58 166 92 L164 76 Q100 44 36 76Z" fill="#fff"/><circle cx="178" cy="50" r="11" fill="#ffd45a"/></g>
+<g fill="#fff" stroke="#17301f" stroke-width="3"><ellipse cx="78" cy="106" rx="15" ry="18"/><ellipse cx="122" cy="106" rx="15" ry="18"/></g><circle cx="81" cy="109" r="7" fill="#17301f"/><circle cx="119" cy="109" r="7" fill="#17301f"/><circle cx="84" cy="106" r="2.500" fill="#fff"/><circle cx="122" cy="106" r="2.500" fill="#fff"/><path d="M86 138 Q100 146 114 136" stroke="#17301f" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="100" cy="124" rx="7" ry="5.500" fill="#7fc08d"/><path d="M74 172 h30 v18 h-30Z" fill="#fff" stroke="#17301f" stroke-width="3"/><path d="M79 178 h20 M79 184 h12" stroke="#8a97a5" stroke-width="2.500"/>`))
+// Frasco de jarabe de fresa: la firma de ???
+export const jarabeSrc = () => uri('jarabe', () => svg('0 0 60 90', `<g ${T}><rect x="20" y="4" width="20" height="14" rx="3" fill="#fff"/><path d="M22 18 H38 V28 Q52 32 52 46 V78 Q52 86 44 86 H16 Q8 86 8 78 V46 Q8 32 22 28Z" fill="#ff7d96"/><rect x="8" y="46" width="44" height="26" fill="#fff7ea"/></g><path d="M30 66 Q20 58 23 53 Q30 49 37 53 Q40 58 30 66Z" fill="#e0283f"/><path d="M25 53 L30 48 L35 53Z" fill="#2f9a4f"/><path d="M15 40 Q17 35 22 34" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`))
