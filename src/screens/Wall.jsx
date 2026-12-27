@@ -8,10 +8,10 @@ import { Trofeo } from './Trofeos'
 const QUICK = ['🔥', '😂', '🤡', '👑', '🧑‍🍳', '🪨 carbón pa ti', 'GG', 'Mañana os reviento']
 const REACTS = ['❤️', '😂', '🔥', '👏', '😱', '🤡']
 export default function Wall({ A, me, trofeos }) {
-  const [msgs, setMsgs] = useState([])
+  const [msgs, setMsgs] = useState(() => A.visto('get_messages') || [])
   const [text, setText] = useState('')
   const [err, setErr] = useState('')
-  const [reacts, setReacts] = useState([]) // { m: mensaje, e: emoji, name, mine }
+  const [reacts, setReacts] = useState(() => A.visto('get_reactions') || []) // { m: mensaje, e: emoji, name, mine }
   const [open, setOpen] = useState(null) // mensaje con el selector abierto
   const looks = useLooks() // colores de mensaje de la tienda
   const end = useRef(null)

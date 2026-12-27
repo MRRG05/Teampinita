@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Muneco } from '../caras'
-import { marcar, vistos } from '../casino'
+import { avisadoHoy, marcarAviso, vistos } from '../casino'
 import { fanfarria } from '../fanfarria'
 import { Titulo } from '../games/portada'
 import { PINITA } from '../tiendaArt'
@@ -11,7 +11,7 @@ import { Maneras } from './Ganar'
 // Más rascas y tiradas: qué se da y por qué. Una vez por persona y móvil, después del estreno del casino y nunca encima de otra cosa
 export default function AnuncioExtras({ d, me, pausa, onOpen }) {
   const [open, setOpen] = useState(false)
-  const v = vistos(me.id), toca = !!d?.extra && !open && !pausa && !!v.anuncio && !v.anuncioExtras
+  const v = vistos(me.id), toca = !!d?.extra && !open && !pausa && !!v.anuncio && !v.anuncioExtras && !avisadoHoy(me.id)
   useEffect(() => {
     if (!toca) return
     const i = setInterval(() => { if (libre()) { setOpen(true); fanfarria.tachan(true) } }, 1200)
@@ -19,7 +19,7 @@ export default function AnuncioExtras({ d, me, pausa, onOpen }) {
   }, [toca])
   useOcupado(open)
   if (!open || !d?.extra) return null
-  const cerrar = (entrar) => { marcar(me.id, 'anuncioExtras', 1); setOpen(false); if (entrar) onOpen() }
+  const cerrar = (entrar) => { marcarAviso(me.id, 'anuncioExtras', 1); setOpen(false); if (entrar) onOpen() }
   const hay = [d.rasca > 0 && `${d.rasca} ${d.rasca === 1 ? 'rasca' : 'rascas'}`, d.traga?.quedan > 0 && `${d.traga.quedan} ${d.traga.quedan === 1 ? 'tirada' : 'tiradas'}`].filter(Boolean).join(' y ')
   return (
     <div className="an gn-an" role="dialog" aria-modal="true" aria-label="Más rascas y tiradas">

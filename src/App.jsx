@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { api, authed, loadSession, saveSession } from './api'
+import { perezoso } from './perezoso'
 import { DialogHost, usePlayingNow } from './ui'
 import { Hackeo, useHackeo } from './hackeo'
 import { Avatar } from './caras'
@@ -16,19 +17,21 @@ import Me from './screens/Me'
 import Cine from './screens/Cine'
 import Gala from './screens/Gala'
 import { FraseDemo } from './screens/Frase'
-import Admin from './screens/Admin'
 import Arcade from './screens/Arcade'
 import EntradaZonas from './zonas/Entrada'
 import { AvisoTrofeos, Entrega, nuevos, useTrofeos } from './screens/Trofeos'
 import { markSeen } from './trofeos'
 import AnuncioCasino from './screens/AnuncioCasino'
-import Novedades from './screens/Novedades'
 import AnuncioExtras from './screens/AnuncioExtras'
 import { AvisoBroma, casinoDot, useCasino } from './screens/CasinoHoy'
 import { editorNuevo } from './screens/Editor'
 import { GAMES, STUDENT_GAMES } from './games'
 
-const Casino = lazy(() => import('./screens/Casino'))
+// Lo que no hace falta para pintar la primera pantalla se descarga después. Si Novedades no llega (justo se ha publicado otra versión), no se anuncia nada y ya está
+const Novedades = lazy(() => import('./screens/Novedades').catch(() => ({ default: () => null })))
+const Admin = lazy(() => import('./screens/Admin'))
+const traeCasino = () => import('./screens/Casino')
+const Casino = perezoso(traeCasino)
 const CasinoDemo = lazy(() => import('./screens/CasinoDemo')) // ensayo con datos inventados: /?casino=1 (o /?muneco=1, directo al editor del muñeco, y /?blackjack=1 o /?poker=1, a esas mesas)
 const FutbolDemo = lazy(() => import('./screens/FutbolDemo')) // ensayo con datos inventados: /?futbol=1
 const CarrerasDemo = lazy(() => import('./screens/CarrerasDemo')) // ensayo con datos inventados: /?carreras=1
@@ -91,7 +94,7 @@ function HackDemo({ q }) {
     return {
       today: async () => ({ today, my_attempts: [], trivia: [], my_answers: {}, status }),
       teaser: async () => ({ now: new Date().toISOString(), next: null }),
-      start: no, answer: no, savePush: no, frase: no,
+      start: no, answer: no, savePush: no, frase: no, visto: () => null,
       finish: () => Promise.reject(new Error('Error de conexión')), // así, si este móvil tiene un resultado real pendiente de enviar, no se pierde
     }
   })
@@ -154,6 +157,7 @@ function Main() {
   // Espera a que acabe la partida en curso y va antes de la portada del día.
   const playing = usePlayingNow()
   const [day, setDay] = useState(null) // día abierto según el servidor; 'final' si se acabó la liga
+  const cambiaDia = (d) => { if (day && d !== day) A.olvida(); setDay(d) } // con el día nuevo, todo se pide otra vez
   const [galaFor, setGalaFor] = useState(null) // último día para el que ya se ha mirado si toca gala
   const [gala, setGala] = useState(null)
   const showGala = (b, auto) => {
@@ -170,7 +174,7 @@ function Main() {
     let alive = true
     const done = () => { if (alive) setGalaFor(day) }
     const late = setTimeout(done, 6000) // sin respuesta: que no se quede sin portada
-    A.board().then(b => { if (alive) showGala(b, true) }).catch(() => {}).finally(() => { clearTimeout(late); done() })
+    A.board(60000).then(b => { if (alive) showGala(b, true) }).catch(() => {}).finally(() => { clearTimeout(late); done() })
     return () => { alive = false; clearTimeout(late) }
   }, [A, day, playing, welcome])
   const [entrega, setEntrega] = useState(null) // trofeos nuevos que se están abriendo
@@ -179,9 +183,9 @@ function Main() {
   useEffect(() => {
     if (!A || !day || galaFor !== day || gala || entrega || playing || tab === 'muro') return
     let alive = true
-    const check = () => { if (document.visibilityState === 'visible') A.board().then(b => { if (alive) showGala(b, true) }).catch(() => {}) }
+    const check = (e, edad = 60000) => { if (document.visibilityState === 'visible') A.board(edad).then(b => { if (alive) showGala(b, true) }).catch(() => {}) }
     check()
-    const end = setTimeout(check, 21 * 60000)
+    const end = setTimeout(() => check(null, 0), 21 * 60000)
     document.addEventListener('visibilitychange', check)
     return () => { alive = false; clearTimeout(end); document.removeEventListener('visibilitychange', check) }
   }, [A, day, galaFor, gala, entrega, playing, tab])
@@ -203,6 +207,8 @@ function Main() {
   const [ir, setIr] = useState(null) // sala en la que se entra: { sala, victima }
   const [irSalon, setIrSalon] = useState(null) // lo que se abre al entrar en el Salón: { day, slot }, { impostor } o { lobo }
   const goCasino = (x) => { setIr(x); setTab('casino') }
+  // Con «Hoy» ya en pantalla, el casino se va descargando solo: al entrar, abre al momento
+  useEffect(() => { if (!casino) return; const t = setTimeout(() => traeCasino().catch(() => {}), 4000); return () => clearTimeout(t) }, [!!casino])
 
   // Puntos rojos en las pestañas: "Hoy" si te queda algo por jugar y "Muro" si hay mensajes nuevos
   useEffect(() => {
@@ -210,8 +216,8 @@ function Main() {
     let alive = true
     const check = () => {
       if (document.visibilityState !== 'visible') return
-      A.today().then(d => { if (alive) setHoy(d.today); const p = pendingToday(d); alive && setDots(x => ({ ...x, hoy: !me.tester && d.today?.counts !== false && !!p?.left })) }).catch(() => {})
-      A.messages().then(m => {
+      A.today(20000).then(d => { if (alive) setHoy(d.today); const p = pendingToday(d); alive && setDots(x => ({ ...x, hoy: !me.tester && d.today?.counts !== false && !!p?.left })) }).catch(() => {})
+      A.messages(10000).then(m => {
         const last = m.filter(x => !x.mine).reduce((a, x) => Math.max(a, x.id), 0)
         alive && setDots(x => ({ ...x, muro: last > (+localStorage.getItem('tp_wall_seen') || 0) }))
       }).catch(() => {})
@@ -234,7 +240,7 @@ function Main() {
       <main key={tab}>
         {tab !== 'muro' && <AvisoTrofeos list={nuevo} onOpen={() => setEntrega(nuevo)} />}
         {(tab === 'hoy' || tab === 'salon') && <EntradaZonas A={A} me={me} />}
-        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={setDay} trofeos={trofeos} goTrophies={() => setTab('yo')} onHack={setHack} casino={casino} goCasino={() => goCasino(null)} goRanking={() => setTab('ranking')} />}
+        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={cambiaDia} trofeos={trofeos} goTrophies={() => setTab('yo')} onHack={setHack} casino={casino} goCasino={() => goCasino(null)} goRanking={() => setTab('ranking')} />}
         {tab !== 'casino' && <AvisoBroma d={casino} me={me} onOpen={goCasino} />}
         {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} trofeos={trofeos} />}
         {tab === 'salon' && <Arcade A={A} me={me} reloadCasino={loadCasino} ir={irSalon} onIr={() => setIrSalon(null)} />}
@@ -242,7 +248,7 @@ function Main() {
         {tab === 'historico' && <History A={A} me={me} onPlay={(g) => { setIrSalon(g); setTab('salon') }} />}
         {tab === 'muro' && <Wall A={A} me={me} trofeos={trofeos} />}
         {tab === 'yo' && <Me A={A} me={me} setMe={setMe} logout={() => setMe(null)} trofeos={trofeos} onWear={wear} casino={casino} loadCasino={loadCasino} />}
-        {tab === 'admin' && me.is_admin && <Admin A={A} />}
+        {tab === 'admin' && me.is_admin && <Suspense fallback={<div className="loading">Cargando…</div>}><Admin A={A} /></Suspense>}
       </main>
       <nav className="tabs">
         {tabs.map(([k, i, l]) => (
@@ -254,7 +260,7 @@ function Main() {
       {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
       <AnuncioCasino d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
       <AnuncioExtras d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
-      <Novedades d={casino} me={me} pausa={tab !== 'hoy' || playing || !!gala || !!entrega || !!hack || (welcome && !me.tester)} onOpen={(ir) => { if (!ir.impostor && !ir.lobo) return goCasino(ir); setIrSalon(ir); setTab('salon') }} />
+      <Suspense fallback={null}><Novedades d={casino} me={me} pausa={tab !== 'hoy' || playing || !!gala || !!entrega || !!hack || (welcome && !me.tester)} onOpen={(ir) => { if (!ir.impostor && !ir.lobo) return goCasino(ir); setIrSalon(ir); setTab('salon') }} /></Suspense>
       <DialogHost />
       {hack && !playing && <Hackeo {...hack} me={me} onClose={() => setHack(null)} />}
     </div>

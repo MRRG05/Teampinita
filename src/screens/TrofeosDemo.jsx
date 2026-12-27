@@ -43,7 +43,7 @@ export default function TrofeosDemo() {
   const [entrega, setEntrega] = useState(null)
   const { b, st } = useMemo(() => liga(n), [n])
   const all = useMemo(() => trophies(b, { ...st, players: st.players.map((p) => ({ ...p, wear: wear[p.name] || (p.name === who ? null : ['racha', 'muro', 'podio', 'sabe'][p.name.length % 4]) })) }), [b, st, wear, who])
-  const A = useMemo(() => ({ board: async () => b, medalStats: async () => medalStats(st), wearTrophy: async () => {}, post: async () => { throw new Error('Esto es un ensayo: no se publica nada.') }, setProfile: async () => {} }), [b, st])
+  const A = useMemo(() => ({ visto: () => null, board: async () => b, medalStats: async () => medalStats(st), wearTrophy: async () => {}, post: async () => { throw new Error('Esto es un ensayo: no se publica nada.') }, setProfile: async () => {} }), [b, st])
   const me = { id: NAMES.indexOf(who) + 1, name: who, emoji: ICONS[NAMES.indexOf(who)], pin: '0000' }
   const d = all[who], got = d.list.filter((t) => t.tier).sort((x, y) => x.tier - y.tier)
   return (
