@@ -12,16 +12,20 @@ import { Pin } from './CasinoHoy'
 import './granPremio.css'
 
 const hora = (t) => new Date(t).toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid', hour: 'numeric', minute: '2-digit' })
+const diaDe = (t) => new Date(t).toLocaleDateString('sv', { timeZone: 'Europe/Madrid' })
+const cuando = (t, ahora) => `${diaDe(t) === diaDe(ahora) ? 'Hoy' : 'Mañana'} a las ${hora(t)}`
 const falta = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} h ${m} min` : `${m}:${String(s % 60).padStart(2, '0')}` }
 const modo = (i, c) => (RONDAS[i].semi ? 'semi' : c.tipo)
 
 // Las carreras, en una sola cita al día. Antes: el cartel y las apuestas por adelantado. A su hora: las cinco carreras seguidas, en directo.
 // Después: quién se lleva la copa, las repeticiones y el Mundial. vez: solo en el ensayo, cambia al saltar de un momento a otro.
-export default function GranPremio({ A, me, d, reload, setHold, saltar, vez = 0 }) {
-  const [g, setG] = useState(null), [ahora, setAhora] = useState(Date.now()), vivo = useRef(true), pidiendo = useRef(false)
+export default function GranPremio({ A, me, d, reload, setHold, saltar, inicial = null, vez = 0 }) {
+  const [g, setG] = useState(inicial), [ahora, setAhora] = useState(Date.now()), vivo = useRef(true), pidiendo = useRef(false)
   const pedir = useCallback(async () => { const r = await A.granPremio(), y = { ...r, off: new Date(r.now) - Date.now() }; if (vivo.current) { setG(y); setAhora(Date.now()) } return y }, [A])
-  useEffect(() => { vivo.current = true; pedir().catch(() => {}); return () => { vivo.current = false } }, [pedir, vez])
+  useEffect(() => { vivo.current = true; if (!inicial || vez || Date.now() + inicial.off - new Date(inicial.now) > 5000) pedir().catch(() => {}); return () => { vivo.current = false } }, [pedir, vez])
   const t = g ? ahora + g.off : 0, fase = !g ? null : t < new Date(g.abre) ? 'antes' : t < new Date(g.fin) ? 'directo' : 'tarde'
+  // Si mientras tanto se ha cobrado algo, que se vea en el saldo
+  useEffect(() => { if (g?.saldo != null && g.saldo !== d.yo.saldo && fase !== 'directo') reload() }, [g?.saldo, fase])
   // En directo pregunta la propia carrera. Fuera de ella, solo cuando se pasa de un momento a otro
   const ultima = g?.carreras[4], final = !!g && t >= new Date(ultima.abre).getTime() + PAGO * 1000
   useEffect(() => {
@@ -37,13 +41,15 @@ export default function GranPremio({ A, me, d, reload, setHold, saltar, vez = 0 
   // La carrera de fuera de hora: se entra a mano, o sola si la acabas de abrir. Mientras se mira el cartel, cada medio minuto se pregunta si hay alguna
   const [dentro, setDentro] = useState(null), va = g?.pista.va, abierta = va && t < new Date(va.abre).getTime() + TURNO * 1000 ? va : null, entro = fase !== 'directo' && abierta && dentro === abierta.slot
   useEffect(() => { if (fase === 'directo' || entro) return; const i = setInterval(() => document.visibilityState === 'visible' && pedir().catch(() => {}), 30000); return () => clearInterval(i) }, [fase, entro, pedir])
+  const [ayer, setAyer] = useState(null), verAyer = async () => { sfx.tap(); try { const y = await A.granPremioDia(g.ayer); if (y) { setAyer(y); scrollTo({ top: 0 }) } } catch (e) { notify(e.message) } }
   const poner = async (n) => { try { const y = await A.pistaPoner(n); sfx.star(); setG({ ...y, off: new Date(y.now) - Date.now() }); await reload(); if (y.pista.va) setDentro(y.pista.va.slot) } catch (e) { notify(e.message) } }
-  const A2 = useMemo(() => ({ carreras: async () => { const y = await pedir(); return carreraDe(y, new Date(y.now).getTime()) }, carrerasApostar: A.carrerasApostar }), [A, pedir])
+  const A2 = useMemo(() => ({ carreras: async () => { const y = await pedir(); return carreraDe(y, new Date(y.now).getTime()) }, carrerasApostar: A.gpApostar }), [A, pedir])
   if (!g) return <div className="cs-felt cr center"><p className="cs-ask">Preparando la pista…</p></div>
   const P = { g, t, d, me, A, pedir, reload }
   if (fase === 'directo') return <><Tira {...P} /><Carreras key={`${g.abre}${vez}`} A={A2} me={me} d={d} reload={reload} setHold={setHold} inicial={carreraDe(g, t)} saltar={saltar} /></>
   if (entro) return <><button className="gp-vuelve" onClick={() => { sfx.tap(); setDentro(null) }}>‹ Volver al Gran Premio</button><Carreras key={abierta.slot} A={A2} me={me} d={d} reload={reload} setHold={setHold} inicial={carreraDe(g, t)} saltar={saltar} /></>
-  Object.assign(P, { poner, abierta, entrar: () => { sfx.tap(); setDentro(abierta.slot) } })
+  if (ayer) return <><button className="gp-vuelve" onClick={() => { sfx.tap(); setAyer(null) }}>‹ Volver al de hoy</button><Resumen {...P} g={ayer} pasado key={ayer.abre} /></>
+  Object.assign(P, { verAyer, poner, abierta, entrar: () => { sfx.tap(); setDentro(abierta.slot) } })
   return <>{abierta && <Pista {...P} />}{fase === 'antes' ? <Cartel {...P} /> : <Resumen {...P} key={g.abre} />}<Mundial {...P} /><Reglas /></>
 }
 // La carrera que toca a esa hora, como la espera la pantalla de las carreras
@@ -67,14 +73,15 @@ function Cartel(P) {
   return (
     <>
       <div className="cs-felt cr coches gp-cartel">
-        <div className={`cr-tele corta ${l.arriba ? 'arriba' : ''}`}><Tele c={dibujo} d={d} seg={seg} /><div className="gp-titulo"><h2>{nombreGP(f.slot)}</h2><p>Hoy a las {hora(g.abre)}</p></div></div>
+        <div className={`cr-tele corta ${l.arriba ? 'arriba' : ''}`}><Tele c={dibujo} d={d} seg={seg} /><div className="gp-titulo"><h2>{nombreGP(f.slot)}</h2><p>{cuando(g.abre, t)}</p></div></div>
         <p className="gp-cuenta"><small>Se apagan las luces en</small><b>{falta(new Date(c0.abre) - t)}</b></p>
-        <p className="gp-bote"><span>Bote de hoy<small>Para quienes acierten quién gana la final</small></span><Pin n={g.bote.total} /></p>
+        <p className="gp-bote"><span>El bote<small>Para quienes acierten quién gana la final</small></span><Pin n={g.bote.total} /></p>
         <div className="gp-semis">{[0, 2].map((i) => <div key={i}><h4>{RONDAS[i].name}</h4><p>{g.carreras[i].corren.map((q) => <Cara key={q.n} d={d} tipo="coches" id={q.quien} n={q.n} size={innerWidth < 360 ? 31 : 38} />)}</p></div>)}</div>
         <p className="cs-ask">Pasan {PASAN} de cada una y se juegan la copa en la final.</p>
       </div>
       <Programa {...P} />
       {!P.abierta && <Pista {...P} />}
+      {g.ayer && <button className="panel gp-ayer" onClick={P.verAyer}><Copa /><span><b>¿Te perdiste el último?</b><small>{vistos(P.me.id).gp >= g.carreras[4].slot - 480 ? 'Vuelve a ver las carreras' : 'Velo sin que nadie te cuente quién gana'}</small></span><em>▶</em></button>}
       <Radio {...P} />
     </>
   )
@@ -101,7 +108,7 @@ const lista = (l) => l.join(', ').replace(/, ([^,]*)$/, ' y $1')
 // Las cinco carreras del día. Antes de empezar se abren para apostar; después, para verlas
 function Programa({ g, d, me, A, pedir, reload }) {
   const [abierta, setAbierta] = useState(null), toca = (k) => { sfx.tap(); setAbierta(abierta === k ? null : k) }
-  const apostar = (slot) => async (kind, a, b, stake) => { try { await A.carrerasApostar(slot, kind, a, b, stake); sfx.star(); await Promise.all([pedir(), reload()]); return true } catch (e) { notify(e.message) } }
+  const apostar = (slot) => async (kind, a, b, stake) => { try { await A.gpApostar(slot, kind, a, b, stake); sfx.star(); await Promise.all([pedir(), reload()]); return true } catch (e) { notify(e.message) } }
   const llevo = (l) => { const n = l.filter((b) => b.who === me.id).length; return n > 0 && <u>{n === 1 ? '1 apuesta tuya' : `${n} apuestas tuyas`}</u> }
   return (
     <div className="cs-felt cr gp-prog">
@@ -150,25 +157,25 @@ function Radio({ g, d, orden }) {
 
 // Ya se ha corrido. Quien no estuvo puede ver las carreras sin que nadie le cuente quién gana
 function Resumen(P) {
-  const { g, d, me } = P, f = g.carreras[4], [visto, setVisto] = useState(() => vistos(me.id).gp === f.slot), [vistas, setVistas] = useState([]), [repe, setRepe] = useState(null)
+  const { g, d, me } = P, f = g.carreras[4], [visto, setVisto] = useState(() => vistos(me.id).gp >= f.slot), [vistas, setVistas] = useState([]), [repe, setRepe] = useState(null)
   if (!f.res) return <div className="cs-felt cr center"><p className="cs-ask">Esperando el resultado…</p></div>
   const orden = f.res.orden.map((n) => f.corren.find((q) => q.n === n).quien), nom = (id) => corto(quien(d, id).name)
-  const ensena = () => { marcar(me.id, 'gp', f.slot); setVisto(true) }
+  const ensena = () => { marcar(me.id, 'gp', Math.max(f.slot, vistos(me.id).gp || 0)); setVisto(true) }
   const sigue = visto ? null : [0, 1, 2, 3, 4].find((i) => !vistas.includes(i))
   const mias = [...g.campeon.apuestas.filter((b) => b.who === me.id).map((b) => ({ ...b, txt: `${nom(b.a)} gana la copa`, si: orden[0] === b.a })), ...g.carreras.flatMap((c, i) => c.apuestas.filter((b) => b.who === me.id).map((b) => ({ ...b, txt: decirApuesta(modo(i, c), b, (n) => nombreDe(d, c.tipo, c.corren.find((q) => q.n === n).quien)), si: acierta(modo(i, c), b, c.res.orden) })))]
   const { total, para, sigue: manana } = g.bote, trozo = para?.includes(me.id) ? Math.floor(total / para.length) : 0, neto = trozo + mias.reduce((s, b) => s + (b.si ? premio(b) : 0) - b.stake, 0)
   return (
     <>
       <div className="cs-felt cr gp-fin">
-        <div className="cs-close"><b>{nombreGP(f.slot)}</b><span>Mañana, a las {hora(g.abre)}</span></div>
+        <div className="cs-close"><b>{nombreGP(f.slot)}</b><span>{P.pasado ? 'El último' : `Mañana, a las ${hora(g.abre)}`}</span></div>
         {visto ? <div className="gp-campeon"><Confeti power={90} y={0.3} /><Copa /><Muneco name={quien(d, orden[0]).name} mood="happy" /><h2>¡{nom(orden[0])} se lleva la copa!</h2><p>{[1, 2].map((i) => <span key={i}><Avatar name={quien(d, orden[i]).name} emoji={quien(d, orden[i]).emoji} size={34} /> {i + 1}.º {nom(orden[i])}</span>)}</p>
-          <p className="gp-bote"><span>{para.length ? `Bote para ${lista(para.map((q) => (q === me.id ? 'ti' : nom(q))))}` : 'El bote no se lo lleva nadie'}<small>{!para.length ? 'Nadie acertó quién ganaba. Se suma al de mañana' : para.length > 1 ? `${Math.floor(total / para.length)} por cabeza` : 'Por acertar quién ganaba la final'}</small></span><Pin n={total} /></p></div>
+          <p className="gp-bote"><span>{para.length ? `Bote para ${lista(para.map((q) => (q === me.id ? 'ti' : nom(q))))}` : 'El bote no se lo lleva nadie'}<small>{!para.length ? 'Nadie acertó quién ganaba. Pasa al siguiente' : para.length > 1 ? `${Math.floor(total / para.length)} por cabeza` : 'Por acertar quién ganaba la final'}</small></span><Pin n={total} /></p></div>
           : <div className="gp-tapado"><Copa /><h2>Ya se sabe quién gana, pero no te lo contamos</h2><p>Puedes verlo como si fuera en directo, o ir al grano.</p><button className="cs-go" onClick={() => { sfx.tap(); setRepe(sigue) }}>▶ {sigue ? `Seguir: ${RONDAS[sigue].name.toLowerCase()}` : 'Verlo desde el principio'}</button><button className="cr-salta" onClick={() => { sfx.tap(); ensena() }}>Dime quién ha ganado</button></div>}
         <div className="gp-repes">{g.carreras.map((c, i) => { const se = visto || vistas.includes(i), u = c.corren.find((q) => q.n === c.res.orden[0]).quien; return <button key={i} onClick={() => { sfx.tap(); setRepe(i) }}>{se ? <Cara d={d} tipo={c.tipo} id={u} size={38} mood="happy" /> : <i>{RONDAS[i].icon}</i>}<span><b>{RONDAS[i].name}</b><small>{se ? `Gana ${nombreDe(d, c.tipo, u)}` : lugar(c.tipo, c.slot).name}</small></span><em>▶ Ver</em></button> })}</div>
       </div>
-      {visto && mias.length > 0 && <div className="panel"><h3 className="gp-neto">Tus apuestas de hoy <Neto n={neto} /></h3>{trozo > 0 && <div className="cs-line ok"><span><em>Tu parte del bote</em></span><Neto n={trozo} /></div>}{mias.map((b, i) => <div key={i} className={`cs-line ${b.si ? 'ok' : 'no'}`}><span><em>{b.txt}</em></span><Neto n={(b.si ? premio(b) : 0) - b.stake} /></div>)}</div>}
-      {visto && <p className="gp-bote suelto"><span>El bote de mañana ya va por</span><Pin n={manana} /></p>}
-      {!P.abierta && <Pista {...P} />}
+      {visto && mias.length > 0 && <div className="panel"><h3 className="gp-neto">Tus apuestas <Neto n={neto} /></h3>{trozo > 0 && <div className="cs-line ok"><span><em>Tu parte del bote</em></span><Neto n={trozo} /></div>}{mias.map((b, i) => <div key={i} className={`cs-line ${b.si ? 'ok' : 'no'}`}><span><em>{b.txt}</em></span><Neto n={(b.si ? premio(b) : 0) - b.stake} /></div>)}</div>}
+      {visto && !P.pasado && <p className="gp-bote suelto"><span>El bote de mañana ya va por</span><Pin n={manana} /></p>}
+      {!P.abierta && !P.pasado && <Pista {...P} />}
       {visto && <Radio {...P} orden={orden} />}
       {repe != null && <Repeticion c={{ ...g.carreras[repe], ronda: repe }} d={d} me={me} cerrar={(entera) => { if (entera) { setVistas((v) => [...v, repe]); if (repe === 4) ensena() } setRepe(null) }} />}
     </>
@@ -179,10 +186,11 @@ const Copa = () => (
 )
 
 function Mundial({ g, t, d, me }) {
-  const [todos, setTodos] = useState(false), f = g.carreras[4], tapa = t >= new Date(g.fin) && vistos(me.id).gp !== f.slot, m = g.mundial, l = todos ? m : m.filter((y, i) => i < 5 || y.quien === me.id)
+  const [todos, setTodos] = useState(false), [ya, setYa] = useState(false), f = g.carreras[4], tapa = !ya && (t >= new Date(g.fin) ? !(vistos(me.id).gp >= f.slot) : g.ayer != null && !(vistos(me.id).gp >= f.slot - 480)), // un día son 480 turnos
+     m = g.mundial, l = todos ? m : m.filter((y, i) => i < 5 || y.quien === me.id)
   return (
     <div className="panel gp-mundial"><h3>Mundial de Team Piñita</h3>
-      {tapa ? <p className="hint">La tabla ya cuenta lo de hoy. Se destapa cuando veas la final.</p> : <>
+      {tapa ? <><p className="hint">La tabla ya cuenta la última final. Se destapa cuando la veas.</p><button className="link" onClick={() => { sfx.tap(); setYa(true) }}>Enseñármela ya</button></> : <>
         {l.map((y) => { const p = quien(d, y.quien), i = m.indexOf(y); return <div key={y.quien} className={`cs-line ${y.quien === me.id ? 'yo' : ''}`}><i>{i + 1}</i><Avatar name={p.name} emoji={p.emoji} size={34} mood={i ? 'idle' : 'happy'} /><span><b>{y.quien === me.id ? 'Tú' : corto(p.name)}</b>{y.copas > 0 && <em>{'🏆'.repeat(Math.min(5, y.copas))}</em>}</span><strong>{y.puntos}</strong></div> })}
         <button className="link" onClick={() => { sfx.tap(); setTodos(!todos) }}>{todos ? 'Ver menos' : 'Ver a los 14'}</button></>}
     </div>

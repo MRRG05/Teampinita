@@ -53,9 +53,9 @@ export function servidorGP({ gente, ME }) {
   const quedan = () => Math.max(0, REGALOS - mias.filter((b) => b.dia === dia && b.slot < EXTRA).length), limpia = ({ who, kind, a, b = null, stake, odds, regalo = false, payout = null }) => ({ who, kind, a, b, stake, odds, regalo, payout })
   // El Mundial: lo de hoy cuenta cuando acaba la final. Se inventan dos días anteriores
   function mundial() { const m = Object.fromEntries(gente.map((p) => [p.id, { quien: p.id, puntos: 0, copas: 0 }])); for (let n = -2; n <= dia; n++) { const g = delDia(n); if (pagada(g.base + 4)) g.tabla.forEach((q, i) => { m[q].puntos += PUNTOS[i]; if (!i) m[q].copas++ }) } return Object.values(m).sort((a, b) => b.puntos - a.puntos || b.copas - a.copas) }
-  const ver = () => {
-    pagar(); reparte(); const g = delDia(dia), t = T(), ya = pagada(g.base + 4), e = extras.at(-1), va = e && t < e.t + TURNO * 1000 && e, fin = abre(g.base + 5), suyas = (s, c) => mias.filter((b) => b.slot === s && (b.kind === 'campeon') === c).map(limpia)
-    return structuredClone({ on: true, now: iso(t), abre: iso(abre(g.base)), fin: iso(fin), quedan: quedan(), mundial: mundial(),
+  const ver = (dd = dia) => {
+    pagar(); reparte(); const dia = dd, g = delDia(dia), t = T(), ya = pagada(g.base + 4), e = extras.at(-1), va = e && t < e.t + TURNO * 1000 && e, fin = abre(g.base + 5), suyas = (s, c) => mias.filter((b) => b.slot === s && (b.kind === 'campeon') === c).map(limpia)
+    return structuredClone({ on: true, dia, ayer: dia ? dia - 1 : null, now: iso(t), abre: iso(abre(g.base)), fin: iso(fin), quedan: quedan(), mundial: mundial(),
       bote: { total: bote(dia), para: ya ? deQuien(dia) : null, sigue: ya ? bote(dia + 1) : null },
       pista: { hucha, quedan: Math.max(0, PISTA.dia - extras.filter((y) => y.dia === dia).length), cerrada: (t > abre(g.base) - 15 * 6e4 && t < fin) || t > fin + 4.5 * lejos,
         va: va ? { slot: va.slot, tipo: va.tipo, extra: true, por: va.por, abre: iso(va.t), cierra: iso(cierra(va)), corren: va.corren, parejas: va.parejas, apuestas: [...va.ap.filter((b) => va.t + b.x * 1000 < t).map(limpia), ...suyas(va.slot, false)], res: t >= cierra(va) ? { orden: va.orden, semilla: va.semilla } : null } : null },
@@ -70,7 +70,7 @@ export function servidorGP({ gente, ME }) {
     // Los momentos del día. Volver a la mañana, o a algo que ya ha pasado, es empezar otro día
     ir(k) { const d = { manana: -4.6 * 3600, directo: -3, final: 4 * TURNO, tarde: 5 * TURNO + 900 }[k]; if (T() > abre(delDia(dia).base) + d * 1000) dia++; adelanto = abre(delDia(dia).base) + d * 1000 - Date.now(); pagar(); reparte() },
     A: {
-      granPremio: async () => ver(),
+      granPremio: async () => ver(), granPremioDia: async (n) => ver(n),
       pistaPoner: async (n) => {
         const y = ver().pista, llevan = hucha.reduce((s, x) => s + x.n, 0), pone = Math.min(n, PISTA.meta - llevan)
         if (y.cerrada || y.va || !y.quedan) throw new Error('Ahora mismo no se puede abrir la pista')
@@ -79,7 +79,7 @@ export function servidorGP({ gente, ME }) {
         if (llevan + pone >= PISTA.meta) abrePista()
         return ver()
       },
-      carrerasApostar: async (s, kind, a, b, stake) => {
+      gpApostar: async (s, kind, a, b, stake) => {
         const { g, i, x } = de(s), camp = kind === 'campeon', [p, q] = kind === 'pareja' ? [Math.min(a, b), Math.max(a, b)] : [a, null]
         const odds = camp ? g.campeon.find((e) => e.quien === a).odds : kind === 'pareja' ? x.parejas.find((y) => y[0] === p && y[1] === q)?.[2] : x.corren[a - 1][kind]
         if (T() >= (camp ? abre(g.base) : cierra(x)) || (i === 4 && !camp && !pagada(g.base + 2))) throw new Error('Ya no se admiten apuestas en esta carrera')

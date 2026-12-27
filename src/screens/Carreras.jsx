@@ -36,7 +36,7 @@ export function Cara({ d, tipo, id, n, size = 44, mood = 'idle' }) {
 const modo = (c) => (RONDAS[c.ronda]?.semi ? 'semi' : c.tipo)
 
 // inicial: lo que ya preguntó la puerta del casino. saltar: solo en el ensayo, para no esperar.
-export default function Carreras({ A, me, d, reload, setHold, inicial, saltar }) {
+export default function Carreras({ A, me, d, reload, setHold, inicial, saltar, alCerrar }) {
   const conOff = (x) => (x?.on ? { ...x, off: x.off ?? new Date(x.now) - Date.now() } : null)
   const [c, setC] = useState(() => conOff(inicial)), [x, setX] = useState(0), [mudo, setMudo] = useState(isMuted)
   const vivo = useRef(true), pidiendo = useRef(false), sucio = useRef(false), ultima = useRef(0), tele = useRef(null)
@@ -44,7 +44,7 @@ export default function Carreras({ A, me, d, reload, setHold, inicial, saltar })
   useEffect(() => { if (!sucio.current) setSaldo(d.yo.saldo) }, [d.yo.saldo])
   const pedir = useCallback(async (ya) => {
     if (pidiendo.current || (ya !== true && Date.now() - ultima.current < 1500)) return; pidiendo.current = true; ultima.current = Date.now()
-    try { const r = conOff(await A.carreras()); if (vivo.current && r) setC(r); return r } catch { await new Promise((ok) => setTimeout(ok, 2500)) } finally { pidiendo.current = false }
+    try { const r = conOff(await A.carreras()); if (vivo.current && r) setC(r); else if (vivo.current && alCerrar) { ultima.current += 20000; alCerrar() } return r } catch { await new Promise((ok) => setTimeout(ok, 2500)) } finally { pidiendo.current = false }
   }, [A])
   useEffect(() => { vivo.current = true; if (!c || Date.now() + c.off - new Date(c.now) > 5000) pedir(); return () => { vivo.current = false; pistaSon.para(); setHold?.(null); if (sucio.current) reload() } }, [])
   const seg = useCallback(() => (c ? (Date.now() + c.off - new Date(c.abre)) / 1000 : 0), [c])
