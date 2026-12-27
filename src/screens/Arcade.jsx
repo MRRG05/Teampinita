@@ -7,6 +7,7 @@ import Cine from './Cine'
 import { num, puesto } from '../marcas'
 import EntradaImpostor from './EntradaImpostor'
 import EntradaLobo from './EntradaLobo'
+import EntradaMurdoku from './EntradaMurdoku'
 
 // Salón de juegos: cada juego se desbloquea cuando se revelan los resultados de su día
 // (ya nadie puede cambiar esa puntuación). Se juega libre: no cuenta para la liga, pero sí para el ranking de cada juego (Histórico › Por juego),
@@ -118,6 +119,7 @@ export default function Arcade({ A, me, reloadCasino, ir, onIr }) {
 
   return (
     <div>
+      <EntradaMurdoku A={A} me={me} abierto={!!ir?.murdoku} onPremio={reloadCasino} />
       <EntradaLobo A={A} me={me} abierto={!!ir?.lobo} />
       <EntradaImpostor A={A} me={me} abierto={!!ir?.impostor} />
       <div className="panel center">
