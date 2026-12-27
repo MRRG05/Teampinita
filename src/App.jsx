@@ -159,6 +159,7 @@ function Main() {
   // Espera a que acabe la partida en curso y va antes de la portada del día.
   const playing = usePlayingNow()
   const [day, setDay] = useState(null) // día abierto según el servidor; 'final' si se acabó la liga
+  const cambiaDia = (d) => { if (day && d !== day) A.olvida(); setDay(d) } // con el día nuevo, todo se pide otra vez
   const [galaFor, setGalaFor] = useState(null) // último día para el que ya se ha mirado si toca gala
   const [gala, setGala] = useState(null)
   const showGala = (b, auto) => {
@@ -175,7 +176,7 @@ function Main() {
     let alive = true
     const done = () => { if (alive) setGalaFor(day) }
     const late = setTimeout(done, 6000) // sin respuesta: que no se quede sin portada
-    A.board().then(b => { if (alive) showGala(b, true) }).catch(() => {}).finally(() => { clearTimeout(late); done() })
+    A.board(60000).then(b => { if (alive) showGala(b, true) }).catch(() => {}).finally(() => { clearTimeout(late); done() })
     return () => { alive = false; clearTimeout(late) }
   }, [A, day, playing, welcome])
   const [entrega, setEntrega] = useState(null) // trofeos nuevos que se están abriendo
@@ -184,9 +185,9 @@ function Main() {
   useEffect(() => {
     if (!A || !day || galaFor !== day || gala || entrega || playing || tab === 'muro') return
     let alive = true
-    const check = () => { if (document.visibilityState === 'visible') A.board().then(b => { if (alive) showGala(b, true) }).catch(() => {}) }
+    const check = (e, edad = 60000) => { if (document.visibilityState === 'visible') A.board(edad).then(b => { if (alive) showGala(b, true) }).catch(() => {}) }
     check()
-    const end = setTimeout(check, 21 * 60000)
+    const end = setTimeout(() => check(null, 0), 21 * 60000)
     document.addEventListener('visibilitychange', check)
     return () => { alive = false; clearTimeout(end); document.removeEventListener('visibilitychange', check) }
   }, [A, day, galaFor, gala, entrega, playing, tab])
@@ -217,8 +218,8 @@ function Main() {
     let alive = true
     const check = () => {
       if (document.visibilityState !== 'visible') return
-      A.today().then(d => { if (alive) setHoy(d.today); const p = pendingToday(d); alive && setDots(x => ({ ...x, hoy: !me.tester && d.today?.counts !== false && !!p?.left })) }).catch(() => {})
-      A.messages().then(m => {
+      A.today(20000).then(d => { if (alive) setHoy(d.today); const p = pendingToday(d); alive && setDots(x => ({ ...x, hoy: !me.tester && d.today?.counts !== false && !!p?.left })) }).catch(() => {})
+      A.messages(10000).then(m => {
         const last = m.filter(x => !x.mine).reduce((a, x) => Math.max(a, x.id), 0)
         alive && setDots(x => ({ ...x, muro: last > (+localStorage.getItem('tp_wall_seen') || 0) }))
       }).catch(() => {})
@@ -241,7 +242,7 @@ function Main() {
       <main key={tab}>
         {tab !== 'muro' && <AvisoTrofeos list={nuevo} onOpen={() => setEntrega(nuevo)} />}
         {(tab === 'hoy' || tab === 'salon') && <EntradaZonas A={A} me={me} />}
-        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={setDay} trofeos={trofeos} goTrophies={() => setTab('yo')} onHack={setHack} casino={casino} goCasino={() => goCasino(null)} goRanking={() => setTab('ranking')} />}
+        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={cambiaDia} trofeos={trofeos} goTrophies={() => setTab('yo')} onHack={setHack} casino={casino} goCasino={() => goCasino(null)} goRanking={() => setTab('ranking')} />}
         {tab !== 'casino' && <AvisoBroma d={casino} me={me} onOpen={goCasino} />}
         {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} trofeos={trofeos} />}
         {tab === 'salon' && <Arcade A={A} me={me} reloadCasino={loadCasino} ir={irSalon} onIr={() => setIrSalon(null)} />}
