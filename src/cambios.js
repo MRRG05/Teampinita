@@ -72,7 +72,7 @@ export const esApuesta = (body) => APUESTA.test(body)
 const manana = (d) => new Date(Date.parse(`${d}T12:00:00Z`) + 86400000).toISOString().slice(0, 10)
 
 // Lo que se pinta en el muro, en orden: { tipo: 'msg' | 'apuestas' | 'noticia', at, … }
-export function hilo(msgs, cs, deQuien) {
+export function hilo(msgs, cs, deQuien, otros = []) {
   const out = [], dias = {}
   for (const m of msgs) {
     const at = +new Date(m.created_at), x = m.body.match(APUESTA)
@@ -90,10 +90,33 @@ export function hilo(msgs, cs, deQuien) {
   }
   const desde = msgs.length ? +new Date(msgs[0].created_at) : 0
   for (const c of cs) if (c.at >= desde && (c.day ? ganaDia(c.day).length : noticias(c).length)) out.push({ tipo: 'noticia', k: c.key, at: c.at, c })
-  return out.sort((x, y) => x.at - y.at)
+  return [...out, ...otros.filter((x) => x.at >= desde)].sort((x, y) => x.at - y.at)
 }
 
 // Contestar a alguien: la cita va dentro del propio mensaje, en la primera línea, así no hace falta guardar nada más
 const CITA = /^↩️ ([^:\n]{1,40}): «([^\n]*)»\n([\s\S]+)$/
 export const leeCita = (body) => { const x = body.match(CITA); return x ? { a: x[1], cita: x[2], body: x[3] } : { body } }
-export const ponCita = (m, body) => { const t = leeCita(m.body).body.replace(/\s+/g, ' ').trim(); return `↩️ ${corto(m.name)}: «${t.length > 70 ? `${t.slice(0, 68).trim()}…` : t}»\n${body}` }
+export const ponCita = (m, body) => { const t = resumen(m.body).replace(/\s+/g, ' ').trim(); return `↩️ ${corto(m.name)}: «${t.length > 70 ? `${t.slice(0, 68).trim()}…` : t}»\n${body}` }
+
+// Pegatinas y encuestas: van como mensajes normales, con una marca que el muro sabe dibujar
+const PEGA = /^\[pegatina ([a-z]+) ([^\]\n]{1,40})\]$/
+export const ponPegatina = (k, name) => `[pegatina ${k} ${name}]`
+export const leePegatina = (body) => { const x = body.match(PEGA); return x && { k: x[1], name: x[2] } }
+const ENCUESTA = /^📊 ([^\n]+)((?:\n▫️ [^\n]+){2,4})$/
+export const ponEncuesta = (q, ops) => `📊 ${q.trim()}${ops.slice(0, 4).map((o) => `\n▫️ ${o.trim()}`).join('')}`
+export const leeEncuesta = (body) => { const x = body.match(ENCUESTA); return x && { q: x[1], ops: x[2].split('\n▫️ ').slice(1) } }
+// Cómo se nombra un mensaje al contestarlo
+export const resumen = (body) => { const b = leeCita(body).body, p = leePegatina(b), e = leeEncuesta(b); return p ? `una pegatina de ${corto(p.name)}` : e ? `📊 ${e.q}` : b }
+
+// Cotilleos para el muro con lo que la app ya tiene cargado: bote de la ruleta, «¿quién es más probable que…?» y la frase de la noche
+export function chismes(casino, frase, hasta) {
+  const out = [], de = (id) => casino.gente.find((p) => p.id === id)?.name
+  for (const x of casino?.bote?.ult || []) if (de(x.who)) out.push({ tipo: 'chisme', k: `b${x.id}`, at: +new Date(x.at), icon: '🎰', quien: [de(x.who)], t: `revienta el bote de la ruleta y se lleva ${x.n.toLocaleString('es-ES')} piñitas` })
+  const r = casino?.quien?.res, top = r?.top.filter((p) => p.pos === 1 && de(p.id)) || []
+  if (top.length) out.push({ tipo: 'chisme', k: `q${r.day}`, at: Date.parse(`${r.day}T21:00:00+01:00`), icon: '🫵', quien: top.map((p) => de(p.id)), t: `${pl(top.length, 'es quien', 'son quienes')} más probable que ${r.q}, con ${top[0].n} ${pl(top[0].n, 'voto', 'votos')}` })
+  for (const f of frase?.past || []) {
+    const g = (f.answers || []).filter((a) => a.place === 1 && a.votes > 0)
+    if (g.length && f.day <= hasta) out.push({ tipo: 'chisme', k: `f${f.day}`, at: gala(f.day) + 1, icon: '✍️', quien: g.map((a) => a.name), t: `${pl(g.length, 'escribió', 'escribieron')} la frase más votada:`, cita: f.text.replace(/_{3,}/, g[0].body) })
+  }
+  return out
+}

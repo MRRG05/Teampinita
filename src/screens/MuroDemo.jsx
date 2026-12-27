@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { DialogHost } from '../ui'
 import { previa } from '../liga'
+import { setLooks } from '../looks'
 import Ranking from './Ranking'
 import Wall from './Wall'
 
@@ -35,6 +36,9 @@ function busca(caso, desde) {
   return { ...liga(desde), s: desde }
 }
 const DE = { 2: 'Mabel', 1: 'Antonio', 0: 'Claudia' } // de quién ha sido cada día del ensayo
+const LOOKS = { Mabel: { gorro: 'diamantes', marco: 'ventisca' }, Antonio: { gorro: 'santa' }, Claudia: { corte: 'corte-princesa', pelo: 'pelo-rosa' } }
+const CASINO = { gente: NAMES.map((name, i) => ({ id: i + 1, name })), bote: { ult: [{ id: 1, who: 7, n: 1128, at: hora(1, 23, 30) }] }, quien: { res: { day: dia(1), q: 'se coma las uvas antes de tiempo', top: [{ id: 3, n: 6, pos: 1 }] } } }
+const FRASE = { past: [{ day: dia(1), text: 'Esta Navidad me voy a poner ____ de churros', answers: [{ name: 'Paula', body: 'como un trullo', votes: 5, place: 1 }] }] }
 const conversacion = () => {
   let id = 0
   const m = (at, name, body) => ({ id: ++id, created_at: at, name, emoji: ICONS[NAMES.indexOf(name)], mine: name === 'Miguel', body })
@@ -46,6 +50,7 @@ const conversacion = () => {
     m(hora(1, 17, 2), 'Mabel', '¿Alguien ha pasado del nivel 3?'), m(hora(1, 17, 9), 'Pablo', '↩️ Mabel: «¿Alguien ha pasado del nivel 3?»\nYo, y sin gafas 😎'), m(hora(1, 17, 10), 'Miguel', 'Mentira'),
     ...[['Pablo', 'Mario'], ['Esther', 'Paula'], ['Mabel', 'Mario']].map(([n, a], i) => ap(hora(0, 0, 10 + i * 9), n, a)),
     m(hora(0, 0, 40), 'Cristi', 'Buenas noches a todos menos a quien va primero'), m(hora(0, 0, 52), 'Claudia', '¡Qué rabia el último nivel! 😤'),
+    m(hora(0, 0, 55), 'Pablo', '[pegatina llora Claudia]'), m(hora(0, 1, 5), 'Mabel', '📊 ¿Quién paga los churros?\n▫️ Quien quede el último\n▫️ Antonio\n▫️ A escote'),
   ]
 }
 
@@ -54,8 +59,9 @@ export default function MuroDemo({ inicio }) {
   const [caso, setCaso] = useState('subo')
   const [n, setN] = useState(1)
   const [pique, setPique] = useState(null)
+  useState(() => setLooks(LOOKS))
   const L = useMemo(() => busca(caso, n * 5000), [caso, n])
-  const [bd] = useState(() => ({ msgs: conversacion(), rx: [{ m: 8, e: '😂', name: 'Paula' }, { m: 8, e: '😂', name: 'Mario' }, { m: 14 + 1, e: '😱', name: 'Esther' }] }))
+  const [bd] = useState(() => ({ msgs: conversacion(), votos: [['Mabel', 0], ['Pablo', 0], ['Esther', 0], ['Antonio', 2], ['Mario', 1], ['Paula', 1]].map(([name, o]) => ({ m: 24, o, name })), rx: [{ m: 8, e: '😂', name: 'Paula' }, { m: 8, e: '😂', name: 'Mario' }, { m: 14 + 1, e: '😱', name: 'Esther' }] }))
   const A = useMemo(() => { const at = new Date(Date.now() - 300000 - n * 60000).toISOString(); return {
     ensayo: { visto: 20 },
     board: async () => ({ ...L.b, days: L.b.days.map((d, i) => ({ ...d, honoree: DE[i + 1] || null })) }),
@@ -64,6 +70,8 @@ export default function MuroDemo({ inicio }) {
     messages: async () => [...bd.msgs], reactions: async () => [...bd.rx],
     post: async (body) => { bd.msgs.push({ id: bd.msgs.length + 1, created_at: new Date().toISOString(), name: 'Miguel', emoji: '💻', mine: true, body }) },
     react: async (m, e) => { bd.rx = [...bd.rx.filter((r) => !(r.m === m && r.mine)), ...(e ? [{ m, e, name: 'Miguel', mine: true }] : [])] },
+    pollVotes: async () => [...bd.votos], frase: async () => FRASE,
+    votePoll: async (m, o) => { bd.votos = [...bd.votos.filter((v) => !(v.m === m && v.mine)), ...(o == null ? [] : [{ m, o, name: 'Miguel', mine: true }])] },
     medalStats: async () => [], trophyStats: async () => null,
   } }, [L])
   const ver = (c) => { setCaso(c); setN((x) => x + 1); setTab('ranking'); scrollTo(0, 0) }
@@ -72,7 +80,7 @@ export default function MuroDemo({ inicio }) {
       <header className="top"><img src="/logo.svg" alt="" /><span>Team Piñita</span><span className="who-mini">🧪 Ensayo</span></header>
       <main key={`${tab}${tab === 'ranking' ? n : ''}`}>
         {tab === 'ranking' && <div className="tr-tabs">{[['subo', 'Subo yo'], ['bajo', 'Bajo yo'], ['igual', 'Suben otros']].map(([k, l]) => <button key={k} className={caso === k ? 'on' : ''} onClick={() => ver(k)}>{l}</button>)}</div>}
-        {tab === 'ranking' ? <Ranking A={A} me={{ id: 12, name: 'Miguel' }} onGala={() => {}} goWall={(t) => { setPique(t); setTab('muro') }} /> : <Wall A={A} me={{ id: 12, name: 'Miguel' }} pique={pique} onPique={() => setPique(null)} goRanking={() => setTab('ranking')} />}
+        {tab === 'ranking' ? <Ranking A={A} me={{ id: 12, name: 'Miguel' }} onGala={() => {}} goWall={(t) => { setPique(t); setTab('muro') }} /> : <Wall A={A} casino={CASINO} me={{ id: 12, name: 'Miguel' }} pique={pique} onPique={() => setPique(null)} goRanking={() => setTab('ranking')} />}
       </main>
       <nav className="tabs">{[['ranking', '🏆', 'Ranking'], ['muro', '💬', 'Muro']].map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><span>{i}</span>{l}</button>)}</nav>
       <DialogHost />
