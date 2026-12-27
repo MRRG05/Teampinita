@@ -48,6 +48,8 @@ function Rosco({ total, queda, secs, dadas, pasadas, actual }) {
   )
 }
 
+export const RoscoAnuncio = () => <div className="tvr-anuncio"><Rosco total={3} queda={42} secs={60} dadas={{ 0: 1 }} pasadas={[1]} actual={2} /></div>
+
 export function TrivialJuego({ A, directo, total, secs, onClose }) {
   const [fase, setFase] = useState(directo ? 'abriendo' : 'lista') // lista → abriendo → juego → cerrando → fin
   const [p, setP] = useState(null) // { qs, secs, hasta }
