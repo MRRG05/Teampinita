@@ -173,6 +173,7 @@ export function authed(s) {
     impostorPalabra: (word, cat) => guardar('impostor_palabra', { ...a, p_word: word, p_cat: cat }),
     impostorQuitar: (word) => guardar('impostor_quitar', { ...a, p_word: word }),
     adminOverview: () => call('admin_overview', a),
+    adminCopias: () => call('admin_copias', a),
     adminSaveDay: (day) => guardar('admin_save_day', { ...a, p_day: day }),
     adminAddPlayer: (name, pin) => guardar('admin_add_player', { ...a, p_name: name, p_new_pin: pin }),
     adminSetPin: (player, pin) => guardar('admin_set_pin', { ...a, p_player: player, p_new_pin: pin }),
