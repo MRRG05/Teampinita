@@ -7,51 +7,55 @@ const lin = (id, ...c) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1
 // La Señorita Piña, por capas del mismo tamaño: cuerpo, cabeza (sin boca), bocas y párpados. Así habla y parpadea sin volver a dibujarse entera.
 const hoja = (d, c = 'h') => `<path d="${d}" fill="url(#${c})" stroke="#14532b" stroke-width="2.600" stroke-linejoin="round"/>`
 const nervio = (d) => `<path d="${d}" fill="none" stroke="#b9f0a8" stroke-opacity=".55" stroke-width="1.800" stroke-linecap="round"/>`
-const MELENA = [
-  // atrás
-  hoja('M112 66C84 62 58 44 34 52c10-16 32-24 50-16C66 22 56 12 38 12 62 0 90 8 104 30Z', 'h2'), hoja('M128 66c28-4 54-22 78-14-10-16-32-24-50-16C174 22 184 12 202 12 178 0 150 8 136 30Z', 'h2'),
-  hoja('M104 64C88 44 84 18 98-2c4 14 12 22 18 34ZM136 64c16-20 20-46 6-66-4 14-12 22-18 34Z', 'h2'),
-  // los rizos de los lados, de peluquería
-  hoja('M100 68C76 66 60 72 50 88 40 76 46 58 62 50c-10-2-20 0-28 6 6-18 28-26 46-18 14 6 22 18 26 28Z'), hoja('M140 68c24-2 40 4 50 20 10-12 4-30-12-38 10-2 20 0 28 6-6-18-28-26-46-18-14 6-22 18-26 28Z'),
-  hoja('M120 70C102 54 98 26 120-10c22 36 18 64 0 80Z'), hoja('M122 72c-22-4-36-18-40-42 16 4 30 14 38 28 8-14 22-24 38-28-4 24-16 38-36 42Z'),
-  nervio('M120 6v52M96 40c8 6 14 12 18 22M144 40c-8 6-14 12-18 22M58 48c14-2 26 4 34 14M182 48c-14-2-26 4-34 14'),
+// Coleta alta de hojas, recogida con una goma rosa; el flequillo y los mechones van aparte, por delante de la cara
+const COLETA = [
+  hoja('M112 60C92 60 62 52 46 66 46 46 62 32 82 34 66 28 54 32 44 40 48 20 70 10 90 20 104 28 112 42 118 56Z', 'h2'), hoja('M128 60c20 0 50-8 66 6 0-20-16-34-36-32 16-6 28-2 38 6-4-20-26-30-46-20-14 8-22 22-28 36Z', 'h2'),
+  hoja('M112 58C92 46 84 24 94 4c6 12 16 18 22 30ZM128 58c20-12 28-34 18-54-6 12-16 18-22 30Z'), hoja('M120 60C104 44 104 20 120 3c16 17 16 41 0 57Z'),
+  nervio('M120 16v36M99 20c4 12 10 22 16 30M141 20c-4 12-10 22-16 30M62 26c20-4 38 8 48 26M178 26c-20-4-38 8-48 26'),
 ].join('')
-const FLOR = `<g transform="translate(72 74) rotate(-18)">${[0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a})" d="M0 0C-10-6-11-18 0-21 11-18 10-6 0 0Z" fill="#ff3f6e" stroke="#8d0f38" stroke-width="2.200" stroke-linejoin="round"/>`).join('')}<circle r="5" fill="#ffd94f" stroke="#a96c00" stroke-width="1.800"/></g>`
+const FLEQUILLO = [
+  hoja('M116 60C90 60 66 78 60 112c-2 16-6 26-14 34 18-2 28-14 30-32 2-16 12-26 24-32Z'), hoja('M124 60c26 0 50 18 56 52 2 16 6 26 14 34-18-2-28-14-30-32-2-16-12-26-24-32Z'),
+  hoja('M112 60c28-8 50 0 60 22-22 4-46-2-60-22Z'), hoja('M128 60C104 56 80 64 70 88c26 2 48-6 58-28Z'),
+  nervio('M108 66C88 72 72 88 68 114M136 66c16 6 30 18 36 36M118 66c-10 9-22 14-36 16'),
+].join('')
+const GOMA = `<path d="M98 61q-3-11 8-11 4-6 14-4 10-2 14 4 11 0 8 11-5 9-22 9t-22-9Z" fill="#ff5fa2" stroke="#8d0f4a" stroke-width="2.600" stroke-linejoin="round"/><path d="M108 53q-2 6 1 12M120 50v17M132 53q2 6-1 12" fill="none" stroke="#b81d64" stroke-width="2" stroke-linecap="round"/>`
+const FLOR = `<g transform="translate(77 79) rotate(-18) scale(.72)">${[0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a})" d="M0 0C-10-6-11-18 0-21 11-18 10-6 0 0Z" fill="#fff" stroke="#c2487e" stroke-width="2.600" stroke-linejoin="round"/>`).join('')}<circle r="5.500" fill="#ffd94f" stroke="#a96c00" stroke-width="2"/></g>`
 const PIEL = () => { // la rejilla de rombos, con su puntito
   let r = ''; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const cx = 60 + x * 15 + (y % 2) * 7.5, cy = 54 + y * 16; r += `<path d="M${cx} ${cy - 15}l7.500 15-7.500 15-7.500-15Z"/>` }
   return `<g fill="none" stroke="#c77a08" stroke-width="1.700" opacity=".42">${r}</g>`
 }
-export const pinaCuerpo = () => uri('cuerpo', CAJA, () => `<defs>${lin('ch', '#ff4f86', '#d5165a', '#8e0b3e')}${lin('pa', '#ffffff', '#e8edf7')}</defs>
-<path d="M22 262c0-46 20-68 62-74h72c42 6 62 28 62 74Z" fill="url(#ch)" stroke="#4d0522" stroke-width="3.200"/>
-<path d="M92 186l28 62 28-62Z" fill="#fff" stroke="#4d0522" stroke-width="2.200"/>
-<path d="M88 186 66 206l16 6-6 11 44 39ZM152 186l22 20-16 6 6 11-44 39Z" fill="#b30f4a" stroke="#4d0522" stroke-width="2.600" stroke-linejoin="round"/>
-<path d="M46 262c-1-18 3-32 12-42M194 262c1-18-3-32-12-42" fill="none" stroke="#4d0522" stroke-width="2.600" stroke-linecap="round" opacity=".7"/>
-<g fill="#fff" stroke="#9aa3bd" stroke-width="1.300">${Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (0.12 + 0.076 * i); return `<circle cx="${(120 - 34 * Math.cos(a)).toFixed(1)}" cy="${(180 + 20 * Math.sin(a)).toFixed(1)}" r="4.400"/>` }).join('')}</g>
-<g transform="translate(172 226) scale(.62)"><path d="M0-10C-8-14-10-20-8-27c5 2 7 4 8 8 1-5 3-8 0-12 4 3 5 7 4 12 2-4 4-6 8-8 1 7-3 13-10 17Z" fill="#3fbf62" stroke="#14532b" stroke-width="2"/><ellipse cy="3" rx="11" ry="14" fill="#ffd23c" stroke="#8a5600" stroke-width="2.400"/><path d="M-9-3 9 9M9-3-9 9M-6 12 6 -6M6 12-6-6" stroke="#c98a10" stroke-width="1.600"/></g>`)
-const CEJAS = { normal: 'M80 86q14-11 29-3M131 83q15-8 29 3', alegre: 'M79 82q15-13 31-3M130 79q16-10 31 3', picara: 'M80 90q14-7 29-3M131 77q15-14 30 2', pena: 'M80 90q14-4 27-14M133 76q13 10 27 14', sorpresa: 'M78 76q15-14 31-4M131 72q16-10 31 4' }
+export const pinaCuerpo = () => uri('cuerpo', CAJA, () => `<defs>${lin('ch', '#ff86b8', '#f0468c', '#b81d64')}</defs>
+<path d="M36 262c0-40 16-60 52-68h64c36 8 52 28 52 68Z" fill="#fff" stroke="#5c0a33" stroke-width="3.200"/><path d="M91 176v16c4 19 15 27 29 27s25-8 29-27v-16Z" fill="#f7b93a"/><path d="M91 178v14M149 178v14" stroke="#8a4c04" stroke-width="2.600"/><path d="M91 192c4 19 15 27 29 27s25-8 29-27" fill="none" stroke="#c9cfe0" stroke-width="3.400"/>
+<path d="M36 262c0-40 16-60 50-68 2 26 6 48 12 68ZM204 262c0-40-16-60-50-68-2 26-6 48-12 68Z" fill="url(#ch)" stroke="#5c0a33" stroke-width="3.200" stroke-linejoin="round"/>
+<path d="M86 194 70 214l13 5-5 9 20 32c-6-20-10-42-12-66ZM154 194l16 20-13 5 5 9-20 32c6-20 10-42 12-66Z" fill="#d42f77" stroke="#5c0a33" stroke-width="2.400" stroke-linejoin="round"/>
+<path d="M57 262c-1-16 2-28 8-36M183 262c1-16-2-28-8-36" fill="none" stroke="#5c0a33" stroke-width="2.400" stroke-linecap="round" opacity=".6"/>
+<path d="M95 196c4 20 14 34 25 38 11-4 21-18 25-38" fill="none" stroke="#c98a10" stroke-width="1.800"/>
+<g transform="translate(120 243) scale(.5)"><path d="M0-10C-8-14-10-20-8-27c5 2 7 4 8 8 1-5 3-8 0-12 4 3 5 7 4 12 2-4 4-6 8-8 1 7-3 13-10 17Z" fill="#3fbf62" stroke="#14532b" stroke-width="2.400"/><ellipse cy="3" rx="11" ry="14" fill="#ffd23c" stroke="#8a5600" stroke-width="2.800"/><path d="M-9-3 9 9M9-3-9 9" stroke="#c98a10" stroke-width="2"/></g>
+<g stroke="#17131d" stroke-width="1.600"><path d="M160 232v9" stroke-width="3"/><rect x="156.500" y="222" width="7" height="12" rx="3.500" fill="#4a4458"/></g>`)
+const CEJAS = { normal: 'M80 95q12-8 26-3M134 92q14-5 26 3', alegre: 'M79 93q13-9 27-4M134 89q14-5 27 4', picara: 'M80 98q13-5 26-1M134 91q14-8 27 1', pena: 'M81 97q13-2 24-9M135 88q11 7 24 9', sorpresa: 'M79 91q13-8 27-4M134 87q14-4 27 4' }
 const ojo = (x, cara) => {
-  const l = x < 120 ? -1 : 1, mira = cara === 'picara' ? 4 : 0, alto = cara === 'sorpresa' ? 16.500 : cara === 'picara' ? 12 : 14.500
-  if (cara === 'alegre') return `<path d="M${x - 14} 114q14-17 28 0" fill="none" ${T} stroke-width="4.600"/><path d="M${x + l * 13} 111l${l * 8}-6M${x + l * 9} 105l${l * 7}-8" fill="none" ${T} stroke-width="3.200"/>`
-  return `<ellipse cx="${x}" cy="112" rx="13.500" ry="${alto}" fill="#fff" ${T} stroke-width="2.400"/><circle cx="${x + mira}" cy="113" r="8" fill="#2f8f4e"/><circle cx="${x + mira}" cy="113" r="4.600" fill="#1c0d05"/><circle cx="${x + mira + 3}" cy="109" r="2.900" fill="#fff"/><circle cx="${x + mira - 3}" cy="117" r="1.500" fill="#fff"/>
-<path d="M${x - 15} 108q15-${alto + 6} 30 0-15-${cara === 'picara' ? 2 : 9}-30 0Z" fill="#ff5fa0" ${T} stroke-width="2.400"/><path d="M${x + l * 14} 107l${l * 9}-5M${x + l * 12} 101l${l * 9}-8M${x + l * 7} 96l${l * 6}-9" fill="none" ${T} stroke-width="3.400"/>`
+  const l = x < 120 ? -1 : 1, mira = cara === 'picara' ? 4 : 0, alto = cara === 'sorpresa' ? 19 : cara === 'picara' ? 14 : 17, y = 121
+  if (cara === 'alegre') return `<path d="M${x - 14} 126q14-20 28 0" fill="none" ${T} stroke-width="4.600"/><path d="M${x + l * 13} 123l${l * 7}-5" fill="none" ${T} stroke-width="3.200"/>`
+  return `<ellipse cx="${x}" cy="${y}" rx="15" ry="${alto}" fill="#fff"/><circle cx="${x + mira}" cy="${y + 1}" r="11" fill="#2f9a55"/><path d="M${x + mira - 9} ${y + 6}a11 11 0 0 0 18 0q-9-7-18 0Z" fill="#8be08f"/><circle cx="${x + mira}" cy="${y + 1}" r="6.400" fill="#1c0d05"/><circle cx="${x + mira + 4}" cy="${y - 4}" r="4" fill="#fff"/><circle cx="${x + mira - 4}" cy="${y + 6}" r="2" fill="#fff"/>
+<path d="M${x - 13} ${y + alto * 0.52}q13 ${alto * 0.66} 26 0" fill="none" ${T} stroke-width="1.800" opacity=".6"/><path d="M${x - 15.5} ${y - 2}C${x - 13} ${y - alto - 4} ${x + 13} ${y - alto - 4} ${x + 15.5} ${y - 2}" fill="none" ${T} stroke-width="4.200"/><path d="M${x + l * 15} ${y - 3}l${l * 7}-6M${x + l * 12.5} ${y - alto * 0.62}l${l * 6}-6" fill="none" ${T} stroke-width="3.200"/>`
 }
-export const pinaCabeza = (cara = 'normal') => uri(`cab-${cara}`, CAJA, () => `<defs>${lin('h', '#7be07a', '#2fa352', '#136b34')}${lin('h2', '#3fae5c', '#1b7d40', '#0c4f27')}<radialGradient id="p" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#fff3ac"/><stop offset=".5" stop-color="#ffcf3f"/><stop offset="1" stop-color="#e08f12"/></radialGradient><clipPath id="c"><ellipse cx="120" cy="122" rx="59" ry="65"/></clipPath></defs>
-<ellipse cx="120" cy="122" rx="59" ry="65" fill="url(#p)"/><g clip-path="url(#c)">${PIEL()}</g><ellipse cx="120" cy="122" rx="59" ry="65" fill="none" stroke="#8a4c04" stroke-width="3.200"/>
-<ellipse cx="120" cy="124" rx="48" ry="46" fill="#ffdc63" opacity=".72"/>${MELENA}${FLOR}
-<g fill="#ff6f7d" opacity=".5"><ellipse cx="80" cy="139" rx="11" ry="7"/><ellipse cx="160" cy="139" rx="11" ry="7"/></g>${ojo(97, cara)}${ojo(143, cara)}
-<path d="${CEJAS[cara]}" fill="none" ${T} stroke-width="4"/><path d="M116 131q4 3 8 0" fill="none" stroke="#b56a08" stroke-width="2.800" stroke-linecap="round"/><circle cx="151" cy="150" r="2.200" fill="#5a2208"/>
-${[62, 178].map((x) => `<circle cx="${x}" cy="141" r="3" fill="#ffd45a" stroke="#8a5600" stroke-width="1.400"/><circle cx="${x}" cy="152" r="7.500" fill="#fff" stroke="#9aa3bd" stroke-width="1.600"/><circle cx="${x - 2}" cy="149.500" r="2.200" fill="#dfe6f5"/>`).join('')}`)
-const LABIO = 'fill="#e01343" stroke="#7a0a26" stroke-width="2.200" stroke-linejoin="round"'
+export const pinaCabeza = (cara = 'normal') => uri(`cab-${cara}`, CAJA, () => `<defs>${lin('h', '#8dec86', '#38b45c', '#178041')}${lin('h2', '#4cc06a', '#219150', '#0f6134')}<radialGradient id="p" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#fff6bd"/><stop offset=".55" stop-color="#ffd64f"/><stop offset="1" stop-color="#f0a420"/></radialGradient><clipPath id="c"><ellipse cx="120" cy="126" rx="60" ry="61"/></clipPath></defs>
+${COLETA}<ellipse cx="120" cy="126" rx="60" ry="61" fill="url(#p)"/><g clip-path="url(#c)">${PIEL()}</g><ellipse cx="120" cy="126" rx="60" ry="61" fill="none" stroke="#8a4c04" stroke-width="3.200"/>
+<ellipse cx="120" cy="129" rx="50" ry="45" fill="#ffe27a" opacity=".8"/>
+<g fill="#ff7d8c" opacity=".55"><ellipse cx="80" cy="144" rx="11" ry="7"/><ellipse cx="160" cy="144" rx="11" ry="7"/></g><g fill="#c9780f" opacity=".75">${[[75, 141], [81, 145], [87, 141], [153, 141], [159, 145], [165, 141]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.400"/>`).join('')}</g>${ojo(96, cara)}${ojo(144, cara)}
+<path d="M117 142q3 2.500 6 0" fill="none" stroke="#b56a08" stroke-width="2.600" stroke-linecap="round"/>
+${FLEQUILLO}<path d="${CEJAS[cara]}" fill="none" stroke="#6b3a12" stroke-width="3.600" stroke-linecap="round"/>${GOMA}${FLOR}${[66, 174].map((x) => `<path d="M${x} 160l2.100 4.400 4.800.6-3.500 3.300.9 4.800-4.300-2.400-4.300 2.400.9-4.800-3.500-3.300 4.800-.6Z" fill="#ffe27a" stroke="#8a5600" stroke-width="1.600" stroke-linejoin="round"/>`).join('')}`)
+const LABIO = 'fill="#f2557a" stroke="#8d1f3c" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"'
 const BOCAS = {
-  cerrada: `<path d="M101 150q8-7 14-4 5 2.500 10 0 6-3 14 4-8 13-19 13t-19-13Z" ${LABIO}/><path d="M103 151q17 6 34 0" fill="none" stroke="#7a0a26" stroke-width="2.400" stroke-linecap="round"/><path d="M112 157q8 3 14 0" fill="none" stroke="#ff8ca6" stroke-width="2" stroke-linecap="round"/>`,
-  poco: `<path d="M102 149q8-7 13-4 5 2.500 10 0 5-3 13 4-6 18-18 18t-18-18Z" ${LABIO}/><path d="M107 151q13 4 26 0-4 11-13 11t-13-11Z" fill="#5c0a1e"/><path d="M109 152q11 3 22 0l-1.500 3.500q-9 2-19 0Z" fill="#fff"/>`,
-  mucho: `<path d="M100 147q9-7 15-4 5 2.500 10 0 6-3 15 4-4 28-20 28t-20-28Z" ${LABIO}/><path d="M105 149q15 5 30 0-3 21-15 21t-15-21Z" fill="#5c0a1e"/><path d="M107 150q13 4 26 0l-1.500 5q-11 3-23 0Z" fill="#fff"/><path d="M111 166q9-7 18 0-4 4-9 4t-9-4Z" fill="#ff7f8d"/>`,
-  oh: `<ellipse cx="120" cy="156" rx="12" ry="13" ${LABIO}/><ellipse cx="120" cy="156" rx="6.500" ry="8" fill="#5c0a1e"/>`,
+  cerrada: `<path d="M106 154q14 5 28 0-4 9-14 9t-14-9Z" ${LABIO}/><path d="M103 152.500q17 7 34 0" fill="none" stroke="#8d1f3c" stroke-width="2.800" stroke-linecap="round"/>`,
+  poco: `<path d="M106 152q14 4 28 0-2 13-14 13t-14-13Z" ${LABIO}/><path d="M108.500 153.500q11.500 3 23 0-2 8.500-11.500 8.500t-11.500-8.500Z" fill="#5c0a1e"/><path d="M109 153.500q11 3 22 0l-1 3q-10 2.500-20 0Z" fill="#fff"/>`,
+  mucho: `<path d="M103 150q17 4 34 0-1 24-17 24t-17-24Z" ${LABIO}/><path d="M105.500 152q14.500 3 29 0-2 19-14.500 19t-14.500-19Z" fill="#5c0a1e"/><path d="M106 152q14 3 28 0l-1 4.500q-13 3-26 0Z" fill="#fff"/><path d="M111.500 167q8.500-7 17 0-3.500 4-8.500 4t-8.500-4Z" fill="#ff8f9c"/>`,
+  oh: `<ellipse cx="120" cy="160" rx="9" ry="10.500" ${LABIO}/><ellipse cx="120" cy="160" rx="6" ry="7.500" fill="#5c0a1e"/>`,
 }
 export const pinaBoca = (k) => uri(`boca-${k}`, CAJA, () => BOCAS[k])
-export const pinaParpados = () => uri('parp', CAJA, () => [97, 143].map((x) => { const l = x < 120 ? -1 : 1; return `<ellipse cx="${x}" cy="111" rx="15.500" ry="17" fill="#ff5fa0" ${T} stroke-width="2.400"/><path d="M${x - 15} 114q15 11 30 0" fill="none" ${T} stroke-width="4"/><path d="M${x + l * 14} 116l${l * 8} 3" ${T} stroke-width="3.200"/>` }).join(''))
+export const pinaParpados = () => uri('parp', CAJA, () => [96, 144].map((x) => { const l = x < 120 ? -1 : 1; return `<ellipse cx="${x}" cy="119" rx="17.500" ry="21" fill="#ffe079"/><path d="M${x - 15} 124q15 12 30 0" fill="none" ${T} stroke-width="4.200"/><path d="M${x + l * 14} 125l${l * 7} 3" ${T} stroke-width="3"/>` }).join(''))
 // Los guantes sobre los papeles; van delante de la mesa
-export const pinaManos = () => uri('manos', '0 0 200 70', () => `<g stroke="#8a93ad" stroke-width="2" stroke-linejoin="round"><path d="M52 14 148 8l8 52-108 6Z" fill="#dfe5f2"/><path d="M50 10l96-4 6 50-100 6Z" fill="#fff"/></g><path d="M64 22l68-3M65 32l70-3M66 42l48-2" stroke="#b9c2d8" stroke-width="3" stroke-linecap="round"/>${[0, 1].map((i) => `<g transform="${i ? 'translate(200 0) scale(-1 1)' : ''}"><path d="M8 66C2 50 8 34 24 32l22-4c8-1 10 8 3 11l-9 4 14 2c8 1 8 11 0 11l-6 .5c4 3 1 10-5 9.500Z" fill="#fff" stroke="#2a2036" stroke-width="2.600" stroke-linejoin="round"/><path d="M40 43c-6 0-11 2-14 6" fill="none" stroke="#9a96a8" stroke-width="2" stroke-linecap="round"/><path d="M0 70C-2 54 4 42 14 38l8 28Z" fill="#d5165a" stroke="#4d0522" stroke-width="2.600"/></g>`).join('')}`)
+export const pinaManos = () => uri('manos', '0 0 200 70', () => `<g stroke="#8a93ad" stroke-width="2" stroke-linejoin="round"><path d="M52 14 148 8l8 52-108 6Z" fill="#dfe5f2"/><path d="M50 10l96-4 6 50-100 6Z" fill="#fff"/></g><path d="M64 22l68-3M65 32l70-3M66 42l48-2" stroke="#b9c2d8" stroke-width="3" stroke-linecap="round"/>${[0, 1].map((i) => `<g transform="${i ? 'translate(200 0) scale(-1 1)' : ''}"><path d="M8 66C2 50 8 34 24 32l22-4c8-1 10 8 3 11l-9 4 14 2c8 1 8 11 0 11l-6 .5c4 3 1 10-5 9.500Z" fill="#fff" stroke="#2a2036" stroke-width="2.600" stroke-linejoin="round"/><path d="M40 43c-6 0-11 2-14 6" fill="none" stroke="#9a96a8" stroke-width="2" stroke-linecap="round"/><path d="M0 70C-2 54 4 42 14 38l8 28Z" fill="#f0468c" stroke="#5c0a33" stroke-width="2.600"/></g>`).join('')}`)
 // La boca de Don Piña al hablar: se pone encima de su dibujo (src/crupier.js), en el mismo lienzo
 export const donBoca = (k) => uri(`don-${k}`, '-16 0 152 136', () => `<ellipse cx="61" cy="79" rx="15" ry="7.500" fill="#ffc93a"/>${k === 'mucho' ? '<path d="M47 75q14 5 27-2-1 18-14 18-12 0-13-16Z" fill="#7a1224" stroke="#2b1608" stroke-width="2.600" stroke-linejoin="round"/><path d="M49 76.500q12 4 23-1.500l-1 4.500q-10 3-21 1Z" fill="#fff"/>' : '<path d="M50 77q11 4 21-2-2 10-11 10-8 0-10-8Z" fill="#7a1224" stroke="#2b1608" stroke-width="2.600" stroke-linejoin="round"/>'}`)
 

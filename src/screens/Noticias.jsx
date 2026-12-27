@@ -207,7 +207,7 @@ function Grafico({ p, n, me, don, pausa }) {
     )
     case 'pique': return <div className="nt-vs">{[p.a, p.b].map((x, i) => <div key={x.name} className={i ? 'der' : 'izq'}><Muneco name={x.name} mood="idle" /><b>{corto(x.name)}</b><span>{num(x.total)}</span></div>)}<strong>VS</strong></div>
     case 'duplex': { const max = Math.max(...p.mesas.map((m) => m.puesto)); return (
-      <div className="nt-duplex"><DonPina habla={don && !pausa} clave={String(don)} cara="guino" /><div className="nt-mesas">{p.mesas.map((m, i) => <div key={m.juego}><small>{MESA[m.juego][0]} {MESA[m.juego][1]}</small><b>{num(m.puesto)}</b><i><u style={{ width: `${Math.max(3, (100 * m.puesto) / max)}%`, animationDelay: `${0.3 + i * 0.12}s` }} /></i></div>)}</div><em>Conexión con el casino</em></div>
+      <div className="nt-duplex"><DonPina habla={don && !pausa} clave={String(don)} cara="guino" /><div className="nt-mesas">{p.mesas.map((m, i) => <div key={m.juego}><small>{MESA[m.juego][0]} {MESA[m.juego][1]}</small><b>{num(m.puesto)}</b><i><u style={{ width: `${Math.max(3, (100 * m.puesto) / max)}%`, animationDelay: `${0.3 + i * 0.12}s` }} /></i></div>)}</div><em>En directo · Casino</em></div>
     ) }
     case 'gana': case 'pierde': { const mal = p.tipo === 'pierde'; return (
       <div className={`nt-uno ${mal ? 'mal' : ''}`}><div className="nt-lluvia" aria-hidden="true">{LLUVIA.map((s, i) => <img key={i} src={PINITA} alt="" style={s} />)}</div>{!mal && <div className="nt-rayos" />}<Muneco name={p.who} mood={mal ? 'idle' : 'happy'} /><div className="nt-cifra"><b><Sube n={p.n} signo /></b><span><img src={PINITA} alt="" />{corto(p.who)}</span></div></div>
