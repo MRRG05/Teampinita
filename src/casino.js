@@ -1,3 +1,5 @@
+import { diaJuego } from './util'
+
 // Casino Piñita: monedas de mentira. Aquí, los nombres y las cuentas que comparten las pantallas; los precios y las cuotas los manda el servidor.
 // Cómo se ganan más rascas y tiradas. Los da el servidor (tp_ganar); aquí, cómo se cuentan y cómo va cada uno hoy
 const veces = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
@@ -85,6 +87,9 @@ let clave = 'tp_casino_'
 export const enEnsayo = () => { clave = 'tp_ensayo_'; Object.keys(localStorage).filter((k) => k.startsWith(clave)).forEach((k) => localStorage.removeItem(k)) } // para no mezclar lo visto con la app de verdad
 export const vistos = (id) => { try { return JSON.parse(localStorage.getItem(`${clave}${id}`)) || {} } catch { return {} } }
 export const marcar = (id, k, v) => localStorage.setItem(`${clave}${id}`, JSON.stringify({ ...vistos(id), [k]: v }))
+// Anuncios a pantalla completa (casino, rascas y novedades): como mucho uno por día de juego. El siguiente espera al día siguiente
+export const avisadoHoy = (id) => vistos(id).avisado === diaJuego(Date.now())
+export const marcarAviso = (id, k, v) => { marcar(id, k, v); marcar(id, 'avisado', diaJuego(Date.now())) }
 // Lo que pide atención: retos para mí, duelos míos que ya han contestado
 export const meRetan = (d, me) => d.retos.filter((r) => r.b === me.id)
 export const contestados = (d, me) => { const v = vistos(me.id).retos || []; return d.jugados.filter((r) => r.a === me.id && !v.includes(r.id)) }

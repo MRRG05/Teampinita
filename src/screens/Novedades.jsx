@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { crupier } from '../blackjack'
 import { Avatar, Muneco } from '../caras'
-import { marcar, vistos } from '../casino'
+import { avisadoHoy, marcarAviso, vistos } from '../casino'
 import { crupierSrc } from '../crupier'
 import { fanfarria } from '../fanfarria'
 import { LOGOS } from '../logos'
@@ -41,10 +41,12 @@ const NOTICIAS = [
   { k: 'adornos', titular: 'MARCOS Y TÍTULOS NUEVOS', img: (me) => <Avatar name={me.name} emoji={me.emoji} size={42} look={{ ...lookDe(me.name), broma: null, gorro: null, marco: 'marco-dragon' }} />, t: 'Marcos y títulos nuevos', s: () => '13 marcos y 19 títulos más en la tienda, desde 30 piñitas.', ir: { sala: 'tienda', seccion: 'marco' } },
 ]
 
+const MAX = 3 // las que salen de una vez. Las demás se dan por vistas: son las menos importantes y siguen en su sitio
 const abierta = (x) => !x.desde || Date.now() >= x.desde // con hora de salida: antes de ella no se cuenta nada
 
 // prueba: la clave de una noticia, para verla en un ensayo aunque no haya llegado su hora
-export default function Novedades({ d, me, pausa, onOpen, prueba }) {
+export default function Novedades({ d, me, pausa: ocupado, onOpen, prueba }) {
+  const pausa = ocupado || avisadoHoy(me.id)
   const [lista, setLista] = useState(() => (prueba ? NOTICIAS.filter((x) => x.k === prueba) : null))
   const [video, setVideo] = useState(null)
   const [, setHora] = useState(0)
@@ -59,23 +61,23 @@ export default function Novedades({ d, me, pausa, onOpen, prueba }) {
     const i = setInterval(() => { if (!libre()) return; setLista(NOTICIAS.filter((x) => abierta(x) && !sabe.includes(x.k)).map((x) => ({ ...x, pronto: !!x.pronto?.(d) }))); fanfarria.tachan(true) }, 1200)
     return () => clearInterval(i)
   }, [toca])
-  const cerrar = (x) => { sfx.tap(); marcar(me.id, 'novedades', [...new Set([...sabe, ...lista.filter((x) => !x.pronto).map((x) => x.k)])]); setLista(null); if (x?.video) setVideo(x.video); else if (x) onOpen(x.ir) }
+  const cerrar = (x) => { sfx.tap(); marcarAviso(me.id, 'novedades', [...new Set([...sabe, ...lista.filter((x) => !x.pronto).map((x) => x.k)])]); setLista(null); if (x?.video) setVideo(x.video); else if (x) onOpen(x.ir) }
   useOcupado(!!lista || !!video)
   useAtras(!!lista, () => cerrar())
   useAtras(!!video, () => setVideo(null))
   if (video) return <Sala c={video} volver="Volver" onClose={() => setVideo(null)} />
   if (!lista) return null
-  const jefa = lista.find((x) => !x.pronto), Escena = jefa.escena, grande = !!jefa.foto && lista.length < 4 // con pocas noticias, el dibujo de la primera va en grande
+  const jefa = lista.find((x) => !x.pronto), salen = [jefa, ...lista.filter((x) => x !== jefa)].slice(0, MAX), Escena = jefa.escena, grande = !!jefa.foto // el dibujo de la primera va en grande
   return (
     <div className="an gn-an nv" role="dialog" aria-modal="true" aria-label="Novedades">
       <div className="an-lluvia" aria-hidden="true">{LLUVIA.map((s, i) => <img key={i} src={PINITA} alt="" style={s} />)}</div>
       <div className="an-in">
-        <p className="an-pre">{jefa.pre ? jefa.pre(me) : lista.length > 1 ? 'Hay novedades' : 'Ya está aquí'}</p>
+        <p className="an-pre">{jefa.pre ? jefa.pre(me) : salen.length > 1 ? 'Hay novedades' : 'Ya está aquí'}</p>
         <Titulo text={jefa.titular} />
         {Escena && <Suspense fallback={null}><Escena d={d} me={me} /></Suspense>}
         {grande && <img className="nv-foto" src={jefa.foto} alt="" />}
         <div className="nv-lista">
-          {lista.map((x) => (
+          {salen.map((x) => (
             <button key={x.k} disabled={x.pronto} onClick={() => cerrar(x)}>
               {!((grande || Escena) && x === jefa) && <span className="nv-img" aria-hidden="true">{x.img(me)}</span>}
               <span className="nv-t"><b>{x.t}</b><small>{x.s(x.pronto)}</small>{x.regalo && <em><Pin n={REGALO} /> de regalo al entrar</em>}</span>

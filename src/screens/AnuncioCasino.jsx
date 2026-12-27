@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Muneco } from '../caras'
-import { marcar, vistos } from '../casino'
+import { avisadoHoy, marcarAviso, vistos } from '../casino'
 import { fanfarria } from '../fanfarria'
 import { Titulo } from '../games/portada'
 import { PINITA, dadoSrc } from '../tiendaArt'
@@ -13,7 +13,7 @@ export const libre = () => document.visibilityState === 'visible' && !hayAlgoAbi
 // El estreno del casino: se cuenta a lo grande una vez por persona y móvil, y nunca encima de una partida ni de otra ventana
 export default function AnuncioCasino({ d, me, pausa, onOpen }) {
   const [open, setOpen] = useState(false)
-  const toca = !!d && !open && !pausa && !vistos(me.id).anuncio
+  const toca = !!d && !open && !pausa && !vistos(me.id).anuncio && !avisadoHoy(me.id)
   useEffect(() => {
     if (!toca) return
     const i = setInterval(() => { if (libre()) { setOpen(true); fanfarria.tachan(true) } }, 1200)
@@ -21,7 +21,7 @@ export default function AnuncioCasino({ d, me, pausa, onOpen }) {
   }, [toca])
   useOcupado(open)
   if (!open || !d) return null
-  const cerrar = (entrar) => { marcar(me.id, 'anuncio', 1); setOpen(false); if (entrar) onOpen() }
+  const cerrar = (entrar) => { marcarAviso(me.id, 'anuncio', 1); setOpen(false); if (entrar) onOpen() }
   return (
     <div className="an" role="dialog" aria-modal="true" aria-label="Ha llegado la ludopatía navideña">
       <div className="an-lluvia" aria-hidden="true">{LLUVIA.map((s, i) => <img key={i} src={PINITA} alt="" style={s} />)}</div>
