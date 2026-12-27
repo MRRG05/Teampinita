@@ -10,14 +10,14 @@ import { useServerNow } from './Candado'
 import { Trofeo, TrofeosRanking } from './Trofeos'
 
 export default function Ranking({ A, me, onGala, trofeos }) {
-  const [b, setB] = useState(null)
+  const [b, setB] = useState(() => A.visto('get_board'))
   const [err, setErr] = useState('')
   const [share, setShare] = useState(false)
   const [view, setView] = useState('puntos')
-  const [live, setLive] = useState(null) // ranking provisional (get_live); si falla, se queda el de anoche
+  const [live, setLive] = useState(() => { const l = A.visto('get_live'); return l && { ...l, offset: new Date(l.now) - Date.now() } }) // ranking provisional (get_live); si falla, se queda el de anoche
   const load = () => {
     const t0 = Date.now()
-    return Promise.all([A.board(), A.live().catch(() => null)])
+    return Promise.all([A.board(live ? 0 : 60000), A.live().catch(() => null)])
       .then(([x, l]) => {
         if (live?.state === 'tapado' && l?.state !== 'tapado') onGala(x) // estaba esperando con el ranking tapado: primero, la gala
         setB(x); setLive(l && { ...l, offset: new Date(l.now).getTime() - (t0 + Date.now()) / 2 })
