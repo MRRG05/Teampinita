@@ -14,7 +14,7 @@ import './enDirecto.css'
 //  ult: lo último que ha pasado en las mesas, de lo más nuevo a lo más viejo { id, who, juego, tipo, n, at }
 //       tipo: gana y pierde (de una vez), bien y mal (lo que lleva hoy en ese juego), racha (n premios seguidos), bote
 //  hoy: cómo va hoy cada uno que ha jugado, sumando todas las mesas [{ id, n }]
-const EN = { traga: 'en la tragaperras', ruleta: 'en la ruleta', blackjack: 'al blackjack', poker: 'al póker', carreras: 'en las carreras', futbol: 'en el fútbol' }
+const EN = { traga: 'en la tragaperras', ruleta: 'en la ruleta', blackjack: 'al blackjack', poker: 'al póker', carreras: 'en las carreras', futbol: 'en el fútbol', bingo: 'en el bingo' }
 const num = (n) => n.toLocaleString('es-ES'), firma = (n) => (n > 0 ? `+${num(n)}` : n < 0 ? `−${num(-n)}` : '0')
 const hace = (at, off) => { const m = Math.max(0, Math.round((Date.now() + off - new Date(at)) / 60000)); return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : `hace ${Math.floor(m / 60)} h` }
 const DICE = {
@@ -62,16 +62,17 @@ export default function EnDirecto({ d, me }) {
 const CADA = 45000 // como mucho, un miniaviso cada tanto
 export function Emociones({ d, me, jugada }) {
   const [racha, setRacha] = useState(0), [pop, setPop] = useState(null), [mio, setMio] = useState(null), [fiesta, setFiesta] = useState(false), [mini, setMini] = useState(null)
-  const R = useRef(0), visto = useRef(d.vivo.ult[0]?.id || 0), reloj = useRef(), ultimo = useRef(0), D = useRef(d)
+  const R = useRef(0), visto = useRef(new Set(d.vivo.ult.map((x) => x.id))), reloj = useRef(), ultimo = useRef(0), D = useRef(d)
   D.current = d
   const suelta = (x, ms) => { clearTimeout(reloj.current); setPop({ ...x, id: Date.now() }); reloj.current = setTimeout(() => setPop(null), ms) }
   useEffect(() => () => clearTimeout(reloj.current), [])
   useEffect(() => {
     if (!jugada || jugada.neto === 0) return
-    const { neto, golpe, antes } = jugada, era = R.current
-    R.current = neto > 0 ? era + 1 : 0; setRacha(R.current)
+    const { neto, golpe, antes, doble } = jugada, era = R.current
+    if (!doble) { R.current = neto > 0 ? era + 1 : 0; setRacha(R.current) }
     if (jugada.bote) return // eso ya tiene su propia fiesta
-    if (golpe) { setMio({ n: neto, antes }); suelta({ t: 'corona', b: '¡Golpe del día!', s: antes ? `Se lo quitas a ${corto(quien(d, antes).name)}` : 'La corona es tuya' }, 2600) } else if (R.current >= 3) {
+    if (golpe) { setMio({ n: neto, antes }); suelta({ t: 'corona', b: '¡Golpe del día!', s: antes ? `Se lo quitas a ${corto(quien(d, antes).name)}` : 'La corona es tuya' }, 2600) } else if (doble) return // el doble o nada no cuenta para la racha
+    else if (R.current >= 3) {
       suelta({ t: 'arde', b: `¡${R.current} seguidas!`, s: ['Estás que ardes', 'Que alguien llame a Antonio', 'La casa está sudando', 'Esto ya no es normal'][Math.min(3, R.current - 3)] }, 2100)
       ;[0, 4, 7, 12].forEach((k, i) => synth.tone(440 * 2 ** ((R.current + k) / 12), 0.22, 'triangle', 0.09, null, 0.25 + i * 0.07)); navigator.vibrate?.([30, 30, 60])
     } else if (era >= 3) suelta({ t: 'frio', b: 'Se acabó la racha', s: `Eran ${era} seguidas` }, 1700)
@@ -83,9 +84,9 @@ export function Emociones({ d, me, jugada }) {
     let fin
     const t = setInterval(() => {
       if (document.visibilityState !== 'visible' || Date.now() - ultimo.current < CADA || document.querySelector('.rl-show, .tg-bote, .tg.gira, .modal-bg, .nv-fondo')) return
-      const { vivo, offset } = D.current, x = vivo.ult.find((y) => y.id > visto.current && y.who !== me.id && Date.now() + offset - new Date(y.at) < 180000)
+      const { vivo, offset } = D.current, x = vivo.ult.find((y) => !visto.current.has(y.id) && y.who !== me.id && Date.now() + offset - new Date(y.at) < 180000)
       if (!x) return
-      visto.current = vivo.ult[0].id; ultimo.current = Date.now(); setMini(x); clearTimeout(fin); fin = setTimeout(() => setMini(null), 4500)
+      vivo.ult.forEach((y) => visto.current.add(y.id)); ultimo.current = Date.now(); setMini(x); clearTimeout(fin); fin = setTimeout(() => setMini(null), 4500)
     }, 700)
     return () => { clearInterval(t); clearTimeout(fin) }
   }, [])

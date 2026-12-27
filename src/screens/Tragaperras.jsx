@@ -132,7 +132,7 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
         </div>
       </div>
       {bote && res && <Bote res={res} cuenta={cuenta} me={me} onClose={() => { sfx.tap(); setBote(false) }} />}
-      {doble > 0 && <Doble A={A} me={me} n={doble} onClose={() => { setDoble(0); setRes(null); reload() }} />}
+      {doble > 0 && <Doble A={A} me={me} n={doble} onClose={() => { setDoble(0); setRes(null); setHold(null); reload() }} />}
       {extra?.[0] === 'ronda' && <Ronda ronda={extra[1].ronda} stake={extra[1].stake} Simbolo={Simbolo} me={me} onClose={cierra} />}
       {extra?.[0] === 'cofre' && !bote && <Cofre n={extra[1].cofre} onClose={cierra} />}
       <div className="panel">

@@ -93,11 +93,10 @@ function servidor(limpio, vivo) {
   const cobrarme = (n) => (n > saldo() ? fallo('No te llegan las piñitas') : n)
   const poker = mesaDemo({ ME, saldo, fallo, mover: (aparta, gana) => { yo.en_juego += aparta; yo.mesas += gana } })
   const blackjack = blackjackDemo({ ME, saldo, fallo, cuantos: +new URLSearchParams(location.search).get('gente') || 7, mover: (n) => { yo.mesas += n } })
-  // El casino vivo (/?casino=vivo): lo que va pasando en las mesas, cómo va hoy cada uno y el golpe del día. Con &doble=1, además, el doble o nada
+  // El casino vivo (/?casino=vivo): lo que va pasando en las mesas, cómo va hoy cada uno y el golpe del día.
   const ult = [[13, 'blackjack', 'mal', 300, 2], [8, 'traga', 'gana', 250, 6], [13, 'blackjack', 'racha', 5, 11], [4, 'ruleta', 'pierde', 100, 19], [10, 'blackjack', 'bien', 500, 34]].map(([who, juego, tipo, n, m]) => ({ id: 1000 - m, who, juego, tipo, n, at: hace(m) }))
   const van = { 10: 500, 8: 235, 1: 60, 6: -45, 4: -120, 13: -300 }
   let golpe = { who: 8, juego: 'traga', n: 250, at: hace(6), antes: 13 }, idv = 1000, mano = null
-  const conDoble = new URLSearchParams(location.search).has('doble')
   const pasa = (who, juego, n, tipo = 'gana') => {
     const x = { id: ++idv, who, juego, tipo, n: Math.abs(n), at: new Date().toISOString() }
     let g = null
@@ -132,9 +131,9 @@ function servidor(limpio, vivo) {
       const pays = stake * premioTraga(r).veces + (ronda || []).reduce((a, x) => a + x.pays, 0), cofre = ++lleva >= 30 ? stake * de([2, 2, 2, 4, 4, 6, 10]) : undefined
       if (cofre) { lleva = 0; yo.mesas += cofre }
       palancas ? palancas-- : extra.traga--; yo.mesas += pays - stake; if (pays < stake) alBote(stake - pays); if (pays >= 8 * stake) premios.unshift({ id: ++id, who: ME, r, pays })
-      mano = conDoble && pays > stake && !ronda ? { hay: pays, van: 0 } : null
+      mano = vivo && pays > stake && !ronda ? { hay: pays, van: 0 } : null
       const g = vivo ? pasa(ME, 'traga', pays + (cofre || 0) - stake, pays + (cofre || 0) >= stake ? 'gana' : 'pierde') : null
-      return { r, stake, pays, ronda, cofre, doble: !!mano, golpe: g || undefined }
+      return { r, stake, pays, ronda, cofre, doble: !!mano || undefined, golpe: g || undefined }
     },
     doble: async (color) => {
       if (!mano) fallo('Eso ya no se puede doblar')
