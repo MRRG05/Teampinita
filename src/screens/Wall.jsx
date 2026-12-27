@@ -3,7 +3,7 @@ import { fmtDay, fmtTime } from '../util'
 import { Avatar, Mote } from '../caras'
 import { useLooks } from '../looks'
 import { listNames } from '../liga'
-import { chismes, corto, cortes, ganaDia, hilo, leeCita, leeEncuesta, leePegatina, noticias, pique as frasePique, ponCita, resumen } from '../cambios'
+import { ESTRENO, chismes, corto, cortes, ganaDia, hilo, leeCita, leeEncuesta, leePegatina, noticias, pique as frasePique, ponCita, resumen } from '../cambios'
 import { Trofeo } from './Trofeos'
 import { Bandeja, Chisme, Encuesta, PEGATINAS, Pegatina } from './MuroExtra'
 import './movida.css'
@@ -15,7 +15,7 @@ const rotulo = (d) => (d === madrid(Date.now()) ? 'Hoy' : d === madrid(Date.now(
 
 // pique: mensaje empezado desde el ranking; se deja escrito para acabarlo aquí
 export default function Wall({ A, me, casino, trofeos, pique, onPique, goRanking }) {
-  const extra = !!A.ensayo // pegatinas, encuestas y cotilleos: de momento, solo en el ensayo (/?muro=1), hasta que Miguel dé el ok
+  const abierto = () => !!A.ensayo || Date.now() >= ESTRENO, extra = abierto() // pegatinas, encuestas y cotilleos. Se mira cada vez: el muro puede estar abierto cuando llega la hora
   const [msgs, setMsgs] = useState(null)
   const [text, setText] = useState(pique || '')
   const [err, setErr] = useState('')
@@ -24,14 +24,14 @@ export default function Wall({ A, me, casino, trofeos, pique, onPique, goRanking
   const [cita, setCita] = useState(null) // mensaje al que se contesta
   const [liga, setLiga] = useState(null) // { cs: actualizaciones del ranking, era: de quién ha sido cada día }
   const [visto] = useState(() => A.ensayo?.visto ?? (+localStorage.getItem('tp_wall_seen') || 0)) // hasta dónde había leído al entrar
-  const [votos, setVotos] = useState([]) // votos de las encuestas: { m: mensaje, o: respuesta, name, mine }
+  const [votos, setVotos] = useState(null) // votos de las encuestas: { m: mensaje, o: respuesta, name, mine }. null: el servidor aún no las conoce y no se ofrecen
   const [frase, setFrase] = useState(null)
   const [mas, setMas] = useState(false) // bandeja de pegatinas y encuestas
   const looks = useLooks() // colores de mensaje de la tienda
   const caja = useRef(null), campo = useRef(null), abajo = useRef(true), nPique = useRef(0)
   const loadReacts = () => A.reactions().then((r) => setReacts(Array.isArray(r) ? r : [])).catch(() => {})
   const loadVotos = () => A.pollVotes().then((v) => setVotos(Array.isArray(v) ? v : [])).catch(() => {})
-  const load = () => A.messages().then(m => { setMsgs(m); if (extra && m.some((x) => leeEncuesta(x.body))) loadVotos(); setErr(''); if (!A.ensayo) localStorage.setItem('tp_wall_seen', String(m.reduce((a, x) => Math.max(a, x.id), 0))) }).catch(e => setErr(e.message))
+  const load = () => A.messages().then(m => { setMsgs(m); if (abierto() && m.some((x) => leeEncuesta(x.body))) loadVotos(); setErr(''); if (!A.ensayo) localStorage.setItem('tp_wall_seen', String(m.reduce((a, x) => Math.max(a, x.id), 0))) }).catch(e => setErr(e.message))
   // Las noticias salen del ranking. Si no llega, el muro funciona igual, sin ellas
   const loadLiga = () => Promise.resolve().then(() => Promise.all([A.board(), A.live().catch(() => null), A.today().catch(() => null)])).then(([b, live, t]) => {
     const era = Object.fromEntries(b.days.map((d) => [d.day, d.honoree]))
@@ -41,10 +41,11 @@ export default function Wall({ A, me, casino, trofeos, pique, onPique, goRanking
   }).catch(() => {})
   useEffect(() => { const all = () => { load(); loadReacts() }; all(); const i = setInterval(() => document.visibilityState === 'visible' && all(), 8000); return () => clearInterval(i) }, [])
   useEffect(() => { loadLiga(); const i = setInterval(() => document.visibilityState === 'visible' && loadLiga(), 300000); return () => clearInterval(i) }, [])
-  useEffect(() => { if (extra) A.frase().then(setFrase).catch(() => {}) }, [])
+  useEffect(() => { if (extra) loadVotos() }, [extra])
+  useEffect(() => { if (extra) A.frase().then(setFrase).catch(() => {}) }, [extra])
   useEffect(() => { if (pique) { onPique?.(); campo.current?.focus() } }, [])
 
-  const items = useMemo(() => hilo(msgs || [], liga?.cs || [], liga?.era || {}, extra && liga ? chismes(casino, frase, liga.hasta) : []), [msgs, liga, casino, frase])
+  const items = useMemo(() => hilo(msgs || [], liga?.cs || [], liga?.era || {}, extra && liga ? chismes(casino, frase, liga.hasta) : []), [msgs, liga, casino, frase, extra])
   const nuevo = visto ? items.find((x) => x.tipo === 'msg' && x.m.id > visto && !x.m.mine)?.k : null // el primero sin leer
   const ultima = items.findLast?.((x) => x.tipo === 'noticia')?.k
   // Baja solo si ya se estaba abajo: quien sube a leer lo de antes no pierde el sitio
@@ -63,7 +64,7 @@ export default function Wall({ A, me, casino, trofeos, pique, onPique, goRanking
     loadReacts()
   }
   async function vota(m, o) {
-    setVotos((x) => [...x.filter((v) => !(v.m === m && v.mine)), ...(o == null ? [] : [{ m, o, name: me?.name, mine: true }])])
+    setVotos((x) => [...(x || []).filter((v) => !(v.m === m && v.mine)), ...(o == null ? [] : [{ m, o, name: me?.name, mine: true }])])
     try { await A.votePoll(m, o) } catch (x) { setErr(x.message) }
     loadVotos()
   }
@@ -77,7 +78,7 @@ export default function Wall({ A, me, casino, trofeos, pique, onPique, goRanking
     const m = x.m, sig = items[i + 1], ant = items[i - 1]
     const same = sig?.tipo === 'msg' && sig.m.name === m.name && madrid(sig.at) === madrid(x.at) // la cara, solo en el último de una tanda
     const primero = !(ant?.tipo === 'msg' && ant.m.name === m.name)
-    const rs = reacts.filter((r) => r.m === m.id), mineR = rs.find((r) => r.mine)?.e, kinds = [...new Set(rs.map((r) => r.e))], q = leeCita(m.body), pg = extra && leePegatina(q.body), en = extra && leeEncuesta(q.body)
+    const rs = reacts.filter((r) => r.m === m.id), mineR = rs.find((r) => r.mine)?.e, kinds = [...new Set(rs.map((r) => r.e))], q = leeCita(m.body), pg = extra && leePegatina(q.body), en = extra && votos && leeEncuesta(q.body)
     return (
       <div key={m.id} className={`msg-row ${same ? 'same' : ''} ${m.mine ? 'mine' : ''}`}>
         {!m.mine && <Avatar name={m.name} emoji={m.emoji} size={36} badge />}
@@ -112,11 +113,11 @@ export default function Wall({ A, me, casino, trofeos, pique, onPique, goRanking
         </div>
       </div>
       {err && <div className="err">{err}</div>}
-      {mas && <Bandeja me={me} gente={[me.name, ...(liga?.gente || []).filter((n) => n !== me.name)]} encuestas onSend={(b) => { setMas(false); send(b) }} onClose={() => setMas(false)} />}
+      {mas && <Bandeja me={me} gente={[me.name, ...(liga?.gente || []).filter((n) => n !== me.name)]} encuestas={!!votos} onSend={(b) => { setMas(false); send(b) }} onClose={() => setMas(false)} />}
       {mas ? null : cita ? <div className="mu-cita"><span>Contestas a <b>{corto(cita.name)}</b>: {resumen(cita.body)}</span><button aria-label="No contestar" onClick={() => setCita(null)}>✕</button></div>
         : <div className="quick">{QUICK.map(q => <button key={q} className="chip" onClick={() => send(q)}>{q}</button>)}</div>}
       {!mas && <form className="composer" onSubmit={e => { e.preventDefault(); send() }}>
-        {extra && me && <button type="button" className="mu-mas" aria-label="Pegatinas y encuestas" onClick={() => { setMas(true); setCita(null) }}>+</button>}
+        {extra && me && <button type="button" className="mu-mas" aria-label={votos ? 'Pegatinas y encuestas' : 'Pegatinas'} onClick={() => { setMas(true); setCita(null) }}>+</button>}
         <input ref={campo} value={text} maxLength={cita ? 400 : 500} onChange={e => setText(e.target.value)} placeholder={cita ? `Contesta a ${corto(cita.name)}…` : 'Escribe algo…'} />
         <button className="btn primary">Enviar</button>
       </form>}

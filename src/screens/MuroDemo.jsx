@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { DialogHost } from '../ui'
 import { previa } from '../liga'
 import { setLooks } from '../looks'
+import Novedades from './Novedades'
 import Ranking from './Ranking'
 import Wall from './Wall'
 
@@ -54,7 +55,8 @@ const conversacion = () => {
   ]
 }
 
-export default function MuroDemo({ inicio }) {
+export default function MuroDemo({ inicio, anuncio: conAnuncio = false }) {
+  const [anuncio, setAnuncio] = useState(conAnuncio) // /?muro=anuncio: el del día del estreno
   const [tab, setTab] = useState(inicio)
   const [caso, setCaso] = useState('subo')
   const [n, setN] = useState(1)
@@ -83,6 +85,7 @@ export default function MuroDemo({ inicio }) {
         {tab === 'ranking' ? <Ranking A={A} me={{ id: 12, name: 'Miguel' }} onGala={() => {}} goWall={(t) => { setPique(t); setTab('muro') }} /> : <Wall A={A} casino={CASINO} me={{ id: 12, name: 'Miguel' }} pique={pique} onPique={() => setPique(null)} goRanking={() => setTab('ranking')} />}
       </main>
       <nav className="tabs">{[['ranking', '🏆', 'Ranking'], ['muro', '💬', 'Muro']].map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><span>{i}</span>{l}</button>)}</nav>
+      {anuncio && <Novedades d={CASINO} me={{ id: 12, name: 'Miguel' }} prueba="muro" onOpen={() => setAnuncio(false)} />}
       <DialogHost />
     </div>
   )

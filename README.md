@@ -18,9 +18,9 @@ El **día de juego** no es el del calendario: el 25 empieza el 24 a las 22:00. E
 - Ranking (`src/screens/Movida.jsx`): la primera vez que se ve cada actualización en un móvil (`tp_rk_vista`), las filas salen donde estaban y se adelantan a la vista. A quien ha subido se le celebra a pantalla completa.
 - Muro (`src/screens/Wall.jsx`): entre los mensajes salen las noticias de la liga. Las apuestas de «¿de quién es el próximo día?» siguen siendo mensajes sueltos en la base de datos, pero se juntan en una tarjeta por día y no encienden el punto rojo. Contestar a alguien guarda la cita en la primera línea del propio mensaje (`ponCita` y `leeCita`).
 
-- Pegatinas, encuestas y cotilleos (`src/screens/MuroExtra.jsx`): solo salen en el ensayo mientras `extra` en `Wall.jsx` dependa de `A.ensayo`. Las pegatinas y las encuestas viajan como mensajes con una marca; los votos van en `poll_votes` (`supabase/126_encuestas.sql`), que hay que aplicar antes de encenderlas.
+- Pegatinas, encuestas y cotilleos (`src/screens/MuroExtra.jsx`): salen desde `ESTRENO` (`src/cambios.js`), a la vez que su anuncio en Novedades; en el ensayo, siempre. Las pegatinas y las encuestas viajan como mensajes con una marca; los votos van en `poll_votes` (`supabase/126_encuestas.sql`). Sin esa migración, las encuestas no se ofrecen y lo demás funciona.
 
-Ensayo sin guardar nada: `/?ranking=1` y `/?muro=1`.
+Ensayo sin guardar nada: `/?ranking=1` y `/?muro=1` (`/?muro=anuncio`, con el anuncio del estreno).
 
 ## Copias de seguridad
 Cada noche a las 4:34 se guarda una foto de todas las tablas en el esquema `copias`, y quedan las 14 últimas (`supabase/125_copias.sql`; ahí está cómo mirar y recuperar una tabla). Admin enseña cuándo se hizo la última. Antes de una migración que cambie datos, hacer una al momento: `select copias.hacer();`. Es una copia dentro del mismo proyecto de Supabase: no cubre perder el proyecto entero.

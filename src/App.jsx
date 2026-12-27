@@ -123,7 +123,7 @@ export default function App() {
   if (q.get('hackeo')) return <HackDemo q={q} />
   if (q.get('cine')) return <div className="app"><Cine /></div>
   if (q.get('gala')) return <GalaDemo final={!!q.get('final')} />
-  if (q.get('muro') || q.get('ranking')) return <Suspense fallback={<div className="loading">Cargando…</div>}><MuroDemo inicio={q.get('muro') ? 'muro' : 'ranking'} /></Suspense>
+  if (q.get('muro') || q.get('ranking')) return <Suspense fallback={<div className="loading">Cargando…</div>}><MuroDemo inicio={q.get('muro') ? 'muro' : 'ranking'} anuncio={q.get('muro') === 'anuncio'} /></Suspense>
   if (q.get('trofeos')) return <Suspense fallback={<div className="loading">Cargando…</div>}><TrofeosDemo /></Suspense>
   if (q.get('lobo')) return <Suspense fallback={<div className="loading">Cargando…</div>}><LoboDemo /></Suspense>
   if (q.get('impostor')) return <Suspense fallback={<div className="loading">Cargando…</div>}><ImpostorDemo /></Suspense>
@@ -265,7 +265,7 @@ function Main() {
       {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
       <AnuncioCasino d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
       <AnuncioExtras d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
-      <Suspense fallback={null}><Novedades d={casino} me={me} pausa={tab !== 'hoy' || playing || !!gala || !!entrega || !!hack || (welcome && !me.tester)} onOpen={(ir) => { if (!ir.impostor && !ir.lobo) return goCasino(ir); setIrSalon(ir); setTab('salon') }} /></Suspense>
+      <Suspense fallback={null}><Novedades d={casino} me={me} pausa={tab !== 'hoy' || playing || !!gala || !!entrega || !!hack || (welcome && !me.tester)} onOpen={(ir) => { if (ir.muro) return setTab('muro'); if (!ir.impostor && !ir.lobo) return goCasino(ir); setIrSalon(ir); setTab('salon') }} /></Suspense>
       <DialogHost />
       {hack && !playing && <Hackeo {...hack} me={me} onClose={() => setHack(null)} />}
     </div>

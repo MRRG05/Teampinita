@@ -72,3 +72,9 @@ export function Encuesta({ e, votos, onVoto }) {
 export const Chisme = ({ x }) => (
   <div className="mu-ch"><span className="mu-ch-caras">{x.quien.slice(0, 3).map((n) => <Avatar key={n} name={n} emoji="🎄" size={36} mood="happy" />)}</span><p>{x.icon} <b>{listNames(x.quien.map(corto))}</b> {x.t}{x.cita && <q>{x.cita}</q>}</p></div>
 )
+
+// El dibujo del anuncio: tú de leyenda, entre dos del grupo
+export function PegatinasAnuncio({ d, me }) {
+  const [otros] = useState(() => { const g = (d?.gente || []).map((p) => p.name).filter((n) => n !== me.name && faceSrc(n)), i = Math.floor(Math.random() * g.length); return g.length > 1 ? [g[i], g[(i + 1) % g.length]] : [me.name, me.name] })
+  return <div className="pg-tres" aria-hidden="true"><Pegatina k="fuego" name={otros[0]} /><Pegatina k="rey" name={me.name} /><Pegatina k="beso" name={otros[1]} /></div>
+}

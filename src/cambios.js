@@ -5,6 +5,7 @@ import { diaJuego } from './util'
 // Qué ha cambiado en la liga en cada actualización: quién sube, a quién adelanta, quién entra en la zona de regalo.
 // Sale todo de get_board y get_live, sin guardar nada. Lo usan el ranking (la animación) y el muro (las noticias).
 const REGALO = 5
+export const ESTRENO = Date.parse('2026-12-29T22:00:00+01:00') // desde cuándo hay pegatinas, encuestas y cotilleos en el muro. Si se mueve la tanda, se cambia aquí y ya
 export const corto = (n) => n.split(' ')[0]
 
 // De una clasificación a la siguiente: [{ name, pos, pos0, d, pasa: a quién adelanta, le: quién le adelanta }]
