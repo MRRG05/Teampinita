@@ -113,7 +113,7 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
               </div>
             </div>
             <div className="tg-led"><b aria-live="polite">{dice}</b>{gana && <strong>{cuenta}</strong>}</div>
-            {dobla && gana && !gira && !extra && res.pays <= DOBLE_MAX && <button className="vb-doble" onClick={() => { sfx.tap(); setDobla(false); setDoble(res.pays) }}>¿Doble o nada con {res.pays}?</button>}
+            {dobla && gana && !gira && !extra && res.pays <= DOBLE_MAX && <button className="db-boton" onClick={() => { sfx.tap(); setDobla(false); setDoble(res.pays) }}>¿Doble o nada con {res.pays}?</button>}
             {bonus && <Barra {...bonus} />}
             <div className="tg-mandos">
               <div className="cs-fichas tg-fichas">{[5, 10, 20].map((n) => <button key={n} className={`fi f${n === 20 ? 25 : n} ${stake === n ? 'on' : ''}`} disabled={gira} aria-pressed={stake === n} aria-label={`Apostar ${n}`} onClick={() => { sfx.tap(); setStake(n) }}>{n}</button>)}</div>

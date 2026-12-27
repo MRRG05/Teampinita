@@ -7,6 +7,7 @@ import { sfx, synth } from '../games/sfx'
 import { notify, useAtras, useOcupado } from '../ui'
 import { Pin } from './CasinoHoy'
 import { Carta } from './Poker'
+import './doble.css'
 
 export const DOBLES = 3 // cuántas veces seguidas se puede doblar
 export const DOBLE_MAX = 500 // lo más que se puede poner en juego de una vez

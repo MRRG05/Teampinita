@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '../caras'
 import { LUJO, TIRADAS, GRATIS, RODILLO, RODILLO_B, TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga, premioTraga } from '../casino'
 import { blackjackDemo } from '../blackjackDemo'
+import { servidorBingo } from '../bingoDemo'
+import { servidorCarreras } from '../carrerasDemo'
+import { servidorFutbol } from '../futbolDemo'
 import { mesaDemo } from '../pokerDemo'
 import { DialogHost, notify } from '../ui'
 import { fmtShort } from '../util'
@@ -90,20 +93,26 @@ function servidor(limpio, vivo) {
   const cobrarme = (n) => (n > saldo() ? fallo('No te llegan las piñitas') : n)
   const poker = mesaDemo({ ME, saldo, fallo, mover: (aparta, gana) => { yo.en_juego += aparta; yo.mesas += gana } })
   const blackjack = blackjackDemo({ ME, saldo, fallo, cuantos: +new URLSearchParams(location.search).get('gente') || 7, mover: (n) => { yo.mesas += n } })
-  // El casino vivo (/?casino=vivo): lo que va pasando en las mesas, la corona del día y el doble o nada
-  const ult = [[8, 'traga', 'gana', 250, 6], [13, 'blackjack', 'racha', 5, 11], [4, 'ruleta', 'gana', 180, 19], [10, 'blackjack', 'gana', 200, 34], [1, 'ruleta', 'gana', 175, 52]].map(([who, juego, tipo, n, m]) => ({ id: 1000 - m, who, juego, tipo, n, at: hace(m) }))
+  // El casino vivo (/?casino=vivo): lo que va pasando en las mesas, cómo va hoy cada uno y el golpe del día. Con &doble=1, además, el doble o nada
+  const ult = [[13, 'blackjack', 'mal', 300, 2], [8, 'traga', 'gana', 250, 6], [13, 'blackjack', 'racha', 5, 11], [4, 'ruleta', 'pierde', 100, 19], [10, 'blackjack', 'bien', 500, 34]].map(([who, juego, tipo, n, m]) => ({ id: 1000 - m, who, juego, tipo, n, at: hace(m) }))
+  const van = { 10: 500, 8: 235, 1: 60, 6: -45, 4: -120, 13: -300 }
   let golpe = { who: 8, juego: 'traga', n: 250, at: hace(6), antes: 13 }, idv = 1000, mano = null
+  const conDoble = new URLSearchParams(location.search).has('doble')
   const pasa = (who, juego, n, tipo = 'gana') => {
-    const x = { id: ++idv, who, juego, tipo, n, at: new Date().toISOString() }
+    const x = { id: ++idv, who, juego, tipo, n: Math.abs(n), at: new Date().toISOString() }
     let g = null
-    if (tipo !== 'racha' && n > golpe.n) { g = { antes: golpe.who === who ? null : golpe.who }; golpe = { who, juego, n, at: x.at, antes: g.antes }; x.golpe = true }
-    if (n >= 50 || tipo === 'racha') { ult.unshift(x); ult.length = Math.min(ult.length, 12) }
+    if (['gana', 'bote'].includes(tipo) && n > golpe.n) { g = { antes: golpe.who === who ? null : golpe.who }; golpe = { who, juego, n, at: x.at, antes: g.antes } }
+    if (!['racha', 'mal', 'bien'].includes(tipo)) van[who] = (van[who] || 0) + n
+    if (Math.abs(n) >= 100 || tipo === 'racha') { ult.unshift(x); ult.length = Math.min(ult.length, 12) }
     return g
   }
-  const pasaba = [[13, 'ruleta', 75], [4, 'traga', 120], [10, 'blackjack', 340], [1, 'traga', 5, 'racha'], [3, 'ruleta', 175], [6, 'blackjack', 60], [13, 'traga', 490]]
-  if (vivo) setInterval(() => { const x = pasaba.shift(); if (x) pasa(...x) }, 16000)
+  const pasaba = [[13, 'blackjack', -200, 'pierde'], [10, 'blackjack', 340], [13, 'blackjack', -500, 'mal'], [1, 'traga', 4, 'racha'], [3, 'ruleta', 175], [6, 'blackjack', -150, 'pierde'], [13, 'traga', 490], [9, 'ruleta', 895, 'bote']]
+  if (vivo) setInterval(() => { const x = pasaba.shift(); if (x) { pasa(...x); pasaba.push(x) } }, 16000)
+  // Las carreras, el fútbol y el bingo, con sus servidores de mentira, para que el menú salga entero. Lo que se gana o se pierde ahí pasa al saldo de aquí
+  const otro = (S) => { let prev = S.saldo(); const cuadra = () => { yo.mesas += S.saldo() - prev; prev = S.saldo() }; return (f) => async (...a) => { const r = await f(...a); cuadra(); return r?.saldo != null ? { ...r, saldo: saldo() } : r } }
+  const anexo = () => Object.assign({}, ...[servidorCarreras({ gente, ME }), servidorFutbol({ gente, ME }), servidorBingo({ gente, ME, saldo0: 500 })].map((S) => { const pon = otro(S); return Object.fromEntries(Object.entries(S.A).map(([k, f]) => [k, pon(f)])) }))
   const get = () => structuredClone({
-    vivo: vivo ? { golpe, ult } : undefined, on: true, rasca: boletos + extra.rasca, extra, bote, poker: poker.gente(), now: new Date().toISOString(), next: hoy < 10 ? { day: dia(hoy + 1), closes_at: medianoche() } : null, mesa: new Set(ocultas.map((b) => b.who)).size + (abiertas.length > 0),
+    vivo: vivo ? { golpe, ult, hoy: Object.entries(van).filter((x) => x[1]).map(([i, n]) => ({ id: +i, n })) } : undefined, on: true, rasca: boletos + extra.rasca, extra, bote, poker: poker.gente(), now: new Date().toISOString(), next: hoy < 10 ? { day: dia(hoy + 1), closes_at: medianoche() } : null, mesa: new Set(ocultas.map((b) => b.who)).size + (abiertas.length > 0),
     yo: { ...yo, saldo: saldo() }, gente, mias: abiertas,
     mesas: [{ day: dia(hoy), reveal_at: medianoche(), done: false, bets: vivas }, ...(pagadas ? [{ day: dia(hoy - 1), reveal_at: hace(300), done: true, bets: pagadas }] : [])].filter((m) => m.bets.length),
     ricos: gente.map((p) => (p.id === ME ? { id: ME, total: saldo() + yo.en_juego, apuestas: yo.apuestas + yo.retos + yo.mesas } : { id: p.id, total: otros[p.id].total, apuestas: otros[p.id].net })).sort((x, y) => y.total - x.total),
@@ -114,7 +123,7 @@ function servidor(limpio, vivo) {
   const A = {
     ...poker, ...blackjack,
     casino: async () => get(),
-    bingo: async () => ({ on: false }), carreras: async () => ({ on: false }), futbol: async () => ({ on: false }),
+    bingo: async () => ({ on: false }), carreras: async () => ({ on: false }), futbol: async () => ({ on: false }), ...(vivo ? anexo() : {}),
     estreno: async (juego) => { if (estrenos.includes(juego)) return 0; estrenos.push(juego); yo.mesas += 50; return 50 },
     quien: async () => structuredClone({ hoy: { day: dia(hoy), q: PREG[(hoy - 1) % PREG.length], closes_at: medianoche(), votos: votos.length + !!miVoto, yo: miVoto }, res: salio }),
     traga: async (stake) => {
@@ -123,8 +132,8 @@ function servidor(limpio, vivo) {
       const pays = stake * premioTraga(r).veces + (ronda || []).reduce((a, x) => a + x.pays, 0), cofre = ++lleva >= 30 ? stake * de([2, 2, 2, 4, 4, 6, 10]) : undefined
       if (cofre) { lleva = 0; yo.mesas += cofre }
       palancas ? palancas-- : extra.traga--; yo.mesas += pays - stake; if (pays < stake) alBote(stake - pays); if (pays >= 8 * stake) premios.unshift({ id: ++id, who: ME, r, pays })
-      mano = vivo && pays > stake && !ronda ? { hay: pays, van: 0 } : null
-      const g = vivo && pays + (cofre || 0) > stake ? pasa(ME, 'traga', pays + (cofre || 0) - stake) : null
+      mano = conDoble && pays > stake && !ronda ? { hay: pays, van: 0 } : null
+      const g = vivo ? pasa(ME, 'traga', pays + (cofre || 0) - stake, pays + (cofre || 0) >= stake ? 'gana' : 'pierde') : null
       return { r, stake, pays, ronda, cofre, doble: !!mano, golpe: g || undefined }
     },
     doble: async (color) => {
@@ -160,7 +169,7 @@ function servidor(limpio, vivo) {
       yo.mesas += pays - stake; tiradas.unshift({ id: ++id, who: ME, n, amount: pays - stake })
       if (pays < stake) alBote(stake - pays)
       let gana = 0; if (stake >= 20 && bote.quedan > 0) { bote.quedan--; if (bote.hay >= 500 && Math.random() < 0.2) { gana = bote.hay; yo.mesas += gana; bote.hay = 0; bote.uno = null; bote.regalo = 0; bote.ult = [{ id: ++id, who: ME, n: gana, at: new Date().toISOString() }] } }
-      const g = vivo && pays + gana > stake ? pasa(ME, 'ruleta', pays + gana - stake, gana ? 'bote' : 'gana') : null
+      const g = vivo ? pasa(ME, 'ruleta', pays + gana - stake, gana ? 'bote' : pays >= stake ? 'gana' : 'pierde') : null
       return { n, stake, pays, bote: gana, golpe: g || undefined }
     },
     reto: async (game, to, stake, move) => { cobrarme(stake); yo.en_juego += stake; const r = quedo({ id: ++id, a: ME, b: to, game, stake, ma: move }); retos.unshift(r); contesta(r) },
