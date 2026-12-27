@@ -31,10 +31,12 @@ import { GAMES, STUDENT_GAMES } from './games'
 
 const Casino = lazy(() => import('./screens/Casino'))
 const CasinoDemo = lazy(() => import('./screens/CasinoDemo')) // ensayo con datos inventados: /?casino=1 (o /?muneco=1, directo al editor del muñeco, y /?blackjack=1 o /?poker=1, a esas mesas)
+const FutbolDemo = lazy(() => import('./screens/FutbolDemo')) // ensayo con datos inventados: /?futbol=1
 const CarrerasDemo = lazy(() => import('./screens/CarrerasDemo')) // ensayo con datos inventados: /?carreras=1
 const BingoDemo = lazy(() => import('./screens/BingoDemo')) // ensayo con datos inventados: /?bingo=1
 const ZonasDemo = lazy(() => import('./zonas/ZonasDemo')) // ensayo del juego de zonas por equipos: /?zonas=1
 const TrofeosDemo = lazy(() => import('./screens/TrofeosDemo')) // ensayo con datos inventados: /?trofeos=1
+const LoboDemo = lazy(() => import('./screens/LoboDemo')) // ensayo con jugadores inventados: /?lobo=1
 const ImpostorDemo = lazy(() => import('./screens/ImpostorDemo')) // ensayo con compañeros inventados: /?impostor=1
 
 const TABS = [
@@ -117,12 +119,14 @@ export default function App() {
   if (q.get('cine')) return <div className="app"><Cine /></div>
   if (q.get('gala')) return <GalaDemo final={!!q.get('final')} />
   if (q.get('trofeos')) return <Suspense fallback={<div className="loading">Cargando…</div>}><TrofeosDemo /></Suspense>
+  if (q.get('lobo')) return <Suspense fallback={<div className="loading">Cargando…</div>}><LoboDemo /></Suspense>
   if (q.get('impostor')) return <Suspense fallback={<div className="loading">Cargando…</div>}><ImpostorDemo /></Suspense>
   if (q.get('mision')) return <><MisionDemo /><DialogHost /></>
   if (q.get('frase')) return <><FraseDemo /><DialogHost /></>
   if (q.get('muneco')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo muneco /></Suspense>
   if (q.get('poker')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="poker" /></Suspense>
   if (q.get('blackjack')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="blackjack" /></Suspense>
+  if (q.get('futbol')) return <Suspense fallback={<div className="loading">Cargando…</div>}><FutbolDemo /></Suspense>
   if (q.get('carreras')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CarrerasDemo /></Suspense>
   if (q.get('bingo')) return <Suspense fallback={<div className="loading">Cargando…</div>}><BingoDemo /></Suspense>
   if (q.get('zonas')) return <Suspense fallback={<div className="loading">Cargando…</div>}><ZonasDemo /></Suspense>
@@ -199,7 +203,7 @@ function Main() {
   // Casino: solo aparece si está encendido en el servidor. Guarda también lo que lleva puesto cada uno
   const [casino, loadCasino] = useCasino(A, clave)
   const [ir, setIr] = useState(null) // sala en la que se entra: { sala, victima }
-  const [irSalon, setIrSalon] = useState(null) // lo que se abre al entrar en el Salón: { day, slot } o { impostor }
+  const [irSalon, setIrSalon] = useState(null) // lo que se abre al entrar en el Salón: { day, slot }, { impostor } o { lobo }
   const goCasino = (x) => { setIr(x); setTab('casino') }
 
   // Puntos rojos en las pestañas: "Hoy" si te queda algo por jugar y "Muro" si hay mensajes nuevos
@@ -252,7 +256,7 @@ function Main() {
       {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
       <AnuncioCasino d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
       <AnuncioExtras d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
-      <Novedades d={casino} me={me} pausa={tab !== 'hoy' || playing || !!gala || !!entrega || !!hack || (welcome && !me.tester)} onOpen={(ir) => { if (ir.trivial) return document.getElementById('trivial')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (!ir.impostor) return goCasino(ir); setIrSalon(ir); setTab('salon') }} />
+      <Novedades d={casino} me={me} pausa={tab !== 'hoy' || playing || !!gala || !!entrega || !!hack || (welcome && !me.tester)} onOpen={(ir) => { if (ir.trivial) return document.getElementById('trivial')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (!ir.impostor && !ir.lobo) return goCasino(ir); setIrSalon(ir); setTab('salon') }} />
       <DialogHost />
       {hack && !playing && <Hackeo {...hack} me={me} onClose={() => setHack(null)} />}
     </div>

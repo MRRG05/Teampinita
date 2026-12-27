@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { crupier } from '../blackjack'
 import { Avatar, Muneco } from '../caras'
 import { marcar, vistos } from '../casino'
 import { crupierSrc } from '../crupier'
 import { fanfarria } from '../fanfarria'
 import { LOGOS } from '../logos'
-import { cartaSrc } from '../poker'
+import { cartaSrc, dorsoSrc } from '../poker'
 import { GRITOS } from '../pokerGritos'
 import { Titulo } from '../games/portada'
 import { sfx } from '../games/sfx'
@@ -14,17 +14,22 @@ import { PINITA, simboloSrc } from '../tiendaArt'
 import { useAtras, useOcupado } from '../ui'
 import { LLUVIA, libre } from './AnuncioCasino'
 import { Pin } from './CasinoHoy'
-import { ESPECIAL, Sala } from './Cine'
+import { Sala } from './Cine'
 
+const GolAnuncio = lazy(() => import('./GolAnuncio'))
 export const REGALO = 50 // solo para el cartel; lo que cae lo decide el servidor (casino_estreno)
 const IMPOSTOR = Date.parse('2026-12-26T11:00:00+01:00')
 const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta <= 0 ? 'Ya se puede jugar.' : falta < 11 * 36e5 ? 'Se juega hoy desde las 11:00.' : 'Se juega mañana desde las 11:00.' }
 
 // Lo nuevo, de más a menos importante. Para anunciar otra cosa, se añade aquí con su clave: solo saldrá lo que cada persona no haya visto
+// escena: un dibujo animado que sale en grande si es la primera de la lista. pre: la línea de encima del título
 // pronto: todavía no se ha abierto. Se cuenta como adelanto y, cuando se abra, vuelve a salir ya como noticia
+const FUTBOL = Date.parse('2026-12-26T22:15:00+01:00') // la misma hora que la clave futbol de app_config
 const NOTICIAS = [
-  { k: 'trivial-reloj', titular: 'TRIVIAL A CONTRARRELOJ', img: () => <i>⏱️</i>, boton: 'Ir al trivial', t: 'Se acabó buscar en internet', s: () => 'Las preguntas están ocultas hasta que las abres y tienes 20 segundos para cada una.', desde: Date.parse('2026-12-27T22:00:00+01:00'), ir: { trivial: true } },
-  { k: 'video-quintowar', titular: 'VÍDEO DEL MALO', foto: '/serie/quintowar.jpg', img: () => <img src="/serie/quintowar.jpg" alt="" />, boton: 'Ver el vídeo', t: 'Capítulo especial', s: () => 'Niñas contra niños. Menos de un minuto, con sonido.', video: ESPECIAL, desde: ESPECIAL.desde },
+  { k: 'trivial-reloj', titular: 'TRIVIAL A CONTRARRELOJ', img: () => <i>⏱️</i>, boton: 'Ir al trivial', t: 'Se acabó buscar en internet', s: () => 'Las preguntas están ocultas hasta que las abres y tienes 20 segundos para cada una.', desde: Date.parse('2026-12-29T22:00:00+01:00'), ir: { trivial: true } },
+  { k: 'lobo', titular: '¡QUE VIENE EL LOBO!', foto: GRITOS['¡AUUUUUH!'].src, boton: 'Ir a jugar', img: () => <img src={GRITOS['¡AUUUUUH!'].src} alt="" />, t: 'El Lobo', s: () => 'Lobos, vidente, bruja y cazador. De noche devoran y de día votáis. Está en el Salón.', ir: { lobo: true } },
+  { k: 'futbol', titular: '¡HAY FÚTBOL!', escena: GolAnuncio, pre: (me) => `${me.name.split(' ')[0]}, te han convocado`, img: () => <i>⚽</i>, boton: '¡Al estadio!', t: 'Fútbol en el casino', s: () => 'Un partido cada 4 minutos, y jugáis vosotros. Apuesta a quién gana, al resultado o a quién marca.', desde: FUTBOL, ir: { sala: 'futbol' } },
+  { k: 'tapadas', titular: 'TAPA TUS CARTAS', foto: dorsoSrc('royal'), boton: 'Ir al póker', img: () => <img src={dorsoSrc('royal')} alt="" />, t: 'Cartas tapadas en el póker', s: () => 'Si jugáis juntos, toca el ojo de tu mesa: tus cartas se ponen boca abajo y solo las ves con el dedo encima.', ir: { sala: 'poker' } },
   { k: 'manada', titular: '¡AUUUUUH!', foto: GRITOS['¡AUUUUUH!'].src, boton: 'Ir al póker', img: () => <img src={GRITOS['¡AUUUUUH!'].src} alt="" />, t: 'Aullidos en el póker', s: () => 'Aúlla y que se sume la manada, pon caras nuevas, dile algo a quien quieras y tira la chancla.', ir: { sala: 'poker' } },
   { k: 'elfos', titular: 'PÓKER CON LA L', foto: LOGOS.elfos, boton: 'Ir a la Mesa L', img: () => <img src={LOGOS.elfos} alt="" />, t: 'Mesa L (prácticas)', s: () => 'Tú contra dos elfos, barato y sin prisa. Y si estás sin piñitas, la casa te presta 20 fichas.', ir: { sala: 'poker', mesa: 'elfos' } },
   { k: 'barajas', titular: 'BARAJAS NUEVAS', foto: cartaSrc(23, 'dorada'), boton: 'Ver las barajas', img: () => <img src={cartaSrc(23, 'dorada')} alt="" />, t: 'Elige tu baraja', s: () => 'Cartas nuevas en todas las mesas y seis barajas en la tienda, desde 100 piñitas. La que uses solo la ves tú.', ir: { sala: 'tienda', seccion: 'baraja' } },
@@ -39,8 +44,9 @@ const NOTICIAS = [
 
 const abierta = (x) => !x.desde || Date.now() >= x.desde // con hora de salida: antes de ella no se cuenta nada
 
-export default function Novedades({ d, me, pausa, onOpen }) {
-  const [lista, setLista] = useState(null)
+// prueba: la clave de una noticia, para verla en un ensayo aunque no haya llegado su hora
+export default function Novedades({ d, me, pausa, onOpen, prueba }) {
+  const [lista, setLista] = useState(() => (prueba ? NOTICIAS.filter((x) => x.k === prueba) : null))
   const [video, setVideo] = useState(null)
   const [, setHora] = useState(0)
   useEffect(() => { // si la app está abierta cuando llega la hora, sale sin tener que volver a entrar
@@ -48,7 +54,7 @@ export default function Novedades({ d, me, pausa, onOpen }) {
     return () => t.forEach(clearTimeout)
   }, [])
   const v = vistos(me.id), sabe = v.novedades || []
-  const toca = !!d && !lista && !pausa && !!v.anuncio && (!!v.anuncioExtras || !d.extra) && NOTICIAS.some((x) => abierta(x) && !x.pronto?.(d) && !sabe.includes(x.k))
+  const toca = !prueba && !!d && !lista && !pausa && !!v.anuncio && (!!v.anuncioExtras || !d.extra) && NOTICIAS.some((x) => abierta(x) && !x.pronto?.(d) && !sabe.includes(x.k))
   useEffect(() => {
     if (!toca) return
     const i = setInterval(() => { if (!libre()) return; setLista(NOTICIAS.filter((x) => abierta(x) && !sabe.includes(x.k)).map((x) => ({ ...x, pronto: !!x.pronto?.(d) }))); fanfarria.tachan(true) }, 1200)
@@ -60,18 +66,19 @@ export default function Novedades({ d, me, pausa, onOpen }) {
   useAtras(!!video, () => setVideo(null))
   if (video) return <Sala c={video} volver="Volver" onClose={() => setVideo(null)} />
   if (!lista) return null
-  const jefa = lista.find((x) => !x.pronto), grande = !!jefa.foto && lista.length < 4 // con pocas noticias, el dibujo de la primera va en grande
+  const jefa = lista.find((x) => !x.pronto), Escena = jefa.escena, grande = !!jefa.foto && lista.length < 4 // con pocas noticias, el dibujo de la primera va en grande
   return (
     <div className="an gn-an nv" role="dialog" aria-modal="true" aria-label="Novedades">
       <div className="an-lluvia" aria-hidden="true">{LLUVIA.map((s, i) => <img key={i} src={PINITA} alt="" style={s} />)}</div>
       <div className="an-in">
-        <p className="an-pre">{lista.length > 1 ? 'Hay novedades' : 'Ya está aquí'}</p>
+        <p className="an-pre">{jefa.pre ? jefa.pre(me) : lista.length > 1 ? 'Hay novedades' : 'Ya está aquí'}</p>
         <Titulo text={jefa.titular} />
+        {Escena && <Suspense fallback={null}><Escena d={d} me={me} /></Suspense>}
         {grande && <img className="nv-foto" src={jefa.foto} alt="" />}
         <div className="nv-lista">
           {lista.map((x) => (
             <button key={x.k} disabled={x.pronto} onClick={() => cerrar(x)}>
-              {!(grande && x === jefa) && <span className="nv-img" aria-hidden="true">{x.img(me)}</span>}
+              {!((grande || Escena) && x === jefa) && <span className="nv-img" aria-hidden="true">{x.img(me)}</span>}
               <span className="nv-t"><b>{x.t}</b><small>{x.s(x.pronto)}</small>{x.regalo && <em><Pin n={REGALO} /> de regalo al entrar</em>}</span>
               {!x.pronto && <u aria-hidden="true">›</u>}
             </button>
