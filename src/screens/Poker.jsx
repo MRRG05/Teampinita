@@ -22,6 +22,8 @@ export const Baraja = createContext('royal') // con qué baraja se pintan las ca
 export const Carta = ({ c, cls = '', style }) => { const b = useContext(Baraja); return <img className={`pk-c ${cls}`} style={style} src={c == null ? dorsoSrc(b) : cartaSrc(c, b)} alt="" draggable={false} /> }
 // Una carta de la mesa: cae boca abajo y se da la vuelta. Con lenta, se hace de rogar
 const Volteo = ({ c, cls = '', i = 0, lenta }) => <span className={`pk-v ${lenta ? 'lenta' : ''} ${cls}`} style={{ '--i': i }}><span><Carta c={c} /><Carta cls="dorso" /></span></span>
+// Una de las tuyas: se gira al taparla y al destaparla
+const Mia = ({ c, i, tapada, cls, style }) => <span className={`pk-mia ${tapada ? 'tapada' : ''}`} style={style}><span style={{ '--i': i }}><Carta c={c} cls={cls} /><Carta cls="dorso" /></span></span>
 const viva = (s) => s.status === 'in' || s.status === 'allin'
 const firma = (n) => (n > 0 ? `+${n.toLocaleString('es-ES')}` : n < 0 ? `−${(-n).toLocaleString('es-ES')}` : '0')
 
@@ -476,7 +478,7 @@ function Mesa({ A, me, d, id, reload, onClose }) {
         {toca && !t.libre && <MiReloj key={`${t.hand}${t.stage}${t.cur}`} left={t.left} de={segs} />}
         {yo && <div className={`pk-yo ${yo.status === 'fold' ? 'fuera' : ''}`}>
           <div className={`pk-dedo ${ocultas ? 'ocultas' : ''}`} {...(ocultas && tapo.dedo)}>
-            <div className="pk-mias">{cartas ? cartas.map((c, i) => <Carta key={`${t.hand}-${c}`} c={tapada ? null : c} style={buenas ? null : { animationDelay: `${llega(t, yo.seat, i)}s` }} cls={`mia ${buenas && viva(yo) ? (buenas.includes(c) ? 'bien' : 'gris') : ''}`} />) : <><i /><i /></>}</div>
+            <div className="pk-mias">{cartas ? cartas.map((c, i) => <Mia key={`${t.hand}-${c}`} c={c} i={i} tapada={tapada} style={buenas ? null : { animationDelay: `${llega(t, yo.seat, i)}s` }} cls={buenas && viva(yo) ? (buenas.includes(c) ? 'bien' : 'gris') : ''} />) : <><i /><i /></>}</div>
             <div className="pk-info">
               <b key={cartas ? t.hand : 0} className={cartas ? 'pk-nom' : ''} style={cartas ? { animationDelay: `${llega(t, yo.seat)}s` } : null}>{tapada ? 'Mantén el dedo para verlas' : cartas ? nombreMano([...cartas, ...mesa.slice(0, vistas)]) : 'Sin cartas'}</b>
               <span><Pin n={yo.stack - (show && !fin ? deUno(yo)?.win || 0 : 0)} />{van?.[yo.seat] != null && <Va n={van[yo.seat]} />}{t.button === yo.seat && t.stage !== 'wait' && <em className="pk-d">R</em>}{yo.act && !show && yo.act !== 'sb' && yo.act !== 'bb' && <small>{HECHO[yo.act]}</small>}</span>
