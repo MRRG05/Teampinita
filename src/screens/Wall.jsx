@@ -16,10 +16,10 @@ const rotulo = (d) => (d === madrid(Date.now()) ? 'Hoy' : d === madrid(Date.now(
 // pique: mensaje empezado desde el ranking; se deja escrito para acabarlo aquí
 export default function Wall({ A, me, casino, trofeos, pique, onPique, goRanking }) {
   const abierto = () => !!A.ensayo || Date.now() >= ESTRENO, extra = abierto() // pegatinas, encuestas y cotilleos. Se mira cada vez: el muro puede estar abierto cuando llega la hora
-  const [msgs, setMsgs] = useState(null)
+  const [msgs, setMsgs] = useState(() => A.visto?.('get_messages') || null)
   const [text, setText] = useState(pique || '')
   const [err, setErr] = useState('')
-  const [reacts, setReacts] = useState([]) // { m: mensaje, e: emoji, name, mine }
+  const [reacts, setReacts] = useState(() => A.visto?.('get_reactions') || []) // { m: mensaje, e: emoji, name, mine }
   const [open, setOpen] = useState(null) // mensaje con el selector abierto
   const [cita, setCita] = useState(null) // mensaje al que se contesta
   const [liga, setLiga] = useState(null) // { cs: actualizaciones del ranking, era: de quién ha sido cada día }
@@ -33,7 +33,7 @@ export default function Wall({ A, me, casino, trofeos, pique, onPique, goRanking
   const loadVotos = () => A.pollVotes().then((v) => setVotos(Array.isArray(v) ? v : [])).catch(() => {})
   const load = () => A.messages().then(m => { setMsgs(m); if (abierto() && m.some((x) => leeEncuesta(x.body))) loadVotos(); setErr(''); if (!A.ensayo) localStorage.setItem('tp_wall_seen', String(m.reduce((a, x) => Math.max(a, x.id), 0))) }).catch(e => setErr(e.message))
   // Las noticias salen del ranking. Si no llega, el muro funciona igual, sin ellas
-  const loadLiga = () => Promise.resolve().then(() => Promise.all([A.board(), A.live().catch(() => null), A.today().catch(() => null)])).then(([b, live, t]) => {
+  const loadLiga = () => Promise.resolve().then(() => Promise.all([A.board(60000), A.live().catch(() => null), A.today(60000).catch(() => null)])).then(([b, live, t]) => {
     const era = Object.fromEntries(b.days.map((d) => [d.day, d.honoree]))
     if (t?.today) era[t.today.day] = t.today.honoree
     const gala = A.ensayo ? 'final' : localStorage.getItem('tp_gala_seen') || '' // quien no ha visto la última gala no se entera aquí de quién ha ganado

@@ -5,6 +5,7 @@ import { moves } from '../liga'
 import { Delta } from './Gala'
 import Medallas from './Medallas'
 import Compartir from './Compartir'
+import { libre } from './AnuncioCasino'
 import { RankingTapado } from './Hype'
 import { useServerNow } from './Candado'
 import { cortes, pique } from '../cambios'
@@ -15,17 +16,18 @@ import { Trofeo, TrofeosRanking } from './Trofeos'
 const VISTA = { get: () => localStorage.getItem('tp_rk_vista'), set: (k) => localStorage.setItem('tp_rk_vista', k) }
 
 export default function Ranking({ A, me, onGala, trofeos, goWall, pausa }) {
-  const [b, setB] = useState(null)
+  const [b, setB] = useState(() => A.visto?.('get_board') || null)
   const [err, setErr] = useState('')
   const [share, setShare] = useState(false)
   const [view, setView] = useState('puntos')
-  const [live, setLive] = useState(null) // ranking provisional (get_live); si falla, se queda el de anoche
+  const [live, setLive] = useState(() => { const l = A.visto?.('get_live'); return l && { ...l, offset: new Date(l.now) - Date.now() } }) // ranking provisional (get_live); si falla, se queda el de anoche
+  const [fresco, setFresco] = useState(false) // ya ha llegado lo de ahora: con lo guardado se pinta, pero no se celebra nada
   const load = () => {
     const t0 = Date.now()
-    return Promise.all([A.board(), A.live().catch(() => null)])
+    return Promise.all([A.board(live ? 0 : 60000), A.live().catch(() => null)])
       .then(([x, l]) => {
         if (live?.state === 'tapado' && l?.state !== 'tapado') onGala(x) // estaba esperando con el ranking tapado: primero, la gala
-        setB(x); setLive(l && { ...l, offset: new Date(l.now).getTime() - (t0 + Date.now()) / 2 })
+        setB(x); setLive(l && { ...l, offset: new Date(l.now).getTime() - (t0 + Date.now()) / 2 }); setFresco(true)
       }).catch(e => setErr(e.message))
   }
   useEffect(() => { load() }, [])
@@ -45,11 +47,17 @@ export default function Ranking({ A, me, onGala, trofeos, goWall, pausa }) {
   const [subo, setSubo] = useState(null)
   const [toca, setToca] = useState('')
   useEffect(() => {
-    if (!c || pausa || view !== 'puntos' || (!A.ensayo && VISTA.get() === clave)) return
-    if (!A.ensayo) VISTA.set(clave)
-    const yo = c.list.find((p) => p.name === me.name)
-    if (yo?.d > 0 && yo.total > 0) setSubo(yo); else setToca(clave)
-  }, [clave, view, pausa])
+    if (!c || !fresco || pausa || view !== 'puntos' || (!A.ensayo && VISTA.get() === clave)) return
+    let t
+    const ya = () => {
+      if (!libre()) { t = setTimeout(ya, 500); return } // hay un anuncio u otra ventana encima: después
+      if (!A.ensayo) VISTA.set(clave)
+      const yo = c.list.find((p) => p.name === me.name)
+      if (yo?.d > 0 && yo.total > 0) setSubo(yo); else setToca(clave)
+    }
+    ya()
+    return () => clearTimeout(t)
+  }, [clave, view, pausa, fresco])
   useAdelantos(tabla, c?.list, toca.startsWith(clave) && view === 'puntos' ? toca : '')
   const otra = () => { setToca(`${clave}·${Date.now()}`); tabla.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
   if (err) return <div className="panel err">{err}</div>
