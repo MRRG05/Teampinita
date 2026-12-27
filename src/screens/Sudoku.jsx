@@ -214,8 +214,7 @@ function Partida({ A, me, x, hora, onFin, onSalir }) {
     const g = [...t.g], notas = [...t.notas]
     if (lapiz && n) { if (g[sel]) return sfx.bad(); notas[sel] ^= BIT(n); sfx.tap(); return cambia({ g, notas }) }
     if (!n && !g[sel] && !notas[sel]) return
-    g[sel] = g[sel] === n ? 0 : n; notas[sel] = 0
-    if (g[sel]) VECINAS[sel].forEach((j) => { notas[j] &= ~BIT(n) })
+    g[sel] = g[sel] === n ? 0 : n; notas[sel] = 0 // las notas de las demás casillas no se tocan: borrarlas solas sería dar pistas
     cambia({ g, notas })
     if (!g[sel]) return sfx.flip()
     const choca = VECINAS[sel].some((j) => g[j] === n), hay = new Set(cerrados(g, sel).flat()), todos = TODAS.filter((j) => g[j] === n)
