@@ -10,6 +10,7 @@ import { GRITOS } from '../pokerGritos'
 import { Titulo } from '../games/portada'
 import { sfx } from '../games/sfx'
 import { lookDe } from '../looks'
+import { PINA } from '../sudokuArt'
 import { PINITA, simboloSrc } from '../tiendaArt'
 import { useAtras, useOcupado } from '../ui'
 import { LLUVIA, libre } from './AnuncioCasino'
@@ -26,6 +27,7 @@ const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta
 // pronto: todavía no se ha abierto. Se cuenta como adelanto y, cuando se abra, vuelve a salir ya como noticia
 const FUTBOL = Date.parse('2026-12-26T22:15:00+01:00') // la misma hora que la clave futbol de app_config
 const NOTICIAS = [
+  { k: 'sudoku', titular: 'SUDOKUPIÑA', foto: PINA, boton: 'Ir al sudoku', img: () => <img src={PINA} alt="" />, t: 'Sudokupiña', s: () => 'Un sudoku al día y gana quien antes lo acabe. Con piñitas y su propio ranking, en el Salón.', ir: { sudoku: true } },
   { k: 'lobo', titular: '¡QUE VIENE EL LOBO!', foto: GRITOS['¡AUUUUUH!'].src, boton: 'Ir a jugar', img: () => <img src={GRITOS['¡AUUUUUH!'].src} alt="" />, t: 'El Lobo', s: () => 'Lobos, vidente, bruja y cazador. De noche devoran y de día votáis. Está en el Salón.', ir: { lobo: true } },
   { k: 'futbol', titular: '¡HAY FÚTBOL!', escena: GolAnuncio, pre: (me) => `${me.name.split(' ')[0]}, te han convocado`, img: () => <i>⚽</i>, boton: '¡Al estadio!', t: 'Fútbol en el casino', s: () => 'Un partido cada 4 minutos, y jugáis vosotros. Apuesta a quién gana, al resultado o a quién marca.', desde: FUTBOL, ir: { sala: 'futbol' } },
   { k: 'video-quintowar', titular: 'VÍDEO DEL MALO', foto: '/serie/quintowar.jpg', img: () => <img src="/serie/quintowar.jpg" alt="" />, boton: 'Ver el vídeo', t: 'Capítulo especial', s: () => 'Niñas contra niños. Menos de un minuto, con sonido.', video: ESPECIAL, desde: ESPECIAL.desde },

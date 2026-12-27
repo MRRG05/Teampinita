@@ -1,0 +1,39 @@
+/* Sudokupiña: el tablero es una piña dorada con su corona de hojas. Se apoya en impostor.css */
+.su-entrada { background: radial-gradient(circle at 14% 0, #2f8a55, #14522f 60%, #0a2e1b); } .su-entrada > img { flex: none; width: 58px; height: 78px; margin: -6px 8px -6px 10px; } .su-entrada small { color: #d5f0dc; }
+.su-show { --t1: #ffd45a; --t2: #14522f; background: radial-gradient(circle at 50% -6%, #2c8653, #11472a 46%, #06200f 92%); }
+.su-show .im-nota, .su-show .im-caja > small { color: #cfe9d6; }
+.su-pina { width: 92px; height: 123px; margin: 0 0 -8px; }
+.su-reglas { margin: 0; padding: 6px 14px; list-style: none; text-align: left; } .su-reglas li { display: flex; gap: 11px; align-items: center; padding: 7px 0; font-size: 15px; line-height: 1.35; } .su-reglas i { flex: none; width: 26px; font-style: normal; font-size: 21px; text-align: center; }
+.su-show .su-prisa { color: #ffd45a; font-weight: 700; }
+/* que se vea sin bajar, también en móviles pequeños */
+.su-show .im-centro > .cs-go { position: sticky; bottom: 6px; z-index: 4; }
+.su-hecho { display: grid; justify-items: center; gap: 8px; } .su-hecho strong { font: 400 62px/1 'Lilita', system-ui; color: #ffd45a; font-variant-numeric: tabular-nums; } .su-hecho .arc-gana { margin: 0; } .su-hecho .arc-gana .pin-n { color: #ffd45a; }
+
+.su-tabs { display: flex; gap: 6px; margin-bottom: 8px; } .su-tabs button { flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: rgba(255,255,255,.1); color: #fff; font-weight: 800; font-size: 15px; } .su-tabs .on { background: #fff1c4; color: #23401f; }
+.su-rank { margin: 0; padding: 0; list-style: none; text-align: left; } .su-rank li { display: grid; grid-template-columns: 26px 32px 1fr auto; align-items: center; gap: 9px; min-height: 46px; padding: 4px 8px; border-radius: 12px; }
+.su-rank em { font-style: normal; font-weight: 800; text-align: center; } .su-rank b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15.5px; } .su-rank strong { font: 400 19px 'Lilita', system-ui; font-variant-numeric: tabular-nums; } .su-rank small { color: #cfe9d6; font-size: 13.5px; }
+.su-rank .yo, .su-general .yo td { background: rgba(255,212,90,.2); }
+.su-ayer { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.16); font-size: 14px; } .su-ayer span:first-child { color: #cfe9d6; }
+.su-general { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; } .su-general th { padding: 4px 2px; font-size: 12.5px; font-weight: 700; color: #cfe9d6; } .su-general td { padding: 6px 3px; text-align: center; } .su-general td:first-child { padding-left: 6px; border-radius: 12px 0 0 12px; } .su-general td:last-child { border-radius: 0 12px 12px 0; } .su-general td > span:not(.av) { display: flex; align-items: center; gap: 8px; text-align: left; }
+
+.su-juego { --lado: min(100vw - 34px, 100dvh - 312px, 500px); flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding-bottom: calc(10px + env(safe-area-inset-bottom)); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.su-juego .im-top { width: 100%; } .im-top > .su-reloj { font: 400 30px/1 'Lilita', system-ui; color: #fff; font-variant-numeric: tabular-nums; }
+.su-mesa { position: relative; margin-top: auto; padding-top: 34px; }
+.su-corona { position: absolute; left: 50%; top: -14px; width: 86px; transform: translateX(-50%); }
+.su-marco { position: relative; padding: 9px; border-radius: 26px; background: repeating-linear-gradient(45deg, rgba(150,86,0,.38) 0 2px, transparent 2px 13px), repeating-linear-gradient(-45deg, rgba(150,86,0,.38) 0 2px, transparent 2px 13px), linear-gradient(#ffcf4d, #e8930f); box-shadow: 0 5px 0 #8a4d00, 0 16px 28px rgba(0,0,0,.4); }
+.su-tab { display: grid; grid-template: repeat(9, minmax(0, 1fr)) / repeat(9, minmax(0, 1fr)); width: var(--lado); height: var(--lado); overflow: hidden; border-radius: 18px; background: #fffaf0; }
+.su-c { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border: 0; border-right: 1px solid #ecd9b0; border-bottom: 1px solid #ecd9b0; border-radius: 0; background: #fffaf0; color: #17663a; font: 400 calc(var(--lado) / 14.5)/1 'Lilita', system-ui; }
+.su-c:nth-child(9n) { border-right: 0; } .su-c:nth-child(n+73) { border-bottom: 0; } .su-c.de { border-right: 2.5px solid #a5650c; } .su-c.ab { border-bottom: 2.5px solid #a5650c; }
+.su-c b { position: relative; font-weight: 400; } .su-c.fija { color: #3b2208; }
+.su-c.cerca { background: #fff0c6; } .su-c.igual { background: #ffd978; } .su-c.sel { background: #ffc62e; box-shadow: inset 0 0 0 2.5px #a5650c; }
+.su-c.mal { color: #c0142c; } .su-c.mal:not(.sel) { background: #ffdada; }
+.su-c u { position: absolute; inset: 0; background: #ffd45a; opacity: 0; animation: suOla .55s var(--d) ease-out; } @keyframes suOla { 30% { opacity: .95; } }
+.su-tab.listo .su-c { background: #fff0c6; }
+.su-notas { position: relative; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: 100%; height: 100%; padding: 1px; } .su-notas i { display: grid; place-items: center; font: 700 calc(var(--lado) / 33)/1 system-ui; color: #6b5530; } .su-notas .on { color: #c0142c; }
+.su-aviso { min-height: 20px; margin: 12px 0 8px; color: #cfe9d6; font-size: 14.5px; line-height: 20px; }
+.su-teclas { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; width: 100%; max-width: 520px; padding: 0 8px; } .su-teclas button { min-width: 0; height: 58px; padding: 4px 0 0; border: 0; border-radius: 12px; background: linear-gradient(#ffe27a, #f1a91c); box-shadow: 0 3px 0 #9c6200; color: #4a2607; font: 400 27px/1 'Lilita', system-ui; } .su-teclas button:active { transform: translateY(2px); }
+.su-teclas small { display: block; margin-top: 2px; color: #6b3f08; font: 700 12px/1 system-ui; } .su-teclas .lapiz { background: linear-gradient(#fffaf0, #ecdcb8); } .su-teclas .gastado { opacity: .42; }
+.su-utiles { display: flex; gap: 8px; width: 100%; max-width: 520px; margin: 12px 0 auto; padding: 0 8px; } .su-utiles button { flex: 1; min-height: 48px; border: 0; border-radius: 14px; background: rgba(255,255,255,.15); color: #fff; font-weight: 800; font-size: 15.5px; } .su-utiles button:disabled { opacity: .45; } .su-utiles .on { background: #fff1c4; color: #23401f; }
+@media (max-height: 700px) { .su-pina { width: 66px; height: 88px; } .su-reglas li { padding: 5px 0; font-size: 14.5px; } }
+@media (max-height: 620px) { .su-juego { --lado: min(100vw - 34px, 100dvh - 270px); } .su-mesa { padding-top: 22px; } .su-corona { width: 62px; top: -10px; } .su-aviso { margin: 6px 0 4px; } .su-teclas button { height: 48px; font-size: 23px; } .su-utiles { margin-top: 8px; } .su-utiles button { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .su-c u { animation: none; } }
