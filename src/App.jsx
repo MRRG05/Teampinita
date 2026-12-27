@@ -130,7 +130,7 @@ export default function App() {
   if (q.get('carreras')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CarrerasDemo /></Suspense>
   if (q.get('bingo')) return <Suspense fallback={<div className="loading">Cargando…</div>}><BingoDemo /></Suspense>
   if (q.get('zonas')) return <Suspense fallback={<div className="loading">Cargando…</div>}><ZonasDemo /></Suspense>
-  if (q.get('casino')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo /></Suspense>
+  if (q.get('casino')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo vivo={q.get('casino') === 'vivo'} /></Suspense>
   if (q.get('ensayo')) return <Ensayo k={q.get('ensayo')} q={q} G={GAMES[q.get('ensayo')]} />
   if (q.get('portada')) return <CoverDemo k={q.get('portada')} q={q} />
   return <Main />
