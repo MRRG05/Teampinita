@@ -19,7 +19,11 @@ const CLUBES = {
   paula: { name: 'Patio United', abr: 'PAT', escudo: '🍎', c: '#8fe04a', c2: '#c4162c', dibujo: 'aros', p: '#c4162c', gama: 'verde' },
 }
 // El club número e. clubes: quién capitanea cada uno, del 1 al 14, como lo manda el servidor
+// Lo que cada persona ha cambiado del suyo (futbol_club.marca), por su número: nombre, siglas, escudo y camiseta. Lo manda el servidor con cada respuesta
+let marcas = {}
+export const setMarcas = (m) => { if (m) marcas = m }
 export function club(e, clubes, d) {
   const id = clubes?.[e - 1], p = d.gente.find((q) => q.id === id), k = CLUBES[faceKey(p?.name)] || { ...EQUIPOS[(e - 1) % EQUIPOS.length], gama: EQUIPOS[(e - 1) % EQUIPOS.length].fam }
-  return { ...k, e, id, cap: p?.name.split(' ')[0] || '¿?' }
+  const m = marcas[id]
+  return { ...k, ...(m && { ...m, gama: m.c }), e, id, cap: p?.name.split(' ')[0] || '¿?' }
 }

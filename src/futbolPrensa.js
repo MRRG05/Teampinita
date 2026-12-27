@@ -70,8 +70,9 @@ export function programa({ que, slot, q, K, pos }) {
   if (que === 8) return cierra([4, 5].flatMap((i) => { const p = P[i], dijo = H.pique(p.pierde); return [{ ...H.charla(p.pierde, [[p.pen ? 'penP' : 'vestuario', 2], dijo ? ['dijoP', 0, dijo] : ['arbitro', 0], ['tercero', 0]], true), titulo: 'Jugará por el tercer puesto' }, { ...H.charla(p.gana, [[como(p), 1], pos(p.gana) > pos(p.pierde) ? ['tumba', 0] : ['cena', 0], ['sigue', 0]]), titulo: 'A la final' }] }), 'Por el tercer puesto', P[6].es)
   if (que === 10) { const t = P[6]; return cierra([{ ...H.charla(t.gana, [['bronce', 1], ['cena', 0]]), titulo: 'Tercer puesto' }, { ...H.charla(t.pierde, [['vestuario', 2]], true), titulo: 'Se queda sin medalla' }, H.cara(...P[7].es, 14, 'El cara a cara')], 'La gran final', P[7].es) }
   const f = P[7], bota = q.goles?.[0], dijo = H.pique(f.gana), e = bota && q.eDe(bota[0])
+  // si el pichichi es un futbolista inventado se enseñan los goles, pero no hay entrevista
   return cierra([{ ...H.charla(f.pierde, [[f.pen ? 'penP' : 'vestuario', 2], ['arbitro', 0]], true), titulo: 'A un gol de la gloria' }, { ...H.charla(f.gana, [['copa', 1], ...(dijo ? [['dijoG', 0, dijo]] : []), ['donde', 0], ['manana', 0]]), titulo: 'Gana La Piñampions' },
-    ...(e ? [{ modo: 'goles', es: [e], d: 26, titulo: 'El pichichi del día', lineas: [] }, { ...H.charla(e, [['bota', 0, String(bota[1])], ['marco', 0]]), titulo: 'Pichichi del día' }] : [])], 'Hasta mañana', [f.gana])
+    ...(bota ? [{ modo: 'goles', es: [e || f.gana], d: 26, titulo: 'El pichichi del día', lineas: [] }, ...(e ? [{ ...H.charla(e, [['bota', 0, String(bota[1])], ['marco', 0]]), titulo: 'Pichichi del día' }] : [])] : [])], 'Hasta mañana', [f.gana])
 }
 export const escenaDe = (l, s) => l.findLast?.((x) => x.t <= s) || [...l].reverse().find((x) => x.t <= s) || l[0]
 // Lo que suelta cada capitán antes de su partido: su pique de hoy, si lo ha escrito

@@ -211,6 +211,8 @@ const GENTE = {
   andrea: { hair: '#2e1d14', corte: 'coleta', comp: 'quirofano', ropa: '#35b0a3' }, carmen: { hair: '#1f140e', corte: 'melena', comp: 'flor', ropa: '#f4a259' },
   camille: { hair: '#a8743a', corte: 'bob', comp: 'boina', ropa: '#3a5a9a' }, paula: { hair: '#2a1710', corte: 'rizos', ropa: '#f4c430' },
 }
+// Alguien de fuera del grupo, con los mismos datos y, si quiere, algo suyo por encima de la cabeza (extra)
+export const contratar = (k, rasgos) => { GENTE[k] = rasgos }
 
 // ---------- catálogo ----------
 // Cada pieza se llama hueco-pieza ('pelo-rosa') y así está en la tienda del servidor, que es quien pone el precio.
@@ -259,7 +261,7 @@ export function capas(key, mood = 'idle', look = {}) {
   const ojos = OJOS[en('ojos')]?.d(piel.o || SKIN_D), gafas = GAFAS[en('gafas') || (key === 'miguel' ? null : p.gafas)], kb = en('barba') || p.barba
   const vello = BARBA[kb]?.d(en('pelo') || !p.barbaC ? pelo : { f: p.barbaC, c: p.barbaC }) || ''
   const kr = en('ropa') || p.traje, ropa = ROPA[kr] || {}, tela = tinta(en('ropacol'), 'ropa', ropa.c || p.ropa)
-  const encima = (comp?.d(cc, !en('compcol')) || '') + (gafas?.d() || '')
+  const encima = (comp?.d(cc, !en('compcol')) || '') + (gafas?.d() || '') + (p.extra || '')
   let cara
   if (key === 'miguel') {
     cara = miguelHead(GESTO[mood] || mood, { hair: pelo.c, fill: pelo.f, skin: s, skinD: o, ojos: ojos ?? null, beard: kb === 'suya', glasses: !en('gafas'), corte: corte ? corte.f(pelo) : null }) + (piel.d?.() || '') + vello

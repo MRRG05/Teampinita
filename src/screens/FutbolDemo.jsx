@@ -15,7 +15,7 @@ const GENTE = NAMES.map((name, i) => ({ id: i + 1, name, emoji: ICONS[i] })), ME
 
 const que = new URLSearchParams(location.search).get('futbol'), anuncio = que === 'anuncio', copa = que === 'champions'
 // A qué momento del día se salta: el turno, contando desde que empieza la copa o la liga, el segundo y si es de la liga
-const MOMENTOS = [['Por la mañana', -80, 1, true], ['La liga', 9, 60, true], ['Última jornada', 25, 60, true], ['Cuadro listo', 27, 1, true], ['La previa', 0], ['Cuartos', 1], ['Penaltis', 'penaltis'], ['Prensa', 5], ['Semis', 6], ['Cara a cara', 10, 44], ['La final', 11], ['La copa', 12], ['Pichichi', 13, 70]]
+const MOMENTOS = [['Primer mercado', -80, 1, true], ['Antes de la liga', -16, 1, true], ['La liga', 9, 60, true], ['Última jornada', 25, 60, true], ['Cuadro listo', 27, 1, true], ['La previa', 0], ['Cuartos', 1], ['Penaltis', 'penaltis'], ['Prensa', 5], ['Semis', 6], ['Cara a cara', 10, 44], ['La final', 11], ['La copa', 12], ['Pichichi', 13, 70], ['Mercado con robos', 23, 1]]
 
 export default function FutbolDemo() {
   const S = useMemo(() => { enEnsayo(); const s = servidorFutbol({ gente: GENTE, ME: ME.id, copa }); if (copa) s.ir(27, 1, true); return s }, []), [vez, setVez] = useState(copa ? 1 : 0), [saldo, setSaldo] = useState(S.saldo()), [hold, setHold] = useState(null)

@@ -8,15 +8,18 @@ const FILES = import.meta.glob('./assets/caras/*.svg', { eager: true, query: '?u
 const KEYS = ['mabel', 'cristina', 'antonio', 'claudia', 'esther', 'andrea', 'michel', 'camille', 'mario', 'paula', 'alvarito', 'carmen', 'pablo', 'miguel']
 const plain = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
+// Los futbolistas inventados que se fichan en el fútbol (futbolJugadores.js): su nombre de camiseta y su muñeco
+export const FIGURA = {}
 // "Andrea Zapico" → andrea, "Cristi" → cristina; null si esa persona no tiene muñeco (p. ej. alguien añadido desde Admin)
 export function faceKey(name) {
+  if (FIGURA[name]) return FIGURA[name]
   const n = plain(name).split(' ')[0]
   return KEYS.find((k) => k === n) || (n.length >= 5 && KEYS.find((k) => k.startsWith(n))) || null
 }
 // Su cara, con los cambios que se haya comprado (look, para probarle otros)
 export function faceSrc(name, mood = 'idle', look = lookDe(name)) {
   const k = faceKey(name)
-  return k && cambiado(look) ? munecoSrc(k, mood, look) : FILES[`./assets/caras/${k}-${mood}.svg`] || null
+  return k && (cambiado(look) || FIGURA[name]) ? munecoSrc(k, mood, look || {}) : FILES[`./assets/caras/${k}-${mood}.svg`] || null
 }
 // "Michel y Camille" → ['Michel', 'Camille']
 export const honorees = (txt) => (txt || '').split(/\s+y\s+|,/).map((s) => s.trim()).filter(Boolean)

@@ -46,7 +46,8 @@ const ESTADIOS = [
 // Todo esto sale del número de partido: en todos los móviles, lo mismo. En la liga y la copa, los clubes (eq) los dice el servidor
 export function cartel(slot, eq, comp) {
   if (eq) {
-    const [a, y] = eq, b = a.gama === y.gama || distan(a.c, y.c) < 190 ? { ...y, c: '#f7f3ea', c2: y.c, dibujo: 'banda', p: y.c } : y, lejos = (x) => Math.min(distan(x[0], a.c), distan(x[0], b.c)), g = [...GUANTES].sort((x, z) => lejos(z) - lejos(x))
+    const [a, y] = eq, blanco = '#f7f3ea', fuera = distan(a.c, blanco) < 190 ? '#23283a' : blanco, b = a.gama === y.gama || distan(a.c, y.c) < 190 ? { ...y, c: fuera, c2: y.c, dibujo: 'banda', p: fuera === blanco ? y.c : fuera } : y, // quien visita con un color parecido juega de blanco, o de oscuro si el de casa va de claro
+      lejos = (x) => Math.min(distan(x[0], a.c), distan(x[0], b.c)), g = [...GUANTES].sort((x, z) => lejos(z) - lejos(x))
     return { eq: [null, a, b], guantes: [null, g[0], g[1]], comp, ...(esCopa(comp) ? { name: 'Estadio de la Piña de Plata', amb: 'copa' } : ESTADIOS[Math.floor(azar(slot * 53 + 11)() * ESTADIOS.length)]) }
   }
   const r = azar(slot * 53 + 11), a = EQUIPOS[Math.floor(r() * EQUIPOS.length)], otros = EQUIPOS.filter((e) => e.fam !== a.fam), b = otros[Math.floor(r() * otros.length)]
@@ -64,8 +65,10 @@ export const TIPOS = {
   gol: { icon: '⚽', name: 'Goleador', ask: '¿Quién mete al menos un gol?' },
 }
 export const ICONO = { ...Object.fromEntries(Object.entries(TIPOS).map(([k, v]) => [k, v.icon])), liga: '🥇', copa: '🍍' }
+// El nombre de un club dentro de una frase: «el Real Reinicio», «del Real Reinicio», pero «Los Mangueras», «de Los Mangueras»
+export const conEl = (n, a = '') => (/^(el|la|los|las|un|una|unos|unas) /i.test(n) ? { a: 'a ', Al: 'A ', de: 'de ' }[a] || '' : { a: 'al ', Al: 'Al ', de: 'del ', El: 'El ' }[a] || 'el ') + n
 // nom(n): el nombre del dorsal n
-export const decirApuesta = (b, k, nom) => (b.kind === 'gana' ? (b.a ? `${k.copa || esCopa(k.comp) ? 'Pasa' : 'Gana'} el ${k.eq[b.a].name}` : 'Empate') : b.kind === 'marcador' ? `${k.eq[1].abr} ${b.a} - ${b.b} ${k.eq[2].abr}` : `Marca ${nom(b.a)}`)
+export const decirApuesta = (b, k, nom) => (b.kind === 'gana' ? (b.a ? `${k.copa || esCopa(k.comp) ? 'Pasa' : 'Gana'} ${conEl(k.eq[b.a].name)}` : 'Empate') : b.kind === 'marcador' ? `${k.eq[1].abr} ${b.a} - ${b.b} ${k.eq[2].abr}` : `Marca ${nom(b.a)}`)
 // ¿Acierta con estos goles? a y b: los dorsales que han marcado de cada equipo; pasa: en la copa, quién sigue. La misma cuenta que fb_pagar
 export const acierta = (x, { a, b, pasa }) => (x.kind === 'gana' ? x.a === (pasa ? pasa : a.length > b.length ? 1 : a.length < b.length ? 2 : 0) : x.kind === 'marcador' ? a.length === x.a && b.length === x.b : a.includes(x.a) || b.includes(x.a))
 // A mitad de partido: 1, ganada ya (un goleador que ha marcado no se puede perder); 0, perdida ya (un marcador que se ha pasado)

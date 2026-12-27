@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar } from '../caras'
 import { corto, fmtCuota, marcar, quien, vistos } from '../casino'
 import Confeti from '../confeti'
-import { FORMA, GALA, ICONO, JORNADAS, LIGA, MAX_APUESTAS, PREMIO_MAX, REGALOS, ROL, RONDA, TIPOS, TORNEO, TURNO, acierta, campoDe, cartel, decirApuesta, eqDe, esCopa, hora, horario, premio, regalo, rolDe, segura, sinPartido, turnoDe } from '../futbol'
-import { club } from '../futbolClubes'
+import { FORMA, GALA, ICONO, JORNADAS, LIGA, MAX_APUESTAS, PREMIO_MAX, REGALOS, ROL, RONDA, TIPOS, TORNEO, TURNO, acierta, campoDe, cartel, conEl, decirApuesta, eqDe, esCopa, hora, horario, premio, regalo, rolDe, segura, sinPartido, turnoDe } from '../futbol'
+import { club, setMarcas } from '../futbolClubes'
 import { DURA, ESPERA, LARGO, PENAL, jugar } from '../futbolPartido'
+import '../futbolJugadores'
 import { dichos } from '../futbolPrensa'
 import { campoSon } from '../futbolSon'
 import { isMuted, setMuted, sfx } from '../games/sfx'
@@ -12,6 +13,7 @@ import { notify, useOcupado } from '../ui'
 import { Fichas } from './Casino'
 import { Pin } from './CasinoHoy'
 import { Cerrado, Goles } from './FutbolCerrado'
+import MiClub from './FutbolClub'
 import { Copa, Cuadro, Escena, Escudo, Himno, Largas, Liga, MesaLarga, Normas, Rotulo, fecha } from './FutbolLiga'
 import { Sala } from './FutbolPrensa'
 import { estadio } from './estadioArt'
@@ -84,8 +86,9 @@ export default function Futbol({ A, me, d, reload, setHold, inicial, saltar }) {
   useEffect(() => { if (!c || anterior.current === c.slot) return; const habia = anterior.current != null; anterior.current = c.slot; if (habia && sucio.current) { sucio.current = false; if (c.mias[0]) marcar(me.id, 'partido', c.mias[0].slot); reload().then(() => setHold?.(null)) } }, [c?.slot])
 
   const nom = useCallback((n) => { const q = c?.juegan?.find((y) => y.n === n); return q ? corto(quien(d, q.quien).name) : '' }, [c?.slot])
+  setMarcas(c?.marcas) // con equipos propios, el nombre y la camiseta que haya puesto cada uno
   const comp = c?.comp, copa = esCopa(comp), sin = sinPartido(comp), H = horario(comp)
-  const k = useMemo(() => (c ? cartelDe(c.slot, c.eq, c.comp, c.clubes, d) : null), [c?.slot])
+  const k = useMemo(() => (c ? cartelDe(c.slot, c.eq, c.comp, c.clubes, d) : null), [c?.slot, JSON.stringify(c?.marcas)])
   const m = useMemo(() => (c?.res ? jugar({ ...c.res, nombre: nom }) : null), [c?.slot, !!c?.res])
   const ms = useCampos(c, d)
   const t = x - H.saque, fase = sin ? 'escena' : !c || x < H.apuesta ? 'apuestas' : t < 0 ? 'saque' : t < (m?.fin ?? DURA) + CIERRE ? 'juego' : 'final'
@@ -95,7 +98,7 @@ export default function Futbol({ A, me, d, reload, setHold, inicial, saltar }) {
   useEffect(() => { if (fase !== 'saque' && fase !== 'final') return; const r = tele.current?.getBoundingClientRect(); if (r && (r.top < 0 || r.bottom > innerHeight + 40)) tele.current.scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'start' }) }, [fase, c?.slot])
   // La liga solo se pregunta con su pestaña abierta, y se refresca al cambiar de partido
   useEffect(() => {
-    if (!c?.comp || (vista === 'partido' && c.comp !== 'cerrado')) return
+    if (!c?.comp || vista === 'club' || (vista === 'partido' && c.comp !== 'cerrado')) return
     let ya = true; const i = setTimeout(async () => { try { const r = await A.liga(); if (ya && r?.on) setLiga(r) } catch { /* se queda la de antes */ } }, liga ? Math.random() * 6000 : 0)
     return () => { ya = false; clearTimeout(i) }
   }, [vista, c && turnoDe(c.slot), c?.comp])
@@ -112,11 +115,15 @@ export default function Futbol({ A, me, d, reload, setHold, inicial, saltar }) {
   const P = { c, d, me, k, m, nom, x, t, fase, mias, copa }, K = (e) => club(e, c.clubes, d), ahora = +new Date(c.abre) + x * 1000, irA = (i) => { sfx.tap(); campo.current = i; pedir(true) }
   const onVer = async (id) => { sfx.tap(); try { setRepe(await A.futbolRepe(id)); setTimeout(() => arriba.current?.scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'start' }), 60) } catch (e) { notify(e.message) } }
   const L = { d, me, ahora, saldo, quedan: c.quedan, apostar, onVer }, enLiga = comp === 'liga'
-  const pestañas = comp && <div className="fl-vistas cuatro" role="tablist" ref={arriba}>{[['partido', '🏟️', 'Estadio'], ['liga', '🥇', 'Liga'], ['copa', '🍍', 'Copa'], ['goles', '👟', 'Goles']].map(([q, i, n]) => <button key={q} role="tab" aria-selected={vista === q && !repe} className={vista === q && !repe ? 'on' : ''} onClick={() => { sfx.tap(); setRepe(null); setVista(q) }}>{i} {n}</button>)}</div>
+  // Lo que cambia en la pestaña del club: el nombre o la camiseta, y las piñitas de un fichaje
+  const deClub = (r) => { setC((y) => ({ ...y, marcas: r.marcas })); setSaldo((antes) => { if (antes !== r.saldo) { sucio.current = true; setHold?.(r.saldo) } return r.saldo }) }
+  const irClub = () => { sfx.tap(); setRepe(null); setVista('club'); scrollTo({ top: 0 }) }, propios = !!c.marcas
+  const pestañas = comp && <div className={`fl-vistas ${propios ? 'cinco' : 'cuatro'}`} role="tablist" ref={arriba}>{[['partido', '🏟️', 'Estadio'], ['liga', '🥇', 'Liga'], ['copa', '🍍', 'Copa'], ['goles', '👟', 'Goles'], ...(propios ? [['club', '👕', 'Mi club']] : [])].map(([q, i, n]) => <button key={q} role="tab" aria-selected={vista === q && !repe} className={vista === q && !repe ? 'on' : ''} onClick={() => { sfx.tap(); setRepe(null); setVista(q) }}><i>{i}</i> {n}</button>)}</div>
   const ultimas = c.mias.length > 0 && <div className="panel"><h3>Tus últimas apuestas</h3>{c.mias.map((b, i) => <div key={i} className={`cs-line ${b.payout ? 'ok' : 'no'}`}><span><em>{ICONO[b.kind]} {b.kind === 'liga' || b.kind === 'copa' ? `${b.kind === 'liga' ? 'Campeón de liga' : 'Campeón de copa'}: ${K(b.a).name}` : decirApuesta(b, { ...cartelDe(b.slot, b.eq, null, c.clubes, d), copa: b.copa }, () => corto(quien(d, b.quien).name))}</em></span><Neto n={b.payout - b.stake} /></div>)}</div>
   if (repe) return <>{pestañas}<Repe key={repe.slot} r={repe} d={d} me={me} onFin={() => setRepe(null)} mudo={mudo} /></>
-  if (comp && vista !== 'partido') return <>{pestañas}{!liga ? <div className="cs-felt cr fb center"><p className="cs-ask">Buscando la clasificación…</p></div> : vista === 'liga' ? <Liga l={liga} {...L} /> : vista === 'goles' ? <Goles l={liga} d={d} /> : <Copa l={liga} q={c.cuadro || liga.cuadro} {...L} />}</>
-  if (comp === 'cerrado') return <>{pestañas}<Cerrado {...L} c={c} l={liga} A={A} onPiques={(q, mal) => (q ? setLiga((y) => ({ ...y, piques: q })) : notify(mal))} />{ultimas}<Normas l={c.l} h={c.h} />{saltar && <button className="cr-salta" onClick={salta}>⏩ Adelantar<small>Solo en el ensayo</small></button>}</>
+  if (comp && vista === 'club') return <>{pestañas}<MiClub {...{ A, d, me, ahora, saldo }} onDatos={deClub} /></>
+  if (comp && vista !== 'partido') return <>{pestañas}{!liga ? <div className="cs-felt cr fb center"><p className="cs-ask">Buscando la clasificación…</p></div> : vista === 'liga' ? <Liga l={liga} {...L} /> : vista === 'goles' ? <Goles l={liga} d={d} /> : <Copa l={liga} q={c.cuadro || liga.cuadro} {...L} propios={propios} />}</>
+  if (comp === 'cerrado') return <>{pestañas}<Cerrado {...L} c={c} l={liga} A={A} onClub={propios ? irClub : null} onPiques={(q, mal) => (q ? setLiga((y) => ({ ...y, piques: q })) : notify(mal))} />{ultimas}<Normas l={c.l} h={c.h} propios={propios} />{saltar && <button className="cr-salta" onClick={salta}>⏩ Adelantar<small>Solo en el ensayo</small></button>}</>
   const silencio = <button className="cr-mudo" aria-label={mudo ? 'Activar el sonido' : 'Quitar el sonido'} onClick={() => { setMuted(!mudo); setMudo(!mudo); if (!mudo) campoSon.para() }}>{mudo ? '🔇' : '🔊'}</button>
   if (sin) { const q = c.cuadro, gala = comp === 'gala', que = c.slot - c.h, ultima = que === GALA + 1, largas = q && { apuestas: q.apuestas, clubes: c.clubes, d, me }
     const canta = gala ? x - HIMNO_EN : que === 0 && x < 60 ? x - HIMNO_EN : ultima || que === 5 ? 1e6 : x - (TURNO - 25)
@@ -127,7 +134,7 @@ export default function Futbol({ A, me, d, reload, setHold, inicial, saltar }) {
         <Rotulo ronda={gala ? '¡Tenemos campeón!' : que === 0 ? 'La previa' : 'Rueda de prensa'} sub={gala || ultima ? null : `${{ 0: 'Primer cuarto', 5: 'Semifinales', 8: 'Tercer puesto', 10: 'La final' }[que]} en ${reloj(TURNO - x)}`} />
         {!q ? <p className="cs-ask">Preparando los micrófonos…</p> : gala ? <Escena modo="gala" clubes={[]} campeon={q.copa ? K(q.copa) : null} d={d}><Himno s={canta} mudo={mudo} />{silencio}</Escena>
           : <Sala {...{ que, q, d, me, K }} slot={c.slot} clubes={c.clubes} s={x}><Himno s={canta} mudo={mudo} />{silencio}</Sala>}
-        {gala && q?.copa && <><p className="cs-ask">{K(q.copa).cap} levanta la Piña de Plata con el {K(q.copa).name}</p>{q.apuestas.some((b) => b.who === me.id && b.a === q.copa) && <Confeti power={150} y={0.35} />}</>}
+        {gala && q?.copa && <><p className="cs-ask">{K(q.copa).cap} levanta la Piña de Plata con {conEl(K(q.copa).name)}</p>{q.apuestas.some((b) => b.who === me.id && b.a === q.copa) && <Confeti power={150} y={0.35} />}</>}
         {q && <Cuadro {...{ q, d, me, onVer }} clubes={c.clubes} />}
         {q && (que === 0 ? <MesaLarga kind="copa" titulo="¿Quién levanta la Piña de Plata?" nota="Se cierra con las apuestas del primer cuarto." ops={q.cuartos.map((e, i) => [e, q.cuotas[i]])} {...largas} saldo={saldo} quedan={c.quedan} apostar={(kind, a, stake) => apostar(kind, a, null, stake, q.h + GALA)} /> : <Largas {...largas} gana={q.copa} />)}
         {saltar && <button className="cr-salta" onClick={salta}>⏩ {ultima ? 'Se acabó por hoy' : 'Adelantar'}<small>Solo en el ensayo</small></button>}
@@ -162,7 +169,7 @@ export default function Futbol({ A, me, d, reload, setHold, inicial, saltar }) {
       {c.ultimos.length > 0 && <div className="panel"><h3>Últimos partidos</h3>
         <div className="fb-ultimos">{c.ultimos.map(([s, a, b, , , g]) => { const e = cartel(s).eq; return <p key={s}><span className={g === 1 ? 'g' : ''}>{e[1].name}</span><Escudo e={e[1]} size={26} /><b>{a} - {b}</b><Escudo e={e[2]} size={26} /><span className={g === 2 ? 'g' : ''}>{e[2].name}</span></p> })}</div></div>}
       {ultimas}
-      {comp && <Normas l={c.l} h={c.h} />}
+      {comp && <Normas l={c.l} h={c.h} propios={propios} />}
       <div className="panel rules">
         <h3>{comp ? '¿Y las apuestas?' : '¿Cómo va?'}</h3>
         {!comp && <p>Hay un partido cada 4 minutos y todo el grupo ve el mismo a la vez. En cada uno salen a suertes los dos equipos y los diez que juegan; los otros cuatro animan desde abajo.</p>}
@@ -177,7 +184,8 @@ export default function Futbol({ A, me, d, reload, setHold, inicial, saltar }) {
 
 function Marcador({ k, m, t, fase }) {
   const tanda = m?.tanda && t > DURA + ESPERA ? m.tanda.tiros.filter((q) => q.ok && t > q.t + PENAL / 2) : null, s = m && t >= 0 ? m.segDe(Math.min(t, DURA)) : null, g = m && t >= 0 ? m.marcador(t) : null, n = g ? [g.a.length, g.b.length] : null, var_ = s?.k === 'var'
-  const lado = (e) => <span className={`l${e}`}><Escudo e={k.eq[e]} size={38} /><b>{k.eq[e].name}{k.eq[e].cap && <small>{k.eq[e].cap}</small>}</b></span>
+  const larga = Math.max(...[1, 2].flatMap((e) => k.eq[e].name.split(' ').map((w) => w.length))) // con una palabra muy larga, letra más pequeña en los dos
+  const lado = (e) => <span className={`l${e}`}><Escudo e={k.eq[e]} size={38} /><b className={larga > 11 ? 'xs' : larga > 8 ? 's' : ''}>{k.eq[e].name}{k.eq[e].cap && <small>{k.eq[e].cap}</small>}</b></span>
   return (
     <div className="fb-marca">
       {lado(1)}
@@ -223,7 +231,7 @@ function Tele({ c, d, k, m, seg }) {
     }
     loop(); return () => { cancelAnimationFrame(raf); campoSon.para() }
   }, [c.slot])
-  return <canvas ref={ref} role="img" aria-label={`Partido entre el ${k.eq[1].name} y el ${k.eq[2].name}`} />
+  return <canvas ref={ref} role="img" aria-label={`Partido entre ${conEl(k.eq[1].name)} y ${conEl(k.eq[2].name)}`} />
 }
 
 // Lo que va cantando el comentarista
@@ -248,7 +256,7 @@ function Mesa({ c, d, k, nom, mias, saldo, apostar, copa }) {
       <p className="cs-ask">{copa && kind === 'gana' ? (c.comp === 'final' ? '¿Quién gana la copa?' : '¿Quién pasa? Aunque sea en los penaltis') : TIPOS[kind].ask}</p>
       {c.quedan > 0 && <p className="cr-regalo">🎁 {c.quedan === 1 ? 'Tu próxima apuesta lleva' : `Tus próximas ${c.quedan} apuestas llevan`} un 10 % de regalo si aciertas</p>}
       {kind === 'gana' && <div className={`fb-gana ${copa ? 'dos' : ''}`}>{(copa ? [1, 2] : [1, 0, 2]).map((e) => <button key={e} className={sel === e ? 'sel' : ''} aria-pressed={sel === e} disabled={!c.gana[e]} onClick={() => toca(e)}>{e ? <Escudo e={k.eq[e]} size={50} /> : <span className="fb-x">X</span>}<b>{e ? k.eq[e].name : 'Empate'}</b><em>{c.gana[e] ? fmtCuota(c.gana[e]) : 'No se admite'}</em>{van((y) => y.a === e)}</button>)}</div>}
-      {esMarcador && <div className="fb-pasos">{[0, 1].map((e) => <div key={e}><Escudo e={k.eq[e + 1]} size={34} /><button aria-label={`Un gol menos del ${k.eq[e + 1].name}`} disabled={!cabe(e, ga[e] - 1)} onClick={() => pon(e, ga[e] - 1)}>−</button><strong>{ga[e]}</strong><button aria-label={`Un gol más del ${k.eq[e + 1].name}`} disabled={!cabe(e, ga[e] + 1)} onClick={() => pon(e, ga[e] + 1)}>+</button></div>)}</div>}
+      {esMarcador && <div className="fb-pasos">{[0, 1].map((e) => <div key={e}><Escudo e={k.eq[e + 1]} size={34} /><button aria-label={`Un gol menos ${conEl(k.eq[e + 1].name, 'de')}`} disabled={!cabe(e, ga[e] - 1)} onClick={() => pon(e, ga[e] - 1)}>−</button><strong>{ga[e]}</strong><button aria-label={`Un gol más ${conEl(k.eq[e + 1].name, 'de')}`} disabled={!cabe(e, ga[e] + 1)} onClick={() => pon(e, ga[e] + 1)}>+</button></div>)}</div>}
       {kind === 'gol' ? (
         <div className="fb-gol">{[1, 2].map((e) => <div key={e}><h4 style={{ '--c': k.eq[e].c }}>{k.eq[e].name}</h4>{[5, 4, 3, 2, 1].map((r) => c.juegan[(e - 1) * 5 + r - 1]).map((q) => (
           <button key={q.n} className={sel === q.n ? 'sel' : ''} aria-pressed={sel === q.n} disabled={!q.gol} onClick={() => toca(q.n)}>
@@ -287,7 +295,7 @@ function Final({ c, d, k, m, mias, nom, copa }) {
   useEffect(() => { if (!mias.length) return; if (neto > 0) sfx.end(); else sfx.bad() }, [])
   return (
     <div className="cr-podio fb-final">
-      <h3>{gana ? `${c.comp === 'final' ? '¡Campeón, el' : copa ? '¡Pasa el' : '¡Gana el'} ${k.eq[gana].name}!` : '¡Empate!'}</h3>{pen && <small className="fl-pen">En los penaltis, {pen.join('-')}</small>}
+      <h3>{gana ? `${c.comp === 'final' ? '¡Campeón,' : copa ? '¡Pasa' : '¡Gana'} ${conEl(k.eq[gana].name)}!` : '¡Empate!'}</h3>{pen && <small className="fl-pen">En los penaltis, {pen.join('-')}</small>}
       <div className="fb-goles">{[1, 2].map((e) => <div key={e}><Escudo e={k.eq[e]} size={54} /><strong>{goles(e).length}</strong><ul>{goles(e).map((g, i) => <li key={i}>⚽ {nom(g.n)} <small>{m.minuto(g.t)}′</small></li>)}</ul></div>)}</div>
       <div className="fb-figura"><Cara d={d} k={k} q={figura} size={58} mood="happy" /><span><small>La figura</small><b>{nom(figura.n)}</b><small>{[suyos && `${suyos} ${suyos > 1 ? 'goles' : 'gol'}`, paradas && `${paradas} ${paradas > 1 ? 'paradas' : 'parada'}`].filter(Boolean).join(' y ') || 'Por correr mucho'}</small></span></div>
       {mias.length > 0 && <p className={neto > 0 ? 'up' : 'dn'}>{neto > 0 ? '¡Te llevas ' : neto === 0 ? 'Te quedas como estabas ' : 'Te dejas '}{neto !== 0 && <Pin n={Math.abs(neto)} />}{neto > 0 ? '!' : ''}</p>}
@@ -312,7 +320,7 @@ function Carrusel({ c, d, me, ms, t, fase, onIr, sigo, onSigo }) {
   return (
     <div className="fc-carrusel" role="group" aria-label="Los siete partidos de la jornada">
       {c.campos.map((x, i) => { const E = x.eq.map((e) => club(e, c.clubes, d)), m = ms[i], van = m && t >= 0 ? vanDe(m, t) : null, gol = van && m.tantos.some((g) => t >= g.t && t < g.t + 4); return (
-        <button key={i} className={`${i === aqui ? 'on' : ''} ${gol ? 'gol' : ''}`} aria-pressed={i === aqui} aria-label={`Ir al ${E[0].name} contra ${E[1].name}`} onClick={() => i !== aqui && onIr(i)}>
+        <button key={i} className={`${i === aqui ? 'on' : ''} ${gol ? 'gol' : ''}`} aria-pressed={i === aqui} aria-label={`Ir ${conEl(E[0].name, 'a')} contra ${E[1].name}`} onClick={() => i !== aqui && onIr(i)}>
           {E.map((k, j) => <span key={j} className={k.id === me.id ? 'yo' : ''}><Escudo e={k} size={18} /><b>{k.abr}</b><i>{van ? van[j] : ''}</i></span>)}{x.mia ? <em>🎟️</em> : i === 0 && fase === 'apuestas' ? <em>TV</em> : null}
         </button>) })}
       <button className={`sigue ${sigo ? 'on' : ''}`} aria-pressed={sigo} onClick={onSigo}>{sigo ? '📌 Siguiendo a tu club' : '📌 Seguir a tu club'}</button>

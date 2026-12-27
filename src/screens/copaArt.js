@@ -36,7 +36,7 @@ export function trofeo(g, x, y, s = 1, reloj = 0, cinta = null) {
   g.restore()
 }
 const cartel = (g, txt, y, q, color, borde = TINTA, tope = 340) => { g.font = `400 ${q}px 'Lilita', system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = q * 0.24; g.strokeStyle = borde; g.strokeText(txt, W / 2, y, tope); g.fillStyle = color; g.fillText(txt, W / 2, y, tope) }
-const vestido = (k, n) => ({ n, name: k.nombre, c: k.c, c2: k.c2, dibujo: k.dibujo, p: k.p, portero: false, piel: capas(faceKey(k.nombre) || 'miguel', 'idle', lookDe(k.nombre) || {}).piel || '#f6cfac' })
+export const vestido = (k, n) => ({ n, name: k.nombre, c: k.c, c2: k.c2, dibujo: k.dibujo, p: k.p, portero: false, piel: capas(faceKey(k.nombre) || 'miguel', 'idle', lookDe(k.nombre) || {}).piel || '#f6cfac' })
 
 // previa: los ocho capitanes alrededor de la copa. gala: quien capitanea al campeón la levanta y el resto del grupo lo celebra.
 // clubes: los ocho o el campeón (con nombre completo en «nombre»); gente: los nombres del resto

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from '../caras'
 import { corto, fmtCuota, quien } from '../casino'
-import { COPA_EN, FINAL, JORNADAS, LIGA, MAX_APUESTAS, PARTIDOS, PREMIO_MAX, RONDA, TORNEO, TURNO, hora, idLiga, premio } from '../futbol'
+import { COPA_EN, FINAL, JORNADAS, LIGA, MAX_APUESTAS, PARTIDOS, PREMIO_MAX, RONDA, TORNEO, TURNO, conEl, hora, idLiga, premio } from '../futbol'
 import { club } from '../futbolClubes'
 import { sfx } from '../games/sfx'
 import { Fichas } from './Casino'
@@ -10,7 +10,7 @@ import { fachada } from './copaArt'
 
 const dia = (t) => new Date(t).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid' })
 // El estadio fuera de horario: cuándo abre, lo que se puede apostar por adelantado, el pique de la noche y las repeticiones
-export function Cerrado({ c, l, d, me, ahora, saldo, quedan, apostar, A, onVer, onPiques }) {
+export function Cerrado({ c, l, d, me, ahora, saldo, quedan, apostar, A, onVer, onPiques, onClub }) {
   const v = Math.floor(ahora / 1000 / TURNO), sigL = v < c.l ? c.l : c.l + 360, sigH = v < c.h ? c.h : c.h + 360, primero = Math.min(sigL, sigH), ms = (s) => s * TURNO * 1000 - ahora
   const q = c.cuadro, abiertaLiga = l && new Date(l.larga.cierra) - ahora > 0, abiertaCopa = q && new Date(q.cierra) - ahora > 0, van = v >= c.l && v < c.h
   const cita = (icono, nombre, s, acaba) => <p className={s === primero ? 'ya' : ''}><i>{icono}</i><span><b>{nombre}</b><small>{dia(s * TURNO * 1000) === dia(ahora) ? 'Hoy' : 'Mañana'}, de {hora(s)} a {hora(s + acaba)}</small></span><em>{falta(ms(s))}</em></p>
@@ -20,8 +20,9 @@ export function Cerrado({ c, l, d, me, ahora, saldo, quedan, apostar, A, onVer, 
       <div className={`cs-felt cr fb ${van ? 'copa' : ''}`}>
         <Fachada hasta={primero * TURNO * 1000} ahora={ahora} />
         <div className="fz-citas">{citas.map((x) => <div key={x[0]}>{x[1]}</div>)}</div>
-        <p className="cs-ask">{van ? `La liga de hoy es del ${club(q?.liga || 1, c.clubes, d).name}. Esta noche, a por la Piña de Plata.` : 'Ahora mismo solo hay un reno comiéndose el césped.'}</p>
+        <p className="cs-ask">{van ? `La liga de hoy es ${conEl(club(q?.liga || 1, c.clubes, d).name, 'de')}. Esta noche, a por la Piña de Plata.` : 'Ahora mismo solo hay un reno comiéndose el césped.'}</p>
       </div>
+      {onClub && c.clubes.includes(me.id) && <button className="fz-club" onClick={onClub}><Escudo e={club(c.clubes.indexOf(me.id) + 1, c.clubes, d)} size={44} /><span><b>{club(c.clubes.indexOf(me.id) + 1, c.clubes, d).name}</b><small>Tu equipo, tu camiseta y el mercado</small></span><i>▶</i></button>}
       {abiertaCopa && <Quiniela {...{ q, d, me, saldo, quedan, apostar }} clubes={c.clubes} />}
       {abiertaCopa && <div className="cs-felt cr fb copa"><MesaLarga kind="copa" titulo="¿Quién levanta la Piña de Plata?" nota={`Se cierra con el primer cuarto, a las ${hora(q.h + 1)}.`} ops={q.cuartos.map((e, i) => [e, q.cuotas[i]])} apuestas={q.apuestas} clubes={c.clubes} {...{ d, me, saldo, quedan }} apostar={(kind, a, stake) => apostar(kind, a, null, stake, q.h + 12)} /></div>}
       {l && ahora < l.hoyh * TURNO * 1000 && l.clubes.includes(me.id) && <MiPique {...{ A, me, l, onPiques }} />}
@@ -30,9 +31,11 @@ export function Cerrado({ c, l, d, me, ahora, saldo, quedan, apostar, A, onVer, 
     </>
   )
 }
-export const PorraLiga = ({ l, d, me, ahora, saldo, quedan, apostar }) => (
-  <div className="cs-felt cr fb"><div className="cs-close"><b>🎟️ Liga {l.larga.dia === l.hoy ? 'de hoy' : 'de mañana'}</b><span>Cierra en {falta(new Date(l.larga.cierra) - ahora)}</span></div>
-    <MesaLarga kind="liga" titulo="¿Quién va a ganar la liga?" nota={`Nadie sabe cómo va a venir cada club, así que todos pagan lo mismo. Se cobra a las ${hora(l.larga.slot)}.`} ops={l.clubes.map((_, i) => [i + 1, l.larga.cuota])} apuestas={l.larga.apuestas} clubes={l.clubes} {...{ d, me, saldo, quedan }} apostar={(kind, a, stake) => apostar(kind, a, null, stake, l.larga.slot)} /></div>)
+// Con equipos propios, cada club paga según sus estrellas, y mientras el mercado esté abierto (o vaya a abrirse antes de la liga) no se apuesta: cuotas llega vacío
+export const PorraLiga = ({ l, d, me, ahora, saldo, quedan, apostar }) => { const { cuotas } = l.larga, iguales = cuotas && new Set(cuotas).size === 1; return (
+  <div className="cs-felt cr fb"><div className="cs-close"><b>🎟️ Liga {l.larga.dia === l.hoy ? 'de hoy' : 'de mañana'}</b><span>{cuotas ? `Cierra en ${falta(new Date(l.larga.cierra) - ahora)}` : 'En espera'}</span></div>
+    {cuotas ? <MesaLarga kind="liga" titulo="¿Quién va a ganar la liga?" nota={`${iguales ? 'Nadie sabe cómo va a venir cada club, así que todos pagan lo mismo.' : 'Paga menos quien tiene más estrellas.'} Se cobra a las ${hora(l.larga.slot)}.`} ops={cuotas.map((o, i) => [i + 1, o])} apuestas={l.larga.apuestas} clubes={l.clubes} {...{ d, me, saldo, quedan }} apostar={(kind, a, stake) => apostar(kind, a, null, stake, l.larga.slot)} />
+      : <p className="cs-ask">Se abre cuando cierre el mercado de fichajes, con los equipos ya hechos</p>}</div>) }
 
 // Los cuatro cuartos, por adelantado: a quién pasa. Lo demás de cada partido se apuesta cuando le toca
 export function Quiniela({ q, clubes, d, me, saldo, quedan, apostar }) {
@@ -46,7 +49,7 @@ export function Quiniela({ q, clubes, d, me, saldo, quedan, apostar }) {
       <p className="cs-ask">¿Quién pasa en cada uno?</p>
       <div className="fz-quin">{q.antes.map((x, n) => <div key={n}><small>{hora(q.h + 1 + n)}{x.apuestas.length > 0 && `. ${x.apuestas.length} ${x.apuestas.length > 1 ? 'apuestas' : 'apuesta'}`}</small><div className="fz-par">{[1, 2].map((e) => { const k = K(q.cuartos[n * 2 + e - 1]), mia = x.apuestas.some((b) => b.who === me.id && b.kind === 'gana' && b.a === e); return (
         <button key={e} className={`${i === n && g === e ? 'sel' : ''} ${mia ? 'mia' : ''}`} aria-pressed={i === n && g === e} disabled={!x.gana[e - 1]} onClick={() => { sfx.tap(); setSel(i === n && g === e ? null : [n, e]) }}><Escudo e={k} size={30} /><b>{k.name}</b><em>{mia && '🎟️ '}{x.gana[e - 1] ? fmtCuota(x.gana[e - 1]) : '·'}</em></button>) })}</div></div>)}</div>
-      {sel && odds && (mias.length < MAX_APUESTAS ? <div className="cs-bet"><p><b>Pasa el {K(q.cuartos[i * 2 + g - 1]).name}</b> <em>{fmtCuota(odds)}</em></p><Fichas value={bet} onChange={setStake} max={max} opts={[10, 20, 50, 100]} todo={false} />
+      {sel && odds && (mias.length < MAX_APUESTAS ? <div className="cs-bet"><p><b>Pasa {conEl(K(q.cuartos[i * 2 + g - 1]).name)}</b> <em>{fmtCuota(odds)}</em></p><Fichas value={bet} onChange={setStake} max={max} opts={[10, 20, 50, 100]} todo={false} />
         <button className="cs-go" disabled={busy || !bet} onClick={manda}>{!bet ? 'No te llegan las piñitas' : <>Apostar {bet}<small>Si aciertas, cobras {premio({ stake: bet, odds, regalo: quedan > 0 })}</small></>}</button></div> : <p className="cs-ask">Ya llevas {MAX_APUESTAS} apuestas en ese partido.</p>)}
     </div>
   )

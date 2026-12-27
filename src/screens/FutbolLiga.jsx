@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from '../caras'
 import { corto, fmtCuota, quien } from '../casino'
-import { ACABA, COPA_EN, EN_COPA, FINAL, GALA, JORNADAS, LIGA, MAX_APUESTAS, PARTIDOS, PREMIO_MAX, TORNEO, TURNO, hora, premio } from '../futbol'
+import { ACABA, COPA_EN, EN_COPA, FINAL, GALA, JORNADAS, LIGA, MAX_APUESTAS, PARTIDOS, PREMIO_MAX, TORNEO, TURNO, conEl, hora, premio } from '../futbol'
 import { club } from '../futbolClubes'
 import { HIMNO, himno } from '../futbolSon'
 import { isMuted, sfx } from '../games/sfx'
@@ -36,7 +36,7 @@ export function MesaLarga({ kind, titulo, nota, ops, apuestas, clubes, d, me, sa
 // Lo que lleva cada uno a campeón. gana: el club, cuando ya se sabe
 export function Largas({ apuestas, clubes, d, me, gana }) {
   if (!apuestas?.length) return null
-  return <div className="fl-largas">{[...apuestas].sort((a, b) => (b.who === me.id) - (a.who === me.id)).map((b, i) => { const p = quien(d, b.who), si = gana && b.a === gana, k = club(b.a, clubes, d); return <p key={i} className={gana ? (si ? 'ok' : 'no') : ''}><Avatar name={p.name} emoji={p.emoji} size={26} mood={si ? 'happy' : 'idle'} /><span><b>{b.who === me.id ? 'Tú' : corto(p.name)}</b> al {k.name}</span><em>{gana ? (si ? `+${premio(b) - b.stake}` : `-${b.stake}`) : `${b.stake} a ${fmtCuota(b.odds)}`}</em></p> })}</div>
+  return <div className="fl-largas">{[...apuestas].sort((a, b) => (b.who === me.id) - (a.who === me.id)).map((b, i) => { const p = quien(d, b.who), si = gana && b.a === gana, k = club(b.a, clubes, d); return <p key={i} className={gana ? (si ? 'ok' : 'no') : ''}><Avatar name={p.name} emoji={p.emoji} size={26} mood={si ? 'happy' : 'idle'} /><span><b>{b.who === me.id ? 'Tú' : corto(p.name)}</b> {conEl(k.name, 'a')}</span><em>{gana ? (si ? `+${premio(b) - b.stake}` : `-${b.stake}`) : `${b.stake} a ${fmtCuota(b.odds)}`}</em></p> })}</div>
 }
 
 // El cuadro de la copa: cuartos, semifinales, la final y el tercer puesto. onVer: tocar un partido acabado pone su repetición
@@ -77,26 +77,26 @@ export function Liga({ l, d, me, ahora, saldo, quedan, apostar, onVer }) {
 const Historia = ({ l, d, i }) => l.historia.filter((x) => x[i]).slice(0, 12).map((x) => { const k = club(x[i], l.clubes, d); return <div key={x[0]} className="cs-line"><Escudo e={k} size={32} /><span><b>{k.name}</b><em>{k.cap}</em></span><span className="cs-pot">{fecha(x[0])}</span></div> })
 
 // La pestaña de la copa. q: el cuadro de hoy, si ya lo hay
-export function Copa({ l, q, d, me, ahora, saldo, quedan, apostar, onVer }) {
+export function Copa({ l, q, d, me, ahora, saldo, quedan, apostar, onVer, propios }) {
   const hoy = q && q.dia === l.hoy, ms = l.hoyh * TURNO * 1000 - ahora, abierta = hoy && new Date(q.cierra) - ahora > 0, dentro = hoy && ms <= 0 && ahora < (l.hoyh + GALA) * TURNO * 1000
   return (
     <>
       <div className="cs-felt cr fb copa">
-        <Rotulo sub={ms > 0 ? `Hoy a las ${hora(l.hoyh)} · Faltan ${falta(ms)}` : dentro ? 'En juego' : hoy && q.copa ? `La ha ganado el ${club(q.copa, l.clubes, d).name}` : `Mañana, a las ${hora(l.hoyh)}`} />
+        <Rotulo sub={ms > 0 ? `Hoy a las ${hora(l.hoyh)} · Faltan ${falta(ms)}` : dentro ? 'En juego' : hoy && q.copa ? `La ha ganado ${conEl(club(q.copa, l.clubes, d).name)}` : `Mañana, a las ${hora(l.hoyh)}`} />
         {!q && (l.res.length > 0 ? <><Escena modo="previa" clubes={l.tabla.slice(0, EN_COPA).map((t) => club(t[0], l.clubes, d))} d={d} /><p className="cs-ask">Si la liga acabara ahora, estos serían los ocho</p></> : <p className="cs-ask">Una vez al día, siempre a las {hora(l.hoyh)}: los ocho primeros de la {LIGA}, a vida o muerte</p>)}
-        {q && !hoy && <p className="cs-ask">Así fue la del {fecha(q.dia)}{q.copa ? `, que ganó el ${club(q.copa, l.clubes, d).name}` : ''}</p>}
+        {q && !hoy && <p className="cs-ask">Así fue la del {fecha(q.dia)}{q.copa ? `, que ganó ${conEl(club(q.copa, l.clubes, d).name)}` : ''}</p>}
         {q && <Cuadro {...{ q, d, me, onVer }} clubes={l.clubes} />}
         {abierta && <MesaLarga kind="copa" titulo="¿Quién levanta la Piña de Plata?" ops={q.cuartos.map((e, i) => [e, q.cuotas[i]])} apuestas={q.apuestas} {...{ clubes: l.clubes, d, me, saldo, quedan }} apostar={(kind, a, stake) => apostar(kind, a, null, stake, q.h + GALA)} />}
         {q && !abierta && q.apuestas.length > 0 && <><p className="cs-ask">Apuestas a campeón</p><Largas apuestas={q.apuestas} gana={q.copa} clubes={l.clubes} d={d} me={me} /></>}
       </div>
       {l.historia.some((x) => x[2]) && <div className="panel"><h3>Palmarés</h3><Historia l={l} d={d} i={2} /></div>}
-      <Normas l={l.hoyl} h={l.hoyh} />
+      <Normas l={l.hoyl} h={l.hoyh} propios={propios} />
     </>
   )
 }
-export const Normas = ({ l, h }) => (
+export const Normas = ({ l, h, propios }) => (
   <div className="panel rules"><h3>¿Cómo va el día?</h3>
-    <p>Cada persona capitanea un club y juega siempre de delantera en él. El resto del equipo se sortea en cada partido.</p>
+    <p>Cada persona capitanea un club y juega siempre de delantera en él. {propios ? 'Los otros cuatro los ficha en «Mi club», y cuantas más estrellas suman, más opciones tienen.' : 'El resto del equipo se sortea en cada partido.'}</p>
     <p>De {hora(l)} a {hora(l + JORNADAS)}, la {LIGA}: todos contra todos, ida y vuelta. Los siete partidos de cada jornada van a la vez. Puedes ver y apostar en el que quieras, con {MAX_APUESTAS} apuestas por jornada entre todos.</p>
     <p>Al acabar se conoce el cuadro. Hasta las {hora(h + 1)} se puede apostar a quién levanta la copa y a quién pasa de cuartos.</p>
     <p>A las {hora(h)} empieza {TORNEO}: la previa, cuatro cuartos, dos semifinales, el tercer puesto y la final, con sus ruedas de prensa. A las {hora(h + ACABA)} ha terminado. Si empatan hay penaltis, y ahí cada uno pasa la mitad de las veces.</p>
@@ -112,7 +112,7 @@ export function Escena({ modo, clubes, campeon, d, children }) {
     const loop = () => { raf = requestAnimationFrame(loop); const ya = performance.now(); if (document.visibilityState !== 'visible' || ya - antes < 30) return; antes = ya; g.setTransform(E, 0, 0, E, 0, 0); pinta(g, ya / 1000, sin) }
     loop(); return () => cancelAnimationFrame(raf)
   }, [modo, que, campeon?.e])
-  return <div className={`cr-tele fl-escena ${modo}`}><canvas ref={ref} role="img" aria-label={campeon ? `${campeon.cap} levanta la copa con el ${campeon.name}` : 'La copa, rodeada de los ocho capitanes'} />{children}</div>
+  return <div className={`cr-tele fl-escena ${modo}`}><canvas ref={ref} role="img" aria-label={campeon ? `${campeon.cap} levanta la copa con ${conEl(campeon.name)}` : 'La copa, rodeada de los ocho capitanes'} />{children}</div>
 }
 
 // El himno, con la letra para cantarlo. s: segundo por el que va
