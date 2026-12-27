@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Avatar } from '../caras'
 import { DialogHost } from '../ui'
 import EntradaDosmil from './EntradaDosmil'
@@ -7,6 +7,18 @@ import './casino.css'
 // Ensayo del 2048 con un ranking inventado y sin guardar nada en el servidor: /?2048=1. Las mismas cuentas que 105_dosmil.sql
 const ME = { id: 'ensayo', name: 'Miguel', emoji: '🎄' }
 const vale = (t) => (t >= 2048 ? 100 : t >= 1024 ? 60 : t >= 512 ? 30 : t >= 256 ? 10 : 0)
+
+// Un zumbido largo, para saber si el móvil deja vibrar a las webs antes de buscar el fallo en el juego
+function PruebaVibra() {
+  const [r, setR] = useState(null)
+  const probar = () => { let ok = false; try { ok = !!navigator.vibrate?.([500, 150, 500]) } catch { /* sin vibración */ } setR(ok) }
+  return (
+    <div className="panel">
+      <button className="btn big" onClick={probar}>📳 Probar la vibración</button>
+      <p className="hint">{r === null ? 'Tiene que zumbar fuerte dos veces.' : r ? 'Orden enviada. Si no has notado nada, la está frenando el móvil: quita el modo silencio, el de no molestar y el ahorro de batería, y mira que la vibración esté activada en Ajustes › Sonido.' : 'Este navegador no deja vibrar a las webs. Abre el ensayo en Chrome.'}</p>
+    </div>
+  )
+}
 
 export default function DosmilDemo() {
   const A = useMemo(() => {
@@ -32,6 +44,7 @@ export default function DosmilDemo() {
       <main>
         <div className="panel"><p style={{ margin: 0 }}>Este es el cartel que saldría en el Salón. El ranking es inventado y aquí no se gana ni se guarda nada de verdad.</p></div>
         <EntradaDosmil A={A} me={ME} />
+        <PruebaVibra />
       </main>
       <DialogHost />
     </div>

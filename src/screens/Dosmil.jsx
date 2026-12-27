@@ -16,8 +16,8 @@ const TECLAS = { ArrowLeft: 'izq', ArrowRight: 'der', ArrowUp: 'arr', ArrowDown:
 // Vibración de cada jugada (Android; en iPhone los navegadores no dejan): un roce al deslizar y un golpe al juntar, más fuerte cuanto mayor es la ficha.
 // Dos golpes si se juntan varias a la vez y un redoble al estrenar una ficha grande
 const vibra = (y, estrena) => {
-  const hechas = y.fichas.filter((f) => f.junta).map((f) => f.v), g = 14 + 3 * Math.log2(Math.max(1, ...hechas))
-  const p = y.fin ? [70, 50, 120] : estrena >= 2048 ? [40, 40, 40, 40, 40, 40, 200] : estrena >= 128 ? [25, 35, 35, 35, 70] : !hechas.length ? 12 : hechas.length > 1 ? [g, 45, g] : g
+  const hechas = y.fichas.filter((f) => f.junta).map((f) => f.v), g = 30 + 5 * Math.log2(Math.max(1, ...hechas)) // por debajo de unos 20 ms muchos móviles ni se enteran
+  const p = y.fin ? [90, 60, 160] : estrena >= 2048 ? [60, 50, 60, 50, 60, 50, 250] : estrena >= 128 ? [45, 50, 45, 50, 120] : !hechas.length ? 25 : hechas.length > 1 ? [g, 60, g] : g
   try { navigator.vibrate?.(p) } catch { /* sin vibración */ }
 }
 const lee = (k) => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }
@@ -48,7 +48,7 @@ export default function Dosmil({ A, me, inicial, onClose, reloadCasino }) {
       const ahora = lee(claveEnvio) || {}
       if (ahora[g]?.[0] === puntos) { delete ahora[g]; pon(claveEnvio, ahora) }
       if (!r) continue
-      if (montado.current) { setD(r); if (r.gana) { setGana({ n: r.gana, k: Date.now() }); setTimeout(sfx.star, 600) } }
+      if (montado.current) { setD(r); if (r.gana) { setGana({ n: r.gana, k: Date.now() }); setTimeout(sfx.star, 700) } }
       if (r.gana) reloadCasino?.()
     }
   }
@@ -75,9 +75,9 @@ export default function Dosmil({ A, me, inicial, onClose, reloadCasino }) {
     if (!y) return
     const antes = mayor(x), t = mayor(y)
     cambia(y)
-    if (t > antes && t >= 2048) sfx.end(); else if (t > antes && t >= 128) sfx.level(); else if (y.suma) sfx.good(); else sfx.flip()
-    if (y.fin) { sfx.bad(); fin.current = setTimeout(() => setFinal(true), 900) } // un momento para ver cómo ha quedado el tablero
-    vibra(y, t > antes ? t : 0) // después de los sonidos, que también vibran: manda la última
+    if (t > antes && t >= 2048) sfx.end(); else if (t > antes && t >= 128) sfx.level(); else if (y.suma) sfx.good(0); else sfx.flip()
+    if (y.fin) { sfx.bad(0); fin.current = setTimeout(() => setFinal(true), 900) } // un momento para ver cómo ha quedado el tablero
+    vibra(y, t > antes ? t : 0)
     if (y.fin || (t > antes && t >= 256)) apunta(y)
   }
   const jugada = useRef(empuja); jugada.current = empuja
