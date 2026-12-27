@@ -21,7 +21,7 @@ const suma = (ids) => ids.reduce((a, j) => a + nivelDe(j), 0)
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // La foto del equipo: los muñecos con la camiseta puesta, como salen en el campo. nombres: el primero, quien capitanea
-function Foto({ k, nombres, alto = 190, fiesta }) {
+export function Foto({ k, nombres, alto = 190, fiesta }) {
   const ref = useRef(null), que = nombres.join('|'), ropa = [k.c, k.c2, k.p, k.dibujo].join()
   useEffect(() => {
     const cv = ref.current, E = Math.min(2.6, Math.max(1.5, (cv.clientWidth / 360) * (devicePixelRatio || 1))), g = cv.getContext('2d'), sin = quieto(), n = nombres.length; cv.width = 360 * E; cv.height = alto * E
@@ -179,4 +179,4 @@ const Reglas = () => (
     <p><b>4. Robar cuesta la cláusula.</b> La pone quien tiene al jugador, y se queda con las piñitas.</p>
     <p><b>5. Nadie lo roba todo.</b> En cada mercado, cada club roba a uno como mucho y pierde a uno como mucho. En el primero no se roba.</p>
     <p><b>¿Y si no entras?</b> Tu club juega igual. Si al cerrar el mercado no has fichado a nadie, o te falta gente, ficha tu segundo entrenador: uno por mercado, gratis, de lo que quede y sin pasar de {SEGUNDO} estrellas. De ahí para arriba, hay que fichar en persona.</p>
-    <p>Más estrellas dan más opciones de ganar, pero cada día cuenta mucho cómo se levante el equipo.</p></div>)
+    <p>Más estrellas dan más opciones de ganar, pero en cada liga cuenta mucho cómo se levante el equipo.</p></div>)

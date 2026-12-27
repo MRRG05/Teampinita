@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { Avatar } from '../caras'
 import { faceKey } from '../caras'
 import { corto, quien } from '../casino'
-import { TORNEO, hora } from '../futbol'
+import { TORNEO } from '../futbol'
 import { escenaDe, programa } from '../futbolPrensa'
 import { campoSon } from '../futbolSon'
 import { isMuted } from '../games/sfx'
@@ -47,7 +47,7 @@ export function Sala({ que, slot, q, clubes, d, s, K, me, children }) {
       </>}
       {E.modo === 'goles' && <div className="fp-podio">{[1, 0, 2].map((i) => { const g = q.goles[i]; if (!g) return null; const p = quien(d, g[0]); return <div key={i} className={`p${i + 1}`}><Avatar name={p.name} emoji={p.emoji} size={i ? 62 : 84} mood="happy" /><b>{corto(p.name)}</b><span>{g[1]} goles</span></div> })}<i>👟</i></div>}
       {E.modo === 'cartel' && <div className="fp-cartel">{cl.length === 2 ? <div className="fp-dos">{cl.map((k) => <span key={k.e}><Escudo e={k} size={78} /><b>{k.name}</b><small>{corto(k.nombre)}</small></span>)}<strong>VS</strong></div> : cl[0] && <div className="fp-dos una"><span><Escudo e={cl[0]} size={92} /><b>{cl[0].name}</b><small>Gana {TORNEO}</small></span></div>}
-        <p>{que === 13 ? `La próxima ${TORNEO}, mañana a las ${hora(q.h)}` : 'En un momento, a jugar'}</p></div>}
+        <p>{que === 14 ? 'Ya está abierto el mercado de fichajes' : 'En un momento, a jugar'}</p></div>}
       {children}
     </div>
   )

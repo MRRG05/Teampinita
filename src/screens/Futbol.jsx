@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar } from '../caras'
 import { corto, fmtCuota, marcar, quien, vistos } from '../casino'
 import Confeti from '../confeti'
-import { FORMA, GALA, ICONO, JORNADAS, LIGA, MAX_APUESTAS, PREMIO_MAX, REGALOS, ROL, RONDA, TIPOS, TORNEO, TURNO, acierta, campoDe, cartel, conEl, decirApuesta, eqDe, esCopa, hora, horario, premio, regalo, rolDe, segura, sinPartido, turnoDe } from '../futbol'
+import { FORMA, GALA, FIN_LIGA, ICONO, JORNADAS, LIGA, MAX_APUESTAS, PREMIO_MAX, REGALOS, ROL, RONDA, TIPOS, TORNEO, TURNO, acierta, campoDe, cartel, citas, conEl, decirApuesta, eqDe, esCopa, hora, horario, premio, regalo, rolDe, segura, sinPartido, turnoDe } from '../futbol'
 import { club, setMarcas } from '../futbolClubes'
 import { setPremios } from '../looks'
 import { DURA, ESPERA, LARGO, PENAL, jugar } from '../futbolPartido'
@@ -35,9 +35,9 @@ function Cara({ d, k, q, size = 40, mood = 'idle' }) {
 const claro = (c) => { const n = parseInt(c.slice(1), 16); return (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 > 150 }
 
 // inicial: lo que ya preguntó la puerta del casino. saltar: solo en el ensayo, para no esperar. El reloj y los saldos van igual que en Carreras.jsx
-export default function Futbol({ A, me, d, reload, setHold, inicial, saltar }) {
+export default function Futbol({ A, me, d, reload, setHold, inicial, saltar, enClub }) {
   const conOff = (x) => (x?.on ? { ...x, off: x.off ?? new Date(x.now) - Date.now() } : null)
-  const [c, setC] = useState(() => conOff(inicial)), [x, setX] = useState(0), [mudo, setMudo] = useState(isMuted), [vista, setVista] = useState('partido'), [liga, setLiga] = useState(null)
+  const [c, setC] = useState(() => conOff(inicial)), [x, setX] = useState(0), [mudo, setMudo] = useState(isMuted), [vista, setVista] = useState(enClub ? 'club' : 'partido'), [liga, setLiga] = useState(null)
   useEffect(() => { const f = () => setMudo(isMuted()); window.addEventListener('tp-sonido', f); return () => window.removeEventListener('tp-sonido', f) }, []) // por si se cambia con el botón de arriba
   const vivo = useRef(true), pidiendo = useRef(false), sucio = useRef(false), ultima = useRef(0), tele = useRef(null)
   const [saldo, setSaldo] = useState(d.yo.saldo)
@@ -69,8 +69,8 @@ export default function Futbol({ A, me, d, reload, setHold, inicial, saltar }) {
       const s = seg(); setX(s)
       if (document.visibilityState !== 'visible') return
       if (c.comp === 'cerrado') { // cerrado no se pregunta nada: solo al cobrar la liga y cuando toca abrir
-        const v = c.slot + s / TURNO, abre = c.slot < c.l ? c.l : c.slot < c.h ? c.h : c.l + 360
-        if (v >= abre + espera / TURNO) return void pedir(); if (c.slot === c.l + JORNADAS && s >= 9 + espera * 8) una('g', async () => { await pedir(true); await reload() }); return
+        const v = c.slot + s / TURNO, abre = citas(c, c.slot)[0]?.[0] ?? Infinity
+        if (v >= abre + espera / TURNO) return void pedir(); if (c.slot === c.l + FIN_LIGA && s >= 9 + espera * 8) una('g', async () => { await pedir(true); await reload() }); return
       }
       if (s >= TURNO + espera) return void pedir()
       if (c.comp === 'gala' && s >= 9 + espera * 8) una('g', async () => { await pedir(true); await reload() }) // se acaban de pagar las apuestas a campeón
@@ -140,7 +140,7 @@ export default function Futbol({ A, me, d, reload, setHold, inicial, saltar }) {
           : <Sala {...{ que, q, d, me, K }} slot={c.slot} clubes={c.clubes} s={x}><Himno s={canta} mudo={mudo} />{silencio}</Sala>}
         {gala && q?.copa && <><p className="cs-ask">{K(q.copa).cap} levanta la Piña de Plata con {conEl(K(q.copa).name)}</p>{q.apuestas.some((b) => b.who === me.id && b.a === q.copa) && <Confeti power={150} y={0.35} />}</>}
         {q && <Cuadro {...{ q, d, me, onVer }} clubes={c.clubes} />}
-        {saltar && <button className="cr-salta" onClick={salta}>⏩ {ultima ? 'Se acabó por hoy' : 'Adelantar'}<small>Solo en el ensayo</small></button>}
+        {saltar && <button className="cr-salta" onClick={salta}>⏩ {ultima ? 'Se acabó la copa' : 'Adelantar'}<small>Solo en el ensayo</small></button>}
       </div>
       {q && <Bote {...{ q, ...L }} clubes={c.clubes} />}
       {(gala || ultima) && <Premiados d={d} />}

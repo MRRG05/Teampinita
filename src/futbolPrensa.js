@@ -37,14 +37,14 @@ const R = {
   penP: ['Fuera en los penaltis. ¿Duele más así?', ['Duele lo mismo, pero dura más.', 'La portería estaba más lejos que en el entrenamiento.', 'Prefiero no hablar de círculos blancos en el suelo.']],
   copa: ['¡La Piña de Plata es suya! ¿Qué se siente?', ['Frío. La copa está helada.', 'Que pesa menos de lo que parecía y brilla más.', 'No me lo creo. Que me lo repitan otra vez.']],
   donde: ['¿Dónde va a poner el trofeo?', ['Al lado del belén. Tumbado, que de pie no cabe.', 'En la mesilla. Esta noche duerme conmigo.', 'En el balcón, para que lo vea todo el barrio.']],
-  manana: ['¿Y mañana, otra vez?', ['Mañana empezamos todos de cero. Unos más que otros.', 'Mañana a la misma hora lo hablamos.', 'Déjeme terminar el brindis y le digo.']],
+  manana: ['¿Y en la próxima, otra vez?', ['En la próxima liga empezamos todos de cero. Unos más que otros.', 'Primero, el mercado. Luego lo hablamos.', 'Déjeme terminar el brindis y le digo.']],
   tercero: ['Todavía queda el tercer puesto. ¿Hay ganas?', ['Muchísimas. No se me nota, pero muchísimas.', 'Si hay medalla de chocolate, sí.', 'Yo ya tenía el abrigo puesto, pero venga.']],
   ultima: ['Está a un partido de la Piña de Plata. ¿Ha podido merendar?', ['Dos veces. Por si acaso.', 'No me entraba nada. Bueno, tres polvorones.', 'La merienda la dejo para cuando gane.']],
   miedo: ['¿Le da miedo su rival?', ['Miedo me da la cuenta de la cena.', 'Le tengo respeto. Y una foto en la diana.', 'El miedo se ha quedado en semifinales.']],
   noche: ['¿Qué les ha dicho a los suyos en el vestuario?', ['Que esto acaba antes de la gala, así que nada de prórrogas.', 'Que corran. Y que si no, corro yo detrás.', 'Nada. Hemos puesto un villancico y hemos llorado.']],
   bronce: ['¡Tercer puesto! ¿Sabe a poco?', ['Sabe a chocolate, que la medalla era de chocolate.', 'Es la primera final que gano. Bueno, casi final.']],
-  cena: ['¿Cómo lo piensan celebrar?', ['Con una croqueta. Dos, si nos venimos arriba.', 'Durmiendo. Mañana hay liga otra vez.', 'Cantando el himno en el ascensor.']],
-  bota: ['Pichichi del día, con {x} goles. ¿Cuál es el secreto?', ['Jugar con todas las camisetas a la vez. Alguna entra.', 'Estar donde cae la pelota. Y que no miren.', 'Merendar fuerte.']],
+  cena: ['¿Cómo lo piensan celebrar?', ['Con una croqueta. Dos, si nos venimos arriba.', 'Durmiendo. Que mañana hay que fichar.', 'Cantando el himno en el ascensor.']],
+  bota: ['Pichichi, con {x} goles entre liga y copa. ¿Cuál es el secreto?', ['Jugar con todas las camisetas a la vez. Alguna entra.', 'Estar donde cae la pelota. Y que no miren.', 'Merendar fuerte.']],
 }
 
 // clubes: { e, name, cap, id }. q: el cuadro (cuartos, res y piques). pos(e): puesto en la liga. ENTRA: lo que tarda en sentarse
@@ -77,7 +77,7 @@ export function programa({ que, slot, q, K, pos }) {
   const f = P[7], bota = q.goles?.[0], dijo = H.pique(f.gana), e = bota && q.eDe(bota[0])
   // si el pichichi es un futbolista inventado se enseñan los goles, pero no hay entrevista
   return cierra([{ ...H.charla(f.pierde, [[f.pen ? 'penP' : 'vestuario', 2], ['arbitro', 0]], true), titulo: 'A un gol de la gloria' }, { ...H.charla(f.gana, [['copa', 1], ...(dijo ? [['dijoG', 0, dijo]] : []), ['donde', 0], ['manana', 0]]), titulo: 'Gana La Piñampions' },
-    ...(bota ? [{ modo: 'goles', es: [e || f.gana], d: 26, titulo: 'El pichichi del día', lineas: [] }, ...(e ? [{ ...H.charla(e, [['bota', 0, String(bota[1])], ['marco', 0]]), titulo: 'Pichichi del día' }] : [])] : [])], 'Hasta mañana', [f.gana])
+    ...(bota ? [{ modo: 'goles', es: [e || f.gana], d: 26, titulo: 'El pichichi', lineas: [] }, ...(e ? [{ ...H.charla(e, [['bota', 0, String(bota[1])], ['marco', 0]]), titulo: 'El pichichi' }] : [])] : [])], 'Hasta la próxima', [f.gana])
 }
 export const escenaDe = (l, s) => l.findLast?.((x) => x.t <= s) || [...l].reverse().find((x) => x.t <= s) || l[0]
 // Lo que suelta cada capitán antes de su partido: su pique de hoy, si lo ha escrito

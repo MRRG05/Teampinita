@@ -99,7 +99,7 @@ export function fachada({ escala, hora = 12 }) {
     g.strokeStyle = '#6b4322'; g.lineWidth = 2.2; for (const d of [-3, 3]) { g.beginPath(); g.moveTo(-10 + d, 5 + come); g.lineTo(-9 + d * 2, -9 + come); g.moveTo(-9.5 + d * 1.6, -3 + come); g.lineTo(-15 + d * 2.6, -8 + come); g.stroke() } g.restore(); g.restore() }
   return (g, R, cuenta) => {
     g.drawImage(F, 0, 0, W, 232); g.textAlign = 'center'; g.textBaseline = 'middle'
-    g.font = "400 11px 'Lilita', system-ui"; g.fillStyle = '#ff9d2e'; g.fillText('ABRE EN', W / 2, 98.5); g.font = "400 21px 'Lilita', system-ui"; g.fillStyle = '#ffc23d'; g.shadowColor = '#ff8a00'; g.shadowBlur = 9; for (const [i, c] of [...cuenta].entries()) g.fillText(c, W / 2 + (i - 3.5) * 13, 114); g.shadowBlur = 0
+    g.font = "400 11px 'Lilita', system-ui"; g.fillStyle = '#ff9d2e'; g.fillText(cuenta === 'FIN' ? 'TEMPORADA' : 'ABRE EN', W / 2, 98.5); g.font = "400 21px 'Lilita', system-ui"; g.fillStyle = '#ffc23d'; g.shadowColor = '#ff8a00'; g.shadowBlur = 9; for (const [i, c] of [...cuenta].entries()) g.fillText(c, W / 2 + (i - (cuenta.length - 1) / 2) * 13, 114); g.shadowBlur = 0
     g.save(); g.translate(W / 2, 151); g.rotate(sin(R * 1.6) * 0.045); g.strokeStyle = '#8d93ad'; g.lineWidth = 2; g.beginPath(); g.moveTo(-24, 12); g.lineTo(0, -4); g.lineTo(24, 12); g.stroke(); g.fillStyle = '#fff'; g.strokeStyle = '#b3202e'; g.lineWidth = 3; g.beginPath(); g.roundRect(-37, 11, 74, 21, 4); g.fill(); g.stroke(); g.font = "400 15.5px 'Lilita', system-ui"; g.fillStyle = '#b3202e'; g.fillText('CERRADO', 0, 22.5); g.restore()
     reno(g, R)
     g.fillStyle = '#fff'; for (const [x, y, v, q] of copos) { g.beginPath(); g.arc((x + sin(R + y) * 6 + W) % W, (y + R * v) % 232, q, 0, TAU); g.fill() }

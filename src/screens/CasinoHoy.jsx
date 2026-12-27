@@ -12,7 +12,7 @@ export const Pin = ({ n, sign = false }) => <span className="pin-n"><img src={PI
 export function useCasino(A, key) {
   const [data, setData] = useState(null)
   const load = useCallback((edad) => (A ? Promise.all([A.casino(edad), A.quien(edad).catch(() => null), A.copa?.(edad).catch(() => null)]).then(([d, q, p]) => {
-    const on = d?.on ? { ...d, quien: q, offset: new Date(d.now) - Date.now() } : null
+    const on = d?.on ? { ...d, quien: q, pinampions: p?.cal, offset: new Date(d.now) - Date.now() } : null
     setLooks(on?.looks); setPremios(on && p); setData(on); return on
   }).catch(() => null) : Promise.resolve(null)), [A])
   useEffect(() => { setData(null); setLooks(null); setPremios(null) }, [A])

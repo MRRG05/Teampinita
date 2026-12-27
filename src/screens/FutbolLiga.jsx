@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from '../caras'
 import { corto, fmtCuota, quien } from '../casino'
-import { ACABA, BOTE, COPA_EN, EN_COPA, FINAL, GALA, JORNADAS, LIGA, MARGEN, MAX_APUESTAS, PARTIDOS, PREMIO_MAX, TORNEO, TURNO, conEl, hora, horaFinal, partesBote, premio, tocaBote } from '../futbol'
+import { ACABA, BOTE, COPA_EN, EN_COPA, FINAL, GALA, JORNADAS, LIGA, NOCHE, MARGEN, MAX_APUESTAS, PARTIDOS, PREMIO_MAX, TORNEO, TURNO, conEl, cuandoEs, hora, horaFinal, partesBote, premio, queDia, tocaBote, turnoLiga } from '../futbol'
 import { club } from '../futbolClubes'
 import { usePremios } from '../looks'
 import { HIMNO, himno } from '../futbolSon'
@@ -13,7 +13,10 @@ import './copa.css'
 
 // La liga y la copa del fútbol: la clasificación, el cuadro, las apuestas al campeón y las dos escenas sin partido (la previa y la entrega)
 export const Escudo = ({ e, size = 44 }) => <span className={`fb-escudo ${e.dibujo}`} style={{ '--c': e.c, '--c2': e.c2, '--s': `${size}px` }}><i>{e.escudo}</i></span>
-export const falta = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} h ${m ? `${m} min` : ''}`.trim() : s >= 600 ? `${m} min` : `${m}:${String(s % 60).padStart(2, '0')}` }
+export const falta = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h >= 48 ? `${Math.floor(h / 24)} días${h % 24 ? ` y ${h % 24} h` : ''}` : h ? `${h} h ${m ? `${m} min` : ''}`.trim() : s >= 600 ? `${m} min` : `${m}:${String(s % 60).padStart(2, '0')}` }
+export const mayus = (t) => t[0].toUpperCase() + t.slice(1)
+const sumaDias = (dia, n) => new Date(Date.parse(`${dia}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
+export const diaCopa = (dia) => sumaDias(dia, 2) // un ciclo se nombra por su primera noche de liga, y la copa es dos después
 export const fecha = (dia) => new Date(`${dia}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' })
 
 // Apostar a quién gana la liga. ops: [[club, cuota], …]
@@ -53,7 +56,7 @@ export function Bote({ q, clubes, d, me, ahora, saldo, apostar }) {
   async function manda() { setBusy(true); if (await apostar('copa', sel, partes, BOTE, q.h + GALA)) setSel(null); setBusy(false) }
   return (
     <div className="cs-felt cr fb copa bt">
-      <div className="cs-close"><b>💰 El bote de la Piña</b><span>{q.copa ? 'Repartido' : partes ? `Hasta las ${horaFinal(q.h)}` : 'Cerrado'}</span></div>
+      <div className="cs-close"><b>💰 El bote de la Piña</b><span>{q.copa ? 'Repartido' : partes ? `Hasta ${queDia(q.h, ahora)}, ${horaFinal(q.h)}` : 'Cerrado'}</span></div>
       <p className="bt-cifra"><strong>{q.bote.toLocaleString('es-ES')}</strong><span>piñitas{viene > 0 && <small>{viene} vienen de la última copa, que no la acertó nadie</small>}</span></p>
       {q.copa ? <p className="cs-ask">{aciertan.length ? `${aciertan.length > 1 ? 'Se lo reparten' : 'Se lo lleva entero'} ${aciertan.length > 4 ? `entre ${aciertan.length}` : lista(aciertan.map((b) => (b.who === me.id ? 'tú' : corto(quien(d, b.who).name))))}` : 'No lo ha acertado nadie: se queda para la próxima copa'}</p>
         : mia ? <p className="cs-ask">Vas con {conEl(K(mia.a).name)}. Si gana la copa, ahora te tocarían {tocaBote(q.bote, van, mia)} piñitas</p>
@@ -93,52 +96,53 @@ export function Cuadro({ q, clubes, d, me, onVer }) {
 
 // La pestaña de la liga
 export function Liga({ l, d, me, ahora, saldo, quedan, apostar, onVer }) {
-  const abierta = new Date(l.larga.cierra) - ahora > 0, porra = abierta && <PorraLiga {...{ l, d, me, ahora, saldo, quedan, apostar }} />
-  if (!l.dia) return <><div className="cs-felt cr fb"><p className="cs-ask">La primera {LIGA} empieza hoy a las {hora(l.hoyl)}</p></div>{porra}</>
-  const K = (e) => club(e, l.clubes, d), mio = l.clubes.indexOf(me.id) + 1, van = l.res.length, hoy = l.dia === l.hoy, fin = van >= PARTIDOS
+  const abierta = l.larga && new Date(l.larga.cierra) - ahora > 0, otra = `${cuandoEs(l.hoyl, ahora)}`, porra = abierta && <PorraLiga {...{ l, d, me, ahora, saldo, quedan, apostar }} />
+  if (!l.dia) return <><div className="cs-felt cr fb"><p className="cs-ask">La primera {LIGA} empieza {otra}</p></div>{porra}</>
+  const K = (e) => club(e, l.clubes, d), mio = l.clubes.indexOf(me.id) + 1, van = l.res.length, esta = l.l === l.hoyl, fin = van >= PARTIDOS
   const mia = l.tabla.findIndex((t) => t[0] === mio), sig = l.pares.findIndex((p, j) => j >= van && p.includes(mio)), rival = !fin && sig >= 0 && l.pares[sig].find((e) => e !== mio), vieja = l.historia.find((x) => x[0] !== l.dia)
   return (
     <>
       <div className="cs-felt cr fb fl">
-        <div className="cs-close"><b>🥇 {LIGA}{!hoy && <small>Así acabó la del {fecha(l.dia)}</small>}</b><span>{!hoy ? `Hoy a las ${hora(l.hoyl)}` : fin ? 'Terminada' : `Jornada ${Math.min(JORNADAS, 1 + Math.floor(van / 7))} de ${JORNADAS}`}</span></div>
-        {mio > 0 && <div className="fl-mio"><Escudo e={K(mio)} size={58} /><span><small>Tu club</small><b>{K(mio).name}</b><small>{!hoy ? `Acabó en el puesto ${mia + 1}. Hoy empieza de cero` : van ? `Va en el puesto ${mia + 1}` : 'Hoy empieza de cero'}{rival ? `. Juega contra ${K(rival).name} a las ${hora(l.l + Math.floor(sig / 7))}` : hoy && fin ? (mia < EN_COPA ? '. ¡Clasificado para la copa!' : '. Mañana será otro día') : ''}</small></span></div>}
+        <div className="cs-close"><b>🥇 {LIGA}{!esta && <small>Así acabó la del {fecha(l.dia)}</small>}</b><span>{!esta ? `Vuelve ${otra}` : fin ? 'Terminada' : `Jornada ${Math.min(JORNADAS, 1 + Math.floor(van / 7))} de ${JORNADAS}`}</span></div>
+        {mio > 0 && <div className="fl-mio"><Escudo e={K(mio)} size={58} /><span><small>Tu club</small><b>{K(mio).name}</b><small>{!esta ? `Acabó en el puesto ${mia + 1}. En la próxima se empieza de cero` : van ? `${fin ? 'Ha acabado' : 'Va'} en el puesto ${mia + 1}` : 'Empieza de cero'}{rival ? `. Juega contra ${K(rival).name} ${cuandoEs(l.l + turnoLiga(Math.floor(sig / 7)), ahora)}` : esta && fin && l.h * TURNO * 1000 > ahora ? (mia < EN_COPA ? '. ¡Clasificado para la copa!' : '. En la próxima liga será') : ''}</small></span></div>}
         <table className="fl-tabla"><thead><tr><th>#</th><th>Club</th><th title="Partidos jugados">PJ</th><th title="Ganados, empatados y perdidos">G-E-P</th><th title="Diferencia de goles">DG</th><th>Pts</th></tr></thead>
           <tbody>{l.tabla.map(([e, pj, g, x, p, gf, gc, pts], i) => { const k = K(e), dg = gf - gc; return <tr key={e} className={`${van && i < EN_COPA ? 'pasa' : ''} ${van && i === EN_COPA - 1 ? 'corte' : ''} ${e === mio ? 'yo' : ''}`}><td>{van ? i + 1 : '·'}</td><td><Escudo e={k} size={26} /><span><b>{k.name}</b><small>{k.cap}</small></span></td><td>{pj}</td><td>{g}-{x}-{p}</td><td>{dg > 0 ? '+' : ''}{dg}</td><td><b>{pts}</b></td></tr> })}</tbody></table>
-        <p className="fl-pie">Los {EN_COPA} primeros juegan {TORNEO} a las {hora(l.h)}</p>
+        <p className="fl-pie">Los {EN_COPA} primeros juegan {TORNEO}{l.h * TURNO * 1000 > ahora && ` ${cuandoEs(l.h, ahora)}`}</p>
       </div>
-      {l.enjuego && <div className="panel"><h3>Apuestas a campeón de liga</h3>{l.enjuego.length ? <Largas apuestas={l.enjuego} clubes={l.clubes} d={d} me={me} /> : <p className="hint">Hoy nadie se ha mojado.</p>}</div>}
+      {l.enjuego && <div className="panel"><h3>Apuestas a campeón de liga</h3>{l.enjuego.length ? <Largas apuestas={l.enjuego} clubes={l.clubes} d={d} me={me} /> : <p className="hint">Esta vez nadie se ha mojado.</p>}</div>}
       {porra}
       <Repeticiones {...{ l, d, me, onVer }} soloLiga />
       {vieja && <div className="panel"><h3>Campeones de liga</h3><Historia l={l} d={d} i={1} /></div>}
     </>
   )
 }
-const Historia = ({ l, d, i }) => l.historia.filter((x) => x[i]).slice(0, 12).map((x) => { const k = club(x[i], l.clubes, d); return <div key={x[0]} className="cs-line"><Escudo e={k} size={32} /><span><b>{k.name}</b><em>{k.cap}</em></span><span className="cs-pot">{fecha(x[0])}</span></div> })
+const Historia = ({ l, d, i, mas = 0 }) => l.historia.filter((x) => x[i]).slice(0, 12).map((x) => { const k = club(x[i], l.clubes, d); return <div key={x[0]} className="cs-line"><Escudo e={k} size={32} /><span><b>{k.name}</b><em>{k.cap}</em></span><span className="cs-pot">{fecha(sumaDias(x[0], mas))}</span></div> })
 
-// La pestaña de la copa. q: el cuadro de hoy, si ya lo hay
+// La pestaña de la copa. q: el cuadro de este ciclo, si ya lo hay
 export function Copa({ l, q, d, me, ahora, saldo, apostar, onVer, propios }) {
-  const hoy = q && q.dia === l.hoy, ms = l.hoyh * TURNO * 1000 - ahora, dentro = hoy && ms <= 0 && ahora < (l.hoyh + GALA) * TURNO * 1000
+  const esta = q && q.h === l.hoyh, ms = l.hoyh * TURNO * 1000 - ahora, dentro = esta && ms <= 0 && ahora < (l.hoyh + GALA) * TURNO * 1000
   return (
     <>
       <div className="cs-felt cr fb copa">
-        <Rotulo sub={ms > 0 ? `Hoy a las ${hora(l.hoyh)} · Faltan ${falta(ms)}` : dentro ? 'En juego' : hoy && q.copa ? `La ha ganado ${conEl(club(q.copa, l.clubes, d).name)}` : `Mañana, a las ${hora(l.hoyh)}`} />
-        {!q && (l.res.length > 0 ? <><Escena modo="previa" clubes={l.tabla.slice(0, EN_COPA).map((t) => club(t[0], l.clubes, d))} d={d} /><p className="cs-ask">Si la liga acabara ahora, estos serían los ocho</p></> : <p className="cs-ask">Una vez al día, siempre a las {hora(l.hoyh)}: los ocho primeros de la {LIGA}, a vida o muerte</p>)}
-        {q && !hoy && <p className="cs-ask">Así fue la del {fecha(q.dia)}{q.copa ? `, que ganó ${conEl(club(q.copa, l.clubes, d).name)}` : ''}</p>}
+        <Rotulo sub={ms > 0 ? `${mayus(cuandoEs(l.hoyh, ahora))} · Faltan ${falta(ms)}` : dentro ? 'En juego' : esta && q.copa ? `La ha ganado ${conEl(club(q.copa, l.clubes, d).name)}` : 'Repartiendo la copa'} />
+        {!q && (l.res.length > 0 ? <><Escena modo="previa" clubes={l.tabla.slice(0, EN_COPA).map((t) => club(t[0], l.clubes, d))} d={d} /><p className="cs-ask">Si la liga acabara ahora, estos serían los ocho</p></> : <p className="cs-ask">La noche después de la liga, a las {hora(l.hoyh)}: los ocho primeros de la {LIGA}, a vida o muerte</p>)}
+        {q && !esta && <p className="cs-ask">Así fue la del {fecha(diaCopa(q.dia))}{q.copa ? `, que ganó ${conEl(club(q.copa, l.clubes, d).name)}` : ''}</p>}
         {q && <Cuadro {...{ q, d, me, onVer }} clubes={l.clubes} />}
       </div>
       {q && <Bote {...{ q, d, me, ahora, saldo, apostar }} clubes={l.clubes} />}
       <Premiados d={d} />
-      {l.historia.some((x) => x[2]) && <div className="panel"><h3>Palmarés</h3><Historia l={l} d={d} i={2} /></div>}
+      {l.historia.some((x) => x[2]) && <div className="panel"><h3>Palmarés</h3><Historia l={l} d={d} i={2} mas={2} /></div>}
       <Normas l={l.hoyl} h={l.hoyh} propios={propios} />
     </>
   )
 }
 export const Normas = ({ l, h, propios }) => (
-  <div className="panel rules"><h3>¿Cómo va el día?</h3>
+  <div className="panel rules"><h3>¿Cómo va esto?</h3>
     <p>Cada persona capitanea un club y juega siempre de delantera en él. {propios ? 'Los otros cuatro los ficha en «Mi club», y cuantas más estrellas suman, más opciones tienen.' : 'El resto del equipo se sortea en cada partido.'}</p>
-    <p>De {hora(l)} a {hora(l + JORNADAS)}, la {LIGA}: todos contra todos, ida y vuelta. Los siete partidos de cada jornada van a la vez. Puedes ver y apostar en el que quieras, con {MAX_APUESTAS} apuestas por jornada entre todos.</p>
-    <p>Al acabar se conoce el cuadro. Ya se puede entrar en el bote y apostar a quién pasa de cuartos.</p>
-    <p>A las {hora(h)} empieza {TORNEO}: la previa, cuatro cuartos, dos semifinales y el tercer puesto, con sus ruedas de prensa. La final, a las {horaFinal(h)}, y a las {hora(h + ACABA)} ha terminado. Si empatan hay penaltis, y ahí cada uno pasa la mitad de las veces.</p>
+    <p><b>Son tres noches, siempre a las {hora(l)}.</b> Las dos primeras, la {LIGA}, de {hora(l)} a {hora(l + NOCHE)}: {NOCHE} partidos de cada club por noche, y nadie repite rival. Los siete partidos de cada jornada van a la vez. Puedes ver y apostar en el que quieras, con {MAX_APUESTAS} apuestas por jornada entre todos.</p>
+    <p>Al acabar la segunda se conocen los ocho que pasan. Ya se puede entrar en el bote y apostar a quién gana los cuartos.</p>
+    <p>La tercera noche, a las {hora(h)}, {TORNEO}: la previa, cuatro cuartos, dos semifinales y el tercer puesto, con sus ruedas de prensa. La final, a las {horaFinal(h)}, y a las {hora(h + ACABA)} ha terminado. Si empatan hay penaltis, y ahí cada uno pasa la mitad de las veces.</p>
+    {propios && <p>Esa misma noche, a las {hora(h + 15)}, abre el mercado de fichajes. Cierra a las 18:00 del día siguiente, antes de la nueva liga.</p>}
     <p>Las apuestas a resultado y a goleador cuentan solo el partido, sin los penaltis.</p></div>)
 export const Rotulo = ({ sub, ronda }) => <div className="fl-rotulo"><i>★ ★ ★</i><b>{TORNEO}</b><span>{ronda || sub}</span>{ronda && sub && <small>{sub}</small>}</div>
 
