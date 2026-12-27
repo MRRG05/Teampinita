@@ -122,7 +122,7 @@ export default function App() {
   if (q.get('trofeos')) return <Suspense fallback={<div className="loading">Cargando…</div>}><TrofeosDemo /></Suspense>
   if (q.get('lobo')) return <Suspense fallback={<div className="loading">Cargando…</div>}><LoboDemo /></Suspense>
   if (q.get('impostor')) return <Suspense fallback={<div className="loading">Cargando…</div>}><ImpostorDemo /></Suspense>
-  if (q.get('sudoku')) return <Suspense fallback={<div className="loading">Cargando…</div>}><SudokuDemo /></Suspense>
+  if (q.get('sudoku')) return <Suspense fallback={<div className="loading">Cargando…</div>}><SudokuDemo yo={q.get('yo')} /></Suspense>
   if (q.get('mision')) return <><MisionDemo /><DialogHost /></>
   if (q.get('frase')) return <><FraseDemo /><DialogHost /></>
   if (q.get('muneco')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo muneco /></Suspense>

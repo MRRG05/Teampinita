@@ -9,7 +9,7 @@ import './sudoku.css'
 const Sudoku = lazy(() => import('./Sudoku'))
 
 // Cartel de Sudokupiña en el Salón. Pregunta una vez al entrar; si el servidor no lo tiene encendido, no sale nada.
-export default function EntradaSudoku({ A, me, abierto = false, reloadCasino }) {
+export default function EntradaSudoku({ A, me, abierto = false, reloadCasino, onSalir }) {
   const [x, setX] = useState(null), [dentro, setDentro] = useState(abierto)
   const mira = () => A.sudoku?.().then((r) => setX(r?.on ? r : null)).catch(() => {})
   useEffect(() => { mira() }, [A])
@@ -27,7 +27,7 @@ export default function EntradaSudoku({ A, me, abierto = false, reloadCasino }) 
         <img src={PINA} alt="" />
         <span><b>Sudokupiña</b><small>{texto}</small></span>
       </button>
-      {dentro && <Suspense fallback={null}><Sudoku A={A} me={me} inicial={x} reloadCasino={reloadCasino} onClose={() => { setDentro(false); mira() }} /></Suspense>}
+      {dentro && <Suspense fallback={null}><Sudoku A={A} me={me} inicial={x} reloadCasino={reloadCasino} onClose={() => { setDentro(false); mira(); onSalir?.() }} /></Suspense>}
     </>
   )
 }
