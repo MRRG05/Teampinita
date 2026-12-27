@@ -42,7 +42,7 @@ export function CasinoHoy({ d, me, onOpen }) {
   const left = d.next && new Date(d.next.closes_at) - Date.now() - d.offset
   const vivas = d.mesas.filter((x) => !x.done).flatMap((x) => x.bets).filter((b) => b.who === me.id).length
   const say = r ? ['⚔️', `${corto(quien(d, r.a).name)} te reta`, `Se juega ${r.stake} piñitas contigo`]
-    : ra ? ['♟️', `${corto(quien(d, ra.a).name)} te reta al ajedrez`, `Se juega ${ra.stake} piñitas contigo`]
+    : ra ? ['♟️', `${corto(quien(d, ra.a).name)} te reta al ajedrez`, ra.stake ? `Se juega ${ra.stake} piñitas contigo` : 'Sin piñitas, por la honra']
     : ta ? ['♟️', `Te toca mover contra ${corto(quien(d, ta.a === me.id ? ta.b : ta.a).name)}`, `Te quedan ${fmtLeft(new Date(ta.hasta) - Date.now() - d.offset)}`]
     : c ? ['⚔️', c > 1 ? `Te han contestado a ${c} retos` : 'Te han contestado a un reto', 'Entra a ver quién gana']
       : m ? ['💰', 'Ya se han pagado las apuestas', 'Mira si te has forrado o arruinado']
