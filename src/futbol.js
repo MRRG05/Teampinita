@@ -26,12 +26,16 @@ export const EQUIPOS = [
   { name: 'Recreativo Siesta', abr: 'SIE', escudo: '😴', c: '#7cc4f2', c2: '#ffffff', dibujo: 'rayas', p: '#ffffff', fam: 'azul' },
 ]
 // La liga, ida y vuelta: 26 jornadas de un turno desde el que diga el servidor (l), con los siete partidos a la vez. La copa, desde el turno h: la previa, y en qué turno va cada partido
-export const JORNADAS = 26, PARTIDOS = JORNADAS * 7, COPA_EN = [1, 2, 3, 4, 6, 7, 9, 11], FINAL = 7, GALA = 12, ACABA = 14
+export const JORNADAS = 26, PARTIDOS = JORNADAS * 7, COPA_EN = [1, 2, 3, 4, 6, 7, 9, 12], FINAL = 7, GALA = 13, ACABA = 15
 // Cada partido se nombra con su turno; los otros seis campos de una jornada, con el turno más 10, 20… 60 millones (igual que en la base de datos)
 export const CAMPO = 1e7, turnoDe = (slot) => slot % CAMPO, campoDe = (slot) => Math.floor(slot / CAMPO)
 const principal = (J, tele) => (J === JORNADAS - 1 ? tele : J % 13 === 6 ? 0 : 3) // qué partido de cada jornada va en el campo principal
 export const idLiga = (l, j, tele) => { const J = Math.floor(j / 7), p = j % 7, t = principal(J, tele); return l + J + CAMPO * (p === t ? 0 : p < t ? p + 1 : p) }
 export const jLiga = (l, slot, tele) => { const J = turnoDe(slot) - l, k = campoDe(slot), t = principal(J, tele); return 7 * J + (k === 0 ? t : k <= t ? k - 1 : k) }
+// El bote de la copa: 20 piñitas por persona, y cuantas más partes se lleven, más toca. Las mismas cuentas que fb_bote_partes y fb_bote_paga
+export const BOTE = 20, MARGEN = 80, partesBote = (h, ahora) => { const s = ahora / 1000 - h * TURNO; return s < TURNO + MARGEN ? 4 : s < 6 * TURNO + MARGEN ? 2 : s < COPA_EN[FINAL] * TURNO + MARGEN ? 1 : 0 }
+export const tocaBote = (bote, apuestas, b) => Math.floor((bote * b.b) / apuestas.filter((x) => x.a === b.a).reduce((a, x) => a + x.b, 0))
+export const horaFinal = (h) => hora(h + COPA_EN[FINAL] + 0.5) // el saque, redondeado: a las 21:49:26 si la copa empieza a las 21:00
 export const hora = (slot) => new Date(turnoDe(slot) * TURNO * 1000).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })
 export const LIGA = 'Liga Polvorón', TORNEO = 'La Piñampions', EN_COPA = 8 // los que pasan de una a otra
 export const RONDA = { cuartos: 'Cuartos de final', semis: 'Semifinal', tercero: 'Por el tercer puesto', final: 'La gran final', previa: 'La previa', prensa: 'Rueda de prensa', gala: 'Entrega de la copa', liga: LIGA }

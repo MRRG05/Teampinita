@@ -39,6 +39,9 @@ const R = {
   donde: ['¿Dónde va a poner el trofeo?', ['Al lado del belén. Tumbado, que de pie no cabe.', 'En la mesilla. Esta noche duerme conmigo.', 'En el balcón, para que lo vea todo el barrio.']],
   manana: ['¿Y mañana, otra vez?', ['Mañana empezamos todos de cero. Unos más que otros.', 'Mañana a la misma hora lo hablamos.', 'Déjeme terminar el brindis y le digo.']],
   tercero: ['Todavía queda el tercer puesto. ¿Hay ganas?', ['Muchísimas. No se me nota, pero muchísimas.', 'Si hay medalla de chocolate, sí.', 'Yo ya tenía el abrigo puesto, pero venga.']],
+  ultima: ['Está a un partido de la Piña de Plata. ¿Ha podido merendar?', ['Dos veces. Por si acaso.', 'No me entraba nada. Bueno, tres polvorones.', 'La merienda la dejo para cuando gane.']],
+  miedo: ['¿Le da miedo su rival?', ['Miedo me da la cuenta de la cena.', 'Le tengo respeto. Y una foto en la diana.', 'El miedo se ha quedado en semifinales.']],
+  noche: ['¿Qué les ha dicho a los suyos en el vestuario?', ['Que esto acaba antes de la gala, así que nada de prórrogas.', 'Que corran. Y que si no, corro yo detrás.', 'Nada. Hemos puesto un villancico y hemos llorado.']],
   bronce: ['¡Tercer puesto! ¿Sabe a poco?', ['Sabe a chocolate, que la medalla era de chocolate.', 'Es la primera final que gano. Bueno, casi final.']],
   cena: ['¿Cómo lo piensan celebrar?', ['Con una croqueta. Dos, si nos venimos arriba.', 'Durmiendo. Mañana hay liga otra vez.', 'Cantando el himno en el ascensor.']],
   bota: ['Pichichi del día, con {x} goles. ¿Cuál es el secreto?', ['Jugar con todas las camisetas a la vez. Alguna entra.', 'Estar donde cae la pelota. Y que no miren.', 'Merendar fuerte.']],
@@ -58,7 +61,7 @@ function herramientas(slot, q, K) {
 // Los dos de cada partido de la copa, y lo que pasó
 const partidoDe = (q, i) => { const es = i < 4 ? q.cuartos.slice(i * 2, i * 2 + 2) : i < 6 ? [q.res[(i - 4) * 2]?.[2], q.res[(i - 4) * 2 + 1]?.[2]] : i === 7 ? [q.res[4]?.[2], q.res[5]?.[2]] : [4, 5].map((j) => partidoDe(q, j).pierde), x = q.res[i]; if (!x) return { es }; const g = x[2] === es[0] ? 0 : 1; return { es, gana: es[g], pierde: es[1 - g], pen: x[0] === x[1], dif: Math.abs(x[0] - x[1]) } }
 const encadena = (l) => { let t = 0; return l.map((x) => { const y = { ...x, t }; t += x.d; return y }) }
-// q: el cuadro; K(e): el club con el nombre entero de quien lo lleva; que: qué rueda de prensa toca, por su turno desde que empieza la copa (0, 5, 8, 10 o 13)
+// q: el cuadro; K(e): el club con el nombre entero de quien lo lleva; que: qué rueda de prensa toca, por su turno desde que empieza la copa (0, 5, 8, 10, 11 o 14)
 export function programa({ que, slot, q, K, pos }) {
   const H = herramientas(slot, q, K), P = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => partidoDe(q, i)), cierra = (l, titulo, es) => { const x = encadena(l), t = x.reduce((s, y) => s + y.d, 0); return [...x, { modo: 'cartel', t, d: 240 - t, es, titulo, lineas: [] }] }
   const como = (p) => (p.pen ? 'pen' : p.dif >= 3 ? 'goleada' : p.dif === 1 ? 'justo' : 'gana')
@@ -68,7 +71,9 @@ export function programa({ que, slot, q, K, pos }) {
     return [{ ...H.charla(p.pierde, [dijoP ? ['dijoP', 0, dijoP] : p.pen ? ['penP', 2] : [i % 2 ? 'arbitro' : 'vestuario', i % 2 ? 0 : 2]], true), titulo: 'Se despide' }, { ...H.charla(p.gana, [[como(p), 1], dijo ? ['dijoG', 0, dijo] : pos(p.gana) > pos(p.pierde) ? ['tumba', 0] : ['gana', 0], ['sigue', 0]]), titulo: 'A semifinales' }]
   }), 'Y ahora, las semifinales', P[4].es)
   if (que === 8) return cierra([4, 5].flatMap((i) => { const p = P[i], dijo = H.pique(p.pierde); return [{ ...H.charla(p.pierde, [[p.pen ? 'penP' : 'vestuario', 2], dijo ? ['dijoP', 0, dijo] : ['arbitro', 0], ['tercero', 0]], true), titulo: 'Jugará por el tercer puesto' }, { ...H.charla(p.gana, [[como(p), 1], pos(p.gana) > pos(p.pierde) ? ['tumba', 0] : ['cena', 0], ['sigue', 0]]), titulo: 'A la final' }] }), 'Por el tercer puesto', P[6].es)
-  if (que === 10) { const t = P[6]; return cierra([{ ...H.charla(t.gana, [['bronce', 1], ['cena', 0]]), titulo: 'Tercer puesto' }, { ...H.charla(t.pierde, [['vestuario', 2]], true), titulo: 'Se queda sin medalla' }, H.cara(...P[7].es, 14, 'El cara a cara')], 'La gran final', P[7].es) }
+  if (que === 10) { const t = P[6], fin = (e, i) => { const dijo = H.pique(e); return { ...H.charla(e, [[como(P[4 + i]), 1], ['ultima', 0], dijo ? ['dijoG', 0, dijo] : ['miedo', 0], ['noche', 0], ['sigue', 0]]), titulo: 'Finalista' } }
+    return cierra([{ ...H.charla(t.pierde, [['vestuario', 2], ['arbitro', 0]], true), titulo: 'Se queda sin medalla' }, { ...H.charla(t.gana, [['bronce', 1], ['cena', 0], ['manana', 0]]), titulo: 'Tercer puesto' }, ...P[7].es.map(fin)], 'El cara a cara', P[7].es) }
+  if (que === 11) return cierra([{ modo: 'escena', d: 25, es: P[7].es, lineas: [] }, H.cara(...P[7].es, 18, 'El cara a cara')], 'La gran final', P[7].es)
   const f = P[7], bota = q.goles?.[0], dijo = H.pique(f.gana), e = bota && q.eDe(bota[0])
   // si el pichichi es un futbolista inventado se enseñan los goles, pero no hay entrevista
   return cierra([{ ...H.charla(f.pierde, [[f.pen ? 'penP' : 'vestuario', 2], ['arbitro', 0]], true), titulo: 'A un gol de la gloria' }, { ...H.charla(f.gana, [['copa', 1], ...(dijo ? [['dijoG', 0, dijo]] : []), ['donde', 0], ['manana', 0]]), titulo: 'Gana La Piñampions' },

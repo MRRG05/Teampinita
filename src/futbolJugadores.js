@@ -6,7 +6,7 @@ import { contratar } from './muneco'
 // El número, la posición y las estrellas están también en supabase/098_futbol_copa.sql (tabla futbol_jug): si se toca algo, en los dos sitios. La posición solo sirve para colocarlos.
 export const BECARIO = 1000, NIVEL_GENTE = 3
 // Lo del mercado, igual que en la base de datos: el tope de estrellas, el precio por estrellas y las cláusulas
-export const TOPE = 14, PRECIO = [0, 10, 25, 50, 120, 250], CLAUSULA = [100, 500], TOPE_CLAUSULAS = 1000
+export const TOPE = 14, SEGUNDO = 11, PRECIO = [0, 10, 25, 50, 120, 250], CLAUSULA = [100, 500], TOPE_CLAUSULAS = 1000
 export const esGente = (id) => id < 1000
 const PELOS = ['#1f1a1c', '#6b3d22', '#e2b04a', '#c4521f', '#42261a', '#9c6a3e', '#b98d4f', '#7c2a26'], PIELES = [['#f6cfac', '#e3ad86'], ['#f3c8a2', '#e2a97f'], ['#e0a878', '#c4885a'], ['#b97a4e', '#96603a'], ['#8a5533', '#6d4026'], ['#ffdfc4', '#ecbd9c']]
 const T = (d, c, w) => `<path d="${d}" stroke="#3a2418" stroke-width="${w + 2.6}" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`

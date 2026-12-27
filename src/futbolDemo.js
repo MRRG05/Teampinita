@@ -1,6 +1,6 @@
-import { CAMPO, COPA_EN, EN_COPA, FINAL, GALA, JORNADAS, MAX_APUESTAS, PARTIDOS, PREMIO_MAX, REGALOS, TURNO, acierta, campoDe, esCopa, horario, idLiga, jLiga, premio, sinPartido, turnoDe } from './futbol'
+import { BOTE, CAMPO, COPA_EN, EN_COPA, FINAL, GALA, JORNADAS, MAX_APUESTAS, PARTIDOS, PREMIO_MAX, REGALOS, TURNO, acierta, campoDe, esCopa, horario, idLiga, jLiga, partesBote, premio, tocaBote, sinPartido, turnoDe } from './futbol'
 import { azar } from './carrerasPista'
-import { BECARIO, CLAUSULA, JUGADORES, PRECIO, TOPE, TOPE_CLAUSULAS, esGente, nivelDe } from './futbolJugadores'
+import { BECARIO, CLAUSULA, JUGADORES, PRECIO, SEGUNDO, TOPE, TOPE_CLAUSULAS, esGente, nivelDe } from './futbolJugadores'
 
 // Servidor de mentira para los ensayos (/?futbol=1 y, con la liga y la copa, /?futbol=champions): las mismas cuentas que supabase/095_futbol.sql y
 // 098_futbol_copa.sql, en la memoria del móvil. No guarda nada. copa: con clubes; el reloj es entonces el de verdad (hora de Madrid en invierno).
@@ -16,14 +16,14 @@ export function servidorFutbol({ gente, ME, copa = false }) {
   const raiz = Math.floor(Math.random() * 1e6), inicio = Date.now(), partidos = {}, mias = [], N = gente.length
   let adelanto = 0, saldo = copa ? 900 : 500, id = 0
   const T = () => Date.now() + adelanto, slotDe = (t) => (copa ? Math.floor(t / T0) : raiz + Math.floor((t - inicio) / T0)), abre = (s) => (copa ? turnoDe(s) * T0 : inicio + (s - raiz) * T0)
-  const quedan = () => Math.max(0, REGALOS - mias.length), iso = (t) => new Date(t).toISOString(), dado = (...n) => azar(n.reduce((a, b) => (Math.imul(a, 31) + b) | 0, raiz + 7)), pasado = (s, seg) => T() >= abre(s) + seg * 1000
+  const quedan = () => Math.max(0, REGALOS - mias.filter((b) => b.regalo).length), iso = (t) => new Date(t).toISOString(), dado = (...n) => azar(n.reduce((a, b) => (Math.imul(a, 31) + b) | 0, raiz + 7)), pasado = (s, seg) => T() >= abre(s) + seg * 1000
 
   // ---------- la liga y la copa ----------
   const fase = (s) => {
     if (!copa) return { comp: null }
     const v = turnoDe(s), dia = Math.floor((v * T0 + HORA) / DIA), l = (dia * DIA + 15 * HORA + 36 * 60e3) / T0, h = (dia * DIA + 20 * HORA) / T0, o = v - h, i = COPA_EN.indexOf(o)
     if (v >= l && v < l + JORNADAS) return { dia, l, h, comp: 'liga', j: jLiga(l, s, v === l + JORNADAS - 1 ? tele(dia, l) : 3) }
-    return { dia, l, h, comp: s !== v ? 'cerrado' : o === 0 ? 'previa' : i >= 0 ? (i < 4 ? 'cuartos' : i < 6 ? 'semis' : i === 6 ? 'tercero' : 'final') : [5, 8, 10, 13].includes(o) ? 'prensa' : o === GALA ? 'gala' : 'cerrado', j: i >= 0 ? i : null }
+    return { dia, l, h, comp: s !== v ? 'cerrado' : o === 0 ? 'previa' : i >= 0 ? (i < 4 ? 'cuartos' : i < 6 ? 'semis' : i === 6 ? 'tercero' : 'final') : [5, 8, 10, 11, 14].includes(o) ? 'prensa' : o === GALA ? 'gala' : 'cerrado', j: i >= 0 ? i : null }
   }
 
   // ---------- los equipos propios y el mercado ----------
@@ -36,12 +36,12 @@ export function servidorFutbol({ gente, ME, copa = false }) {
   const once = (id) => [...[...equipos[id].map((f) => f.jug), ...Array(hueco(id)).fill(BECARIO)].sort((a, b) => sitio(a) - sitio(b) || a - b), id]
   const onceDe = (dia, l) => (propios(abre(l)) ? (onces[dia] ||= (mueve(), gente.map((p) => once(p.id)))) : null) // los de cada club ese día, fijados la primera vez que hacen falta
   // Un fichaje, con las mismas reglas que futbol_fichar. Devuelve el error, si lo hay
-  function ficha(v, quien, jug, de, por, at = T()) {
+  function ficha(v, quien, jug, de, por, at = T(), segundo = false) {
     const eq = equipos[quien], suyo = eq.find((f) => f.jug === por), otros = eq.filter((f) => f !== suyo), van = fichajes.filter((f) => f.ventana === v.n)
     if (eq.some((f) => f.jug === jug)) return 'Ya juega en tu equipo'
     if (otros.length >= 4) return 'Tu equipo está completo: elige quién sale'
     if (suma2(otros.map((f) => f.jug)) + nivelDe(jug) > TOPE) return `Te pasas de ${TOPE} estrellas`
-    let precio = PRECIO[nivelDe(jug)]
+    let precio = segundo ? 0 : PRECIO[nivelDe(jug)]
     if (!de) { if (!esGente(jug) && Object.values(equipos).flat().some((f) => f.jug === jug)) return 'Se te han adelantado: ya tiene equipo' }
     else {
       if (!v.robos) return 'En la primera ventana no se roba'
@@ -53,8 +53,11 @@ export function servidorFutbol({ gente, ME, copa = false }) {
     if (quien === ME && saldo < precio) return 'No te llegan las piñitas'
     if (de) equipos[de] = equipos[de].filter((f) => f.jug !== jug); if (quien === ME) saldo -= precio; if (de === ME) saldo += precio
     equipos[quien] = [...otros, { jug, clausula: Math.max(CLAUSULA[0], Math.min(suyo?.clausula ?? 250, TOPE_CLAUSULAS - suma(otros.filter((f) => !esGente(f.jug)).map((f) => f.clausula)))) }]
-    fichajes.unshift({ id: fichajes.length + 1, ventana: v.n, quien, jug, de: de || null, por: por || null, precio, at: iso(at) })
-    // los días que no han empezado se vuelven a echar con el equipo nuevo
+    fichajes.unshift({ id: fichajes.length + 1, ventana: v.n, quien, jug, de: de || null, por: por || null, precio, at: iso(at), segundo })
+    rehace()
+  }
+  // Los días que no han empezado se vuelven a echar con los equipos de ahora
+  function rehace() {
     for (const s of Object.keys(partidos)) if (abre(+s) > T()) delete partidos[s]; for (const x of [onces, dias, teles, largas]) for (const q of Object.keys(x)) { const t = x === largas ? abre(+q) : q * DIA + 15.6 * HORA; if (t > T()) delete x[q] }
   }
   // Los demás también se mueven: unos cuantos al abrir y otro de vez en cuando
@@ -70,6 +73,24 @@ export function servidorFutbol({ gente, ME, copa = false }) {
       // y a quien ensaya también le quitan a alguien, para que vea cómo es
       if (v.robos && (ya === 2 || (fin && ya < 3))) { const mio = equipos[ME].find((f) => !esGente(f.jug) && !fichajes.some((y) => y.ventana === v.n && y.jug === f.jug)), l = resto.filter((p) => !fichajes.some((f) => f.ventana === v.n && f.de && f.quien === p.id)); if (mio) for (const p of l) if (!ficha(v, p.id, mio.jug, ME, hueco(p.id) ? null : peor(p.id))) break }
       visto[v.n] = fin ? 100 : ya + 1
+      if (fin) segundos(v)
+    }
+  }
+  // Al cerrar, el segundo entrenador ficha por quien no ha fichado y por quien tiene un hueco (fb_segundos)
+  const cierres = {} // cómo estaban los equipos al cerrar cada mercado, por si en el ensayo se vuelve atrás
+  function vuelve() {
+    const v = VENTANAS.find((x) => cierres[x.n] && T() < x.cierra); if (!v) return
+    Object.assign(equipos, cierres[v.n]); for (const x of VENTANAS) if (x.n >= v.n) { delete cierres[x.n]; visto[x.n] = x === v ? 3 : 0 }
+    for (let i = fichajes.length; i--;) { const f = fichajes[i]; if (f.ventana > v.n || (f.ventana === v.n && f.segundo)) { fichajes.splice(i, 1); if (f.quien === ME) saldo += f.precio; if (f.de === ME) saldo -= f.precio } }
+    rehace()
+  }
+  function segundos(v) {
+    cierres[v.n] = structuredClone(equipos)
+    for (const { id } of [...gente].sort((a, b) => dado(v.n, a.id, 31)() - dado(v.n, b.id, 31)())) {
+      const falta = hueco(id) > 0, sale = falta ? null : equipos[id].filter((f) => !esGente(f.jug)).sort((a, b) => nivelDe(a.jug) - nivelDe(b.jug) || a.jug - b.jug)[0]
+      if (!falta && (!sale || fichajes.some((f) => f.ventana === v.n && f.quien === id))) continue
+      const otros = equipos[id].filter((f) => f !== sale), cabe = SEGUNDO - suma2(otros.map((f) => f.jug)), entra = Object.values(JUGADORES).filter((j) => j.id !== BECARIO && j.nivel <= cabe && j.nivel > (sale ? nivelDe(sale.jug) : 0) && !Object.values(equipos).flat().some((f) => f.jug === j.id)).map((j) => [j.nivel, dado(v.n, id, j.id)(), j.id]).sort((a, b) => b[0] - a[0] || a[1] - b[1])[0]?.[2]
+      if (entra) ficha(v, id, entra, null, sale?.jug ?? null, v.cierra, true)
     }
   }
   const elClub = () => {
@@ -93,16 +114,15 @@ export function servidorFutbol({ gente, ME, copa = false }) {
   }
   const dias = {}
   const ocho = (f) => (dias[f.dia] ||= (() => {
-    const t = tabla(f, PARTIDOS).slice(0, EN_COPA).map((x) => x[0]), q = [0, 7, 3, 4, 1, 6, 2, 5].map((i) => t[i]), P = q.map((a) => q.map((b) => suma(goles(ventaja(f.dia, a, b)).map(([i, j, p]) => (i > j ? p : i === j ? p / 2 : 0)))))
-    const v1 = q.map((_, i) => P[i][i ^ 1]), v2 = q.map((_, i) => v1[i] * suma(q.map((_, j) => (j >> 2 === i >> 2 && j >> 1 !== i >> 1 ? v1[j] * P[i][j] : 0)))), v3 = q.map((_, i) => v2[i] * suma(q.map((_, j) => (j >> 2 !== i >> 2 ? v2[j] * P[i][j] : 0))))
-    return { cuartos: q, cuotas: v3.map(cuota), liga: t[0] }
+    const t = tabla(f, PARTIDOS).slice(0, EN_COPA).map((x) => x[0])
+    return { cuartos: [0, 7, 3, 4, 1, 6, 2, 5].map((i) => t[i]), liga: t[0] }
   })())
   const deCopa = (f, i) => f.h + COPA_EN[i], jugadosCopa = (f) => { let n = 0; while (n < 8 && pasado(deCopa(f, n), 222)) n++; return n }
   // Quién ha marcado en todo el día, de más a menos
   const goleo = (f) => { const g = {}, ids = [...Array.from({ length: jugados(f) }, (_, j) => idDe(f, j)), ...Array.from({ length: jugadosCopa(f) }, (_, i) => deCopa(f, i))]; ids.forEach((s) => { const p = partido(s); [...p.res.a, ...p.res.b].forEach((d) => { const q = p.juegan[d - 1].quien; g[q] = (g[q] || 0) + 1 }) }); return Object.entries(g).map(([q, n]) => [+q, n]).sort((a, b) => b[1] - a[1] || dado(f.dia, a[0], 8)() - dado(f.dia, b[0], 8)()) }
   function cuadro(f) {
     if (jugados(f) < PARTIDOS) return null; const n = jugadosCopa(f), res = Array.from({ length: n }, (_, i) => { const { a, b, pasa } = partido(deCopa(f, i)).res; return [a.length, b.length, cruce(deCopa(f, i))[pasa - 1]] })
-    return { dia: nota(f).fecha, l: f.l, h: f.h, ...ocho(f), copa: res[FINAL]?.[2] ?? null, res, cierra: iso(abre(f.h + 1) + 80000), apuestas: apuestas(f.h + GALA), piques: piques(f.dia), goles: n === 8 ? goleo(f).slice(0, 3) : null,
+    return { dia: nota(f).fecha, l: f.l, h: f.h, ...ocho(f), copa: res[FINAL]?.[2] ?? null, res, cierra: iso(abre(f.h + COPA_EN[FINAL]) + 80000), bote: elBote(f), apuestas: apuestas(f.h + GALA), piques: piques(f.dia), goles: n === 8 ? goleo(f).slice(0, 3) : null,
       antes: pasado(f.h + 4, 80) ? null : [1, 2, 3, 4].map((i) => ({ gana: partido(f.h + i).gana.slice(1), apuestas: apuestas(f.h + i) })) }
   }
   const mio = {}, FRASES = { Alvarito: 'Vengo con las pilas puestas', Claudia: '¡¡QUE TIEMBLE EL ESTADIO!!', Pablo: 'Hoy os analizo a todos', Paula: 'Al que pierda, copia', Carmen: 'Traigo la chancla de los domingos', Mario: 'Ni un paso atrás' }
@@ -131,18 +151,23 @@ export function servidorFutbol({ gente, ME, copa = false }) {
   }
   // Las largas del resto: las de la liga van en el turno de después y las de la copa, en el de la entrega
   const largas = {}
-  const deLargas = (s) => (largas[s] ||= (() => { const f = fase(s), r = dado(s, 21), q = f.comp === 'gala' && ocho(f), cl = q ? null : cuotasLiga(f); if (!q && !cl) return []; return gente.filter((p) => p.id !== ME && r() < 0.55).map((p) => { const i = Math.floor(r() * (q ? 8 : N)); return { who: p.id, kind: q ? 'copa' : 'liga', a: q ? q.cuartos[i] : i + 1, b: null, stake: [10, 10, 20][Math.floor(r() * 3)], odds: q ? q.cuotas[i] : cl[i], x: -1e9 + (q ? r() * 60 : 0) } }).filter((b) => b.odds && b.odds < 60) })())
+  const deLargas = (s) => (largas[s] ||= (() => { const f = fase(s), r = dado(s, 21), q = f.comp === 'gala' && ocho(f), cl = q ? null : cuotasLiga(f); if (!q && !cl) return []
+    // en el bote, casi todos: la mayoría antes de empezar, y alguno a última hora con quien siga vivo
+    if (q) return gente.filter((p) => p.id !== ME).flatMap((p) => { const z = r(), i = Math.floor(r() * 8), y = r(); return z < 0.6 ? [{ who: p.id, kind: 'copa', a: q.cuartos[i], b: 4, stake: BOTE, odds: 1, x: -1e9 }] : z < 0.75 ? [{ who: p.id, kind: 'copa', de: 5, i: i % 4, b: 2, stake: BOTE, odds: 1, x: -(GALA - 5) * TURNO + 20 + y * 200 }] : z < 0.9 ? [{ who: p.id, kind: 'copa', de: 8, i: 4 + (i % 2), b: 1, stake: BOTE, odds: 1, x: -(GALA - 10) * TURNO + 20 + y * 400 }] : [] })
+    return gente.filter((p) => p.id !== ME && r() < 0.55).map((p) => { const i = Math.floor(r() * N); return { who: p.id, kind: 'liga', a: i + 1, b: null, stake: [10, 10, 20][Math.floor(r() * 3)], odds: cl[i], x: -1e9 } }).filter((b) => b.odds && b.odds < 60) })())
   const pagar = () => mias.forEach((b) => {
     const f = fase(b.slot), larga = b.kind === 'liga' || b.kind === 'copa'; if (b.payout != null || T() < abre(b.slot) + (larga ? 8 : horario(f.comp).pago) * 1000) return
-    b.payout = (larga ? b.a === (b.kind === 'liga' ? ocho(f).liga : cruce(deCopa(f, FINAL))[partido(deCopa(f, FINAL)).res.pasa - 1]) : acierta(b, partido(b.slot).res)) ? premio(b) : 0; saldo += b.payout
+    b.payout = b.kind === 'copa' ? (b.a === gana(f, FINAL) ? tocaBote(elBote(f), apuestas(b.slot), b) : 0) : (larga ? b.a === ocho(f).liga : acierta(b, partido(b.slot).res)) ? premio(b) : 0; saldo += b.payout
   })
-  const apuestas = (s) => { const x = (T() - abre(s)) / 1000, f = fase(s), l = sinPartido(f.comp) ? deLargas(s) : f.comp === 'liga' && campoDe(s) ? partido(s).ap.filter((_, i) => i % 3 === 0 && x >= 0).filter((b) => b.x < x) : partido(s).ap.filter((b) => b.x < x); return [...l, ...mias.filter((b) => b.slot === s)].map(({ who, kind, a, b, stake, odds, regalo = false }) => ({ who, kind, a, b, stake, odds, regalo })) }
+  // El bote: lo de hoy y lo que se quedó de ayer, que aquí es siempre lo mismo
+  const gana = (f, i) => cruce(deCopa(f, i))[partido(deCopa(f, i)).res.pasa - 1], elBote = (f) => 160 + BOTE * apuestas(f.h + GALA).length
+  const apuestas = (s) => { const x = (T() - abre(s)) / 1000, f = fase(s), l = sinPartido(f.comp) ? deLargas(s).filter((b) => b.x < x).map((b) => (b.de ? { ...b, a: gana(f, b.i) } : b)) : f.comp === 'liga' && campoDe(s) ? partido(s).ap.filter((_, i) => i % 3 === 0 && x >= 0).filter((b) => b.x < x) : partido(s).ap.filter((b) => b.x < x); return [...l, ...mias.filter((b) => b.slot === s)].map(({ who, kind, a, b, stake, odds, regalo = false }) => ({ who, kind, a, b, stake, odds, regalo })) }
   return {
     saldo: () => saldo,
     // Para no esperar: a dos segundos de que se cierre, o al siguiente si ya ha acabado
     saltar() { const s = slotDe(T()), x = (T() - abre(s)) / 1000, H = horario(fase(s).comp); adelanto += (!sinPartido(fase(s).comp) && x < H.apuesta - 2 ? H.apuesta - 2 - x : x > H.saque || sinPartido(fase(s).comp) ? TURNO - x + 0.05 : 0) * 1000; pagar() },
     // Solo con copa: al turno o de la copa de hoy, o de la liga si se dice
-    ir(o, seg = 0.05, deLiga = false) { const f = fase(slotDe(T())); adelanto += abre((deLiga ? f.l : f.h) + o) + seg * 1000 - T(); pagar() },
+    ir(o, seg = 0.05, deLiga = false) { const f = fase(slotDe(T())); adelanto += abre((deLiga ? f.l : f.h) + o) + seg * 1000 - T(); vuelve(); pagar() },
     // A los penaltis de la primera eliminatoria que los tenga; si hoy no hay ninguna, prueba con otro día
     aPenaltis() { for (let i = 0; i < 30; i++) { const f = fase(slotDe(T())); for (let j = 0; j < 8; j++) { const { a, b } = partido(deCopa(f, j)).res; if (a.length === b.length) return this.ir(COPA_EN[j], horario('final').saque + 104) } adelanto += DIA } },
     A: {
@@ -163,20 +188,25 @@ export function servidorFutbol({ gente, ME, copa = false }) {
       },
       futbolRepe: async (s) => { const f = fase(s), p = partido(s); return structuredClone({ slot: s, comp: f.comp, j: f.j, dia: nota(f).fecha, eq: p.eq, clubes: gente.map((q) => q.id), juegan: p.juegan, apuestas: [], res: p.res }) },
       futbolPique: async (txt) => { const f = fase(slotDe(T())), t = txt.trim().slice(0, 90); if (T() >= abre(f.h)) throw new Error('Ya ha empezado la noche: guárdatelo para mañana'); if (t) mio[f.dia] = t; else delete mio[f.dia]; return piques(f.dia) },
+      copa: async () => { const f = fase(slotDe(T())), u = [0, 1].map((i) => fase(f.l - 360 * i)).find((x) => jugadosCopa(x) === 8), nombre = (q) => gente.find((p) => p.id === q)?.name; return u ? { dia: nota(u).fecha, copa: gente[gana(u, FINAL) - 1].name, bota: nombre(goleo(u).find(([q]) => esGente(q))[0]) } : null },
       club: async () => elClub(),
       futbolFichar: async (jug, de, por) => { const v = abrio(); pega(!v && 'El mercado está cerrado'); pega(ficha(v, ME, jug, de, por)); return elClub() },
       futbolClausulas: async (c) => { pega(abrio()?.robos && 'Con el mercado abierto no se tocan las cláusulas'); const eq = equipos[ME].map((f) => ({ ...f, clausula: c[f.jug] ?? f.clausula })); pega(suma(eq.filter((f) => !esGente(f.jug)).map((f) => f.clausula)) > TOPE_CLAUSULAS && 'Entre todos no pueden pasar de 1.000'); equipos[ME] = eq; return elClub() },
       futbolMarca: async (m) => { pega(Object.entries(marcas).some(([k, x]) => +k !== ME && x.name.toLowerCase() === m.name.toLowerCase()) && 'Ese nombre ya lo tiene otro club'); marcas[ME] = m; return elClub() },
       futbolApostar: async (s, kind, a, b, stake) => {
-        const f = fase(s), larga = kind === 'liga' || kind === 'copa', c = larga ? null : partido(s), y = kind === 'marcador' ? b : null, q = kind === 'copa' && ocho(f), ya = mias.filter((m) => m.slot === s), juntas = mias.filter((m) => turnoDe(m.slot) === turnoDe(s))
+        const f = fase(s), larga = kind === 'liga' || kind === 'copa', c = larga ? null : partido(s), y = kind === 'marcador' ? b : null, alBote = kind === 'copa', partes = alBote && partesBote(f.h, T()), ya = mias.filter((m) => m.slot === s), juntas = mias.filter((m) => turnoDe(m.slot) === turnoDe(s))
         if (kind === 'liga' && !cuotasLiga(f)) throw new Error('Hasta que cierre el mercado no se puede apostar a la liga')
-        const odds = kind === 'liga' ? cuotasLiga(f)[a - 1] : q ? q.cuotas[q.cuartos.indexOf(a)] : kind === 'gana' ? c.gana[a] : kind === 'gol' ? c.juegan[a - 1].gol : c.marcadores.find((m) => m[0] === a && m[1] === b)?.[2]
-        if (T() >= (kind === 'liga' ? abre(f.l) : kind === 'copa' ? abre(f.h + 1) + 80000 : abre(s) + horario(f.comp).apuesta * 1000)) throw new Error('Ya no se admiten apuestas en este partido')
+        const odds = kind === 'liga' ? cuotasLiga(f)[a - 1] : alBote ? 1 : kind === 'gana' ? c.gana[a] : kind === 'gol' ? c.juegan[a - 1].gol : c.marcadores.find((m) => m[0] === a && m[1] === b)?.[2]
+        if (alBote) {
+          if (!partes || !ocho(f).cuartos.includes(a)) throw new Error('Ya no se admiten apuestas para este bote')
+          if (stake !== BOTE) throw new Error('En el bote se entra con 20 piñitas'); if (ya.length) throw new Error('Ya estás en el bote de hoy')
+          for (let i = 0; i < 8; i++) if (i !== 6 && pasado(deCopa(f, i), 80) && cruce(deCopa(f, i)).includes(a)) { if (!pasado(deCopa(f, i), 222)) throw new Error('Ese club está jugando ahora mismo: espera a que acabe'); if (gana(f, i) !== a) throw new Error('Ese club ya está fuera') }
+        } else if (T() >= (kind === 'liga' ? abre(f.l) : abre(s) + horario(f.comp).apuesta * 1000)) throw new Error('Ya no se admiten apuestas en este partido')
         if (stake > saldo) throw new Error('No te llegan las piñitas')
         if (stake * odds > PREMIO_MAX) throw new Error('El premio máximo es de 1.000 piñitas: apuesta un poco menos')
         if (juntas.length >= MAX_APUESTAS) throw new Error('Como mucho, 3 apuestas')
         if (ya.some((m) => m.kind === kind && m.a === a && m.b === y)) throw new Error('Esa ya la tienes apostada')
-        saldo -= stake; mias.push({ id: ++id, slot: s, who: ME, kind, a, b: y, stake, odds, regalo: quedan() > 0, payout: null }); return { odds, saldo, quedan: quedan(), apuestas: apuestas(s) }
+        saldo -= stake; mias.push({ id: ++id, slot: s, who: ME, kind, a, b: alBote ? partes : y, stake, odds, regalo: !alBote && quedan() > 0, payout: null }); return { odds, saldo, quedan: quedan(), apuestas: apuestas(s) }
       },
     },
   }

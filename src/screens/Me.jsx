@@ -30,7 +30,7 @@ export default function Me({ A, me, setMe, logout, trofeos, onWear, casino, load
       {sub}
       {muneco}
       <div className="panel center">
-        {faceSrc(me.name) ? <Muneco className="me-face" name={me.name} /> : <div className="emoji-xl">{me.emoji}</div>}
+        {faceSrc(me.name) ? <Muneco premio className="me-face" name={me.name} /> : <div className="emoji-xl">{me.emoji}</div>}
         <h2>{me.name} {faceSrc(me.name) && me.emoji}</h2>
         {me.is_admin && <p className="hint">👑 Admin de la liga</p>}
       </div>

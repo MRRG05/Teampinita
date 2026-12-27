@@ -2,6 +2,7 @@
 .av-mk { position: absolute; left: -19.4%; top: -19.4%; width: 138.8%; height: 138.8%; pointer-events: none; }
 .av-gr { position: absolute; left: -24.67%; top: -30.47%; width: 149.33%; height: 151.47%; pointer-events: none; }
 .av > i { z-index: 1; }
+.av > img.av-pr { position: absolute; z-index: 1; left: calc(var(--p) * (var(--i) * .8 - .4)); bottom: calc(var(--p) * -.22); width: var(--p); height: var(--p); border-radius: 0; box-shadow: none; pointer-events: none; } .cr-cara > .av > img.av-pr { left: auto; right: calc(var(--p) * (var(--i) * .8 - .4)); bottom: auto; top: calc(var(--p) * -.3); }
 .mn { position: relative; display: block; } .mn > img:first-child { display: block; width: 100%; height: 100%; }
 .mn > .mn-gr { position: absolute; left: -8.33%; top: -18.33%; width: 116.67%; height: 118.33%; max-width: none; pointer-events: none; }
 .mote { display: inline-block; padding: 1px 8px; border-radius: 99px; background: linear-gradient(#ffe27a, #f1b434); color: #5a3000; font: 800 11px/1.45 system-ui, sans-serif; vertical-align: middle; }
@@ -14,6 +15,7 @@
 .msg.msg.mb-noche .msg-time, .msg.msg.mb-neon .msg-time { color: #c9bfe6; } .msg.msg.mb-noche .msg-who, .msg.msg.mb-neon .msg-who { color: #ffd45a; text-shadow: none; } .msg.msg.mb-dorado .msg-time { color: #7a4a00; }
 
 /* lo de lujo */
+.mn > .mn-pr { position: absolute; left: -4%; bottom: 1%; width: 38%; height: 38%; pointer-events: none; } .mn > .mn-pr + .mn-pr { left: auto; right: -4%; }
 .mn { isolation: isolate; } .mn > .mn-tr { z-index: -1; }
 .mote.lujo { background: linear-gradient(100deg, #17110a 0 38%, #7a5410 50%, #17110a 62% 100%) 0 0 / 260% 100%; color: #ffdf7a; box-shadow: inset 0 0 0 1.5px #e5b13a, 0 1px 5px rgba(229,177,58,.6); animation: brillo 3.6s linear infinite; }
 .mote.lujo.mito { background-image: linear-gradient(100deg, #0a1a3e 0 30%, #17a08a 44%, #7a3ff0 58%, #0a1a3e 72% 100%); color: #dcfff5; box-shadow: inset 0 0 0 1.5px #5affc4, 0 1px 6px rgba(90,255,196,.55); }

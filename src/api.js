@@ -158,7 +158,7 @@ export function authed(s) {
     blackjackPlay: (ronda, n, act) => guardar('blackjack_play', { ...a, p_ronda: ronda, p_n: n, p_act: act }),
     blackjackSay: (say) => guardar('blackjack_say', { ...a, p_say: say }),
     blackjackCall: () => guardar('blackjack_call', a),
-    carreras: () => leer('get_carreras'), futbol: (campo) => (campo ? call('get_estadio', { ...a, p_campo: campo }) : leer('get_estadio')), liga: () => call('get_liga', a),
+    carreras: () => leer('get_carreras'), futbol: (campo) => (campo ? call('get_estadio', { ...a, p_campo: campo }) : leer('get_estadio')), liga: () => call('get_liga', a), copa: (edad) => leer('get_copa', edad),
     futbolRepe: (slot) => call('get_repe', { ...a, p_slot: slot }), futbolPique: (txt) => guardar('futbol_pique', { ...a, p_txt: txt }),
     club: () => call('get_club', a), futbolFichar: (jug, de, por) => guardar('futbol_fichar', { ...a, p_jug: jug, p_de: de, p_por: por }), futbolClausulas: (c) => guardar('futbol_clausulas', { ...a, p_c: c }), futbolMarca: (m) => guardar('futbol_marca', { ...a, p_m: m }),
     futbolApostar: (slot, kind, x, y, stake) => guardar('futbol_apostar', { ...a, p_slot: slot, p_kind: kind, p_a: x, p_b: y, p_stake: stake }),

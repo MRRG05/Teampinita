@@ -1,18 +1,22 @@
 -- La liga y la copa del fútbol (la Piñampions). Encima de la 095, y como ella: sin procesos de fondo, y todo sale de la semilla secreta.
 -- Cada persona es la capitana de un club, y el fútbol deja de estar siempre abierto. Cada día, a las mismas horas de Madrid:
 --   16:36 a 18:20  la liga, ida y vuelta: 26 jornadas de 4 minutos. Los siete partidos de cada jornada van a la vez: se mira y se apuesta en el que se quiera
---   18:20 a 21:00  cerrado, con el cuadro de los ocho primeros ya puesto: se puede apostar a la copa y a los cuartos, y escribir el pique de la noche
+--   18:20 a 21:00  cerrado, con el cuadro de los ocho primeros ya puesto: se puede entrar en el bote, apostar a los cuartos y escribir el pique de la noche
 --   21:00          la previa; 21:04, los cuatro cuartos; 21:20, ruedas de prensa; 21:24, las semifinales; 21:32, más prensa; 21:36, el tercer puesto;
---   21:40          el cara a cara; 21:44, la final; 21:48, la entrega de la copa; 21:52, la rueda de prensa del campeón y el pichichi. A las 21:56 ha acabado todo: a las 22:00 es la gala.
+--   21:40          quien ha quedado tercero y los dos finalistas, en la sala de prensa; 21:44, el cara a cara y la última llamada para el bote; 21:48, la final, que saca a las 21:49:26;
+--   21:52          la entrega de la copa; 21:56, la rueda de prensa del campeón y el pichichi. A las 22:00, la gala.
 -- El resto del día no hay partidos: quedan las repeticiones, que se piden de una en una.
 -- Empieza el día que diga app_config: insert into app_config values ('futbol_copa', 'AAAA-MM-DD'); sin esa clave, el fútbol sigue como en la 095.
 -- Las horas se cambian con las claves futbol_liga_hora ('16:36' si no está) y futbol_copa_hora ('21:00'): valen a partir de la próxima liga que empiece.
 -- Tienen que caer en un minuto múltiplo de 4, porque todo va de 4 en 4, y entre una y otra tiene que caber la liga (1 h y 44 min).
 -- Un partido se nombra con su turno; los otros seis campos de la liga, con el turno más 10, 20… 60 millones. Así, semillas, cuotas y apuestas van igual en todos.
--- Hay dos apuestas largas, en la misma tabla de siempre: quién gana la liga (hasta que empieza) y quién gana la copa (hasta el primer cuarto).
+-- Hay dos apuestas largas, en la misma tabla de siempre: quién gana la liga (hasta que empieza) y el bote de la copa. El bote es de 20 piñitas por persona, a un club, y se lo
+-- reparten quienes acierten el campeón: la casa no pone nada, y si nadie acierta se queda para la copa siguiente. Entrar pronto da más parte: 4 antes del primer cuarto, 2 antes de
+-- la primera semifinal y 1 hasta que saca la final, que es justo lo que va subiendo la probabilidad de acertar.
+-- Quien ha ganado la última copa lleva una copa junto a su cara en toda la app, y quien más goles ha marcado en el día, una bota de oro (get_copa).
 -- Y los equipos propios: con la clave futbol_ventanas, el club de cada persona tiene nombre, escudo y camiseta a su gusto, y cuatro fichajes que duran.
 -- insert into app_config values ('futbol_ventanas', '[["2027-01-01 22:00+01", "2027-01-02 16:00+01"], …]'): cuándo abre y cierra cada ventana de fichajes. En la primera se
--- monta el equipo y no se roba. No deben pisar la liga ni la copa. Sin la clave, cada partido se juega con gente del grupo a suertes, y no se enseña nada de esto.
+-- monta el equipo y no se roba. Al cerrar cada una, si a un club le falta gente o no ha fichado a nadie, ficha su segundo entrenador. No deben pisar la liga ni la copa. Sin la clave, cada partido se juega con gente del grupo a suertes, y no se enseña nada de esto.
 set local lock_timeout = '3s';
 
 alter table futbol_bets drop constraint if exists futbol_bets_kind_check;
@@ -27,7 +31,6 @@ create table if not exists futbol_dia (
   res jsonb not null default '[]', -- los partidos de liga acabados, en orden: [goles, goles, [quién marca cada uno]]
   liga int, -- quién la gana
   cuartos int[], -- los ocho, por orden de partido
-  cuotas numeric[], -- a cuánto se paga cada uno de esos ocho como campeón de copa
   semis int[], tercero int[], final int[], copa int,
   rescopa jsonb not null default '[]', -- los de copa acabados: [goles, goles, [quién marca], qué club pasa]
   vivo jsonb, -- los siete campos de la jornada en marcha, una vez cerradas las apuestas: así solo se echa la cuenta una vez
@@ -52,18 +55,21 @@ create table if not exists futbol_ficha (player_id int references players on del
 create unique index if not exists futbol_ficha_uno on futbol_ficha (jug) where jug > 1000;
 -- Cada fichaje. ventana: en cuál se hizo. de: a quién se le ha quitado, si no estaba libre. por: a quién sustituye
 create table if not exists futbol_fichajes (id serial primary key, ventana int not null, player_id int references players on delete cascade, jug int not null, de int, por int, precio int not null, at timestamptz not null default now());
+alter table futbol_fichajes add column if not exists segundo boolean not null default false; -- lo ha hecho el segundo entrenador, gratis
+create table if not exists futbol_ventana_hecha (n int primary key, at timestamptz not null default now()); -- las ventanas cerradas en las que ya han pasado los segundos entrenadores
 alter table futbol_jug enable row level security;
 alter table futbol_club enable row level security;
 alter table futbol_ficha enable row level security;
 alter table futbol_fichajes enable row level security;
-revoke all on futbol_jug, futbol_club, futbol_ficha, futbol_fichajes from public, anon, authenticated;
+alter table futbol_ventana_hecha enable row level security;
+revoke all on futbol_jug, futbol_club, futbol_ficha, futbol_fichajes, futbol_ventana_hecha from public, anon, authenticated;
 alter table futbol_dia enable row level security;
 alter table futbol_piques enable row level security;
 revoke all on futbol_dia, futbol_piques from public, anon, authenticated;
 
 create or replace function fb_hora(p_slot bigint, p_mas int) returns timestamptz language sql immutable as $$ select to_timestamp((p_slot % 10000000) * 240 + p_mas) $$;
 -- En qué turno, contando desde que empieza la copa, va cada uno de sus ocho partidos: cuatro cuartos, dos semifinales, el tercer puesto y la final
-create or replace function fb_copa_turno(i int) returns int language sql immutable as $$ select (array[1, 2, 3, 4, 6, 7, 9, 11])[i + 1] $$;
+create or replace function fb_copa_turno(i int) returns int language sql immutable as $$ select (array[1, 2, 3, 4, 6, 7, 9, 12])[i + 1] $$;
 -- Qué partido de la jornada (0 a 6) se juega en el campo k. t: el que va en el principal
 create or replace function fb_campo(k int, t int) returns int language sql immutable as $$ select case when k = 0 then t when k <= t then k - 1 else k end $$;
 
@@ -77,9 +83,9 @@ create or replace function fb_fase(p_slot bigint) returns table(dia date, l bigi
   a as (select d.*, x.tele, coalesce(x.l, fb_a_turno(d.dia, 'futbol_liga_hora', '16:36')) as l, coalesce(x.h, fb_a_turno(d.dia, 'futbol_copa_hora', '21:00')) as h from d left join futbol_dia x on x.dia = d.dia),
   o as (select a.*, (a.s - a.l)::int as ol, (a.s - a.h)::int as oh, exists (select 1 from app_config where key = 'futbol_copa' and a.dia >= value::date) as ya from a)
   select o.dia, o.l, o.h, case when not o.ya then null when o.ol between 0 and 25 and o.k <= 6 then 'liga' when o.k > 0 then 'cerrado' when o.oh = 0 then 'previa' when o.oh between 1 and 4 then 'cuartos'
-      when o.oh in (5, 8, 10, 13) then 'prensa' when o.oh in (6, 7) then 'semis' when o.oh = 9 then 'tercero' when o.oh = 11 then 'final' when o.oh = 12 then 'gala' else 'cerrado' end,
+      when o.oh in (5, 8, 10, 11, 14) then 'prensa' when o.oh in (6, 7) then 'semis' when o.oh = 9 then 'tercero' when o.oh = 12 then 'final' when o.oh = 13 then 'gala' else 'cerrado' end,
     -- en el campo principal rueda siempre el mismo hueco del sorteo, y así cada club sale en él unas cuatro veces; en la última jornada, quien va líder
-    case when o.ol between 0 and 25 then 7 * o.ol + fb_campo(o.k, case when o.ol = 25 then coalesce(o.tele, 3) when o.ol % 13 = 6 then 0 else 3 end) when o.k = 0 then array_position(array[1, 2, 3, 4, 6, 7, 9, 11], o.oh) - 1 end from o
+    case when o.ol between 0 and 25 then 7 * o.ol + fb_campo(o.k, case when o.ol = 25 then coalesce(o.tele, 3) when o.ol % 13 = 6 then 0 else 3 end) when o.k = 0 then array_position(array[1, 2, 3, 4, 6, 7, 9, 12], o.oh) - 1 end from o
 $$;
 create or replace function fb_esCopa(p_comp text) returns boolean language sql immutable as $$ select coalesce(p_comp in ('cuartos', 'semis', 'tercero', 'final'), false) $$;
 create or replace function fb_hayPartido(p_comp text) returns boolean language sql immutable as $$ select p_comp is null or p_comp in ('liga', 'cuartos', 'semis', 'tercero', 'final') $$;
@@ -170,15 +176,6 @@ create or replace function fb_tabla(p_dia date) returns table(pos int, e int, pj
   select (row_number() over (order by 3 * s.g + s.x desc, s.gf - s.gc desc, s.gf desc, array_position(o.o, s.e)))::int, s.*, 3 * s.g + s.x from s, o
 $$;
 
--- A cuánto se paga cada uno de los ocho como campeón: la cuenta exacta del cuadro
-create or replace function fb_cuotas_copa(p_dia date, q int[]) returns numeric[] language sql stable as $$
-  with p as materialized (select i, j, (select sum(case when g.a > g.b then g.p when g.a = g.b then g.p / 2 else 0 end) from fb_goles(fb_ventaja(p_dia, q[i], q[j])) g) as p from generate_series(1, 8) i, generate_series(1, 8) j where i <> j),
-  c as materialized (select i, p from p where (i - 1) / 2 = (j - 1) / 2),
-  s as materialized (select p.i, c.p * sum(p.p * r.p) as p from p join c on c.i = p.i join c r on r.i = p.j where (p.i - 1) / 4 = (p.j - 1) / 4 and (p.i - 1) / 2 <> (p.j - 1) / 2 group by p.i, c.p),
-  f as (select p.i, s.p * sum(p.p * r.p) as p from p join s on s.i = p.i join s r on r.i = p.j where (p.i - 1) / 4 <> (p.j - 1) / 4 group by p.i, s.p)
-  select array_agg(cr_cuota(f.p) order by f.i) from f
-$$;
-
 -- El club que pasa la eliminatoria de un turno
 create or replace function fb_pasa(p_slot bigint) returns int language sql stable as $$
   select case fb_gana(p_slot, cardinality(r.a), cardinality(r.b)) when 1 then c.e1 else c.e2 end from fb_resultado(p_slot) r, fb_cruce(p_slot) c
@@ -204,7 +201,8 @@ create or replace function fb_propios(t timestamptz) returns boolean language sq
 create or replace function fb_reparto() returns void language plpgsql security definer set search_path = public as $$
 declare o int[]; k int;
 begin
-  if not fb_propios(now()) or not exists (select 1 from fb_clubes() c where not exists (select 1 from futbol_club f where f.player_id = c.quien)) then return; end if;
+  if not fb_propios(now()) then return; end if;
+  if not exists (select 1 from fb_clubes() c where not exists (select 1 from futbol_club f where f.player_id = c.quien)) then perform fb_segundos(); return; end if;
   perform pg_advisory_xact_lock(724020);
   select array_agg(quien order by md5((select value from app_config where key = 'futbol_semilla') || ':r' || quien)) into o from fb_clubes(); k := cardinality(o);
   for i in 1 .. k loop
@@ -212,6 +210,34 @@ begin
     if found then
       insert into futbol_ficha select o[i], z, 250 from unnest(array[o[1 + i % k], o[1 + (i + 3) % k], 1000 + i, 1014 + i]) z where z < 1000 or exists (select 1 from futbol_jug where id = z and i <= 14) on conflict do nothing;
     end if;
+  end loop;
+  perform fb_segundos();
+end $$;
+-- Al cerrar una ventana, el segundo entrenador ficha por quien no ha fichado a nadie y por quien se ha quedado con un hueco. Uno por club, gratis, de lo que haya sobrado y sin
+-- llegar a lo que puede juntar quien sí ficha: hasta 11 estrellas. Lo hace la primera llamada que llega después, y una sola vez por ventana
+create or replace function fb_segundos() returns void language plpgsql security definer set search_path = public as $$
+declare v record; c record; n int; suma int; sale int; entra int;
+begin
+  if not exists (select 1 from fb_ventanas() w where w.cierra <= now() and not exists (select 1 from futbol_ventana_hecha h where h.n = w.n)) then return; end if;
+  perform pg_advisory_xact_lock(724020); -- el de los fichajes
+  for v in select w.* from fb_ventanas() w where w.cierra <= now() order by w.n loop
+    insert into futbol_ventana_hecha(n) values (v.n) on conflict do nothing;
+    if not found then continue; end if;
+    for c in select f.player_id from futbol_club f join fb_clubes() b on b.quien = f.player_id order by md5((select value from app_config where key = 'futbol_semilla') || ':s' || v.n || ':' || f.player_id) loop
+      select count(*), coalesce(sum(fb_nivel(jug)), 0) into n, suma from futbol_ficha where player_id = c.player_id;
+      sale := null;
+      if n >= 4 then
+        if exists (select 1 from futbol_fichajes x where x.ventana = v.n and x.player_id = c.player_id) then continue; end if;
+        select jug into sale from futbol_ficha where player_id = c.player_id and jug > 1000 order by fb_nivel(jug), jug limit 1;
+        if sale is null then continue; end if;
+        suma := suma - fb_nivel(sale);
+      end if;
+      select j.id into entra from futbol_jug j where j.nivel <= 11 - suma and j.nivel > coalesce(fb_nivel(sale), 0) and not exists (select 1 from futbol_ficha f where f.jug = j.id) order by j.nivel desc, md5(v.n || ':' || c.player_id || ':' || j.id) limit 1;
+      if entra is null then continue; end if;
+      delete from futbol_ficha where player_id = c.player_id and jug = sale;
+      insert into futbol_ficha values (c.player_id, entra, greatest(100, least(250, 1000 - coalesce((select sum(clausula) from futbol_ficha where player_id = c.player_id and jug > 1000), 0))));
+      insert into futbol_fichajes(ventana, player_id, jug, por, precio, at, segundo) values (v.n, c.player_id, entra, sale, 0, v.cierra, true);
+    end loop;
   end loop;
 end $$;
 -- A cuánto se paga que cada club gane la liga que empieza en el turno l, con los equipos de ahora. null: los equipos todavía pueden cambiar. La cuenta sale de simular muchas ligas
@@ -243,7 +269,7 @@ begin
     if n = 26 and hay < 26 then update futbol_dia set res = res || fb_jornadas(x.dia, x.l, 25, 25) where dia = x.dia; end if;
     if n = 26 and d.cuartos is null then
       select array[t[1], t[8], t[4], t[5], t[2], t[7], t[3], t[6]] into q from (select array_agg(e order by pos) as t from fb_tabla(x.dia)) y;
-      update futbol_dia set liga = q[1], cuartos = q, cuotas = fb_cuotas_copa(x.dia, q) where dia = x.dia;
+      update futbol_dia set liga = q[1], cuartos = q where dia = x.dia;
     end if;
     for i in jsonb_array_length(d.rescopa) .. nc - 1 loop
       s := x.h + fb_copa_turno(i);
@@ -264,13 +290,29 @@ create or replace function fb_pagar() returns void language plpgsql security def
 declare v bigint := floor(extract(epoch from now()) / 240);
 begin
   if not exists (select 1 from futbol_bets where payout is null and slot % 10000000 <= v) then return; end if;
-  with v as (select b.id, b.slot, b.kind, f.dia from futbol_bets b, lateral fb_fase(b.slot) f where b.payout is null and b.slot % 10000000 <= v and now() >= fb_hora(b.slot, case when b.kind in ('liga', 'copa') then 8 else fb_cobro(f.comp) end) order by b.id for update of b skip locked),
-  o as (select s.slot, r.a, r.b, cardinality(r.a) as ga, cardinality(r.b) as gb, fb_gana(s.slot, cardinality(r.a), cardinality(r.b)) as gana from (select distinct slot from v where kind not in ('liga', 'copa')) s, lateral fb_resultado(s.slot) r),
-  a as (select v.id, case b.kind when 'gana' then b.a = o.gana when 'marcador' then b.a = o.ga and b.b = o.gb when 'gol' then b.a = any(o.a || o.b) when 'liga' then b.a = d.liga else b.a = d.copa end as si
+  with v as (select b.id, b.slot, b.kind, f.dia from futbol_bets b, lateral fb_fase(b.slot) f where b.payout is null and b.kind <> 'copa' and b.slot % 10000000 <= v and now() >= fb_hora(b.slot, case when b.kind = 'liga' then 8 else fb_cobro(f.comp) end) order by b.id for update of b skip locked),
+  o as (select s.slot, r.a, r.b, cardinality(r.a) as ga, cardinality(r.b) as gb, fb_gana(s.slot, cardinality(r.a), cardinality(r.b)) as gana from (select distinct slot from v where kind <> 'liga') s, lateral fb_resultado(s.slot) r),
+  a as (select v.id, case b.kind when 'gana' then b.a = o.gana when 'marcador' then b.a = o.ga and b.b = o.gb when 'gol' then b.a = any(o.a || o.b) else b.a = d.liga end as si
     from v join futbol_bets b on b.id = v.id left join o on o.slot = v.slot left join futbol_dia d on d.dia = v.dia),
   c as (update futbol_bets x set payout = case when a.si then cr_premio(x.stake, x.odds, x.regalo) else 0 end from a where x.id = a.id and a.si is not null returning x.id, x.player_id, x.slot, x.payout)
   insert into casino_mov(player_id, what, amount, detail) select player_id, 'futbol', payout, jsonb_build_object('c', slot, 'bet', id) from c where payout > 0;
 end $$;
+
+-- El bote de la copa. a: el club; b: las partes que lleva, según cuándo se entró. Se reparte lo de ese día y lo que hubiera quedado de los anteriores; los picos se quedan para la siguiente
+create or replace function fb_bote(p_slot bigint) returns int language sql stable as $$ select (coalesce(sum(stake), 0) - coalesce(sum(payout) filter (where slot < p_slot), 0))::int from futbol_bets where kind = 'copa' and slot <= p_slot $$;
+create or replace function fb_bote_paga() returns void language plpgsql security definer set search_path = public as $$
+declare x record; bote int; partes int;
+begin
+  if not exists (select 1 from futbol_bets where kind = 'copa' and payout is null and now() >= fb_hora(slot, 8)) then return; end if;
+  perform pg_advisory_xact_lock(724021); -- de uno en uno, y los días por orden: lo que sobra de uno pasa al siguiente
+  for x in select b.slot, d.copa from (select distinct slot from futbol_bets where kind = 'copa' and payout is null and now() >= fb_hora(slot, 8)) b, lateral fb_fase(b.slot) f join futbol_dia d on d.dia = f.dia where d.copa is not null order by b.slot loop
+    bote := fb_bote(x.slot); select sum(b) into partes from futbol_bets where kind = 'copa' and slot = x.slot and a = x.copa;
+    with c as (update futbol_bets set payout = case when a = x.copa then floor(bote::numeric * b / partes) else 0 end where kind = 'copa' and slot = x.slot and payout is null returning id, player_id, payout)
+    insert into casino_mov(player_id, what, amount, detail) select player_id, 'futbol', payout, jsonb_build_object('c', x.slot, 'bet', id) from c where payout > 0;
+  end loop;
+end $$;
+-- Cuántas partes da entrar ahora en el bote de la copa que empieza en el turno h, o null si ya no se puede
+create or replace function fb_bote_partes(p_h bigint, t timestamptz) returns int language sql immutable as $$ select case when t < fb_hora(p_h + 1, 80) then 4 when t < fb_hora(p_h + 6, 80) then 2 when t < fb_hora(p_h + 12, 80) then 1 end $$;
 
 create or replace function fb_apuestas(p_slot bigint, p_id int) returns json language sql stable as $$
   select coalesce(json_agg(json_build_object('who', player_id, 'kind', kind, 'a', a, 'b', b, 'stake', stake, 'odds', odds, 'regalo', regalo) order by id), '[]'::json) from futbol_bets where slot = p_slot and (not prueba or player_id = p_id)
@@ -278,9 +320,9 @@ $$;
 create or replace function fb_piques(p_dia date, p_id int) returns json language sql stable as $$
   select coalesce(json_object_agg(player_id, txt), '{}'::json) from futbol_piques where dia = p_dia and (not prueba or player_id = p_id)
 $$;
--- El cuadro de un día. res: los partidos de copa acabados, [goles, goles, quién pasa]. antes: hasta que se cierran, las cuotas y las apuestas de cada cuarto
+-- El cuadro de un día. res: los partidos de copa acabados, [goles, goles, quién pasa]. bote: lo que hay; apuestas: quién ha entrado. antes: hasta que se cierran, las cuotas y las apuestas de cada cuarto
 create or replace function fb_cuadro(p_dia date, p_id int) returns json language sql stable as $$
-  select json_build_object('dia', d.dia, 'l', d.l, 'h', d.h, 'cuartos', d.cuartos, 'cuotas', d.cuotas, 'liga', d.liga, 'copa', d.copa, 'cierra', fb_hora(d.h + 1, 80), 'apuestas', fb_apuestas(d.h + 12, p_id),
+  select json_build_object('dia', d.dia, 'l', d.l, 'h', d.h, 'cuartos', d.cuartos, 'liga', d.liga, 'copa', d.copa, 'cierra', fb_hora(d.h + 12, 80), 'bote', fb_bote(d.h + 13), 'apuestas', fb_apuestas(d.h + 13, p_id),
     'res', (select coalesce(json_agg(json_build_array(x.r->0, x.r->1, x.r->3) order by x.i), '[]') from jsonb_array_elements(d.rescopa) with ordinality x(r, i)),
     'antes', case when now() < fb_hora(d.h + 4, 80) then (select json_agg(json_build_object('gana', (select json_agg(q.odds order by q.a) from fb_cuotas(d.h + i) q where q.kind = 'gana' and q.a > 0), 'apuestas', fb_apuestas(d.h + i, p_id)) order by i) from generate_series(1, 4) i) end,
     'piques', fb_piques(d.dia, p_id), 'goles', case when jsonb_array_length(d.rescopa) = 8 then (select json_agg(json_build_array(g.quien, g.n)) from (select * from fb_goleo(d.dia) limit 3) g) end)
@@ -311,7 +353,7 @@ begin
   v := floor(extract(epoch from t) / 240);
   select * into c from fb_fase(v);
   if c.comp is not null then perform fb_reparto(); perform fb_al_dia(); end if;
-  perform fb_pagar();
+  perform fb_pagar(); perform fb_bote_paga();
   s := v + case when c.comp = 'liga' and p_campo between 1 and 6 then 10000000 * p_campo::bigint else 0 end;
   select * into c from fb_cruce(s); hay := fb_hayPartido(c.comp); cerrado := hay and t >= fb_hora(s, fb_cierre(c.comp));
   if c.comp = 'liga' and cerrado then w := fb_vivo(v, c.dia); end if;
@@ -347,7 +389,7 @@ begin
   me := tp_auth(p_id, p_pin);
   select * into c from fb_fase(v);
   if not fb_abierto(me) or c.comp is null then return json_build_object('on', false); end if;
-  perform fb_reparto(); perform fb_al_dia(); perform fb_pagar();
+  perform fb_reparto(); perform fb_al_dia(); perform fb_pagar(); perform fb_bote_paga();
   select * into d from futbol_dia x where x.dia <= c.dia order by x.dia desc limit 1;
   select f.* into m from fb_fase(case when v < c.l then v else v - (v - c.l) + 360 end) f; -- la próxima liga en la que se puede apostar: la de hoy si no ha empezado, y si no la de mañana
   return json_build_object('on', true, 'now', clock_timestamp(), 'slot', v, 'clubes', (select json_agg(quien order by e) from fb_clubes()), 'hoy', c.dia, 'hoyl', c.l, 'hoyh', c.h,
@@ -360,6 +402,19 @@ begin
     'larga', json_build_object('slot', m.l + 26, 'dia', m.dia, 'cierra', fb_hora(m.l, 0), 'cuotas', fb_cuotas_liga(m.l), 'apuestas', fb_apuestas(m.l + 26, p_id)),
     'enjuego', case when v >= c.l and v < c.l + 26 then fb_apuestas(c.l + 26, p_id) end, -- lo apostado a la liga que se está jugando
     'historia', (select coalesce(json_agg(json_build_array(x.dia, x.liga, x.copa, x.pichichi) order by x.dia desc), '[]') from futbol_dia x where x.liga is not null));
+end $$;
+
+-- Quién lleva ahora mismo la copa y la bota de oro, para enseñarlas junto a su cara en toda la app: hasta que las gane otra persona. La bota es para quien más marca del grupo, aunque
+-- un futbolista inventado haya metido más. Si la final de hoy acaba de terminar y nadie ha hecho aún la cuenta, la hace esta llamada
+create or replace function get_copa(p_id int, p_pin text) returns json language plpgsql volatile security definer set search_path = public set jit = off as $$
+declare me players; d futbol_dia;
+begin
+  me := tp_auth(p_id, p_pin);
+  if not fb_abierto(me) or not exists (select 1 from app_config where key = 'futbol_copa') then return null; end if;
+  if exists (select 1 from futbol_dia where dia = (now() at time zone 'Europe/Madrid')::date and copa is null and now() >= fb_hora(h + 12, 222)) then perform fb_al_dia(); end if;
+  select * into d from futbol_dia where copa is not null order by dia desc limit 1;
+  return json_build_object('dia', d.dia, 'copa', (select p.name from fb_clubes() c join players p on p.id = c.quien where c.e = d.copa),
+    'bota', (select p.name from jsonb_each_text(d.goles) g join players p on p.id = g.key::int where p.id < 1000 order by g.value::int desc, md5(fb_dia(d.dia) || ':z' || p.id) limit 1));
 end $$;
 
 -- La repetición de un partido ya acabado
@@ -392,37 +447,44 @@ end $$;
 
 create or replace function futbol_apostar(p_id int, p_pin text, p_slot bigint, p_kind text, p_a int, p_b int, p_stake int) returns json
 language plpgsql security definer set search_path = public set jit = off as $$
-declare me players; c record; q numeric; v_b int := case when p_kind = 'marcador' then p_b end; tengo int; quedan int; t timestamptz;
+declare me players; c record; d futbol_dia; q numeric; v_b int := case when p_kind = 'marcador' then p_b end; tengo int; quedan int; t timestamptz;
 begin
   me := tp_auth(p_id, p_pin);
   if not fb_abierto(me) then raise exception 'El fútbol todavía no ha abierto'; end if;
   if p_stake is null or p_stake < 10 or p_stake > 100 or p_stake % 10 <> 0 then raise exception 'Se apuesta de 10 a 100, de diez en diez'; end if;
   perform pg_advisory_xact_lock(724018, p_id); -- el mismo cerrojo que el resto del casino
-  perform fb_al_dia();
+  perform fb_reparto(); perform fb_al_dia();
   t := clock_timestamp(); select * into c from fb_fase(p_slot);
   if p_kind = 'liga' then -- desde que acaba la liga anterior
     if c.comp is null or p_slot <> c.l + 26 or t >= fb_hora(c.l, 0) or t < fb_hora(c.l - 334, 0) then raise exception 'Ya no se admiten apuestas para esta liga'; end if;
     select (fb_cuotas_liga(c.l))[p_a] into q;
     if q is null and fb_cuotas_liga(c.l) is null then raise exception 'Hasta que cierre el mercado no se puede apostar a la liga'; end if;
   elsif p_kind = 'copa' then
-    if c.comp is distinct from 'gala' or t >= fb_hora(c.h + 1, 80) then raise exception 'Ya no se admiten apuestas para esta copa'; end if;
-    select d.cuotas[array_position(d.cuartos, p_a)] into q from futbol_dia d where d.dia = c.dia; -- hasta que acaba la liga no hay cuotas, y no se admite
+    v_b := case when c.comp = 'gala' then fb_bote_partes(c.h, t) end; select * into d from futbol_dia x where x.dia = c.dia;
+    if v_b is null or d.cuartos is null then raise exception 'Ya no se admiten apuestas para este bote'; end if;
+    if me.hidden then raise exception 'El bote es solo para el grupo'; end if;
+    if p_stake <> 20 then raise exception 'En el bote se entra con 20 piñitas'; end if;
+    if exists (select 1 from futbol_bets x where x.slot = p_slot and x.player_id = p_id) then raise exception 'Ya estás en el bote de hoy'; end if;
+    if not (p_a = any (d.cuartos)) or exists (select 1 from generate_series(0, least(jsonb_array_length(d.rescopa), 6) - 1) i, lateral fb_cruce(c.h + fb_copa_turno(i)) y where p_a in (y.e1, y.e2) and p_a <> (d.rescopa->i->>3)::int) then raise exception 'Ese club ya está fuera'; end if;
+    -- mientras juega no se entra con él: el resultado ya está decidido
+    if exists (select 1 from generate_series(jsonb_array_length(d.rescopa), 7) i, lateral fb_cruce(c.h + fb_copa_turno(i)) y where t >= fb_hora(c.h + fb_copa_turno(i), 80) and p_a in (y.e1, y.e2)) then raise exception 'Ese club está jugando ahora mismo: espera a que acabe'; end if;
+    q := 1; -- sin cuota: se cobra lo que toque del bote
   else -- a quién pasa de cuartos se puede apostar desde que se sabe el cuadro
     if not fb_hayPartido(c.comp) or (t < fb_hora(p_slot, 0) and not (c.comp is not distinct from 'cuartos' and p_kind = 'gana' and exists (select 1 from futbol_dia d where d.dia = c.dia and d.cuartos is not null)))
       or t >= fb_hora(p_slot, fb_cierre(c.comp)) then raise exception 'Ya no se admiten apuestas en este partido'; end if;
     select o.odds into q from fb_cuotas(p_slot) o where o.kind = p_kind and o.a = p_a and o.b is not distinct from v_b;
   end if;
   if q is null then raise exception 'Esa apuesta no se admite'; end if;
-  if p_stake * q > 1000 then raise exception 'El premio máximo es de 1.000 piñitas: apuesta un poco menos'; end if;
+  if p_kind <> 'copa' and p_stake * q > 1000 then raise exception 'El premio máximo es de 1.000 piñitas: apuesta un poco menos'; end if;
   -- en la liga cuentan juntos los siete campos de la jornada
   if (select count(*) from futbol_bets where player_id = p_id and slot in (select p_slot % 10000000 + 10000000 * k::bigint from generate_series(0, 6) k)) >= 3 then raise exception '%', case when c.comp = 'liga' and p_kind <> 'liga' then 'Como mucho, 3 apuestas por jornada' else 'Como mucho, 3 apuestas' end; end if;
   if exists (select 1 from futbol_bets x where x.slot = p_slot and x.player_id = p_id and x.kind = p_kind and x.a = p_a and x.b is not distinct from v_b) then raise exception 'Esa ya la tienes apostada'; end if;
   tengo := tp_saldo(p_id);
   if tengo < p_stake then raise exception 'No te llegan las piñitas'; end if;
-  quedan := cr_quedan(p_id);
+  quedan := case when p_kind = 'copa' then 0 else cr_quedan(p_id) end; -- el bote no lleva el 10 % de regalo: ahí la casa no pone nada
   insert into futbol_bets(slot, player_id, prueba, kind, a, b, stake, odds, regalo) values (p_slot, p_id, me.hidden, p_kind, p_a, v_b, p_stake, q, quedan > 0);
   insert into casino_mov(player_id, what, amount, detail) values (p_id, 'futbol', -p_stake, jsonb_build_object('c', p_slot));
-  return json_build_object('odds', q, 'saldo', tengo - p_stake, 'quedan', greatest(0, quedan - 1), 'apuestas', fb_apuestas(p_slot, p_id));
+  return json_build_object('odds', q, 'saldo', tengo - p_stake, 'quedan', cr_quedan(p_id), 'apuestas', fb_apuestas(p_slot, p_id));
 end $$;
 
 -- ---------- el mercado ----------
@@ -440,7 +502,7 @@ begin
   return json_build_object('on', true, 'now', clock_timestamp(), 'saldo', tp_saldo(p_id), 'ventana', case when v.n is not null then to_json(v) end, 'clubes', (select json_agg(quien order by e) from fb_clubes()), 'marcas', fb_marcas(),
     'equipos', (select json_object_agg(c.quien, (select coalesce(json_agg(json_build_object('jug', f.jug, 'clausula', f.clausula, 'nuevo', exists (select 1 from futbol_fichajes x where x.ventana = v.n and v.abierta and x.player_id = f.player_id and x.jug = f.jug)) order by array_position(fb_once(c.quien), f.jug)), '[]') from futbol_ficha f where f.player_id = c.quien)) from fb_clubes() c),
     'robos', (select coalesce(json_agg(json_build_array(player_id, de)), '[]') from futbol_fichajes where ventana = v.n and de is not null), -- quién ha robado ya en esta ventana, y a quién
-    'fichajes', (select coalesce(json_agg(json_build_object('id', x.id, 'quien', x.player_id, 'jug', x.jug, 'de', x.de, 'por', x.por, 'precio', x.precio, 'at', x.at) order by x.id desc), '[]') from (select * from futbol_fichajes order by id desc limit 20) x));
+    'fichajes', (select coalesce(json_agg(json_build_object('id', x.id, 'quien', x.player_id, 'jug', x.jug, 'de', x.de, 'por', x.por, 'precio', x.precio, 'at', x.at, 'segundo', x.segundo) order by x.id desc), '[]') from (select * from futbol_fichajes order by id desc limit 20) x));
 end $$;
 
 -- Fichar. p_de: a quién se le roba, pagando su cláusula; null, si está libre o es del grupo. p_por: quién deja el equipo para hacerle sitio
@@ -515,14 +577,14 @@ begin
   return get_club(p_id, p_pin);
 end $$;
 
--- Como en la 095, y con get_estadio en la lista
+-- Como en la 095, y con get_estadio y get_copa en la lista
 create or replace function get_varios(p_id int, p_pin text, p_que text[]) returns json
 language plpgsql volatile security definer set search_path = public set jit = off as $$
 declare f text; j json; ks text[] := '{}'; vs json[] := '{}';
 begin
   perform tp_auth(p_id, p_pin);
   foreach f in array array['get_today', 'get_teaser', 'get_live', 'get_board', 'get_messages', 'get_reactions', 'get_trophy_stats', 'get_medal_stats',
-    'get_quien', 'get_salon', 'get_marcas', 'get_mission', 'get_frase', 'get_casino', 'get_carreras', 'get_futbol', 'get_estadio', 'get_gran_premio'] loop
+    'get_quien', 'get_salon', 'get_marcas', 'get_mission', 'get_frase', 'get_casino', 'get_carreras', 'get_futbol', 'get_estadio', 'get_copa', 'get_gran_premio'] loop
     if not (f = any(p_que)) then continue; end if;
     begin
       execute format('select public.%I($1, $2)', f) into j using p_id, p_pin;
@@ -535,6 +597,6 @@ begin
 end $$;
 
 revoke all on function fb_a_turno(date, text, text), fb_hora(bigint, int), fb_copa_turno(int), fb_campo(int, int), fb_fase(bigint), fb_esCopa(text), fb_hayPartido(text), fb_cierre(text), fb_cobro(text), fb_clubes(), fb_dia(date), fb_forma(date, int), fb_orden(date), fb_par(int[], int), fb_cruce(bigint), fb_equipos(bigint), fb_goles(float8),
-  fb_ventaja(date, int, int), fb_marcadores(bigint), fb_gana(bigint, int, int), fb_cuotas(bigint), fb_tabla(date), fb_cuotas_copa(date, int[]), fb_al_dia(), fb_jornadas(date, bigint, int, int), fb_pasa(bigint), fb_marcan(bigint, int[], int[]), fb_goleo(date), fb_pagar(), fb_apuestas(bigint, int), fb_piques(date, int), fb_cuadro(date, int), fb_dibujo(bigint), fb_vivo(bigint, date), fb_nivel(int), fb_once(int), fb_estrellas(int[]), fb_fuerza(date, int, int), fb_ventanas(), fb_propios(timestamptz), fb_reparto(), fb_cuotas_liga(bigint), fb_marcas(), fb_precio(int), fb_ventana(timestamptz) from public, anon, authenticated;
-revoke all on function get_estadio(int, text, int), get_liga(int, text), get_repe(int, text, bigint), futbol_pique(int, text, text), get_club(int, text), futbol_fichar(int, text, int, int, int), futbol_clausulas(int, text, jsonb), futbol_marca(int, text, jsonb) from public;
-grant execute on function get_estadio(int, text, int), get_liga(int, text), get_repe(int, text, bigint), futbol_pique(int, text, text), get_club(int, text), futbol_fichar(int, text, int, int, int), futbol_clausulas(int, text, jsonb), futbol_marca(int, text, jsonb) to anon, authenticated;
+  fb_ventaja(date, int, int), fb_marcadores(bigint), fb_gana(bigint, int, int), fb_cuotas(bigint), fb_tabla(date), fb_al_dia(), fb_jornadas(date, bigint, int, int), fb_pasa(bigint), fb_marcan(bigint, int[], int[]), fb_goleo(date), fb_pagar(), fb_bote(bigint), fb_bote_paga(), fb_bote_partes(bigint, timestamptz), fb_segundos(), fb_apuestas(bigint, int), fb_piques(date, int), fb_cuadro(date, int), fb_dibujo(bigint), fb_vivo(bigint, date), fb_nivel(int), fb_once(int), fb_estrellas(int[]), fb_fuerza(date, int, int), fb_ventanas(), fb_propios(timestamptz), fb_reparto(), fb_cuotas_liga(bigint), fb_marcas(), fb_precio(int), fb_ventana(timestamptz) from public, anon, authenticated;
+revoke all on function get_estadio(int, text, int), get_liga(int, text), get_copa(int, text), get_repe(int, text, bigint), futbol_pique(int, text, text), get_club(int, text), futbol_fichar(int, text, int, int, int), futbol_clausulas(int, text, jsonb), futbol_marca(int, text, jsonb) from public;
+grant execute on function get_estadio(int, text, int), get_liga(int, text), get_copa(int, text), get_repe(int, text, bigint), futbol_pique(int, text, text), get_club(int, text), futbol_fichar(int, text, int, int, int), futbol_clausulas(int, text, jsonb), futbol_marca(int, text, jsonb) to anon, authenticated;

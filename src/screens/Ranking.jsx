@@ -85,7 +85,7 @@ export default function Ranking({ A, me, onGala, trofeos, goWall, pausa }) {
           <div className="podium">
             {[3, 1, 0, 2, 4].map(i => top[i] && (
               <div key={i} className={`pod p${i + 1}`}>
-                {faceSrc(top[i].name) ? <Muneco className="pod-face" name={top[i].name} /> : <div className="pod-emoji">{top[i].emoji}</div>}
+                {faceSrc(top[i].name) ? <Muneco premio className="pod-face" name={top[i].name} /> : <div className="pod-emoji">{top[i].emoji}</div>}
                 <div className="pod-name">{top[i].name}</div>
                 <div className="pod-pts">{top[i].total}</div>
                 <div className="pod-block">{MEDALS[i]}</div>

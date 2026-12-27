@@ -32,3 +32,4 @@
 .fb-marca > span b.s { font-size: 13px; } .fb-marca > span b.xs { font-size: 10.5px; }
 @media (max-width: 379px) { .fj-lista .largo { font-size: 13px; } .copa .fb-marca > span b.s, .fb-marca > span b.s { font-size: 11px; } .fb-marca > span b.xs, .copa .fb-marca > span b.xs { font-size: 9.5px; } }
 @media (max-width: 379px) { .fz-repes button span { font-size: 12.5px; } }
+.cs .fj-robo.bien { background: #14406b; }

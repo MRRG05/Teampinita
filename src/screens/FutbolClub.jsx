@@ -5,7 +5,7 @@ import { corto, quien } from '../casino'
 import Confeti from '../confeti'
 import { conEl } from '../futbol'
 import { club, setMarcas } from '../futbolClubes'
-import { BECARIO, CLAUSULA, JUGADORES, PRECIO, TOPE, TOPE_CLAUSULAS, esGente, ficha, nivelDe } from '../futbolJugadores'
+import { BECARIO, CLAUSULA, JUGADORES, PRECIO, SEGUNDO, TOPE, TOPE_CLAUSULAS, esGente, ficha, nivelDe } from '../futbolJugadores'
 import { sfx } from '../games/sfx'
 import { notify, useAtras } from '../ui'
 import { Pin } from './CasinoHoy'
@@ -56,6 +56,7 @@ export default function MiClub({ A, d, me, ahora, saldo, onDatos }) {
   const K = (id) => club(x.clubes.indexOf(id) + 1, x.clubes, d), k = K(me.id), eq = x.equipos[me.id] || [], total = suma(eq.map((f) => f.jug)), F = (j) => ficha(d, j), nombre = (j) => (esGente(j) ? quien(d, j).name : F(j).name)
   const once = [...eq, ...Array(Math.max(0, 4 - eq.length)).fill({ jug: BECARIO })], estrena = !x.marcas?.[me.id]
   const ladron = abierta && x.robos.find((r) => r[1] === me.id), perdido = ladron && x.fichajes.find((f) => f.de === me.id && f.quien === ladron[0])
+  const ultimo = !abierta && x.fichajes.find((f) => f.quien === me.id), segundo = ultimo?.segundo && ultimo // lo último que ha pasado en el club es cosa del segundo
   const hace = async (f) => { try { const r = await f(); pon(r); return r } catch (err) { notify(err.message); pedir(); return null } }
   const ficharA = async (jug, de, por) => { const r = await hace(() => A.futbolFichar(jug, de, por)); if (r) { sfx.star(); setHoja({ que: 'oficial', jug, de, precio: r.fichajes[0]?.precio }) } return !!r }
   const abre = (que) => { sfx.tap(); setHoja(que) }
@@ -65,12 +66,13 @@ export default function MiClub({ A, d, me, ahora, saldo, onDatos }) {
         <div className="fj-cab"><Escudo e={k} size={56} /><span><b>{k.name}</b><small>{total} de {TOPE} estrellas</small></span><button onClick={() => abre({ que: 'marca' })}>✏️ Cambiar</button></div>
         <div className="fj-marco"><Foto k={k} nombres={[me.name, ...once.map((f) => nombre(f.jug))]} /></div>
         {perdido && <p className="fj-robo">🏴‍☠️ <b>¡Te han robado!</b> {conEl(K(perdido.quien).name, 'El')} se lleva a {F(perdido.jug).name} y te deja {perdido.precio} piñitas.</p>}
+        {segundo && <p className="fj-robo bien">📋 <b>Tu segundo ha fichado.</b> {segundo.por ? `No fichaste a nadie, así que trae a ${F(segundo.jug).name} y deja ir a ${F(segundo.por).name}` : `Te faltaba gente, así que trae a ${F(segundo.jug).name}`}. No te cuesta nada.</p>}
         {estrena && <button className="cs-go fj-estrena" onClick={() => abre({ que: 'marca' })}>Ponle nombre y camiseta<small>{conEl(k.name, 'El')} es prestado: el tuyo lo inventas tú</small></button>}
         <div className="fj-once">
           <p><Avatar name={me.name} emoji={me.emoji} size={46} mood="happy" /><b>Tú</b><Estrellas n={nivelDe(me.id)} /><small>Capitanía</small></p>
           {once.map((f, i) => <button key={i} onClick={() => abre({ que: 'ver', jug: f.jug })}><Avatar name={nombre(f.jug)} emoji="⚽" size={46} /><b className={F(f.jug).name.length > 9 ? 'largo' : ''}>{F(f.jug).name}</b><Estrellas n={nivelDe(f.jug)} /><small>{f.jug === BECARIO ? 'Hueco libre' : esGente(f.jug) ? 'Del grupo' : f.nuevo ? 'Recién llegado' : `Cláusula ${f.clausula}`}</small></button>)}
         </div>
-        {eq.length < 4 && <p className="fl-nota fj-hueco">Te falta gente y juega el becario. {abierta ? 'Ficha a alguien antes de que cierre el mercado.' : v ? 'Podrás fichar cuando abra el mercado.' : ''}</p>}
+        {eq.length < 4 && <p className="fl-nota fj-hueco">Te falta gente y juega el becario. {abierta ? 'Si no fichas a nadie, al cerrar el mercado lo hará tu segundo con lo que quede.' : v ? 'Podrás fichar cuando abra el mercado.' : ''}</p>}
       </div>
       <div className={`cs-felt cr fb fj-merc ${abierta ? 'abierto' : ''}`}>
         <div className="cs-close"><b>🔁 Mercado de fichajes</b><span>{abierta ? `Cierra en ${falta(+new Date(v.cierra) - ahora)}` : 'Cerrado'}</span></div>
@@ -78,7 +80,7 @@ export default function MiClub({ A, d, me, ahora, saldo, onDatos }) {
         <Mercado {...{ x, d, me, K, F, nombre, eq, total, v, abierta }} saldo={saldo} onElige={(jug, de) => abre({ que: 'ficha', jug, de })} />
       </div>
       {(v || !x.fichajes.length) && <Clausulas key={eq.map((f) => `${f.jug}${f.clausula}`).join()} {...{ eq, F, nombre }} cerradas={abierta && v.robos} manda={(c) => hace(() => A.futbolClausulas(c))} />}
-      {x.fichajes.length > 0 && <div className="panel"><h3>📝 Últimos fichajes</h3>{x.fichajes.slice(0, 12).map((f) => <div key={f.id} className="cs-line"><Avatar name={nombre(f.jug)} emoji="⚽" size={34} /><span><b>{F(f.jug).name}</b><em>{f.de ? `${conEl(K(f.quien).name, 'El')} se lo quita ${conEl(K(f.de).name, 'a')}` : `${conEl(K(f.quien).name, 'Al')}`}</em></span><span className="cs-pot"><Pin n={f.precio} /></span></div>)}</div>}
+      {x.fichajes.length > 0 && <div className="panel"><h3>📝 Últimos fichajes</h3>{x.fichajes.slice(0, 12).map((f) => <div key={f.id} className="cs-line"><Avatar name={nombre(f.jug)} emoji="⚽" size={34} /><span><b>{F(f.jug).name}</b><em>{f.segundo ? `Lo ficha el segundo ${conEl(K(f.quien).name, 'de')}` : f.de ? `${conEl(K(f.quien).name, 'El')} se lo quita ${conEl(K(f.de).name, 'a')}` : `${conEl(K(f.quien).name, 'Al')}`}</em></span><span className="cs-pot">{f.segundo ? 'Gratis' : <Pin n={f.precio} />}</span></div>)}</div>}
       <Reglas />
       {hoja?.que === 'marca' && <Editor {...{ k, me, x, K }} nombres={[me.name, ...once.map((f) => nombre(f.jug))]} cerrar={() => setHoja(null)} manda={async (m) => { const r = await hace(() => A.futbolMarca(m)); if (r) { sfx.star(); setHoja(null) } }} />}
       {hoja?.que === 'ver' && <Hoja cerrar={() => setHoja(null)}><Tarjeta f={F(hoja.jug)} nombre={nombre(hoja.jug)} /></Hoja>}
@@ -170,10 +172,11 @@ function Clausulas({ eq, F, nombre, cerradas, manda }) {
 }
 
 const Reglas = () => (
-  <div className="panel rules"><h3>Las cinco reglas</h3>
+  <div className="panel rules"><h3>Las reglas</h3>
     <p><b>1. Tu club es tuyo.</b> El nombre, el escudo y la camiseta los pones tú, y los cambias cuando quieras.</p>
     <p><b>2. Sois cinco.</b> Tú, de delantera, y cuatro fichajes que no pasen de {TOPE} estrellas entre todos.</p>
     <p><b>3. Fichar es comprar.</b> Precio fijo en piñitas según las estrellas: {[1, 2, 3, 4, 5].map((n) => PRECIO[n]).join(', ')}. Quien llega ocupa el sitio de otro. La gente del grupo siempre está disponible, aunque se repita.</p>
     <p><b>4. Robar cuesta la cláusula.</b> La pone quien tiene al jugador, y se queda con las piñitas.</p>
     <p><b>5. Nadie lo roba todo.</b> En cada mercado, cada club roba a uno como mucho y pierde a uno como mucho. En el primero no se roba.</p>
+    <p><b>¿Y si no entras?</b> Tu club juega igual. Si al cerrar el mercado no has fichado a nadie, o te falta gente, ficha tu segundo entrenador: uno por mercado, gratis, de lo que quede y sin pasar de {SEGUNDO} estrellas. De ahí para arriba, hay que fichar en persona.</p>
     <p>Más estrellas dan más opciones de ganar, pero cada día cuenta mucho cómo se levante el equipo.</p></div>)

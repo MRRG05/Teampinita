@@ -62,7 +62,7 @@ export function Vitrina({ A, name, emoji, d, me = false, onWear }) {
     <div className="tr-vit">
       <div className="panel center tr-head">
         <div className="tr-id">
-          {faceSrc(name) ? <Muneco className="tr-face" name={name} /> : <div className="emoji-xl">{emoji}</div>}
+          {faceSrc(name) ? <Muneco premio className="tr-face" name={name} /> : <div className="emoji-xl">{emoji}</div>}
           <div><h2>{name} {faceSrc(name) && emoji}</h2><p className="hint">🏅 {d.count} de {d.list.length} trofeos</p></div>
         </div>
         <Level d={d} />
