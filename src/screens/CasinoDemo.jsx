@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '../caras'
 import { LUJO, TIRADAS, GRATIS, RODILLO, RODILLO_B, TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga, premioTraga } from '../casino'
+import { ajedrezDemo } from '../ajedrezDemo'
 import { blackjackDemo } from '../blackjackDemo'
 import { mesaDemo } from '../pokerDemo'
 import { DialogHost, notify } from '../ui'
@@ -90,6 +91,7 @@ function servidor(limpio) {
   const cobrarme = (n) => (n > saldo() ? fallo('No te llegan las piñitas') : n)
   const poker = mesaDemo({ ME, saldo, fallo, mover: (aparta, gana) => { yo.en_juego += aparta; yo.mesas += gana } })
   const blackjack = blackjackDemo({ ME, saldo, fallo, cuantos: +new URLSearchParams(location.search).get('gente') || 7, mover: (n) => { yo.mesas += n } })
+  const ajedrez = ajedrezDemo({ ME, gente, saldo, fallo, mover: (n) => { yo.mesas += n } })
   const get = () => structuredClone({
     on: true, rasca: boletos + extra.rasca, extra, bote, poker: poker.gente(), now: new Date().toISOString(), next: hoy < 10 ? { day: dia(hoy + 1), closes_at: medianoche() } : null, mesa: new Set(ocultas.map((b) => b.who)).size + (abiertas.length > 0),
     yo: { ...yo, saldo: saldo() }, gente, mias: abiertas,
@@ -100,7 +102,7 @@ function servidor(limpio) {
   })
   const estrenos = [], pronto = new URLSearchParams(location.search).has('pronto') // ?casino=1&pronto=1: la tragaperras aún sin su bonus
   const A = {
-    ...poker, ...blackjack,
+    ...poker, ...blackjack, ...ajedrez,
     casino: async () => get(),
     bingo: async () => ({ on: false }), carreras: async () => ({ on: false }), futbol: async () => ({ on: false }),
     estreno: async (juego) => { if (estrenos.includes(juego)) return 0; estrenos.push(juego); yo.mesas += 50; return 50 },

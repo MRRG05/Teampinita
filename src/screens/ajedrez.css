@@ -1,0 +1,28 @@
+/* Sala de ajedrez del casino. Se apoya en casino.css (retos, fichas y mesas) */
+.cs-kinds.aj-ritmos { grid-template-columns: 1fr 1fr; } .aj-ritmos button { font-size: 14px; }
+.aj-mini { flex: none; display: grid; grid-template-columns: repeat(8, 1fr); width: 84px; aspect-ratio: 1; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 2px #7a4a22; }
+.aj-mini i { display: block; background: #f6e8cb; aspect-ratio: 1; min-width: 0; } .aj-mini i.o { background: #bb8656; } .aj-mini img { display: block; width: 100%; height: 100%; }
+.aj-ficha { gap: 13px; padding: 9px 11px 9px 10px; } .aj-ficha.toca { background: #fff1c4; box-shadow: 0 0 0 2px var(--gold); } .cs-line.aj-ficha em { font: 400 18px/1.2 'Lilita', system-ui; } .aj-ficha .ir { color: var(--green); font-weight: 800; }
+.aj-marca th { padding: 2px; text-align: right; font-size: 12.5px; color: var(--muted); }
+
+.aj-show { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: space-between; color: #fff; background: radial-gradient(circle at 50% 30%, #17784b, #072a1a 80%); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); animation: dcIn .25s both; }
+.aj-show > .loading { margin: auto; } .aj-show > .btn { margin-bottom: 30px; }
+.aj-show .pk-top small { color: #cfe8d8; display: block; } .aj-son { position: relative; }
+.aj-mesa { width: min(100vw - 20px, 100dvh - 312px, 560px); min-width: 250px; }
+.aj-lado { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 9px 4px 7px; } .aj-lado > span:nth-of-type(2) { flex: 1; min-width: 0; } .aj-lado b { display: block; font: 400 18px/1.15 'Lilita', system-ui; }
+.aj-lado time { min-width: 78px; padding: 6px 11px; border-radius: 12px; background: rgba(0,0,0,.35); text-align: center; font: 400 21px/1.1 'Lilita', system-ui; font-variant-numeric: tabular-nums; } .aj-lado.corre time { background: linear-gradient(#ffe27a, #f1a91c); color: #4a2607; } .aj-lado.corre time.poco { background: #d0203a; color: #fff; }
+.aj-botin { display: flex; align-items: center; height: 20px; font-style: normal; } .aj-botin img { width: 18px; height: 19px; } .aj-botin .junto { margin-left: -9px; } .aj-botin small { margin-left: 6px; color: #ffd45a; font-weight: 800; }
+.aj-tab { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; aspect-ratio: 1; border-radius: 5px; box-shadow: 0 0 0 5px #5b3216, 0 0 0 7px #e5b13a, 0 9px 20px rgba(0,0,0,.5); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.aj-tab.toca { cursor: pointer; } .aj-tab > i { position: relative; background: #f6e8cb; aspect-ratio: 1; min-width: 0; font-style: normal; } .aj-tab > i.o { background: #bb8656; }
+.aj-tab > i.ult { background: #f7dc7e; } .aj-tab > i.o.ult { background: #d9a943; } .aj-tab > i.sel { background: #8fd19c; } .aj-tab > i.o.sel { background: #57a86b; } .aj-tab > i.jaque { background: radial-gradient(circle, #ff3b3b 20%, #ff8a7a 75%); }
+.aj-tab > i.va::after { content: ''; position: absolute; inset: 34%; border-radius: 50%; background: rgba(20,80,45,.55); } .aj-tab > i.come::after { content: ''; position: absolute; inset: 3%; border: 4px solid rgba(20,110,60,.75); border-radius: 50%; }
+.aj-tab u { position: absolute; left: 2px; top: 1px; font: 700 9.5px/1 system-ui; color: #8a5a30; text-decoration: none; } .aj-tab .o u { color: #fbeed3; } .aj-tab u.l { left: auto; top: auto; right: 2px; bottom: 1px; }
+.aj-tab > img { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; padding: .5%; pointer-events: none; transition: transform .22s ease-out; filter: drop-shadow(0 2px 1.5px rgba(0,0,0,.35)); } .aj-tab > img.lleva { z-index: 3; transition: none; filter: drop-shadow(0 9px 5px rgba(0,0,0,.4)); }
+.aj-corona { position: absolute; inset: 0; z-index: 5; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 8px; background: rgba(10,30,18,.78); } .aj-corona p { width: 100%; margin: 0 0 6px; text-align: center; font: 400 21px 'Lilita', system-ui; } .aj-corona button { width: 21%; aspect-ratio: 1; padding: 5px; border: 0; border-radius: 14px; background: #ffe9b0; } .aj-corona img { width: 100%; height: 100%; }
+.aj-pie { width: 100%; max-width: 560px; min-height: 134px; padding: 8px 12px 12px; } .aj-pie > p { min-height: 24px; margin: 14px 0 17px; text-align: center; font: 400 18px/1.25 'Lilita', system-ui; color: #cfe8d8; text-wrap: balance; } .aj-pie > p.toca { color: #ffd45a; }
+.aj-bot { display: flex; gap: 7px; } .aj-bot button { flex: 1 1 auto; min-height: 46px; padding: 0 12px; border: 0; border-radius: 14px; background: rgba(0,0,0,.35); color: #fff; font-weight: 800; font-size: 14.5px; white-space: nowrap; } .aj-bot button:nth-child(-n+2) { flex: 0 0 48px; } .aj-bot button:disabled { opacity: .4; } .aj-bot .otra { background: linear-gradient(#ffe27a, #f1a91c); color: #4a2607; }
+.aj-oferta { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; padding: 8px 10px 8px 14px; border-radius: 14px; background: #fff7ea; color: var(--ink); } .aj-oferta b { flex: 1; } .aj-oferta .btn { padding: 9px 14px; }
+.aj-fin .cv-title { font-size: 38px; } .aj-fin .rl-otra { margin-top: 8px; padding: 10px; border: 0; background: none; color: #cfe8d8; font-weight: 800; }
+@media (max-height: 640px) { .aj-mesa { width: min(100vw - 20px, 100dvh - 276px); } .aj-lado { min-height: 46px; padding: 6px 4px 5px; } .aj-pie { min-height: 120px; } }
+@media (prefers-reduced-motion: reduce) { .aj-tab > img { transition: none; } }
+@media (max-width: 350px) { .aj-bot { gap: 5px; } .aj-bot button { padding: 0 6px; font-size: 13px; } .aj-bot button:nth-child(-n+2) { flex-basis: 40px; } .aj-mini { width: 72px; } }
