@@ -20,6 +20,9 @@ El **día de juego** no es el del calendario: el 25 empieza el 24 a las 22:00. E
 
 Ensayo sin guardar nada: `/?ranking=1` y `/?muro=1`.
 
+## Copias de seguridad
+Cada noche a las 4:34 se guarda una foto de todas las tablas en el esquema `copias`, y quedan las 14 últimas (`supabase/125_copias.sql`; ahí está cómo mirar y recuperar una tabla). Admin enseña cuándo se hizo la última. Antes de una migración que cambie datos, hacer una al momento: `select copias.hacer();`. Es una copia dentro del mismo proyecto de Supabase: no cubre perder el proyecto entero.
+
 ## Lecturas agrupadas
 Lo que la app pide casi a la vez viaja en una sola petición, `get_varios(id, pin, lista)` (`supabase/041_carga_ligera.sql`). En `src/api.js`, las lecturas van con `leer('get_…')` y lo que guarda algo, con `guardar(…)`. Una lectura nueva sin más datos que id y pin hay que añadirla también a la lista de `get_varios`; si no, la app recibe «Error de conexión» cuando se pide junto a otras.
 
