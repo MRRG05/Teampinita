@@ -18,6 +18,7 @@ import { Sala } from './Cine'
 
 const GolAnuncio = lazy(() => import('./GolAnuncio'))
 export const REGALO = 50 // solo para el cartel; lo que cae lo decide el servidor (casino_estreno)
+const MAX = 3 // las que salen de una vez. Las demás se dan por vistas: son las menos importantes y siguen en su sitio
 const IMPOSTOR = Date.parse('2026-12-26T11:00:00+01:00')
 const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta <= 0 ? 'Ya se puede jugar.' : falta < 11 * 36e5 ? 'Se juega hoy desde las 11:00.' : 'Se juega mañana desde las 11:00.' }
 
@@ -41,7 +42,6 @@ const NOTICIAS = [
   { k: 'adornos', titular: 'MARCOS Y TÍTULOS NUEVOS', img: (me) => <Avatar name={me.name} emoji={me.emoji} size={42} look={{ ...lookDe(me.name), broma: null, gorro: null, marco: 'marco-dragon' }} />, t: 'Marcos y títulos nuevos', s: () => '13 marcos y 19 títulos más en la tienda, desde 30 piñitas.', ir: { sala: 'tienda', seccion: 'marco' } },
 ]
 
-const MAX = 3 // las que salen de una vez. Las demás se dan por vistas: son las menos importantes y siguen en su sitio
 const abierta = (x) => !x.desde || Date.now() >= x.desde // con hora de salida: antes de ella no se cuenta nada
 
 // prueba: la clave de una noticia, para verla en un ensayo aunque no haya llegado su hora
