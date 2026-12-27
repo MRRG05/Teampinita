@@ -27,6 +27,7 @@ import AnuncioExtras from './screens/AnuncioExtras'
 import { AvisoBroma, casinoDot, useCasino } from './screens/CasinoHoy'
 import { editorNuevo } from './screens/Editor'
 import { GAMES, STUDENT_GAMES } from './games'
+import { MuteBtn } from './games/portada'
 
 // Lo que no hace falta para pintar la primera pantalla se descarga después. Si Novedades no llega (justo se ha publicado otra versión), no se anuncia nada y ya está
 const Novedades = lazy(() => import('./screens/Novedades').catch(() => ({ default: () => null })))
@@ -263,6 +264,7 @@ function Main() {
       <header className="top">
         <img src="/logo.svg" alt="" /><span>Team Piñita</span>
         <span className="who-mini"><Avatar name={me.name} emoji={me.emoji} size={28} mood="happy" /> {me.name}</span>
+        <MuteBtn className="top-son" />
       </header>
       <main key={tab}>
         {tab !== 'muro' && <AvisoTrofeos list={nuevo} onOpen={() => setEntrega(nuevo)} />}
