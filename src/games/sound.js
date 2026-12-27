@@ -2,21 +2,20 @@
 // Sonido sintetizado con Web Audio (sin archivos), al estilo de los juegos de los alumnos (Noche de Paz).
 // sound.unlock() en el primer toque; sound.sfx.<nombre>(); sound.music(notas) para un bucle suave.
 let AC = null, master = null, musicGain = null, noiseBuf = null, musicTimer = null
-import { isMuted, isMusicOff } from './sfx'
+import { isMuted, isMusicOff, rawCtx } from './sfx'
 
 function unlock() {
   try {
-    if (!AC) {
-      AC = new (window.AudioContext || window.webkitAudioContext)()
+    AC = rawCtx() // el mismo de toda la app: el iPhone admite pocos a la vez
+    if (AC && !master) {
       master = AC.createGain(); master.gain.value = 0.7; master.connect(AC.destination)
       musicGain = AC.createGain(); musicGain.gain.value = 0.22; musicGain.connect(master)
     }
-    if (AC.state === 'suspended') AC.resume().catch(() => {})
   } catch { AC = null }
 }
 
 function tone(f, d, type = 'sine', v = 0.15, f2 = null, delay = 0, out = null) {
-  if (!AC || isMuted()) return
+  if (!AC || isMuted() || document.hidden) return
   const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain()
   o.type = type; o.frequency.setValueAtTime(f, t)
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d)
