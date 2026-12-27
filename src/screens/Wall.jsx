@@ -1,29 +1,52 @@
-import { useEffect, useRef, useState } from 'react'
-import { fmtMsgTime } from '../util'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { fmtDay, fmtTime } from '../util'
 import { Avatar, Mote } from '../caras'
 import { useLooks } from '../looks'
 import { listNames } from '../liga'
+import { corto, cortes, ganaDia, hilo, leeCita, noticias, pique as frasePique, ponCita } from '../cambios'
 import { Trofeo } from './Trofeos'
-import { MisionCard, useMision } from './Mision'
+import './movida.css'
 
 const QUICK = ['🔥', '😂', '🤡', '👑', '🧑‍🍳', '🪨 carbón pa ti', 'GG', 'Mañana os reviento']
 const REACTS = ['❤️', '😂', '🔥', '👏', '😱', '🤡']
-export default function Wall({ A, me, trofeos }) {
-  const [mision, loadMision] = useMision(A, 30000)
-  const [msgs, setMsgs] = useState([])
-  const [text, setText] = useState('')
+const madrid = (at) => new Date(at).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
+const rotulo = (d) => (d === madrid(Date.now()) ? 'Hoy' : d === madrid(Date.now() - 86400000) ? 'Ayer' : fmtDay(d))
+
+// pique: mensaje empezado desde el ranking; se deja escrito para acabarlo aquí
+export default function Wall({ A, me, trofeos, pique, onPique, goRanking }) {
+  const [msgs, setMsgs] = useState(null)
+  const [text, setText] = useState(pique || '')
   const [err, setErr] = useState('')
   const [reacts, setReacts] = useState([]) // { m: mensaje, e: emoji, name, mine }
   const [open, setOpen] = useState(null) // mensaje con el selector abierto
+  const [cita, setCita] = useState(null) // mensaje al que se contesta
+  const [liga, setLiga] = useState(null) // { cs: actualizaciones del ranking, era: de quién ha sido cada día }
+  const [visto] = useState(() => A.ensayo?.visto ?? (+localStorage.getItem('tp_wall_seen') || 0)) // hasta dónde había leído al entrar
   const looks = useLooks() // colores de mensaje de la tienda
-  const end = useRef(null)
+  const caja = useRef(null), campo = useRef(null), abajo = useRef(true), nPique = useRef(0)
   const loadReacts = () => A.reactions().then((r) => setReacts(Array.isArray(r) ? r : [])).catch(() => {})
-  const load = () => A.messages().then(m => { setMsgs(m); setErr(''); localStorage.setItem('tp_wall_seen', String(m.reduce((a, x) => Math.max(a, x.id), 0))) }).catch(e => setErr(e.message))
+  const load = () => A.messages().then(m => { setMsgs(m); setErr(''); if (!A.ensayo) localStorage.setItem('tp_wall_seen', String(m.reduce((a, x) => Math.max(a, x.id), 0))) }).catch(e => setErr(e.message))
+  // Las noticias salen del ranking. Si no llega, el muro funciona igual, sin ellas
+  const loadLiga = () => Promise.resolve().then(() => Promise.all([A.board(), A.live().catch(() => null), A.today().catch(() => null)])).then(([b, live, t]) => {
+    const era = Object.fromEntries(b.days.map((d) => [d.day, d.honoree]))
+    if (t?.today) era[t.today.day] = t.today.honoree
+    const gala = A.ensayo ? 'final' : localStorage.getItem('tp_gala_seen') || '' // quien no ha visto la última gala no se entera aquí de quién ha ganado
+    setLiga({ cs: cortes(b, live).filter((c) => c.day !== b.days[0] || !c.day || gala >= c.day.day), era })
+  }).catch(() => {})
   useEffect(() => { const all = () => { load(); loadReacts() }; all(); const i = setInterval(() => document.visibilityState === 'visible' && all(), 8000); return () => clearInterval(i) }, [])
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs.length])
+  useEffect(() => { loadLiga(); const i = setInterval(() => document.visibilityState === 'visible' && loadLiga(), 300000); return () => clearInterval(i) }, [])
+  useEffect(() => { if (pique) { onPique?.(); campo.current?.focus() } }, [])
+
+  const items = useMemo(() => hilo(msgs || [], liga?.cs || [], liga?.era || {}), [msgs, liga])
+  const nuevo = visto ? items.find((x) => x.tipo === 'msg' && x.m.id > visto && !x.m.mine)?.k : null // el primero sin leer
+  const ultima = items.findLast?.((x) => x.tipo === 'noticia')?.k
+  // Baja solo si ya se estaba abajo: quien sube a leer lo de antes no pierde el sitio
+  const baja = () => { const c = caja.current; if (c) c.scrollTop = c.scrollHeight }
+  useLayoutEffect(() => { if (abajo.current) baja() }, [items, reacts, cita, open])
+
   async function send(body) {
     const b = (body ?? text).trim(); if (!b) return
-    try { await A.post(b); setText(''); load() } catch (e) { setErr(e.message) }
+    try { await A.post(body == null && cita ? ponCita(cita, b).slice(0, 500) : b); if (body == null) { setText(''); setCita(null) } abajo.current = true; load() } catch (e) { setErr(e.message) }
   }
   async function react(m, e) {
     const had = reacts.find((r) => r.m === m && r.mine)?.e === e
@@ -32,40 +55,88 @@ export default function Wall({ A, me, trofeos }) {
     try { await A.react(m, had ? null : e) } catch (x) { setErr(x.message) }
     loadReacts()
   }
-  return (
-    <div className="wall">
-      <MisionCard bar A={A} me={me} data={mision} reload={loadMision} />
-      <div className="panel msgs">
-        <h3>💬 Muro de piques</h3>
-        {msgs.length === 0 && <p className="hint">Nadie ha dicho nada todavía. Rompe el hielo… 🧊</p>}
-        {msgs.length > 0 && reacts.length === 0 && <p className="hint" style={{ marginTop: 0 }}>Toca un mensaje para reaccionar.</p>}
-        {msgs.map((m, i) => {
-          const same = i + 1 < msgs.length && msgs[i + 1].name === m.name // la cara, solo en el último de una tanda
-          const rs = reacts.filter((r) => r.m === m.id), mineR = rs.find((r) => r.mine)?.e, kinds = [...new Set(rs.map((r) => r.e))]
-          return (
-            <div key={m.id} className={`msg-row ${same ? 'same' : ''} ${m.mine ? 'mine' : ''}`}>
-              {!m.mine && <Avatar name={m.name} emoji={m.emoji} size={36} badge />}
-              <div className="msg-col">
-              {open === m.id && <div className="rx-pick">{REACTS.map((e) => <button key={e} className={mineR === e ? 'on' : ''} aria-label={`Reaccionar con ${e}`} onClick={() => react(m.id, e)}>{e}</button>)}</div>}
-              <div className={`msg ${m.mine ? 'mine' : ''} ${rs.length ? 'has' : ''} mb-${looks[m.name]?.muro || 'no'}`} role="button" tabIndex={0} aria-label="Reaccionar" onClick={() => setOpen(open === m.id ? null : m.id)}>
-                {!m.mine && msgs[i - 1]?.name !== m.name && <div className="msg-who">{m.name}{trofeos?.[m.name]?.wear && <Trofeo t={trofeos[m.name].wear} size={19} label />}<Mote name={m.name} /></div>}
-                <div className="msg-body">{m.body}</div>
-                <div className="msg-time">{fmtMsgTime(m.created_at)}</div>
-              </div>
-              {rs.length > 0 && <div className="rx-chips">{kinds.map((e) => <button key={e} className={`rx-chip ${mineR === e ? 'on' : ''}`} onClick={() => react(m.id, e)}>{e} {rs.filter((r) => r.e === e).length}</button>)}</div>}
-              {open === m.id && rs.length > 0 && <div className="rx-who">{kinds.map((e) => `${e} ${listNames(rs.filter((r) => r.e === e).map((r) => (r.mine ? 'Tú' : r.name.split(' ')[0])))}`).join(' · ')}</div>}
-              </div>
+  const contesta = (m) => { setCita(m); setOpen(null); campo.current?.focus() }
+  const picar = (c) => { setText(frasePique(c, me, nPique.current++)); setCita(null); campo.current?.focus() }
+
+  const pinta = (x, i) => {
+    if (x.tipo === 'apuestas') return <Apuestas key={x.k} x={x} />
+    if (x.tipo === 'noticia') return <Noticia key={x.k} c={x.c} onPicar={x.k === ultima && me ? () => picar(x.c) : null} goRanking={x.k === ultima ? goRanking : null} />
+    const m = x.m, sig = items[i + 1], ant = items[i - 1]
+    const same = sig?.tipo === 'msg' && sig.m.name === m.name && madrid(sig.at) === madrid(x.at) // la cara, solo en el último de una tanda
+    const primero = !(ant?.tipo === 'msg' && ant.m.name === m.name)
+    const rs = reacts.filter((r) => r.m === m.id), mineR = rs.find((r) => r.mine)?.e, kinds = [...new Set(rs.map((r) => r.e))], q = leeCita(m.body)
+    return (
+      <div key={m.id} className={`msg-row ${same ? 'same' : ''} ${m.mine ? 'mine' : ''}`}>
+        {!m.mine && <Avatar name={m.name} emoji={m.emoji} size={36} badge />}
+        <div className="msg-col">
+          {open === m.id && <div className="rx-pick">{REACTS.map((e) => <button key={e} className={mineR === e ? 'on' : ''} aria-label={`Reaccionar con ${e}`} onClick={() => react(m.id, e)}>{e}</button>)}<button className="rx-cita" onClick={() => contesta(m)}>Contestar</button></div>}
+          <div className="msg-fila">
+            <div className={`msg ${m.mine ? 'mine' : ''} ${rs.length ? 'has' : ''} mb-${looks[m.name]?.muro || 'no'}`} role="button" tabIndex={0} aria-label="Reaccionar o contestar" onClick={() => setOpen(open === m.id ? null : m.id)}>
+              {!m.mine && primero && <div className="msg-who">{m.name}{trofeos?.[m.name]?.wear && <Trofeo t={trofeos[m.name].wear} size={19} label />}<Mote name={m.name} /></div>}
+              {q.a && <div className="msg-cita"><b>{q.a}</b> {q.cita}</div>}
+              <div className="msg-body">{q.body}</div>
+              <div className="msg-time">{fmtTime(m.created_at)}</div>
             </div>
-          )
-        })}
-        <div ref={end} />
+            {!m.mine && <button className="rx-mas" aria-label={`Reaccionar al mensaje de ${m.name}`} onClick={() => setOpen(open === m.id ? null : m.id)}><Carita /></button>}
+          </div>
+          {rs.length > 0 && <div className="rx-chips">{kinds.map((e) => <button key={e} className={`rx-chip ${mineR === e ? 'on' : ''}`} onClick={() => react(m.id, e)}>{e} {rs.filter((r) => r.e === e).length}</button>)}</div>}
+          {open === m.id && rs.length > 0 && <div className="rx-who">{kinds.map((e) => `${e} ${listNames(rs.filter((r) => r.e === e).map((r) => (r.mine ? 'Tú' : corto(r.name))))}`).join(' · ')}</div>}
+        </div>
+      </div>
+    )
+  }
+  let dia = null
+  return (
+    <div className="wall mu">
+      <div className="panel mu-panel">
+        <h3>💬 Muro de piques</h3>
+        <div className="mu-caja" ref={caja} onScroll={(e) => { const c = e.currentTarget; abajo.current = c.scrollHeight - c.scrollTop - c.clientHeight < 60 }}>
+          {msgs && items.length === 0 && <p className="hint">Nadie ha dicho nada todavía. Rompe el hielo… 🧊</p>}
+          {items.map((x, i) => {
+            const d = madrid(x.at), otro = d !== dia; dia = d
+            return [otro && <div key={`d${d}`} className="mu-dia"><span>{rotulo(d)}</span></div>, x.k === nuevo && <div key="nuevo" className="mu-dia nuevo"><span>Nuevo desde tu última visita</span></div>, pinta(x, i)]
+          })}
+        </div>
       </div>
       {err && <div className="err">{err}</div>}
-      <div className="quick">{QUICK.map(q => <button key={q} className="chip" onClick={() => send(q)}>{q}</button>)}</div>
+      {cita ? <div className="mu-cita"><span>Contestas a <b>{corto(cita.name)}</b>: {leeCita(cita.body).body}</span><button aria-label="No contestar" onClick={() => setCita(null)}>✕</button></div>
+        : <div className="quick">{QUICK.map(q => <button key={q} className="chip" onClick={() => send(q)}>{q}</button>)}</div>}
       <form className="composer" onSubmit={e => { e.preventDefault(); send() }}>
-        <input value={text} maxLength={500} onChange={e => setText(e.target.value)} placeholder="Escribe algo…" />
+        <input ref={campo} value={text} maxLength={cita ? 400 : 500} onChange={e => setText(e.target.value)} placeholder={cita ? `Contesta a ${corto(cita.name)}…` : 'Escribe algo…'} />
         <button className="btn primary">Enviar</button>
       </form>
+    </div>
+  )
+}
+
+const Carita = () => <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M20.4 10.5A8.6 8.6 0 1 1 13 3.5" /><path d="M8 14.2c1.8 2.3 5.6 2.3 7.4 0" /><path d="M8.8 9.6v.1M14.6 9.6v.1" strokeWidth="2.8" /><path d="M19.2 2v5.6M16.4 4.8H22" /></svg>
+
+// Todas las apuestas de un día en una tarjeta
+function Apuestas({ x }) {
+  const bien = x.por.filter((p) => p.ok).flatMap((p) => p.gente)
+  return (
+    <div className="mu-card ap">
+      <b>🔮 {x.era ? `Era el día de ${x.era}` : '¿De quién es el próximo día?'}</b>
+      <div className="ap-lista">
+        {x.por.map((p) => <div key={p.name} className={p.ok ? 'ok' : ''}>
+          <Avatar name={p.name} emoji="🎄" size={34} mood={p.ok ? 'happy' : 'idle'} /><span>{corto(p.name)}</span>
+          <i>{p.gente.map((g) => <Avatar key={g.name} name={g.name} emoji={g.emoji} size={24} />)}</i><b>{p.gente.length}</b>
+        </div>)}
+      </div>
+      <small>{x.era ? (bien.length ? `${bien.length === 1 ? 'Acierta' : 'Aciertan'} ${listNames(bien.map((g) => (g.mine ? 'tú' : corto(g.name))))}` : 'No acierta nadie') : `${x.n} ${x.n === 1 ? 'apuesta' : 'apuestas'}. Se sabrá cuando se abra el día.`}</small>
+    </div>
+  )
+}
+
+// Lo que ha pasado en la liga: la gala de cada noche y la última actualización del ranking
+function Noticia({ c, onPicar, goRanking }) {
+  const g = c.day && ganaDia(c.day), ns = noticias(c, g ? 2 : 3)
+  return (
+    <div className="mu-card no">
+      <small>{c.vivo ? `Ranking de las ${fmtTime(c.at)}` : `La gala del ${fmtDay(c.day.day).split(' de ')[0].toLowerCase()}`}</small>
+      {g && <p><Avatar name={g[0].name} emoji={g[0].emoji} size={34} mood="happy" /><span>🏆 {listNames(g.map((p) => corto(p.name)))} {g.length > 1 ? 'ganan' : 'gana'} la jornada con {g[0].total} puntos</span></p>}
+      {ns.map((n) => <p key={n.icon}><Avatar name={n.who} emoji="🎄" size={34} mood={n.icon === '🪂' ? 'idle' : 'happy'} /><span>{n.icon} {n.t}</span></p>)}
+      {(onPicar || goRanking) && <div className="mu-btns">{onPicar && <button className="btn small primary" onClick={onPicar}>Picar</button>}{goRanking && <button className="btn small" onClick={goRanking}>Ver el ranking</button>}</div>}
     </div>
   )
 }

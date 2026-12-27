@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { MEDALS, fmtShort, fmtTime } from '../util'
 import { Avatar, Mote, Muneco, faceSrc } from '../caras'
 import { moves } from '../liga'
@@ -7,9 +7,14 @@ import Medallas from './Medallas'
 import Compartir from './Compartir'
 import { RankingTapado } from './Hype'
 import { useServerNow } from './Candado'
+import { cortes, pique } from '../cambios'
+import { Movida, Subida, useAdelantos } from './Movida'
 import { Trofeo, TrofeosRanking } from './Trofeos'
 
-export default function Ranking({ A, me, onGala, trofeos }) {
+// Última actualización que se ha visto moverse en este móvil
+const VISTA = { get: () => localStorage.getItem('tp_rk_vista'), set: (k) => localStorage.setItem('tp_rk_vista', k) }
+
+export default function Ranking({ A, me, onGala, trofeos, goWall, pausa }) {
   const [b, setB] = useState(null)
   const [err, setErr] = useState('')
   const [share, setShare] = useState(false)
@@ -34,6 +39,19 @@ export default function Ranking({ A, me, onGala, trofeos }) {
     document.addEventListener('visibilitychange', go)
     return () => { clearTimeout(t); document.removeEventListener('visibilitychange', go) }
   }, [live])
+  // Lo que ha cambiado en la última actualización. La primera vez que se ve, las filas se adelantan a la vista (y a quien ha subido se le celebra).
+  const c = useMemo(() => (b && live?.state !== 'tapado' ? cortes(b, live)[0] : null), [b, live])
+  const tabla = useRef(null), clave = c?.key
+  const [subo, setSubo] = useState(null)
+  const [toca, setToca] = useState('')
+  useEffect(() => {
+    if (!c || pausa || view !== 'puntos' || (!A.ensayo && VISTA.get() === clave)) return
+    if (!A.ensayo) VISTA.set(clave)
+    const yo = c.list.find((p) => p.name === me.name)
+    if (yo?.d > 0 && yo.total > 0) setSubo(yo); else setToca(clave)
+  }, [clave, view, pausa])
+  useAdelantos(tabla, c?.list, toca.startsWith(clave) && view === 'puntos' ? toca : '')
+  const otra = () => { setToca(`${clave}·${Date.now()}`); tabla.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
   if (err) return <div className="panel err">{err}</div>
   if (!b) return <div className="loading">Cargando…</div>
   const vivo = live?.state === 'vivo', tapado = live?.state === 'tapado'
@@ -73,11 +91,12 @@ export default function Ranking({ A, me, onGala, trofeos }) {
         </div>}
         {share && <Compartir b={b} onClose={() => setShare(false)} />}
       </div>
+      {started && c && <Movida c={c} me={me} onOtra={otra} onPicar={goWall && (() => goWall(pique(c, me)))} />}
       <div className="panel">
-        <table className="rank">
+        <table className="rank rk-mv">
           {vivo ? <thead><tr><th>#</th><th></th><th className="num">Pts</th><th className="num">Hoy</th><th className="num" title="Juegos de hoy jugados">🎮</th></tr></thead>
             : <thead><tr><th>#</th><th></th><th className="num">Pts</th><th className="num" title="Juegos ganados (1º puesto)">🥇</th><th className="num" title="Días jugados">🎮</th><th className="num" title="Preguntas del trivial acertadas">❓</th></tr></thead>}
-          <tbody>
+          <tbody ref={tabla}>
             {r.map((p, i) => (
               <tr key={p.id} className={`${gift(p, i) ? 'rk-gift' : ''} ${p.id === me.id ? 'me' : ''}`}>
                 <td>{!started || !p.total ? '—' : i < 5 ? MEDALS[i] : i + 1}</td>
@@ -92,6 +111,7 @@ export default function Ranking({ A, me, onGala, trofeos }) {
         {vivo && <p className="hint">Los puntos de hoy pueden subir o bajar según vayan jugando los demás. El trivial se suma en la gala.</p>}
         <p className="hint">🎁 La liga acaba el 6 de enero y los 5 primeros se llevan regalo. Empate: gana quien tenga más juegos ganados (🥇).</p>
       </div></>}
+      {subo && <Subida yo={subo} onClose={() => { setSubo(null); setToca(clave) }} />}
       <Medallas A={A} b={b} me={me} />
       <div className="panel rules">
         <h3>¿Cómo se puntúa?</h3>

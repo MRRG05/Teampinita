@@ -13,6 +13,13 @@ Cada día: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 … hasta 1. 
 
 El **día de juego** no es el del calendario: el 25 empieza el 24 a las 22:00. En la base de datos, `tp_dia(momento)`, `tp_abre(día)` y `tp_today()` (`supabase/030_horario_22.sql`); en la app, `diaJuego()` (`src/util.js`). Usarlas siempre que algo vaya «por días».
 
+## Ranking que se mueve y muro
+`src/cambios.js` saca de `get_board` y `get_live` qué ha cambiado en cada actualización (quién sube, a quién adelanta, quién entra en la zona de regalo). No guarda nada ni toca la base de datos.
+- Ranking (`src/screens/Movida.jsx`): la primera vez que se ve cada actualización en un móvil (`tp_rk_vista`), las filas salen donde estaban y se adelantan a la vista. A quien ha subido se le celebra a pantalla completa.
+- Muro (`src/screens/Wall.jsx`): entre los mensajes salen las noticias de la liga. Las apuestas de «¿de quién es el próximo día?» siguen siendo mensajes sueltos en la base de datos, pero se juntan en una tarjeta por día y no encienden el punto rojo. Contestar a alguien guarda la cita en la primera línea del propio mensaje (`ponCita` y `leeCita`).
+
+Ensayo sin guardar nada: `/?ranking=1` y `/?muro=1`.
+
 ## Lecturas agrupadas
 Lo que la app pide casi a la vez viaja en una sola petición, `get_varios(id, pin, lista)` (`supabase/041_carga_ligera.sql`). En `src/api.js`, las lecturas van con `leer('get_…')` y lo que guarda algo, con `guardar(…)`. Una lectura nueva sin más datos que id y pin hay que añadirla también a la lista de `get_varios`; si no, la app recibe «Error de conexión» cuando se pide junto a otras.
 
