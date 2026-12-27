@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { api, authed, loadSession, saveSession } from './api'
+import { perezoso } from './perezoso'
 import { DialogHost, usePlayingNow } from './ui'
 import { Hackeo, useHackeo } from './hackeo'
 import { Avatar } from './caras'
@@ -30,7 +31,8 @@ import { GAMES, STUDENT_GAMES } from './games'
 // Lo que no hace falta para pintar la primera pantalla se descarga después. Si Novedades no llega (justo se ha publicado otra versión), no se anuncia nada y ya está
 const Novedades = lazy(() => import('./screens/Novedades').catch(() => ({ default: () => null })))
 const Admin = lazy(() => import('./screens/Admin'))
-const Casino = lazy(() => import('./screens/Casino'))
+const traeCasino = () => import('./screens/Casino')
+const Casino = perezoso(traeCasino)
 const CasinoDemo = lazy(() => import('./screens/CasinoDemo')) // ensayo con datos inventados: /?casino=1 (o /?muneco=1, directo al editor del muñeco, y /?blackjack=1, /?poker=1 o /?ajedrez=1, a esas mesas)
 const FutbolDemo = lazy(() => import('./screens/FutbolDemo')) // ensayo con datos inventados: /?futbol=1
 const CarrerasDemo = lazy(() => import('./screens/CarrerasDemo')) // ensayo con datos inventados: /?carreras=1
@@ -207,6 +209,8 @@ function Main() {
   const [ir, setIr] = useState(null) // sala en la que se entra: { sala, victima }
   const [irSalon, setIrSalon] = useState(null) // lo que se abre al entrar en el Salón: { day, slot }, { impostor } o { lobo }
   const goCasino = (x) => { setIr(x); setTab('casino') }
+  // Con «Hoy» ya en pantalla, el casino se va descargando solo: al entrar, abre al momento
+  useEffect(() => { if (!casino) return; const t = setTimeout(() => traeCasino().catch(() => {}), 4000); return () => clearTimeout(t) }, [!!casino])
 
   // Puntos rojos en las pestañas: "Hoy" si te queda algo por jugar y "Muro" si hay mensajes nuevos
   useEffect(() => {
