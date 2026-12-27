@@ -7,18 +7,20 @@ import { musica } from './musica'
 import { bustSrc } from './paulaArt'
 
 // El psicotécnico de Pablo (psicólogo reconvertido en informático, opos aprobadas, fumador).
-// 4 fases de 55/55/40/55 s (≈3,5 min): series psicotécnicas, luces en binario, test de Stroop
-// y examen final mezclado con el humo del cigarro de Pablo tapando la hoja.
+// 5 fases de 55/55/40/50/55 s (≈4,5 min): series psicotécnicas, luces en binario, test de Stroop,
+// la mesa de Pablo (memoria: un elfo le quita o le pone algo) y examen final mezclado con el humo del cigarro de Pablo tapando la hoja.
 // Acierto +100 (+20 por racha, máx. +200), fallo −50. Humo apartado +10.
 // Al final, la puntuación se traduce en "nota de la oposición" (sobre 10).
 // Cada prueba con su tiempo: las de pensar (series, binario, final) más largas; el Stroop va a toda prisa
-const TIMES = [55, 55, 40, 55]
+const TIMES = [55, 55, 40, 50, 55]
 const PHASES = [
   { key: 'series', icon: '🧩', name: 'Series psicotécnicas', desc: '¿Qué viene después?', say: 'Empezamos con lo clásico de las opos.' },
   { key: 'bin', icon: '💡', name: 'Luces en binario', desc: 'Cada bombilla vale lo que pone debajo', say: 'Ahora que soy informático… ¡binario!' },
   { key: 'stroop', icon: '🎨', name: 'Test de Stroop', desc: 'Toca el COLOR de la tinta, no lo que pone', say: 'Esto sí es de psicólogo de verdad.' },
+  { key: 'mesa', icon: '👀', name: 'La mesa de Pablo', desc: 'Memorízala: un elfo la va a tocar', say: 'Voy a por un café. Ojo con mi mesa, ¿eh?' },
   { key: 'final', icon: '📝', name: 'Examen final', desc: 'De todo un poco… con humo 🚬', say: 'Salgo a fumar… bueno, fumo aquí mismo.' },
 ]
+const FIN = PHASES.length - 1
 const GOOD = ['Interesante… 🧐', 'Buena capacidad de abstracción', 'Eso es de APTO', 'Tienes alma de funcionario', 'Me gusta tu perfil 👌', 'Anoto: "resolutivo" ✍️', '¡Plaza, plaza!']
 const BAD = ['Eso lo trabajamos en terapia', '¿Y cómo te hace sentir eso?', 'Respira hondo…', 'Ese fallo dice mucho de ti', 'Anoto: "impulsivo" ✍️', 'Hay que estudiar más, ¿eh?', 'Así no se aprueban opos']
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -26,6 +28,8 @@ const EMO = ['🎄', '🎁', '⭐', '🔔', '🍪', '⛄', '🦌', '🕯️']
 const COL = [
   { n: 'ROJO', c: '#e8333f' }, { n: 'VERDE', c: '#1fae5b' }, { n: 'AZUL', c: '#2f6fe8' }, { n: 'AMARILLO', c: '#f2b705' },
 ]
+// Lo que puede haber en la mesa de Pablo. Que ninguno se confunda con otro de un vistazo
+const COSAS = ['☕', '🚬', '💻', '🖨️', '📎', '✏️', '📓', '🔑', '📱', '🧠', '🛋️', '🎧', '🔋', '🎁', '🍪', '🎅', '🧦', '🔔', '🥐', '🍬', '🧮', '⏰', '🌵', '🍍', '🔍', '✂️']
 const BULB = ['#ff4d5e', '#ffd23d', '#4dd4ff', '#62e88a', '#c77dff']
 
 function numOpts(rng, r, spread) {
@@ -91,12 +95,28 @@ function makeStroop(rng, lvl, final) {
   return { type: 'stroop', w, ink, rule, ans: rule === 'ink' ? ink : w, opts: rng.shuffle([0, 1, 2, 3]) }
 }
 
+// falta: tres opciones son cosas que nunca han estado en la mesa, así que no se saca por descarte mirando lo que queda
+function makeMesa(rng, lvl) {
+  const n = Math.min(8, 4 + Math.floor((lvl + 1) / 2)), pool = rng.shuffle([...COSAS])
+  const antes = pool.slice(0, n), k = rng.int(0, n - 1), mode = lvl === 0 || rng.next() < 0.5 ? 'falta' : 'nuevo'
+  const mira = 900 + n * 330
+  if (mode === 'falta') {
+    let luego = antes.map((x, i) => (i === k ? null : x))
+    if (lvl >= 3) luego = rng.shuffle(luego)
+    return { type: 'mesa', mode, antes, luego, mira, ans: antes[k], opts: rng.shuffle([antes[k], ...pool.slice(n, n + 3)]) }
+  }
+  let luego = antes.map((x, i) => (i === k ? pool[n] : x)) // el elfo cambia una cosa por otra
+  if (lvl >= 4) luego = rng.shuffle(luego)
+  return { type: 'mesa', mode, antes, luego, mira, ans: pool[n], opts: [] }
+}
+
 function makeQ(rng, ph, n) {
   if (ph === 0) return makeSeries(rng, n)
   if (ph === 1) return makeBin(rng, n)
   if (ph === 2) return makeStroop(rng, n, false)
-  const t = rng.pick(['series', 'series', 'bin', 'stroop'])
-  return t === 'series' ? makeSeries(rng, 7 + n) : t === 'bin' ? makeBin(rng, 6 + n) : makeStroop(rng, 9, true)
+  if (ph === 3) return makeMesa(rng, n)
+  const t = rng.pick(['series', 'series', 'bin', 'stroop', 'mesa'])
+  return t === 'mesa' ? makeMesa(rng, 3) : t === 'series' ? makeSeries(rng, 7 + n) : t === 'bin' ? makeBin(rng, 6 + n) : makeStroop(rng, 9, true)
 }
 
 // Pablo en chibi (sin rasgos reales): sudadera de informático, libreta de psicólogo y su cigarro
@@ -168,7 +188,7 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
   const [smoke, setSmoke] = useState([])
   const [end, setEnd] = useState(null)
   const pending = useRef(null)
-  const S = useRef({ score: 0, ok: [0, 0, 0, 0], ko: 0, best: 0, streak: 0, per: [0, 0, 0, 0], taps: 0, puffs: 0 })
+  const S = useRef({ score: 0, ok: PHASES.map(() => 0), ko: 0, best: 0, streak: 0, per: PHASES.map(() => 0), taps: 0, puffs: 0 })
 
   useEffect(() => {
     if (!started) return
@@ -186,7 +206,7 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
 
   // Fase final: el humo de Pablo va tapando la hoja
   useEffect(() => {
-    if (ph !== 3 || intro || end) return
+    if (ph !== FIN || intro || end) return
     let id = 1, timer
     const r = smokeRng.current
     const spawn = () => {
@@ -200,9 +220,9 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
 
   const PT = TIMES[ph]
   const left = useCountdown(PT, started && !intro && !end, () => {
-    if (ph < 3) { setPh(ph + 1); return }
+    if (ph < FIN) { setPh(ph + 1); return }
     const s = S.current
-    const nota = Math.min(10, s.score / 1700)
+    const nota = Math.min(10, s.score / 1900)
     const apto = nota >= 5
     setEnd({
       total: s.score,
@@ -226,7 +246,7 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
     }
     s.per[ph] += s.score - before
     setScore(s.score); setStreak(s.streak); setFlash({ ok, x, y, pick })
-    pending.current = setTimeout(() => { setFlash(null); setN(n + 1); setQ(makeQ(rng.current, ph, n + 1)); setLit(0); s.taps = 0 }, ok ? 260 : 650)
+    pending.current = setTimeout(() => { setFlash(null); setN(n + 1); setQ(makeQ(rng.current, ph, n + 1)); setLit(0); s.taps = 0 }, ok ? 260 : q.type === 'mesa' ? 1000 : 650)
   }
 
   function choose(v, i) {
@@ -248,14 +268,14 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
 
   function blow(id) {
     setSmoke(s => s.filter(p => p.id !== id))
-    S.current.score += 10; S.current.puffs++; S.current.per[3] += 10; setScore(S.current.score)
+    S.current.score += 10; S.current.puffs++; S.current.per[FIN] += 10; setScore(S.current.score)
     sfx.splash()
   }
 
   if (!started) return (
-    <Ready title={theme.gameName || `El psicotécnico de ${name}`} icon={<Pablo mood="good" big />} variant="office" music="estudio" cover={{ bg: despacho(), heroes: [{ src: bustSrc('pablo', 'happy'), h: 98 }], tint: ['#9ff2d8', '#23558f'], by: `El juego de ${name}`, time: '3:30 min', props: ['🧠', '💡', '📋'] }} onGo={() => setStarted(true)}>
+    <Ready title={theme.gameName || `El psicotécnico de ${name}`} icon={<Pablo mood="good" big />} variant="office" music="estudio" cover={{ bg: despacho(), heroes: [{ src: bustSrc('pablo', 'happy'), h: 98 }], tint: ['#9ff2d8', '#23558f'], by: `El juego de ${name}`, time: '4:20 min', props: ['🧠', '💡', '📋'] }} onGo={() => setStarted(true)}>
       <p>{name} (psicólogo, ahora informático y con plaza 😎) es el tribunal de tu oposición navideña.</p>
-      <p><b>4 pruebas (unos 3 minutos y medio)</b>: series, binario con bombillas, test de Stroop y examen final… con humo.</p>
+      <p><b>5 pruebas (algo más de 4 minutos)</b>: series, binario con bombillas, test de Stroop, la mesa de {name} y examen final… con humo.</p>
       <p>Acierto <b>+100</b> y extra por racha 🔥. Fallo <b>−50</b>. Al final, tu nota.</p>
     </Ready>
   )
@@ -265,7 +285,7 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
   const curSum = lit
   return (
     <Scene variant="office" back={despacho()}>
-      <HUD left={intro ? PT : left} score={score} extra={streak >= 2 ? <span className="pill fire">🔥 x{streak}</span> : <span className="pill">{ph + 1}/4 · #{n + 1}</span>} />
+      <HUD left={intro ? PT : left} score={score} extra={streak >= 2 ? <span className="pill fire">🔥 x{streak}</span> : <span className="pill">{ph + 1}/{PHASES.length} · #{n + 1}</span>} />
       <Cig frac={(intro ? PT : left) / PT} />
       <div className="ps-tribunal">
         <div className="ps-seat">
@@ -274,7 +294,7 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
         </div>
         <div className="ps-bubble" key={say.id}><small>{name.toUpperCase()} · TRIBUNAL</small>{say.t}</div>
       </div>
-      {intro && !end ? <div className="lvl-intro ps-intro"><div className="ps-intro-ico">{P.icon}</div><small>PRUEBA {ph + 1} DE 4</small>{P.name}<span>{P.desc}</span></div> : (
+      {intro && !end ? <div className="lvl-intro ps-intro"><div className="ps-intro-ico">{P.icon}</div><small>PRUEBA {ph + 1} DE {PHASES.length}</small>{P.name}<span>{P.desc}</span></div> : (
         <div className="ps-main">
           <Wall />
           {q.type === 'series' && <>
@@ -310,6 +330,7 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
             </Card>
             <Opts q={q} flash={flash} picked={picked} onPick={choose} render={(o) => COL[o].n} stroop />
           </>}
+          {q.type === 'mesa' && <Mesa key={ph + '-' + n} q={q} flash={flash} picked={picked} onPick={result} />}
           {burst && <Burst key={burst.id} x={burst.x} y={burst.y} text={burst.text} />}
           {smoke.map(p => (
             <button key={p.id} className="ps-smoke" style={{ left: `${p.x}%`, top: `${p.y}%`, width: p.s, height: p.s * 0.72 }} onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); blow(p.id) }} aria-label="Apartar humo" />
@@ -318,6 +339,41 @@ export default function Psico({ seed, theme, onFinish, onParte }) {
       {end && <Summary title={end.title} rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}
     </Scene>
   )
+}
+
+// La mesa de Pablo: se mira, pasa el elfo y hay que decir qué falta o tocar lo que ha puesto
+function Mesa({ q, flash, picked, onPick }) {
+  const [paso, setPaso] = useState('mira') // mira → elfo → di
+  useEffect(() => {
+    if (paso === 'di') return
+    if (paso === 'elfo') sfx.splash()
+    const t = setTimeout(() => setPaso(paso === 'mira' ? 'elfo' : 'di'), paso === 'mira' ? q.mira : 750)
+    return () => clearTimeout(t)
+  }, [paso])
+  const di = paso === 'di', nuevo = q.mode === 'nuevo'
+  const cosas = di ? q.luego : q.antes
+  const pica = (v, i, x, y) => { if (di) onPick(v === q.ans, x, y, false, i) }
+  return <>
+    <Card kind="mesa" flash={flash}>
+      <div className="ps-ask">{paso === 'mira' ? '👀 Memoriza la mesa' : paso === 'elfo' ? '¡Eh, tú! ¡El elfo!' : nuevo ? 'Toca lo que ha puesto el elfo' : '¿Qué se ha llevado el elfo?'}</div>
+      <div className={`ps-cosas ${paso}`}>
+        {cosas.map((c, i) => (
+          <button key={i} disabled={!di || !nuevo} onPointerDown={(e) => { e.preventDefault(); if (nuevo && c) pica(c, i, 14 + (i % 4) * 24, i < 4 ? 40 : 60) }}
+            className={`${c ? '' : 'hueco'} ${flash && nuevo && picked === i ? (flash.ok ? 'ok' : 'bad') : ''} ${flash && !flash.ok && nuevo && c === q.ans ? 'reveal' : ''}`}>{c}</button>
+        ))}
+        {paso === 'elfo' && <div className="ps-elfo" aria-hidden><span>🧝💨</span></div>}
+      </div>
+    </Card>
+    <div className="ps-mesa-pie">
+      {paso === 'mira' && <button className="ps-listo" onPointerDown={(e) => { e.preventDefault(); sfx.tap(); setPaso('elfo') }}>¡La tengo! ⏩</button>}
+      {di && !nuevo && <div className="ps-opts mesa">
+        {q.opts.map((o, i) => (
+          <button key={i} className={`ps-opt ${flash && picked === i ? (flash.ok ? 'ok' : 'bad') : ''} ${flash && !flash.ok && o === q.ans ? 'reveal' : ''}`}
+            onPointerDown={(e) => { e.preventDefault(); pica(o, i, 14 + i * 24, 80) }}>{o}</button>
+        ))}
+      </div>}
+    </div>
+  </>
 }
 
 function Card({ kind, flash, children }) {
