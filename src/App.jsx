@@ -38,6 +38,7 @@ const traeCasino = () => import('./screens/Casino')
 const Casino = perezoso(traeCasino)
 const CasinoDemo = lazy(() => import('./screens/CasinoDemo')) // ensayo con datos inventados: /?casino=1 (o /?muneco=1, directo al editor del muñeco, y /?blackjack=1, /?poker=1 o /?ajedrez=1, a esas mesas)
 const FutbolDemo = lazy(() => import('./screens/FutbolDemo')) // ensayo con datos inventados: /?futbol=1
+const GranPremioDemo = lazy(() => import('./screens/GranPremioDemo')) // ensayo del Gran Premio diario: /?carreras=gp
 const CarrerasDemo = lazy(() => import('./screens/CarrerasDemo')) // ensayo con datos inventados: /?carreras=1
 const BingoDemo = lazy(() => import('./screens/BingoDemo')) // ensayo con datos inventados: /?bingo=1
 const ZonasDemo = lazy(() => import('./zonas/ZonasDemo')) // ensayo del juego de zonas por equipos: /?zonas=1
@@ -167,10 +168,11 @@ export default function App() {
   if (q.get('blackjack')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="blackjack" /></Suspense>
   if (q.get('ajedrez')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="ajedrez" /></Suspense>
   if (q.get('futbol')) return <Suspense fallback={<div className="loading">Cargando…</div>}><FutbolDemo /></Suspense>
+  if (q.get('carreras') === 'gp') return <Suspense fallback={<div className="loading">Cargando…</div>}><GranPremioDemo /></Suspense>
   if (q.get('carreras')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CarrerasDemo /></Suspense>
   if (q.get('bingo')) return <Suspense fallback={<div className="loading">Cargando…</div>}><BingoDemo /></Suspense>
   if (q.get('zonas')) return <Suspense fallback={<div className="loading">Cargando…</div>}><ZonasDemo /></Suspense>
-  if (q.get('casino')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo /></Suspense>
+  if (q.get('casino')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo vivo={q.get('casino') === 'vivo'} /></Suspense>
   if (q.get('ensayo')) return <Ensayo k={q.get('ensayo')} q={q} G={GAMES[q.get('ensayo')]} />
   if (q.get('portada')) return <CoverDemo k={q.get('portada')} q={q} />
   return <Main />
