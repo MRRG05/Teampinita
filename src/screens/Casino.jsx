@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar, Mote } from '../caras'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
@@ -12,6 +12,7 @@ import { ask, notify, useOcupado } from '../ui'
 import { fmtLeft, fmtMsgTime, fmtShort, fmtTime } from '../util'
 import { Pin, pideAj, sinCobrar } from './CasinoHoy'
 import Bote, { Campeon } from './Bote'
+import EnDirecto, { Emociones } from './EnDirecto'
 import Ganar, { Ganado } from './Ganar'
 import Misterio from './Misterio'
 import Quien from './Quien'
@@ -27,9 +28,18 @@ const Poker = perezoso(() => import('./Poker')), Tienda = perezoso(() => import(
 const Carreras = perezoso(() => import('./Carreras')), Futbol = perezoso(() => import('./Futbol'))
 const SALAS = [['bingo', '🎱', 'Bingo'], ['apuestas', '🔮', 'Apuestas'], ['futbol', '⚽', 'Fútbol'], ['carreras', '🏁', 'Carreras'], ['traga', '🎰', 'Tragaperras'], ['ruleta', '🎡', 'Ruleta'], ['poker', '🃏', 'Póker'], ['blackjack', '♠️', 'Blackjack'], ['ajedrez', '♟️', 'Ajedrez'], ['retos', '⚔️', 'Retos'], ['tienda', '🛍️', 'Tienda'], ['ricos', '🤑', 'Ricos']]
 
-export default function Casino({ A, me, d, reload, ir }) {
+export default function Casino({ A: servidor, me, d, reload, ir }) {
+  // Se apunta cómo acaba cada jugada, pero solo cuando ya se ha visto en pantalla: al soltar el saldo que se estaba guardando
+  const pendiente = useRef(null), [jugada, setJugada] = useState(null)
+  const A = useMemo(() => {
+    const apunta = (r) => { pendiente.current = { id: Date.now(), bote: r.bote, neto: r.pays - r.stake + (r.cofre || 0) + (r.bote || 0), golpe: !!r.golpe, antes: r.golpe?.antes }; return r }
+    return { ...servidor, traga: async (...a) => apunta(await servidor.traga(...a)), spin: async (...a) => apunta(await servidor.spin(...a)),
+      doble: async (...a) => { const r = await servidor.doble(...a); if (r.golpe) pendiente.current = { id: Date.now(), doble: true, neto: r.hay / 2, golpe: true, antes: r.golpe.antes }; return r } }
+  }, [servidor])
   const [sala, setSala] = useState(() => ir?.sala || (meRetan(d, me).length || contestados(d, me).length ? 'retos' : pideAj(d, me) ? 'ajedrez' : 'apuestas'))
-  const [hold, setHold] = useState(null) // saldo que se enseña mientras rueda la bola o vuelan los dados, para no destripar el final
+  const [hold, ponHold] = useState(null) // saldo que se enseña mientras rueda la bola o vuelan los dados, para no destripar el final
+  const setHold = (n) => { ponHold(n); if (n == null && pendiente.current) { setJugada(pendiente.current); pendiente.current = null } }
+  const quieto = useRef(d); if (hold == null) quieto.current = d // la entrada tampoco se adelanta a la ruleta ni a los rodillos
   const [seccion, setSeccion] = useState(0) // se ha pedido ir a las monedas de la tienda
   const [mesa, setMesa] = useState(ir?.mesa) // la mesa de póker a la que se va derecho, una sola vez
   const [mas, setMas] = useState(!!ir?.mas) // cómo conseguir más rascas y tiradas
@@ -67,7 +77,7 @@ export default function Casino({ A, me, d, reload, ir }) {
   const P = { A, me, d, reload, setHold, go: setSala, onMas: () => { sfx.tap(); setMas(true) } }
   const retos = meRetan(d, me).length + contestados(d, me).length
   const aj = retosAj(d, me).length + meToca(d, me).length + acabadas(d, me).length
-  const salas = SALAS.filter(([k]) => (k !== 'poker' || d.poker) && (k !== 'traga' || d.traga) && (k !== 'ajedrez' || d.ajedrez) && (k !== 'blackjack' || bj) && (k !== 'bingo' || bingo) && (k !== 'carreras' || carreras) && (k !== 'futbol' || futbol))
+  const salas = SALAS.filter(([k]) => (k !== 'poker' || d.poker) && (k !== 'traga' || d.traga) && (k !== 'ajedrez' || d.ajedrez) && (k !== 'blackjack' || bj) && (k !== 'bingo' || bingo) && (k !== 'carreras' || carreras) && (k !== 'futbol' || futbol) && (k !== 'retos' || !d.vivo || retos > 0 || sala === 'retos')) // con el casino vivo, los retos salen solo si te han retado; se lanzan desde Ricos
   return (
     <div className="cs" ref={caja}>
       <div className="cs-top">
@@ -76,11 +86,13 @@ export default function Casino({ A, me, d, reload, ir }) {
         <Pin n={hold ?? d.yo.saldo} />
         {d.rasca != null && <Rasca A={A} me={me} d={d} reload={reload} setHold={setHold} irMonedas={() => { setSeccion(seccion + 1); setSala('tienda') }} onMas={P.onMas} />}
       </div>
+      {d.vivo && <EnDirecto d={quieto.current} me={me} />}
+      {d.vivo && <Emociones d={d} me={me} jugada={jugada} />}
       {d.bote && sala !== 'ruleta' && <Bote b={d.bote} onIr={() => { sfx.tap(); setSala('ruleta') }} />}
       {d.bote && <Campeon d={d} me={me} parado={hold == null} />}
       {d.extra && <Ganado d={d} me={me} onMas={P.onMas} />}
       {mas && d.extra && <Ganar d={d} onClose={() => setMas(false)} />}
-      <div className={`tr-tabs cs-tabs ${salas.length === 9 ? 'dos tres' : salas.length > 6 || sombras.length ? 'dos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={`${sala === k ? 'on' : ''} ${k === 'ruleta' && d.bote?.hay >= d.bote?.minimo ? 'hot' : ''}`} aria-pressed={sala === k} onClick={() => { setSeccion(0); setSala(k); if (['futbol', 'carreras', 'blackjack', 'ajedrez'].includes(k)) marcar(me.id, k, 1) }}><i>{i}</i>{l}{k === 'ruleta' && d.bote?.hay >= d.bote?.minimo && <em className="bo-hot">🔥</em>}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'bingo' && ['sala', 'juego'].includes(bingo.juego?.estado) && <em className="nueva">Ya</em>}{k === 'carreras' && !vistos(me.id).carreras && <em className="nueva">Nueva</em>}{k === 'futbol' && !vistos(me.id).futbol && <em className="nueva">Nuevo</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'ajedrez' && (aj > 0 ? <em>{aj}</em> : !vistos(me.id).ajedrez && <em className="nueva">Nuevo</em>)}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}{k === 'blackjack' && (!vistos(me.id).blackjack ? <em className="nueva">Nueva</em> : bj.gente.length > 0 && <em className="en">{bj.gente.length}</em>)}</button>)}<Misterio ks={['bingo', 'carreras'].filter((k) => sombras.includes(k))} /></div>
+      <div className={`tr-tabs cs-tabs ${salas.length === 9 ? 'dos tres' : salas.length > 6 || sombras.length ? 'dos' : ''} ${d.vivo ? 'vivos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={`k-${k} ${sala === k ? 'on' : ''} ${k === 'ruleta' && d.bote?.hay >= d.bote?.minimo ? 'hot' : ''}`} aria-pressed={sala === k} onClick={() => { setSeccion(0); setSala(k); if (['futbol', 'carreras', 'blackjack', 'ajedrez'].includes(k)) marcar(me.id, k, 1) }}><i>{i}</i>{l}{k === 'ruleta' && d.bote?.hay >= d.bote?.minimo && <em className="bo-hot">🔥</em>}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'bingo' && ['sala', 'juego'].includes(bingo.juego?.estado) && <em className="nueva">Ya</em>}{k === 'carreras' && !vistos(me.id).carreras && <em className="nueva">Nueva</em>}{k === 'futbol' && !vistos(me.id).futbol && <em className="nueva">Nuevo</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'ajedrez' && (aj > 0 ? <em>{aj}</em> : !vistos(me.id).ajedrez && <em className="nueva">Nuevo</em>)}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}{k === 'blackjack' && (!vistos(me.id).blackjack ? <em className="nueva">Nueva</em> : bj.gente.length > 0 && <em className="en">{bj.gente.length}</em>)}</button>)}<Misterio ks={['bingo', 'carreras'].filter((k) => sombras.includes(k))} /></div>
       {sala === 'apuestas' && <Apuestas {...P} />}
       {sala === 'bingo' && bingo && <Suspense fallback={<div className="loading">Cargando…</div>}><Bingo {...P} inicial={bingo} /></Suspense>}
       {sala === 'carreras' && carreras && <Suspense fallback={<div className="loading">Cargando…</div>}><Carreras {...P} inicial={carreras} /></Suspense>}
@@ -241,10 +253,11 @@ function Cobro({ d, me, mesa, onClose }) {
   )
 }
 
-function Ricos({ me, d }) {
+function Ricos({ me, d, go }) {
   const y = d.yo, rows = [['Para empezar', 100], ['Paga diaria (20 cada día)', y.paga], ['Por jugar, votar, rascar y regalos', y.juegos], ['Por contestar el trivial (10 al día)', y.trivial], ['Apuestas', y.apuestas], ['En las mesas de juego', y.mesas], ['Retos', y.retos], ['Gastado en la tienda', -y.gastado], ['Apartado en apuestas, retos y póker', -y.en_juego]].filter((r) => r[1])
   return (
     <>
+      {d.vivo && <button className="cs-go ri-retar" onClick={() => { sfx.tap(); go('retos') }}>⚔️ Retar a alguien<small>Dados, cara o cruz, pares o nones… de tú a tú</small></button>}
       <div className="panel">
         <h3>🤑 Los más ricos</h3>
         <div className="cs-ricos">

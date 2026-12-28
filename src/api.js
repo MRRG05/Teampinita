@@ -135,6 +135,7 @@ export function authed(s) {
     reto: (game, to, stake, move) => guardar('send_reto', { ...a, p_game: game, p_to: to, p_stake: stake, p_move: move }),
     playReto: (reto, move) => guardar('play_reto', { ...a, p_reto: reto, p_move: move }),
     traga: (stake) => guardar('play_tragaperras', { ...a, p_stake: stake }),
+    doble: (color) => guardar('play_doble', { ...a, p_color: color }),
     rasca: () => guardar('play_rasca', a),
     dorado: () => guardar('play_dorado', a),
     quien: (edad) => leer('get_quien', edad),

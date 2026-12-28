@@ -3,6 +3,9 @@ import { Avatar } from '../caras'
 import { LUJO, TIRADAS, GRATIS, RODILLO, RODILLO_B, TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga, premioTraga } from '../casino'
 import { ajedrezDemo } from '../ajedrezDemo'
 import { blackjackDemo } from '../blackjackDemo'
+import { servidorBingo } from '../bingoDemo'
+import { servidorCarreras } from '../carrerasDemo'
+import { servidorFutbol } from '../futbolDemo'
 import { mesaDemo } from '../pokerDemo'
 import { DialogHost, notify } from '../ui'
 import { fmtShort } from '../util'
@@ -32,7 +35,7 @@ const medianoche = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return
 const fallo = (t) => { throw new Error(t) }
 const red1 = (x) => Math.round(x * 10) / 10
 
-function servidor(limpio) {
+function servidor(limpio, vivo) {
   let id = 100, hoy = 1
   const skill = NAMES.map((_, i) => 18 + ((i * 7) % 13) * 2.6), w = skill.map((x) => x ** 1.5), W = w.reduce((a, x) => a + x, 0), I = w.reduce((a, x) => a + 1 / x, 0), cap = (x, m) => red1(Math.min(m, Math.max(1.2, x)))
   const gente = NAMES.map((name, i) => { const p = w[i] / W; return { id: i + 1, name, emoji: ICONS[i], w: w[i], gana: cap(0.9 / p, 25), podio: cap(0.9 / (1 - (1 - p) ** 3), 12), ultimo: cap(0.9 / (1 / w[i] / I), 25), olvida: cap(0.9 / ((1 + (i % 4 === 1)) / 7), 15) } })
@@ -92,20 +95,37 @@ function servidor(limpio) {
   const cobrarme = (n) => (n > saldo() ? fallo('No te llegan las piñitas') : n)
   const poker = mesaDemo({ ME, saldo, fallo, mover: (aparta, gana) => { yo.en_juego += aparta; yo.mesas += gana } })
   const blackjack = blackjackDemo({ ME, saldo, fallo, cuantos: +new URLSearchParams(location.search).get('gente') || 7, mover: (n) => { yo.mesas += n } })
+  // El casino vivo (/?casino=vivo): lo que va pasando en las mesas, cómo va hoy cada uno y el golpe del día.
+  const ult = [[13, 'blackjack', 'mal', 300, 2], [8, 'traga', 'gana', 250, 6], [13, 'blackjack', 'racha', 5, 11], [4, 'ruleta', 'pierde', 100, 19], [10, 'blackjack', 'bien', 500, 34]].map(([who, juego, tipo, n, m]) => ({ id: 1000 - m, who, juego, tipo, n, at: hace(m) }))
+  const van = { 10: 500, 8: 235, 1: 60, 6: -45, 4: -120, 13: -300 }
+  let golpe = { who: 8, juego: 'traga', n: 250, at: hace(6), antes: 13 }, idv = 1000, mano = null
+  const pasa = (who, juego, n, tipo = 'gana') => {
+    const x = { id: ++idv, who, juego, tipo, n: Math.abs(n), at: new Date().toISOString() }
+    let g = null
+    if (['gana', 'bote'].includes(tipo) && n > golpe.n) { g = { antes: golpe.who === who ? null : golpe.who }; golpe = { who, juego, n, at: x.at, antes: g.antes } }
+    if (!['racha', 'mal', 'bien'].includes(tipo)) van[who] = (van[who] || 0) + n
+    if (Math.abs(n) >= 100 || tipo === 'racha') { ult.unshift(x); ult.length = Math.min(ult.length, 12) }
+    return g
+  }
+  const pasaba = [[13, 'blackjack', -200, 'pierde'], [10, 'blackjack', 340], [13, 'blackjack', -500, 'mal'], [1, 'traga', 4, 'racha'], [3, 'ruleta', 175], [6, 'blackjack', -150, 'pierde'], [13, 'traga', 490], [9, 'ruleta', 895, 'bote']]
+  if (vivo) setInterval(() => { const x = pasaba.shift(); if (x) { pasa(...x); pasaba.push(x) } }, 16000)
+  // Las carreras, el fútbol y el bingo, con sus servidores de mentira, para que el menú salga entero. Lo que se gana o se pierde ahí pasa al saldo de aquí
+  const otro = (S) => { let prev = S.saldo(); const cuadra = () => { yo.mesas += S.saldo() - prev; prev = S.saldo() }; return (f) => async (...a) => { const r = await f(...a); cuadra(); return r?.saldo != null ? { ...r, saldo: saldo() } : r } }
+  const anexo = () => Object.assign({}, ...[servidorCarreras({ gente, ME }), servidorFutbol({ gente, ME }), servidorBingo({ gente, ME, saldo0: 500 })].map((S) => { const pon = otro(S); return Object.fromEntries(Object.entries(S.A).map(([k, f]) => [k, pon(f)])) }))
   const ajedrez = ajedrezDemo({ ME, gente, saldo, fallo, mover: (n) => { yo.mesas += n } })
   const get = () => structuredClone({
-    on: true, rasca: boletos + extra.rasca, extra, bote, poker: poker.gente(), now: new Date().toISOString(), next: hoy < 10 ? { day: dia(hoy + 1), closes_at: medianoche() } : null, mesa: new Set(ocultas.map((b) => b.who)).size + (abiertas.length > 0),
+    vivo: vivo ? { golpe, ult, hoy: Object.entries(van).filter((x) => x[1]).map(([i, n]) => ({ id: +i, n })) } : undefined, on: true, rasca: boletos + extra.rasca, extra, bote, poker: poker.gente(), now: new Date().toISOString(), next: hoy < 10 ? { day: dia(hoy + 1), closes_at: medianoche() } : null, mesa: new Set(ocultas.map((b) => b.who)).size + (abiertas.length > 0),
     yo: { ...yo, saldo: saldo() }, gente, mias: abiertas,
     mesas: [{ day: dia(hoy), reveal_at: medianoche(), done: false, bets: vivas }, ...(pagadas ? [{ day: dia(hoy - 1), reveal_at: hace(300), done: true, bets: pagadas }] : [])].filter((m) => m.bets.length),
     ricos: gente.map((p) => (p.id === ME ? { id: ME, total: saldo() + yo.en_juego, apuestas: yo.apuestas + yo.retos + yo.mesas } : { id: p.id, total: otros[p.id].total, apuestas: otros[p.id].net })).sort((x, y) => y.total - x.total),
     retos: retos.map(({ ma, ...r }) => ({ ...r, lado: ['pares', 'moneda'].includes(r.game) ? ma[0] : null, move: r.a === ME ? ma : null })), jugados,
     traga: { quedan: palancas + extra.traga, premios: premios.slice(0, 8), bonus: pronto ? null : { lleva, tope: 30 } }, ruleta: { ultimas: tiradas.slice(0, 10) }, items: PRECIO, tengo, looks, bromas: bromas.slice(0, 8),
   })
-  const estrenos = [], pronto = new URLSearchParams(location.search).has('pronto') // ?casino=1&pronto=1: la tragaperras aún sin su bonus
+  const estrenos = vivo ? ['traga', 'blackjack'] : [], pronto = new URLSearchParams(location.search).has('pronto') // ?casino=1&pronto=1: la tragaperras aún sin su bonus
   const A = {
     ...poker, ...blackjack, ...ajedrez,
     casino: async () => get(),
-    bingo: async () => ({ on: false }), carreras: async () => ({ on: false }), futbol: async () => ({ on: false }),
+    bingo: async () => ({ on: false }), carreras: async () => ({ on: false }), futbol: async () => ({ on: false }), ...(vivo ? anexo() : {}),
     estreno: async (juego) => { if (estrenos.includes(juego)) return 0; estrenos.push(juego); yo.mesas += 50; return 50 },
     quien: async () => structuredClone({ hoy: { day: dia(hoy), q: PREG[(hoy - 1) % PREG.length], closes_at: medianoche(), votos: votos.length + !!miVoto, yo: miVoto }, res: salio }),
     traga: async (stake) => {
@@ -113,7 +133,17 @@ function servidor(limpio) {
       const r = Math.random() < 0.12 ? ['bonus', 'bonus', 'bonus'] : [de(RODILLO_B), de(RODILLO_B), de(RODILLO_B)], ronda = r.every((k) => k === 'bonus') ? Array.from({ length: GRATIS }, () => { const g = [de(RODILLO), de(RODILLO), de(RODILLO)]; return { r: g, pays: 2 * stake * premioTraga(g).veces } }) : undefined // en el ensayo sale mucho más
       const pays = stake * premioTraga(r).veces + (ronda || []).reduce((a, x) => a + x.pays, 0), cofre = ++lleva >= 30 ? stake * de([2, 2, 2, 4, 4, 6, 10]) : undefined
       if (cofre) { lleva = 0; yo.mesas += cofre }
-      palancas ? palancas-- : extra.traga--; yo.mesas += pays - stake; if (pays < stake) alBote(stake - pays); if (pays >= 8 * stake) premios.unshift({ id: ++id, who: ME, r, pays }); return { r, stake, pays, ronda, cofre }
+      palancas ? palancas-- : extra.traga--; yo.mesas += pays - stake; if (pays < stake) alBote(stake - pays); if (pays >= 8 * stake) premios.unshift({ id: ++id, who: ME, r, pays })
+      mano = vivo && pays > stake && !ronda ? { hay: pays, van: 0 } : null
+      const g = vivo ? pasa(ME, 'traga', pays + (cofre || 0) - stake, pays + (cofre || 0) >= stake ? 'gana' : 'pierde') : null
+      return { r, stake, pays, ronda, cofre, doble: !!mano || undefined, golpe: g || undefined }
+    },
+    doble: async (color) => {
+      if (!mano) fallo('Eso ya no se puede doblar')
+      const c = rnd(52), gana = (color === 'rojo') === (((c / 13) | 0) % 2 === 1)
+      yo.mesas += gana ? mano.hay : -mano.hay; mano = gana ? { hay: mano.hay * 2, van: mano.van + 1 } : null
+      const r = { c, gana, hay: mano?.hay || 0, van: mano?.van || 0 }; if (mano?.van >= 3) mano = null
+      return r
     },
     rasca: async () => {
       if (boletos + extra.rasca < 1) fallo('No te quedan boletos. Gana más jugando, o espera a mañana.')
@@ -141,7 +171,8 @@ function servidor(limpio) {
       yo.mesas += pays - stake; tiradas.unshift({ id: ++id, who: ME, n, amount: pays - stake })
       if (pays < stake) alBote(stake - pays)
       let gana = 0; if (stake >= 20 && bote.quedan > 0) { bote.quedan--; if (bote.hay >= 500 && Math.random() < 0.2) { gana = bote.hay; yo.mesas += gana; bote.hay = 0; bote.uno = null; bote.regalo = 0; bote.ult = [{ id: ++id, who: ME, n: gana, at: new Date().toISOString() }] } }
-      return { n, stake, pays, bote: gana }
+      const g = vivo ? pasa(ME, 'ruleta', pays + gana - stake, gana ? 'bote' : pays >= stake ? 'gana' : 'pierde') : null
+      return { n, stake, pays, bote: gana, golpe: g || undefined }
     },
     reto: async (game, to, stake, move) => { cobrarme(stake); yo.en_juego += stake; const r = quedo({ id: ++id, a: ME, b: to, game, stake, ma: move }); retos.unshift(r); contesta(r) },
     playReto: async (rid, move) => { const r = retos.find((x) => x.id === rid); cobrarme(r.stake); r.b = ME; return structuredClone(resolver(r, move)) },
@@ -169,11 +200,11 @@ function servidor(limpio) {
   return { A, noche, hoy: () => dia(hoy) }
 }
 
-export default function CasinoDemo({ muneco = false, sala = 'apuestas' }) {
-  const S = useMemo(() => servidor(muneco || sala !== 'apuestas'), []), { A } = S
+export default function CasinoDemo({ muneco = false, sala = 'apuestas', vivo = false }) {
+  const S = useMemo(() => servidor(vivo || muneco || sala !== 'apuestas', vivo), []), { A } = S
   const [me] = useState(() => { enEnsayo(); return { id: ME, name: 'Miguel', emoji: '💻' } })
   const [tab, setTab] = useState('casino')
-  const [ir, setIr] = useState(muneco ? { sala: 'tienda', editor: true } : { sala })
+  const [ir, setIr] = useState(muneco ? { sala: 'tienda', editor: true } : vivo ? null : { sala })
   const [n, setN] = useState(0)
   const [d, load] = useCasino(A, `${tab}${n}`)
   useEffect(() => { const i = setInterval(load, 4000); return () => clearInterval(i) }, [load])
@@ -195,8 +226,8 @@ export default function CasinoDemo({ muneco = false, sala = 'apuestas' }) {
         </>}
       </main>
       <nav className="tabs">{[['hoy', '🎮', 'Hoy'], ['casino', '🎰', 'Casino'], ['muro', '💬', 'Muro']].map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); scrollTo(0, 0) }}><span>{i}{k === 'casino' && tab !== k && casinoDot(d, me) && <i className="tab-dot" />}</span>{l}</button>)}</nav>
-      {!muneco && sala === 'apuestas' && <><AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} /><AnuncioExtras d={d} me={me} onOpen={() => setTab('casino')} /></>}
-      <Novedades d={d} me={me} pausa={tab !== 'hoy'} onOpen={(x) => { const salon = x.impostor || x.lobo; setIr(salon ? null : x); setTab(salon ? 'muro' : 'casino') }} />
+      {!muneco && !vivo && sala === 'apuestas' && <><AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} /><AnuncioExtras d={d} me={me} onOpen={() => setTab('casino')} /></>}
+      {!vivo && <Novedades d={d} me={me} pausa={tab !== 'hoy'} onOpen={(x) => { const salon = x.impostor || x.lobo; setIr(salon ? null : x); setTab(salon ? 'muro' : 'casino') }} />}
       <DialogHost />
     </div>
   )
