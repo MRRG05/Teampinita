@@ -109,8 +109,8 @@ export function drawPlaza(ctx, x, y, t, s = 1, happy = false) {
     ctx.strokeStyle = '#d9e4f2'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(side * 3, -5); ctx.lineTo(side * 15, -8); ctx.stroke()
     ctx.restore()
   }
-  ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 14
-  ctx.fillStyle = '#fff1c4'; rr(ctx, -15, -11, 30, 22, 3); ctx.fill(); ctx.shadowBlur = 0
+  const halo = ctx.createRadialGradient(0, 0, 8, 0, 0, 34); halo.addColorStop(0, 'rgba(255,214,80,.55)'); halo.addColorStop(1, 'rgba(255,214,80,0)'); ctx.fillStyle = halo; ctx.fillRect(-34, -34, 68, 68) // halo dibujado: shadowBlur parpadea en Android
+  ctx.fillStyle = '#fff1c4'; rr(ctx, -15, -11, 30, 22, 3); ctx.fill()
   ell(ctx, -15, 0, 3.5, 11.5, '#e8c77a'); ell(ctx, 15, 0, 3.5, 11.5, '#e8c77a')
   ctx.fillStyle = '#7a5a1a'; ctx.font = 'bold 6.5px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('PLAZA', 0, -6)
   ell(ctx, -5, 2, 1.6, 2, '#2a1a10'); ell(ctx, 5, 2, 1.6, 2, '#2a1a10')
