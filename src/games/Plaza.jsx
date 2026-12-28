@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeRng } from './rng'
 import { Ready, HUD, Summary } from './common'
-import { sfx, isMuted } from './sfx'
+import { sfx, isMuted, rawCtx } from './sfx'
 import { drawChar, drawPlaza, drawEnemy, drawBook, drawCoffee, drawSolid, drawBg, drawCastle, drawPole, drawProp, drawSnow, plazaIcon, rr } from './plazaArt'
 import { plazaBg } from './plazaFondos'
 import { pic } from './portadaArt'
@@ -24,12 +24,10 @@ const LINES = {
 }
 const TAUNT = ['¡Atrápame si puedes!', 'Nos vemos en la próxima convocatoria 😜', 'Tic, tac… 📅', '¡Más temas, más temas!']
 
-let AC = null
 function beep(f, d, type = 'square', v = 0.045, f2 = null) {
   if (isMuted()) return
   try {
-    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)()
-    if (AC.state === 'suspended') AC.resume()
+    const AC = rawCtx(); if (!AC) return
     const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain()
     o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d)
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d)

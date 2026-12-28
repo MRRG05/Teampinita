@@ -1,19 +1,14 @@
 // Música y pitidos del quirófano de "Dosis perfecta" (WebAudio, sin archivos). Respeta el silencio común de sfx.js.
 // Melodías de dominio público (Jingle Bells) o patrones genéricos de cada estilo.
-import { isMuted } from './sfx'
+import { isMuted, rawCtx } from './sfx'
 
 let AC = null, OUT = null
 export function audio() {
   try {
-    if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); OUT = AC.createGain(); OUT.gain.value = 1; OUT.connect(AC.destination) }
-    if (AC.state === 'suspended') AC.resume().catch(() => {})
+    AC = rawCtx() // el mismo de toda la app: el iPhone admite pocos a la vez
+    if (AC && !OUT) { OUT = AC.createGain(); OUT.gain.value = 1; OUT.connect(AC.destination) }
   } catch { AC = null }
   return AC
-}
-// Desbloquear el audio en el primer toque (iOS lo exige)
-if (typeof window !== 'undefined') {
-  const unlock = () => { audio(); window.removeEventListener('pointerdown', unlock) }
-  window.addEventListener('pointerdown', unlock)
 }
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12)
 function tone(f, d, type = 'sine', v = 0.06, f2 = null, at = 0) {
