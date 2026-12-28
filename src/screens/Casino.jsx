@@ -6,10 +6,11 @@ import useParaFuera from '../paraFuera'
 import { perezoso } from '../perezoso'
 import { sfx } from '../games/sfx'
 import { Titulo } from '../games/portada'
+import { acabadas, meToca, retosAj } from '../ajedrez'
 import { APUESTAS, TIENDA, cobra, contestados, corto, cuotaDuelo, decir, fmtCuota, marcar, meRetan, quien, vistos } from '../casino'
 import { ask, notify, useOcupado } from '../ui'
 import { fmtLeft, fmtMsgTime, fmtShort, fmtTime } from '../util'
-import { Pin, sinCobrar } from './CasinoHoy'
+import { Pin, pideAj, sinCobrar } from './CasinoHoy'
 import Bote, { Campeon } from './Bote'
 import Ganar, { Ganado } from './Ganar'
 import Misterio from './Misterio'
@@ -19,14 +20,15 @@ import Retos from './Retos'
 import Ruleta from './Ruleta'
 import Tragaperras from './Tragaperras'
 
+const Ajedrez = perezoso(() => import('./Ajedrez')) // va aparte, como las mesas grandes
 const Bingo = perezoso(() => import('./Bingo')) // va aparte: pesa y solo se usa cuando hay partida
 const Blackjack = perezoso(() => import('./Blackjack')) // va aparte: solo se descarga al entrar en la mesa
 const Poker = perezoso(() => import('./Poker')), Tienda = perezoso(() => import('./Tienda'))
 const Carreras = perezoso(() => import('./Carreras')), Futbol = perezoso(() => import('./Futbol'))
-const SALAS = [['bingo', '🎱', 'Bingo'], ['apuestas', '🔮', 'Apuestas'], ['futbol', '⚽', 'Fútbol'], ['carreras', '🏁', 'Carreras'], ['traga', '🎰', 'Tragaperras'], ['ruleta', '🎡', 'Ruleta'], ['poker', '🃏', 'Póker'], ['blackjack', '♠️', 'Blackjack'], ['retos', '⚔️', 'Retos'], ['tienda', '🛍️', 'Tienda'], ['ricos', '🤑', 'Ricos']]
+const SALAS = [['bingo', '🎱', 'Bingo'], ['apuestas', '🔮', 'Apuestas'], ['futbol', '⚽', 'Fútbol'], ['carreras', '🏁', 'Carreras'], ['traga', '🎰', 'Tragaperras'], ['ruleta', '🎡', 'Ruleta'], ['poker', '🃏', 'Póker'], ['blackjack', '♠️', 'Blackjack'], ['ajedrez', '♟️', 'Ajedrez'], ['retos', '⚔️', 'Retos'], ['tienda', '🛍️', 'Tienda'], ['ricos', '🤑', 'Ricos']]
 
 export default function Casino({ A, me, d, reload, ir }) {
-  const [sala, setSala] = useState(() => ir?.sala || (meRetan(d, me).length || contestados(d, me).length ? 'retos' : 'apuestas'))
+  const [sala, setSala] = useState(() => ir?.sala || (meRetan(d, me).length || contestados(d, me).length ? 'retos' : pideAj(d, me) ? 'ajedrez' : 'apuestas'))
   const [hold, setHold] = useState(null) // saldo que se enseña mientras rueda la bola o vuelan los dados, para no destripar el final
   const [seccion, setSeccion] = useState(0) // se ha pedido ir a las monedas de la tienda
   const [mesa, setMesa] = useState(ir?.mesa) // la mesa de póker a la que se va derecho, una sola vez
@@ -60,9 +62,12 @@ export default function Casino({ A, me, d, reload, ir }) {
     pregunta(0); return () => { vivo = false; clearTimeout(t) }
   }, [A])
   const caja = useParaFuera()
+  // Se ha venido desde el anuncio justo al abrirse: se pregunta ya, sin esperar a la próxima vez
+  useEffect(() => { if (sala !== 'ajedrez' || d.ajedrez) return; reload(); const i = setInterval(() => reload(), 8000); return () => clearInterval(i) }, [sala, !!d.ajedrez])
   const P = { A, me, d, reload, setHold, go: setSala, onMas: () => { sfx.tap(); setMas(true) } }
   const retos = meRetan(d, me).length + contestados(d, me).length
-  const salas = SALAS.filter(([k]) => (k !== 'poker' || d.poker) && (k !== 'traga' || d.traga) && (k !== 'blackjack' || bj) && (k !== 'bingo' || bingo) && (k !== 'carreras' || carreras) && (k !== 'futbol' || futbol))
+  const aj = retosAj(d, me).length + meToca(d, me).length + acabadas(d, me).length
+  const salas = SALAS.filter(([k]) => (k !== 'poker' || d.poker) && (k !== 'traga' || d.traga) && (k !== 'ajedrez' || d.ajedrez) && (k !== 'blackjack' || bj) && (k !== 'bingo' || bingo) && (k !== 'carreras' || carreras) && (k !== 'futbol' || futbol))
   return (
     <div className="cs" ref={caja}>
       <div className="cs-top">
@@ -75,7 +80,7 @@ export default function Casino({ A, me, d, reload, ir }) {
       {d.bote && <Campeon d={d} me={me} parado={hold == null} />}
       {d.extra && <Ganado d={d} me={me} onMas={P.onMas} />}
       {mas && d.extra && <Ganar d={d} onClose={() => setMas(false)} />}
-      <div className={`tr-tabs cs-tabs ${salas.length === 9 ? 'dos tres' : salas.length > 6 || sombras.length ? 'dos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={`${sala === k ? 'on' : ''} ${k === 'ruleta' && d.bote?.hay >= d.bote?.minimo ? 'hot' : ''}`} aria-pressed={sala === k} onClick={() => { setSeccion(0); setSala(k); if (['futbol', 'carreras', 'blackjack'].includes(k)) marcar(me.id, k, 1) }}><i>{i}</i>{l}{k === 'ruleta' && d.bote?.hay >= d.bote?.minimo && <em className="bo-hot">🔥</em>}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'bingo' && ['sala', 'juego'].includes(bingo.juego?.estado) && <em className="nueva">Ya</em>}{k === 'carreras' && !vistos(me.id).carreras && <em className="nueva">Nueva</em>}{k === 'futbol' && !vistos(me.id).futbol && <em className="nueva">Nuevo</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}{k === 'blackjack' && (!vistos(me.id).blackjack ? <em className="nueva">Nueva</em> : bj.gente.length > 0 && <em className="en">{bj.gente.length}</em>)}</button>)}<Misterio ks={['bingo', 'carreras'].filter((k) => sombras.includes(k))} /></div>
+      <div className={`tr-tabs cs-tabs ${salas.length === 9 ? 'dos tres' : salas.length > 6 || sombras.length ? 'dos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={`${sala === k ? 'on' : ''} ${k === 'ruleta' && d.bote?.hay >= d.bote?.minimo ? 'hot' : ''}`} aria-pressed={sala === k} onClick={() => { setSeccion(0); setSala(k); if (['futbol', 'carreras', 'blackjack', 'ajedrez'].includes(k)) marcar(me.id, k, 1) }}><i>{i}</i>{l}{k === 'ruleta' && d.bote?.hay >= d.bote?.minimo && <em className="bo-hot">🔥</em>}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'bingo' && ['sala', 'juego'].includes(bingo.juego?.estado) && <em className="nueva">Ya</em>}{k === 'carreras' && !vistos(me.id).carreras && <em className="nueva">Nueva</em>}{k === 'futbol' && !vistos(me.id).futbol && <em className="nueva">Nuevo</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'ajedrez' && (aj > 0 ? <em>{aj}</em> : !vistos(me.id).ajedrez && <em className="nueva">Nuevo</em>)}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}{k === 'blackjack' && (!vistos(me.id).blackjack ? <em className="nueva">Nueva</em> : bj.gente.length > 0 && <em className="en">{bj.gente.length}</em>)}</button>)}<Misterio ks={['bingo', 'carreras'].filter((k) => sombras.includes(k))} /></div>
       {sala === 'apuestas' && <Apuestas {...P} />}
       {sala === 'bingo' && bingo && <Suspense fallback={<div className="loading">Cargando…</div>}><Bingo {...P} inicial={bingo} /></Suspense>}
       {sala === 'carreras' && carreras && <Suspense fallback={<div className="loading">Cargando…</div>}><Carreras {...P} inicial={carreras} /></Suspense>}
@@ -85,6 +90,8 @@ export default function Casino({ A, me, d, reload, ir }) {
       {sala === 'ruleta' && <Ruleta {...P} />}
       {sala === 'poker' && d.poker && <Suspense fallback={<div className="cs-felt"><p className="cs-ask">Abriendo las mesas…</p></div>}><Poker {...P} mesa={mesa} onMesa={() => setMesa(null)} /></Suspense>}
       {sala === 'blackjack' && bj && <Suspense fallback={<div className="cs-felt"><p className="cs-ask">Abriendo la mesa…</p></div>}><Blackjack {...P} ve={bj} /></Suspense>}
+      {sala === 'ajedrez' && !d.ajedrez && <div className="cs-felt"><p className="cs-ask">Colocando las piezas…</p></div>}
+      {sala === 'ajedrez' && d.ajedrez && <Suspense fallback={<div className="cs-felt"><p className="cs-ask">Colocando las piezas…</p></div>}><Ajedrez {...P} /></Suspense>}
       {sala === 'retos' && <Retos {...P} />}
       {sala === 'tienda' && <Suspense fallback={<div className="loading">Cargando…</div>}><Tienda key={seccion} {...P} seccion={seccion ? 'moneda' : ir?.seccion || null} victima={ir?.victima} editor={ir?.editor} /></Suspense>}
       {sala === 'ricos' && <Ricos {...P} />}

@@ -64,6 +64,18 @@ Bingo en directo (`supabase/050_bingo.sql`, `src/bingo.js`, `src/screens/Bingo.j
 
 Muñeco a medida (`supabase/022_munecos.sql`, más rasgos en `066_rasgos.sql` y atuendos de lujo en `067_atuendos_lujo.sql`, `src/muneco.js`, `src/screens/Editor.jsx`): cada uno cambia el pelo, los adornos, la cara y la ropa del suyo desde «Yo» o la tienda. Los dibujos están en `muneco.js` y los precios en la base de datos; una pieza sin precio sale a oscuras y con candado, y se estrena con `insert into shop_items(id, kind, price) values ('comp-halo', 'comp', 60)`. Quien no ha tocado nada sigue saliendo con su archivo de `src/assets/caras`. Ensayo sin guardar nada: `/?muneco=1`.
 
+## Ajedrez
+En el casino (`supabase/115_ajedrez.sql`, `src/ajedrez.js`, `src/screens/Ajedrez.jsx`): retos entre dos y partidas contra la máquina. No da puntos de la liga. Solo aparece desde el momento que diga la clave `ajedrez` de `app_config`.
+
+- **Reglas:** las lleva el servidor. Manda las jugadas legales y el móvil contesta con «e2e4». No hay procesos de fondo: el tiempo se da por acabado cuando alguien mira.
+- **Ritmos:** Relámpago (3 min + 2 s por jugada), Del tirón (10 min + 5 s) y Con calma (24 horas por jugada, con aviso al móvil si el rival no está mirando).
+- **Modos:** clásico, salida loca, rey de la colina, tres jaques y solo peones.
+- **Piñitas:** entre personas, de 5 en adelante o ninguna. Se apartan al aceptar, con filas `what = 'ajedrez'` de `casino_mov`; quien gana se lleva todo y en tablas vuelven.
+- **Elo:** cada cual empieza en 1000 y suma lo que gana y pierde en cada partida (`mas_a`, `mas_b`). Solo cuenta el modo clásico. Hay dos tablas: entre personas y contra la máquina.
+- **La máquina** (`src/ajedrezMotor.js`, `src/ajedrezBots.js`): piensa en el móvil de quien juega, en un Web Worker, y el servidor comprueba que lo que mueve vale (no que sea lo mejor). No da piñitas. La fuerza va en posiciones miradas, no en segundos, para que sea la misma en todos los móviles. Si se toca, hay que volver a medir los niveles y cambiar el Elo también en `aj_nivel`.
+- **Piezas y tableros:** artículos de la tienda de tipo `piezas` y `tablero` (`src/ajedrezArt.js`, `src/screens/Piezas.jsx`). Las piezas de cada cual las ven los dos; el tablero, solo su dueño.
+- **Ensayo:** `/?ajedrez=1`, sin guardar nada (`src/ajedrezDemo.js`). Repite las reglas del SQL: si se cambia una, cambiar la otra.
+
 ## Sudokupiña
 Un sudoku al día en el Salón (`supabase/110_sudoku.sql`, `src/sudoku.js`, `src/screens/Sudoku.jsx`), de 22:00 a 22:00. Gana quien antes lo resuelve. No cuenta para la liga: tiene ranking del día, medallero general y piñitas (30 por acabarlo; 50, 30 y 20 al podio, que se pagan solas media hora después del cierre). El reloj es del servidor, empieza al abrirlo y no se para. Es el mismo para todos, pero a cada persona le salen los números cambiados (`su_clave`), para que no sirva copiar. Solo aparece si existe la clave `sudoku` en `app_config` (cuándo se abre). Los sudokus van en la tabla `sudokus`, no en el repo: se fabrican con `node scripts/sudokus.mjs <primer día> <cuántos>` y se cargan a mano; un día sin sudoku sale como «Hoy no hay sudoku». Ensayo sin guardar nada: `/?sudoku=1`.
 
