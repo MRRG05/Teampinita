@@ -3,7 +3,7 @@
 -- lo que cuesta abrirla va al bote del siguiente Gran Premio. Nada de esto toca la liga.
 -- Sin procesos de fondo: el programa de cada día lo sortea, una sola vez, la primera persona que mira. El orden de llegada queda guardado y no sale de
 -- aquí hasta que se cierran las apuestas de esa carrera.
--- Se enciende con: insert into app_config values ('gran_premio', '2026-12-30'), el primer día de juego. Antes de esa fecha solo lo ve «Modo pruebas» y
+-- Se enciende con: insert into app_config values ('gran_premio', '2026-12-29'), el primer día de juego. Antes de esa fecha solo lo ve «Modo pruebas» y
 -- las carreras de siempre (060) siguen igual; desde ella, se cierran. Se apaga borrando la clave.
 -- Se paga con filas what = 'carrera' en casino_mov, como hasta ahora. Necesita la 060, la 092 (tp_saldo) y la 095.
 set local lock_timeout = '3s';

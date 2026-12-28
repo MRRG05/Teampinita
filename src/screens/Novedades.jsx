@@ -31,7 +31,7 @@ const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta
 // escena: un dibujo animado que sale en grande si es la primera de la lista. pre: la línea de encima del título
 // pronto: todavía no se ha abierto. Se cuenta como adelanto y, cuando se abra, vuelve a salir ya como noticia
 const FUTBOL = Date.parse('2026-12-26T22:15:00+01:00') // la misma hora que la clave futbol de app_config
-const GRAN_PREMIO = Date.parse('2026-12-29T22:00:00+01:00') // cuando empieza el primer día de la clave gran_premio de app_config
+const GRAN_PREMIO = Date.parse('2026-12-28T22:00:00+01:00') // cuando empieza el primer día de la clave gran_premio de app_config
 const NOTICIAS = [
   { k: 'granpremio', titular: 'GRAN PREMIO PIÑITA', escena: GpAnuncio, pre: (me) => `${me.name.split(' ')[0]}, arranca el coche`, img: () => <i>🏎️</i>, boton: 'Ver el cartel', t: 'Las carreras, a las 16:15', s: () => 'Ya no están siempre abiertas: una cita al día con semifinales, final, copa y bote. Corréis los 14 y puedes apostar desde ya.', desde: GRAN_PREMIO, ir: { sala: 'carreras' } },
   { k: 'trivial-minuto', titular: '¡PASAPALABRA!', escena: RoscoAnuncio, img: () => <i>⏱️</i>, boton: 'Ir al trivial', t: 'El trivial, en un minuto', s: () => 'Tres preguntas ocultas y un minuto para todas. Si dudas, di pasapalabra y vuelve a ella al final.', desde: Date.parse('2026-12-28T22:00:00+01:00'), ir: { trivial: true } },
