@@ -18,7 +18,7 @@ export default function InocenteDemo({ yo }) {
 function Pantalla({ quien, otra }) {
   const me = L.find((p) => p.name === quien) || L[5]
   const [tab, setTab] = useState('ranking')
-  const A = useMemo(() => ({ ensayo: { visto: 20 }, board: async () => b, live: async () => null, medalStats: async () => [], trophyStats: async () => null }), [])
+  const A = useMemo(() => ({ ensayo: { visto: 20 }, board: async () => b, live: async () => null, medalStats: async () => [], trophyStats: async () => null, inocente: async () => 99 }), [])
   const i = useInocente(A, me, null, true, tab, true)
   return (
     <div className="app">
@@ -27,8 +27,8 @@ function Pantalla({ quien, otra }) {
         <FranjaInocente i={i} tab={tab} />
         {tab === 'hoy' && <div className="panel">
           <h3>Ensayo de la inocentada</h3>
-          <p>Cambia de pestaña para que salten anuncios. Aquí van más seguidos que en la app. El «¡Inocente!» les saldrá a todos a las 21:00.</p>
-          <div className="col"><button className="btn primary big" onClick={i.descubre}>Ver el final de las 21:00</button><button className="btn big" onClick={() => otra(L[0].name)}>Empezar como el primero ({L[0].name})</button><button className="btn big" onClick={() => otra(L[8].name)}>Empezar como el noveno ({L[8].name})</button></div>
+          <p>Cambia de pestaña para que salten anuncios. Aquí van más seguidos que en la app. El «¡Inocente!» les saldrá a todos a las 17:30.</p>
+          <div className="col"><button className="btn primary big" onClick={i.descubre}>Ver el final de las 17:30</button><button className="btn big" onClick={() => otra(L[0].name)}>Empezar como el primero ({L[0].name})</button><button className="btn big" onClick={() => otra(L[8].name)}>Empezar como el noveno ({L[8].name})</button></div>
         </div>}
         {tab === 'ranking' && <Ranking A={A} me={me} onGala={() => {}} pausa />}
       </main>
