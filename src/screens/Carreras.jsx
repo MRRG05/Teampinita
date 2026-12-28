@@ -34,6 +34,7 @@ function Cara({ d, tipo, id, n, size = 44, mood = 'idle' }) {
 export default function Carreras({ A, me, d, reload, setHold, inicial, saltar }) {
   const conOff = (x) => (x?.on ? { ...x, off: x.off ?? new Date(x.now) - Date.now() } : null)
   const [c, setC] = useState(() => conOff(inicial)), [x, setX] = useState(0), [mudo, setMudo] = useState(isMuted)
+  useEffect(() => { const f = () => setMudo(isMuted()); window.addEventListener('tp-sonido', f); return () => window.removeEventListener('tp-sonido', f) }, []) // por si se cambia con el botón de arriba
   const vivo = useRef(true), pidiendo = useRef(false), sucio = useRef(false), ultima = useRef(0), tele = useRef(null)
   const [saldo, setSaldo] = useState(d.yo.saldo)
   useEffect(() => { if (!sucio.current) setSaldo(d.yo.saldo) }, [d.yo.saldo])

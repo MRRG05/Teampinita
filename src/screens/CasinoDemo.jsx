@@ -143,7 +143,7 @@ function servidor(limpio) {
     reto: async (game, to, stake, move) => { cobrarme(stake); yo.en_juego += stake; const r = quedo({ id: ++id, a: ME, b: to, game, stake, ma: move }); retos.unshift(r); contesta(r) },
     playReto: async (rid, move) => { const r = retos.find((x) => x.id === rid); cobrarme(r.stake); r.b = ME; return structuredClone(resolver(r, move)) },
     dropReto: async (rid) => { const r = retos.find((x) => x.id === rid); if (!r) fallo('Ese reto ya no está'); if (r.a === ME) yo.en_juego -= r.stake; retos = retos.filter((x) => x !== r) },
-    visto: () => null, messages: async () => msgs.slice(), reactions: async () => [], react: async () => {},
+    visto: () => null, frase: async () => null, pollVotes: async () => [], votePoll: async () => {}, messages: async () => msgs.slice(), reactions: async () => [], react: async () => {},
     post: async (body) => { msgs.push({ id: msgs.length + 1, name: 'Miguel', emoji: '💻', body, mine: true, created_at: new Date().toISOString() }) },
   }
   // Pasa una noche: se paga lo que estaba en juego, se destapa lo apostado y se abre la mesa del día siguiente

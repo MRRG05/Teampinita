@@ -44,7 +44,7 @@ export const GAMES = {
   atrapa: { name: 'Atrapa regalos', icon: '🛷', C: Atrapa, unit: 'pts' },
   bombero: { name: 'Salvar a los renos', icon: '🚒', C: Bombero, unit: 'pts' },
   amor: { name: 'Palabras de amor', icon: '💌', C: Amor, unit: 'pts', how: 'El juego de Michel y Camille: ordena las letras con la pista para escribir la carta de amor. 3 capítulos (historia, francés y Sevilla), racha hasta ×2 y bonus volando. Unos 3 min.' },
-  psico: { name: 'El psicotécnico de Pablo', icon: '🧠', C: Psico, unit: 'pts' },
+  psico: { name: 'El psicotécnico de Pablo', icon: '🧠', C: Psico, unit: 'pts', partes: ['🧩 Series psicotécnicas', '💡 Luces en binario', '🎨 Test de Stroop', '👀 La mesa de Pablo', '📝 Examen final con humo'] },
   equipaje: { name: 'Equipaje perdido', icon: '🧳', C: Equipaje, unit: 'pts' },
   arbol: { name: 'Decorar el árbol', icon: '🎄', C: Arbol, unit: 'pts' },
   leo: { name: 'Cuidar a Leo', icon: '🍼', C: Leo, unit: 'pts' },

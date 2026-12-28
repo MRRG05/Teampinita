@@ -112,6 +112,8 @@ export function authed(s) {
     messages: (edad) => leer('get_messages', edad),
     reactions: () => leer('get_reactions'),
     react: (message, emoji) => guardar('react_message', { ...a, p_message: message, p_emoji: emoji }),
+    pollVotes: () => call('get_poll_votes', a),
+    votePoll: (message, opt) => guardar('vote_poll', { ...a, p_message: message, p_opt: opt }),
     medalStats: () => leer('get_medal_stats'),
     trophyStats: (edad) => leer('get_trophy_stats', edad),
     wearTrophy: (id) => guardar('wear_trophy', { ...a, p_trophy: id }),
