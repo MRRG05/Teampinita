@@ -45,6 +45,8 @@ const MuroDemo = lazy(() => import('./screens/MuroDemo')) // ensayo con datos in
 const TrofeosDemo = lazy(() => import('./screens/TrofeosDemo')) // ensayo con datos inventados: /?trofeos=1
 const InocenteDemo = lazy(() => import('./screens/InocenteDemo')) // ensayo de la inocentada del 28: /?inocente=1
 const LoboDemo = lazy(() => import('./screens/LoboDemo')) // ensayo con jugadores inventados: /?lobo=1
+const DosmilDemo = lazy(() => import('./screens/DosmilDemo')) // ensayo con ranking inventado: /?2048=1
+const SudokuDemo = lazy(() => import('./screens/SudokuDemo')) // ensayo con ranking inventado: /?sudoku=1
 const ImpostorDemo = lazy(() => import('./screens/ImpostorDemo')) // ensayo con compañeros inventados: /?impostor=1
 
 const TABS = [
@@ -156,6 +158,8 @@ export default function App() {
   if (q.get('inocente')) return <Suspense fallback={<div className="loading">Cargando…</div>}><InocenteDemo yo={q.get('yo')} /></Suspense>
   if (q.get('lobo')) return <Suspense fallback={<div className="loading">Cargando…</div>}><LoboDemo /></Suspense>
   if (q.get('impostor')) return <Suspense fallback={<div className="loading">Cargando…</div>}><ImpostorDemo /></Suspense>
+  if (q.get('2048')) return <Suspense fallback={<div className="loading">Cargando…</div>}><DosmilDemo anuncio={q.get('2048') === 'anuncio'} /></Suspense>
+  if (q.get('sudoku')) return <Suspense fallback={<div className="loading">Cargando…</div>}><SudokuDemo yo={q.get('yo')} /></Suspense>
   if (q.get('mision')) return <><MisionDemo /><DialogHost /></>
   if (q.get('frase')) return <><FraseDemo /><DialogHost /></>
   if (q.get('muneco')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo muneco /></Suspense>
@@ -241,7 +245,7 @@ function Main() {
   // Casino: solo aparece si está encendido en el servidor. Guarda también lo que lleva puesto cada uno
   const [casino, loadCasino] = useCasino(A, clave)
   const [ir, setIr] = useState(null) // sala en la que se entra: { sala, victima }
-  const [irSalon, setIrSalon] = useState(null) // lo que se abre al entrar en el Salón: { day, slot }, { impostor } o { lobo }
+  const [irSalon, setIrSalon] = useState(null) // lo que se abre al entrar en el Salón: { day, slot }, { impostor }, { lobo }, { dosmil } o { sudoku }
   const [pique, setPique] = useState(null) // mensaje empezado desde el ranking, para acabarlo en el muro
   const goCasino = (x) => { setIr(x); setTab('casino') }
   // Con «Hoy» ya en pantalla, el casino se va descargando solo: al entrar, abre al momento
@@ -299,7 +303,7 @@ function Main() {
       {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
       <AnuncioCasino d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
       <AnuncioExtras d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
-      <Suspense fallback={null}><Novedades d={casino} me={me} pausa={tab !== 'hoy' || playing || !!gala || !!entrega || !!hack || (welcome && !me.tester)} onOpen={(ir) => { if (ir.trivial) return setTimeout(() => document.getElementById('trivial')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500); if (ir.muro) return setTab('muro'); if (!ir.impostor && !ir.lobo) return goCasino(ir); setIrSalon(ir); setTab('salon') }} /></Suspense>
+      <Suspense fallback={null}><Novedades d={casino} me={me} pausa={tab !== 'hoy' || playing || !!gala || !!entrega || !!hack || (welcome && !me.tester)} onOpen={(ir) => { if (ir.trivial) return setTimeout(() => document.getElementById('trivial')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500); if (ir.muro) return setTab('muro'); if (!['impostor', 'lobo', 'dosmil', 'sudoku'].some((k) => ir[k])) return goCasino(ir); setIrSalon(ir); setTab('salon') }} /></Suspense>
       <DialogHost />
       {hack && !playing && <Hackeo {...hack} me={me} onClose={() => setHack(null)} />}
       {!playing && <PegadoInocente i={inocente} tab={tab} />}
