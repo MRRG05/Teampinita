@@ -211,7 +211,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
   const canvasRef = useRef(null)
   const keys = useRef({ l: 0, r: 0, j: 0 })
   const [started, setStarted] = useState(!!theme.directo) // directo y desde: solo en los ensayos, para entrar en una parte concreta
-  const [leida, setLeida] = useState(!!theme.directo) // la carta de PDR Sánchez, antes del primer nivel
+  const [leida, setLeida] = useState(!!theme.directo) // la carta de PDR SNCHZ, antes del primer nivel
   const [hud, setHud] = useState({ score: 0, books: 0, lvl: 0 })
   const [left, setLeft] = useState(LEVELS[0].time)
   const [banner, setBanner] = useState(null)
@@ -336,15 +336,15 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
     const bl = (k) => { if (!bag[k]?.length) { const a = [...BL[k]]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } bag[k] = a } return bag[k].pop() }
     let lastB = -9
     const bsay = (k, p = 1, force = false) => { if (Math.random() > p) return false; if (!force && G.t - lastB < 1.6) return false; lastB = G.t; talk(bl(k), 'b', 2); return true }
-    const STUN = [0, 2.6, 2.2, 1.9], SPD = [0, 1, 1.2, 1.4]
+    const STUN = [0, 3.2, 2.6, 2.2], SPD = [0, 0.75, 1.05, 1.25] // la fase 1 enseña a pelear: todo más lento
     function startBoss() {
       G.boss = 'intro'; setCine(true); musica.play('montana', 1.5); onParte?.(5); seq = 0; ctrlLock = 99; P.vx = 0; keys.current.r = 0; keys.current.l = 0
       B = { x: Math.min(L.boss.x1 - 3 * T, P.x + 210), y: -520, w: 40, h: 76, vx: 0, vy: 0, hp: 16, max: 16, st: 'drop', tt: 0, face: -1, inv: 0, calls: 0, onG: false, phase: 1, helmet: false }
-      G.hearts = 3
-      script = [[0.8, 'b', '¡Alto! Traigo carta de PDR Sánchez', 1.7], [2.6, 'p', '¿De quién?', 1.1], [3.8, 'b', 'Del jefe de mi jefe. Firmada y con huellita', 1.8],
+      G.hearts = G.maxH = 5
+      script = [[0.8, 'b', '¡Alto! Traigo carta de PDR SNCHZ', 1.7], [2.6, 'p', '¿De quién?', 1.1], [3.8, 'b', 'Del jefe de mi jefe. Firmada y con huellita', 1.8],
         [5.7, 'm', '¿Y qué dice la carta?', 1.1], [6.9, 'b', 'Que no aprobéis. Bajo ningún concepto', 1.8], [8.8, 'b', 'Así que os paro yo. Con educación', 1.9],
         [10.8, 'm', '¡A por él, en equipo!', 1.2]].map(([at, who, text, d]) => ({ at, who, text, d }))
-      setBanner({ i: 'boss', boss: true, name: '¡El becario!', desc: 'Jefe final · peleadlo en tándem' }); setTimeout(() => setBanner(null), 2300)
+      setBanner({ i: 'boss', boss: true, name: '¡El becario!', desc: 'Písale la cabeza y tírale libros' }); setTimeout(() => setBanner(null), 2300)
       sfx.boom(); talk('¡Socorro! 😱', 'plaza', 1.4)
     }
     function throwBook() {
@@ -385,28 +385,28 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       talk('Vale… habéis ganado. Sois buenísimos', 'b', 2)
       plaza2 = { x: plaza.x, y: plaza.y }; push()
     }
-    function bossHurtsPlayer() { // en la pelea hay 3 corazones; si se acaban, a la cola y el becario recupera vida
+    function bossHurtsPlayer() { // corazones: 5 con el becario y 4 con la máquina; si se acaban, a la cola (solo la máquina recupera algo de vida)
       if (inv > 0 || star > 0 || phase !== 'play') return
       const hadShield = shield
-      hurt()
+      hurt(); inv = Math.max(inv, 2.4)
       if (hadShield || (G.boss !== 'fight' && G.boss !== 'mecha')) return
       G.hearts--; bsay('hurtP', 0.7)
       if (G.hearts <= 0) {
-        G.hearts = 3; G.score = Math.max(0, G.score - 300); if (M) M.hp = Math.min(M.hot ? M.max / 2 : M.max, M.hp + 4); else B.hp = Math.min([0, B.max, 11, 5][B.phase], B.hp + 4); push()
+        G.hearts = G.maxH; G.score = Math.max(0, G.score - 300); if (M) M.hp = Math.min(M.hot ? M.max / 2 : M.max, M.hp + 2); push()
         P.x = M && M.x < cageX() ? L.boss.x1 - 3 * T : L.boss.x0 + 2 * T; P.y = -P.h - 4; P.vx = 0; P.vy = 0; inv = 2.4
-        float(P.x + 10, -120, M ? '¡A la cola! La máquina recarga tóner' : '¡A la cola! El becario recupera vida', '#ff6b6b'); bsay('wipe', 1, true); sfx.bad()
+        float(P.x + 10, -120, M ? '¡A la cola! La máquina recarga tóner' : '¡A la cola! Pero su daño se queda', '#ff6b6b'); bsay('wipe', 1, true); sfx.bad()
       }
     }
     function pickAttack() {
       const q = ra.next(), ph = B.phase
-      const table = ph === 1 ? [['throw', 0.3], ['windup', 0.35], ['jump', 0.35]]
+      const table = ph === 1 ? [['throw', 0.45], ['windup', 0.35], ['jump', 0.2]]
         : ph === 2 ? [['throw', 0.2], ['windup', 0.28], ['jump', 0.24], ['rain', 0.28]]
           : [['windup', 0.24], ['jump', 0.2], ['rain', 0.2], ['staple', 0.24], ['throw', 0.12]]
       let acc = 0; for (const [k, w] of table) { acc += w; if (q < acc) return k } return table[0][0]
     }
     function stepBoss(dt, prevBottom) {
       const { x0, x1 } = L.boss, k = keys.current
-      B.inv -= dt; if (B.st !== 'defeat') B.tt -= dt
+      B.inv -= dt; B.binv = (B.binv || 0) - dt; if (B.st !== 'defeat') B.tt -= dt
       const hpK = SPD[B.phase]
       for (const q of bq) if (!q.done && G.t >= q.at) { q.done = true; talk(q.text, 'b', 1.8); lastB = G.t }
       // física sencilla: suelo plano en la sala
@@ -431,7 +431,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
           shake = 0.2; sfx.boom(); B.vx = 0
           if (B.phase >= 2 && ra.next() < 0.35) { B.st = 'stun'; B.tt = 1.9; B.helmet = false; B.slip = true; bsay('slip', 1, true); burst(bossCx(), -10, ['#fff', '#dde'], 12) }
           else if (B.phase === 3 && !B.again) { B.again = true; B.st = 'windup'; B.tt = 0.4 }
-          else { B.st = 'walk'; B.tt = 0.9; B.again = false }
+          else { B.st = 'walk'; B.tt = 0.9 / hpK; B.again = false }
         }
       }
       const toP = P.x + P.w / 2 > bossCx() ? 1 : -1
@@ -455,7 +455,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
         else if (B.st === 'throw') {
           B.vx = 0; B.face = toP
           const due = Math.floor((1.3 - B.tt) / 0.38)
-          if (due > B.thrown && B.thrown < 3) {
+          if (due > B.thrown && B.thrown < B.phase + 1 && B.thrown < 3) {
             B.thrown++
             const vx = Math.max(-340, Math.min(340, (P.x - B.x) / 0.95 + (ra.next() - 0.5) * 90))
             L.E.push({ k: 'chuleta', x: bossCx() + B.face * 16, y: B.y + 18, w: 16, h: 10, vx, vy: -430 })
@@ -492,7 +492,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       if (G.boss === 'fight' && B.st !== 'defeat') {
         const hb = { x: B.x + 4, y: B.y + 8, w: B.w - 8, h: B.h - 8 }
         if (overlap(P, hb)) {
-          if (P.vy > 0 && prevBottom <= B.y + 18) {
+          if (P.vy > 0 && prevBottom <= B.y + (B.phase === 1 ? 40 : 28)) { // con margen: es más alto que casi todo el salto
             if (B.helmet) { // con la carpeta puesta, el pisotón rebota
               float(bossCx(), B.y - 30, '¡CLONK!', '#9fd0ff'); beep(900, 0.08, 'square', 0.05, 500); bsay('bonk', 0.7)
               if (Math.random() < 0.5) talk('¡Michel, quítale la carpeta!', 'p', 1.3)
@@ -501,7 +501,8 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
               if (B.hp > 0 && B.st !== 'rage') { B.st = 'stun'; B.tt = STUN[B.phase]; B.vx = 0; if (!bsay('stomp', 0.5)) talk(['¡Ahora, Michel!', '¡Dale con un libro!', '¡Está mareado!'][Math.floor(Math.random() * 3)], 'p', 1.3) }
             }
             P.vy = k.j ? -700 : -540; P.jumping = true; snd.stomp()
-          } else if (B.st !== 'stun' && B.st !== 'rage') bossHurtsPlayer()
+          } else if (B.st === 'charge' || B.st === 'jump' || (B.phase === 3 && B.st !== 'stun' && B.st !== 'rage')) bossHurtsPlayer()
+          else if (B.st !== 'stun' && B.st !== 'rage') P.x += (P.x + P.w / 2 < bossCx() ? -1 : 1) * 170 * dt // rozarle mientras anda solo empuja
         }
       }
       hazards(dt, hpK)
@@ -517,8 +518,8 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
           parts.push({ x: bossCx(), y: B.y - 28, vx: 120 * -B.face, vy: -260, t: G.t, c: '#1f6bb5' }); beep(600, 0.1, 'square', 0.05, 300)
           bsay('helmetOff', 0.8, true); if (Math.random() < 0.6) setTimeout(() => talk('¡Ahora, pisotón!', 'p', 1.1), 900)
         } else if (B.st === 'stun') hitBoss(2, 'tandem')
-        else if (B.st === 'walk' || B.st === 'charge' || B.st === 'jump') { float(bossCx(), B.y - 30, '¡Parado!', '#ddd'); beep(300, 0.06, 'square', 0.04, 200); bsay('block', 0.35) }
-        else hitBoss(1, 'book')
+        else if (B.st === 'charge' || B.st === 'jump' || B.binv > 0) { float(bossCx(), B.y - 30, '¡Parado!', '#ddd'); beep(300, 0.06, 'square', 0.04, 200); bsay('block', 0.35) }
+        else { hitBoss(1, 'book'); B.binv = 1.1 }
       }
       shots = shots.filter((b) => !b.dead)
     }
@@ -581,7 +582,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       later(5.4, () => { B.st = 'drop2'; B.mount = true; burst(bossCx(), B.y + 20, ['#fff', '#cfe0ff'], 12); beep(300, 0.3, 'square', 0.05, 900) })
       later(5.6, () => { M.txt = 'CALENTANDO'; talk('Me han dado un cursillo. De una hora', 'b', 1.5) })
       later(7.0, () => { setBanner({ i: 'cop', boss: true, tag: 'JEFE FINAL (AHORA SÍ)', name: 'LA FOTOCOPIADORA 3000', desc: 'Pisa sus bolas de papel para devolvérselas' }); setTimeout(() => setBanner(null), 2300); musica.play('destino', 1.7) })
-      later(8.6, () => { G.boss = 'mecha'; G.hearts = 3; seq = 0; ctrlLock = 0; M.st = 'idle'; M.tt = 0.8; M.txt = 'LISTA'; setCine(false); setFight(true); talk('¡Tú tira libros, que yo salto!', 'p', 1.5); push() })
+      later(8.6, () => { G.boss = 'mecha'; G.hearts = G.maxH = 4; seq = 0; ctrlLock = 0; M.st = 'idle'; M.tt = 0.8; M.txt = 'LISTA'; setCine(false); setFight(true); talk('¡Tú tira libros, que yo salto!', 'p', 1.5); push() })
     }
     const M_AT = [['balls', 0.4], ['scan', 0.2], ['print', 0.12], ['hop', 0.28]], M_HOT = [['balls', 0.34], ['scan', 0.2], ['rain', 0.16], ['print', 0.08], ['hop', 0.22]]
     function hitMecha(n, kind) {
@@ -750,7 +751,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
     function barraMaquina(t) {
       const bx = 12, bw = W - 24, by = 84
       ctx.font = '900 12px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText('LA FOTOCOPIADORA 3000', bx, 74); ctx.fillStyle = M.hot ? '#ff9a8a' : '#cfe0ff'; ctx.fillText('LA FOTOCOPIADORA 3000', bx, 74)
-      ctx.textAlign = 'right'; ctx.font = '14px system-ui'; ctx.fillText('❤️'.repeat(G.hearts) + '🖤'.repeat(3 - G.hearts), W - 12, 74)
+      ctx.textAlign = 'right'; ctx.font = '14px system-ui'; ctx.fillText('❤️'.repeat(G.hearts) + '🖤'.repeat(G.maxH - G.hearts), W - 12, 74)
       ctx.fillStyle = 'rgba(0,0,0,.5)'; rr(ctx, bx, by, bw, 13, 6); ctx.fill(); ctx.fillStyle = M.st === 'jam' ? '#7dffb0' : M.hot ? '#ff5a3b' : '#ff3b5c'; rr(ctx, bx, by, Math.max(8, bw * M.hp / M.max), 13, 6); ctx.fill(); ctx.fillStyle = '#ffe066'; ctx.fillRect(bx + bw / 2 - 1, by - 2, 2, 17)
       const tag = M.st === 'jam' ? '¡ATASCADA! 📚 Los libros valen por seis' : M.st === 'scan' ? '¡SALTA cuando pase la luz!' : balls.some((b) => !b.back) ? '¡Pisa la bola de papel!' : M.st === 'air' || M.st === 'hop' ? '¡Cuidado, que salta!' : ''
       if (tag) { ctx.textAlign = 'center'; ctx.font = '900 14px system-ui'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(tag, W / 2, 114); ctx.fillStyle = M.st === 'jam' ? '#7dffb0' : '#ffe066'; ctx.fillText(tag, W / 2, 114) }
@@ -1097,7 +1098,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
         ctx.restore(); ctx.globalAlpha = 1
         if (seq > 4) { // telegrama del jefe supremo, que no se lo toma bien
           const w = Math.min(330, W - 28), y = H - 96 + 120 * Math.max(0, 1 - (seq - 4) / 0.35); ctx.fillStyle = '#fbf3dc'; rr(ctx, W / 2 - w / 2, y, w, 62, 8); ctx.fill(); ctx.strokeStyle = '#6d1220'; ctx.lineWidth = 2; ctx.stroke()
-          logoPerro(ctx, W / 2 - w / 2 + 34, y + 31, 23); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#6d1220'; ctx.font = '900 13px system-ui'; ctx.fillText('PDR SÁNCHEZ', W / 2 - w / 2 + 68, y + 20); ctx.fillStyle = '#2a1a10'; ctx.font = '700 14px system-ui'; ctx.fillText('¿Dos plazas? ¡¿DOS?! Esto no queda así.', W / 2 - w / 2 + 68, y + 41, w - 78)
+          logoPerro(ctx, W / 2 - w / 2 + 34, y + 31, 23); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#6d1220'; ctx.font = '900 13px system-ui'; ctx.fillText('PDR SNCHZ', W / 2 - w / 2 + 68, y + 20); ctx.fillStyle = '#2a1a10'; ctx.font = '700 14px system-ui'; ctx.fillText('¿Dos plazas? ¡¿DOS?! Esto no queda así.', W / 2 - w / 2 + 68, y + 41, w - 78)
         }
       }
       if (M && G.boss === 'mecha') { barraMaquina(t); return }
@@ -1110,9 +1111,9 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
         ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1; for (let i = 1; i < B.max; i++) { ctx.beginPath(); ctx.moveTo(bx + bw * i / B.max, by - 2); ctx.lineTo(bx + bw * i / B.max, by + 10); ctx.stroke() }
         for (const q of [11, 5]) { ctx.fillStyle = '#ffe066'; ctx.fillRect(bx + bw * q / B.max - 1, by - 5, 2, 18) } // marcas de fase
         if (G.boss === 'fight') {
-          ctx.font = '14px system-ui'; ctx.textAlign = 'left'; ctx.fillText('❤️'.repeat(G.hearts) + '🖤'.repeat(3 - G.hearts), 12, 98)
-          ctx.font = 'bold 11px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.5)'; const tag = `FASE ${B.phase}` + (B.helmet ? ' · 📚 quítale la carpeta' : B.st === 'stun' ? ' · ¡📚 ahora valen doble!' : '')
-          ctx.strokeText(tag, 80, 98); ctx.fillStyle = B.st === 'stun' ? '#7dffb0' : '#fff'; ctx.fillText(tag, 80, 98)
+          ctx.font = '14px system-ui'; ctx.textAlign = 'left'; ctx.fillText('❤️'.repeat(G.hearts) + '🖤'.repeat(G.maxH - G.hearts), 12, 98)
+          ctx.font = 'bold 11px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.5)'; const tag = `FASE ${B.phase}` + (B.helmet ? ' · 📚 quítale la carpeta' : B.st === 'stun' ? ' · ¡📚 ahora valen doble!' : B.phase === 1 ? ' · písale la cabeza o tírale 📚' : '')
+          ctx.strokeText(tag, 122, 98); ctx.fillStyle = B.st === 'stun' ? '#7dffb0' : '#fff'; ctx.fillText(tag, 122, 98)
           const sx = (bossCx() - cam) * sc * zm // flecha si el becario está fuera de la pantalla
           if (sx < 0 || sx > W) { const ax = sx < 0 ? 16 : W - 16, ay = gy - 60 * sc, d = sx < 0 ? -1 : 1; ctx.fillStyle = '#ff3b5c'; ctx.beginPath(); ctx.moveTo(ax + d * 10, ay); ctx.lineTo(ax - d * 6, ay - 10); ctx.lineTo(ax - d * 6, ay + 10); ctx.fill(); ctx.font = '16px system-ui'; ctx.textAlign = 'center'; ctx.fillText('🤓', ax - d * 14, ay - 18) }
         }

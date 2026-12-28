@@ -3,7 +3,7 @@ import { rr, drawBecario } from './plazaArt'
 import { sfx, synth } from './sfx'
 import { musica } from './musica'
 
-// Prólogo de «Persigue la plaza»: el jefe supremo, PDR Sánchez (personaje de broma, sin cara: solo silueta y su logo de un perro),
+// Prólogo de «Persigue la plaza»: el jefe supremo, PDR SNCHZ (personaje de broma, sin cara: solo silueta y su logo de un perro),
 // le firma una carta al malo: que nadie del Team Piñita se saque la plaza. El nombre del malo sale tachado porque no se descubre hasta el 6-ene.
 // Se pasa tocando; el botón lo salta entero.
 const TAU = Math.PI * 2
@@ -26,8 +26,8 @@ const huella = (g, x, y, s, c) => { g.save(); g.translate(x, y); g.scale(s, s); 
 
 const LINEAS = [ // lo que dice, por escenas: [segundo, quién, texto]
   [0.5, '', 'Muy por encima de «???», en un despacho sin nombre…'],
-  [3.2, 'PDR SÁNCHEZ', 'Me dicen que en Team Piñita hay dos opositando.'],
-  [6.2, 'PDR SÁNCHEZ', 'Eso no puede ser. Tráiganme papel… y mi sello.'],
+  [3.2, 'PDR SNCHZ', 'Me dicen que en Team Piñita hay dos opositando.'],
+  [6.2, 'PDR SNCHZ', 'Eso no puede ser. Tráiganme papel… y mi sello.'],
 ]
 const ESC = [9, 22.5, 28] // final de cada escena
 const CARTA = ['Bajo NINGÚN concepto puede nadie', 'del Team Piñita sacarse la plaza.', 'NINGUNO. Ni una. Ni media.', '', 'Haga usted lo que haga falta:', 'sellos, chuletas, becarios… TODO.', '', 'Si alguno aprueba, le quito', 'los regalos y el sillón.']
@@ -43,7 +43,7 @@ export default function PlazaCarta({ onEnd }) {
     const caja = (quien, txt, a) => { // diálogo abajo, como en los vídeos
       const w = Math.min(W - 24, 440), x = (W - w) / 2, y = H - 128; g.globalAlpha = Math.min(1, a * 4)
       g.fillStyle = 'rgba(8,6,16,.88)'; rr(g, x, y, w, 84, 14); g.fill(); g.strokeStyle = '#e8c15a'; g.lineWidth = 2; g.stroke()
-      if (quien) { if (quien === 'PDR SÁNCHEZ') logoPerro(g, x + 26, y + 2, 17); T(g, quien, x + (quien === 'PDR SÁNCHEZ' ? 50 : 16), y + 16, '900 13px system-ui', quien === 'PDR SÁNCHEZ' ? '#e8c15a' : '#7dffb0', 'left') }
+      if (quien) { if (quien === 'PDR SNCHZ') logoPerro(g, x + 26, y + 2, 17); T(g, quien, x + (quien === 'PDR SNCHZ' ? 50 : 16), y + 16, '900 13px system-ui', quien === 'PDR SNCHZ' ? '#e8c15a' : '#7dffb0', 'left') }
       g.font = '700 16px system-ui'; const pal = txt.slice(0, Math.floor(a * 42)).split(' '), l = ['']; for (const p of pal) { if (g.measureText(l.at(-1) + p).width > w - 34) l.push(''); l[l.length - 1] += p + ' ' }
       l.forEach((q, i) => T(g, q, x + 16, y + (quien ? 40 : 30) + i * 21, '700 16px system-ui', '#fff', 'left')); g.globalAlpha = 1
     }
@@ -72,7 +72,7 @@ export default function PlazaCarta({ onEnd }) {
       R(g, cx - W * 0.36, my - 40, 3, 40, '#c9952e'); g.fillStyle = '#1f6b3a'; g.beginPath(); g.moveTo(cx - W * 0.36 - 22, my - 36); g.lineTo(cx - W * 0.36 + 24, my - 36); g.lineTo(cx - W * 0.36 + 14, my - 54); g.lineTo(cx - W * 0.36 - 12, my - 54); g.fill()
       g.fillStyle = 'rgba(255,230,150,.14)'; g.beginPath(); g.moveTo(cx - W * 0.36 - 20, my - 36); g.lineTo(cx - W * 0.36 + 22, my - 36); g.lineTo(cx - W * 0.36 + 80, my); g.lineTo(cx - W * 0.36 - 70, my); g.fill()
       g.fillStyle = '#6d1220'; rr(g, cx + W * 0.17, my + 22, 128, 26, 4); g.fill(); g.restore()
-      g.fillStyle = '#e8c15a'; const pw = Math.min(210, W * 0.56); rr(g, cx - pw / 2, my + 26, pw, 32, 5); g.fill(); T(g, 'PDR SÁNCHEZ', cx, my + 38, '900 14px system-ui', '#3a0d1a'); T(g, 'JEFE SUPREMO', cx, my + 51, '800 8px system-ui', '#6d1220')
+      g.fillStyle = '#e8c15a'; const pw = Math.min(210, W * 0.56); rr(g, cx - pw / 2, my + 26, pw, 32, 5); g.fill(); T(g, 'PDR SNCHZ', cx, my + 38, '900 14px system-ui', '#3a0d1a'); T(g, 'JEFE SUPREMO', cx, my + 51, '800 8px system-ui', '#6d1220')
       const l = LINEAS.filter((q) => t >= q[0]).pop(); if (l) { una('v' + l[0], () => l[1] && synth.tone(95, 0.35, 'sawtooth', 0.05, 70)); caja(l[1], l[2], t - l[0]) }
     }
     function carta(t) {
@@ -88,7 +88,7 @@ export default function PlazaCarta({ onEnd }) {
       const f = Math.max(0, Math.min(1, (t - 7.6) / 1.3)) // la firma se dibuja a mano
       if (f > 0) {
         T(g, 'Firmado:', 28, 372, 'italic 14px Georgia, serif', '#6a5040', 'left'); g.save(); g.beginPath(); g.rect(24, 376, 236 * f, 70); g.clip()
-        g.translate(34, 412); g.rotate(-0.06); g.font = 'italic 700 31px "Snell Roundhand", "Segoe Script", "Dancing Script", Georgia, cursive'; g.fillStyle = '#14308a'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('PDR Sánchez', 0, 0); g.strokeStyle = '#14308a'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-4, 22); g.bezierCurveTo(70, 8, 130, 34, 214, 12); g.bezierCurveTo(170, 24, 120, 26, 90, 32); g.stroke(); g.restore()
+        g.translate(34, 412); g.rotate(-0.06); g.font = 'italic 700 31px "Snell Roundhand", "Segoe Script", "Dancing Script", Georgia, cursive'; g.fillStyle = '#14308a'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('PDR SNCHZ', 0, 0); g.strokeStyle = '#14308a'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-4, 22); g.bezierCurveTo(70, 8, 130, 34, 214, 12); g.bezierCurveTo(170, 24, 120, 26, 90, 32); g.stroke(); g.restore()
         una('firma', () => synth.noise(0.9, 0.05, 5000, 2500))
       }
       const s = t - 9.6; if (s > 0) { una('sello', () => { sfx.boom(); musica.play('destino', 1.2) }); const q = s < 0.16 ? 3 - s * 12.5 : 1; g.save(); g.globalAlpha = Math.min(0.92, s * 8); g.translate(290, 402); g.rotate(0.22); g.scale(q, q); g.strokeStyle = '#c81d2e'; g.lineWidth = 3.5; g.beginPath(); g.arc(0, 0, 38, 0, TAU); g.stroke(); huella(g, 0, -3, 1.5, '#c81d2e'); T(g, 'ORDENADO', 0, 24, '900 9px system-ui', '#c81d2e'); g.restore() }
