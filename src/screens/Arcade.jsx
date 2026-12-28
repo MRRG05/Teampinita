@@ -9,6 +9,7 @@ import EntradaImpostor from './EntradaImpostor'
 import EntradaLobo from './EntradaLobo'
 import EntradaDosmil from './EntradaDosmil'
 import EntradaSudoku from './EntradaSudoku'
+import EntradaComodin from './EntradaComodin'
 
 // Salón de juegos: cada juego se desbloquea cuando se revelan los resultados de su día
 // (ya nadie puede cambiar esa puntuación). Se juega libre: no cuenta para la liga, pero sí para el ranking de cada juego (Histórico › Por juego),
@@ -33,7 +34,7 @@ const NADA = {
   red: 'No había conexión, así que esta no ha contado para el ranking del juego ni ha dado piñitas.',
 }
 
-export default function Arcade({ A, me, reloadCasino, ir, onIr }) {
+export default function Arcade({ A, me, reloadCasino, ir, onIr, goComodin }) {
   const [b, setB] = useState(() => A.visto('get_board'))
   const [err, setErr] = useState('')
   const [playing, setPlaying] = useState(null) // { G, theme, key, seed }
@@ -122,6 +123,7 @@ export default function Arcade({ A, me, reloadCasino, ir, onIr }) {
     <div>
       <EntradaLobo A={A} me={me} abierto={!!ir?.lobo} />
       <EntradaImpostor A={A} me={me} abierto={!!ir?.impostor} />
+      {goComodin && <EntradaComodin A={A} onOpen={goComodin} />}
       <EntradaDosmil A={A} me={me} abierto={!!ir?.dosmil} reloadCasino={reloadCasino} />
       <EntradaSudoku A={A} me={me} abierto={!!ir?.sudoku} reloadCasino={reloadCasino} />
       <div className="panel center">
