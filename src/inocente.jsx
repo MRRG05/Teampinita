@@ -7,7 +7,7 @@ import { Red } from './hackeo'
 // Es solo dibujo: no llama al servidor para guardar nada, no cambia el ranking ni los puntos y no pide ningún dato de pago.
 // Para quitarla antes sin publicar nada: days.theme del 28 con "inocente": false.
 const DIA = '2026-12-28'
-export const ACABA = Date.parse('2026-12-28T16:30:00+01:00') // desde aquí no pica nadie más, y a los engañados se les cuenta (a las 17:00 sale el malo)
+export const ACABA = Date.parse('2026-12-28T21:00:00+01:00') // hora de Miguel. Desde aquí no pica nadie más, y a los engañados se les cuenta. El malo de las 17:00 cae en medio
 const TOPE = 22 // anuncios a pantalla completa por persona: pesado, pero que se pueda jugar
 const CADA = 15000, QUIETO = 60000 // ms entre anuncios al cambiar de pestaña, y si se queda en la misma
 const SITIOS = ['hoy', 'ranking', 'historico', 'muro', 'yo'] // en el casino y en el Salón no: allí hay manos y partidas con reloj
@@ -26,6 +26,8 @@ export function useInocente(A, me, hoy, libreApp, tab, ensayo = false) {
   const pon = (x) => setE((v) => { const n = { ...v, ...x }; if (!ensayo) try { localStorage.setItem(clave, JSON.stringify(n)) } catch { /* sin almacenamiento */ } return n })
   useEffect(() => { setE(lee()); setVista(null) }, [clave])
   useEffect(() => { toca.current = true }, [tab, libreApp])
+  const [, setYa] = useState(false)
+  useEffect(() => { const falta = ACABA - Date.now(); if (falta <= 0) return; const t = setTimeout(() => setYa(true), falta + 200); return () => clearTimeout(t) }, []) // a su hora se quitan las franjas, aunque no cambie nada más
   const apagada = hoy?.day === DIA && hoy.theme?.inocente === false
   // A quien ya ha picado se le cuenta aunque no vuelva a abrir la app hasta otro día
   const on = !!A && !apagada && (ensayo || hoy?.day === DIA || (!!hoy && e.fase === 'visto'))

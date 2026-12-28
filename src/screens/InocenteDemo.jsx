@@ -27,8 +27,8 @@ function Pantalla({ quien, otra }) {
         <FranjaInocente i={i} tab={tab} />
         {tab === 'hoy' && <div className="panel">
           <h3>Ensayo de la inocentada</h3>
-          <p>Cambia de pestaña para que salten anuncios. Aquí van más seguidos que en la app. El «¡Inocente!» les saldrá a todos a las 16:30.</p>
-          <div className="col"><button className="btn primary big" onClick={i.descubre}>Ver el final de las 16:30</button><button className="btn big" onClick={() => otra(L[0].name)}>Empezar como el primero ({L[0].name})</button><button className="btn big" onClick={() => otra(L[8].name)}>Empezar como el noveno ({L[8].name})</button></div>
+          <p>Cambia de pestaña para que salten anuncios. Aquí van más seguidos que en la app. El «¡Inocente!» les saldrá a todos a las 21:00.</p>
+          <div className="col"><button className="btn primary big" onClick={i.descubre}>Ver el final de las 21:00</button><button className="btn big" onClick={() => otra(L[0].name)}>Empezar como el primero ({L[0].name})</button><button className="btn big" onClick={() => otra(L[8].name)}>Empezar como el noveno ({L[8].name})</button></div>
         </div>}
         {tab === 'ranking' && <Ranking A={A} me={me} onGala={() => {}} pausa />}
       </main>
