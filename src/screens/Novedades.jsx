@@ -28,11 +28,11 @@ const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta
 
 // Lo nuevo, de más a menos importante. Para anunciar otra cosa, se añade aquí con su clave: solo saldrá lo que cada persona no haya visto
 // escena: un dibujo animado que sale en grande si es la primera de la lista. pre: la línea de encima del título
-// si: solo se cuenta cuando el servidor ya lo ha abierto
 // pronto: todavía no se ha abierto. Se cuenta como adelanto y, cuando se abra, vuelve a salir ya como noticia
 const FUTBOL = Date.parse('2026-12-26T22:15:00+01:00') // la misma hora que la clave futbol de app_config
+const CASINO_VIVO = Date.parse('2026-12-28T22:00:00+01:00') // la misma hora que la clave casino_vivo de app_config
 const NOTICIAS = [
-  { k: 'vivo', titular: '¡CASINO EN DIRECTO!', foto: crupierSrc('ojos', 'normal', 'copa'), boton: 'A ver qué pasa', img: () => <img src={crupierSrc('ojos')} alt="" />, t: 'Don Piña lo cuenta todo', s: () => 'Quién gana y quién se arruina, el golpe del día, rachas que arden y doble o nada en la tragaperras.', si: (d) => !!d.vivo, ir: { sala: 'ruleta' } },
+  { k: 'vivo', titular: '¡CASINO EN DIRECTO!', foto: crupierSrc('ojos', 'normal', 'copa'), boton: 'A ver qué pasa', img: () => <img src={crupierSrc('ojos')} alt="" />, t: 'Don Piña lo cuenta todo', s: () => 'Quién gana y quién se arruina, el golpe del día, rachas que arden y doble o nada en la tragaperras.', desde: CASINO_VIVO, ir: { sala: 'ruleta' } },
   { k: 'trivial-minuto', titular: '¡PASAPALABRA!', escena: RoscoAnuncio, img: () => <i>⏱️</i>, boton: 'Ir al trivial', t: 'El trivial, en un minuto', s: () => 'Tres preguntas ocultas y un minuto para todas. Si dudas, di pasapalabra y vuelve a ella al final.', desde: Date.parse('2026-12-28T22:00:00+01:00'), ir: { trivial: true } },
   { k: 'muro', titular: '¡MURO NUEVO!', escena: PegatinasAnuncio, img: () => <i>💬</i>, boton: 'Ir al muro', t: 'Pegatinas en el muro', s: () => 'Manda a cualquiera del grupo hecho una pegatina y contesta a cada mensaje. Y ojo al ranking: ahora se ve quién adelanta a quién.', desde: ESTRENO, ir: { muro: true } },
   { k: 'lobo', titular: '¡QUE VIENE EL LOBO!', foto: GRITOS['¡AUUUUUH!'].src, boton: 'Ir a jugar', img: () => <img src={GRITOS['¡AUUUUUH!'].src} alt="" />, t: 'El Lobo', s: () => 'Lobos, vidente, bruja y cazador. De noche devoran y de día votáis. Está en el Salón.', ir: { lobo: true } },
@@ -50,7 +50,7 @@ const NOTICIAS = [
   { k: 'adornos', titular: 'MARCOS Y TÍTULOS NUEVOS', img: (me) => <Avatar name={me.name} emoji={me.emoji} size={42} look={{ ...lookDe(me.name), broma: null, gorro: null, marco: 'marco-dragon' }} />, t: 'Marcos y títulos nuevos', s: () => '13 marcos y 19 títulos más en la tienda, desde 30 piñitas.', ir: { sala: 'tienda', seccion: 'marco' } },
 ]
 
-const abierta = (x, d) => (!x.desde || Date.now() >= x.desde) && (!x.si || !d || !!x.si(d)) // con hora de salida: antes de ella no se cuenta nada
+const abierta = (x) => !x.desde || Date.now() >= x.desde // con hora de salida: antes de ella no se cuenta nada
 
 // prueba: la clave de una noticia, para verla en un ensayo aunque no haya llegado su hora
 export default function Novedades({ d, me, pausa: ocupado, onOpen, prueba }) {
@@ -63,10 +63,10 @@ export default function Novedades({ d, me, pausa: ocupado, onOpen, prueba }) {
     return () => t.forEach(clearTimeout)
   }, [])
   const v = vistos(me.id), sabe = v.novedades || []
-  const toca = !prueba && !!d && !lista && !pausa && !!v.anuncio && (!!v.anuncioExtras || !d.extra) && NOTICIAS.some((x) => abierta(x, d) && !x.pronto?.(d) && !sabe.includes(x.k))
+  const toca = !prueba && !!d && !lista && !pausa && !!v.anuncio && (!!v.anuncioExtras || !d.extra) && NOTICIAS.some((x) => abierta(x) && !x.pronto?.(d) && !sabe.includes(x.k))
   useEffect(() => {
     if (!toca) return
-    const i = setInterval(() => { if (!libre()) return; setLista(NOTICIAS.filter((x) => abierta(x, d) && !sabe.includes(x.k)).map((x) => ({ ...x, pronto: !!x.pronto?.(d) }))); fanfarria.tachan(true) }, 1200)
+    const i = setInterval(() => { if (!libre()) return; setLista(NOTICIAS.filter((x) => abierta(x) && !sabe.includes(x.k)).map((x) => ({ ...x, pronto: !!x.pronto?.(d) }))); fanfarria.tachan(true) }, 1200)
     return () => clearInterval(i)
   }, [toca])
   const cerrar = (x) => { sfx.tap(); marcarAviso(me.id, 'novedades', [...new Set([...sabe, ...lista.filter((x) => !x.pronto).map((x) => x.k)])]); setLista(null); if (x?.video) setVideo(x.video); else if (x) onOpen(x.ir) }
