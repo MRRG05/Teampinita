@@ -62,13 +62,13 @@ let combo = 0, comboAt = 0
 export const sfx = {
   tap: () => tone(660, 0.05, 'square', 0.04, 900),
   flip: () => tone(420, 0.07, 'triangle', 0.08, 640),
-  good: () => {
+  good: (v = 15) => { // v: 0 si quien llama pone su propia vibración
     const now = performance.now(); combo = now - comboAt < 1500 ? Math.min(combo + 1, 8) : 0; comboAt = now
     const k = Math.pow(2, combo / 12)
-    tone(880 * k, 0.1, 'sine', 0.12); tone(1320 * k, 0.16, 'sine', 0.09, null, 0.06); vib(15)
+    tone(880 * k, 0.1, 'sine', 0.12); tone(1320 * k, 0.16, 'sine', 0.09, null, 0.06); if (v) vib(v)
   },
   star: () => { [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.18, 'sine', 0.1, null, i * 0.06)); vib(25) },
-  bad: () => { combo = 0; tone(200, 0.2, 'sawtooth', 0.09, 110); tone(150, 0.25, 'square', 0.04, 90, 0.04); vib([50, 30, 50]) },
+  bad: (v = [50, 30, 50]) => { combo = 0; tone(200, 0.2, 'sawtooth', 0.09, 110); tone(150, 0.25, 'square', 0.04, 90, 0.04); if (v) vib(v) },
   boom: () => { noise(0.5, 0.5); tone(120, 0.4, 'sine', 0.2, 50); vib([80, 40, 80]) },
   splash: () => { noise(0.18, 0.25, 6000, 900); vib(10) },
   go: () => { tone(1046, 0.12, 'square', 0.07); vib(25) },
