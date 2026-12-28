@@ -916,7 +916,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
           if (G.lvl === LAST) { G.caught = true; G.score += 2000; float(L.castleX + 80, -235, '¡DOS PLAZAS! +2000', '#7dffb0'); sfx.end(); push() }
           else sfx.level()
         }
-        if (G.lvl === LAST && P.inside) { phase = 'party'; seq = 0 }
+        if (G.lvl === LAST && P.inside) { phase = 'party'; seq = 0; setCine(true) }
         else if (seq > 2.4) nextLevel()
       } else if (phase === 'party') {
         seq += dt
