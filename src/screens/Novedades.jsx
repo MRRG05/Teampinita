@@ -15,6 +15,7 @@ import { useAtras, useOcupado } from '../ui'
 import { LLUVIA, libre } from './AnuncioCasino'
 import { Pin } from './CasinoHoy'
 import { Sala } from './Cine'
+import { RoscoAnuncio } from './Trivial'
 import { ESTRENO } from '../cambios'
 import { PegatinasAnuncio } from './MuroExtra'
 import './movida.css'
@@ -33,6 +34,7 @@ const FUTBOL = Date.parse('2026-12-26T22:15:00+01:00') // la misma hora que la c
 const GRAN_PREMIO = Date.parse('2026-12-29T22:00:00+01:00') // cuando empieza el primer día de la clave gran_premio de app_config
 const NOTICIAS = [
   { k: 'granpremio', titular: 'GRAN PREMIO PIÑITA', escena: GpAnuncio, pre: (me) => `${me.name.split(' ')[0]}, arranca el coche`, img: () => <i>🏎️</i>, boton: 'Ver el cartel', t: 'Las carreras, a las 16:15', s: () => 'Ya no están siempre abiertas: una cita al día con semifinales, final, copa y bote. Corréis los 14 y puedes apostar desde ya.', desde: GRAN_PREMIO, ir: { sala: 'carreras' } },
+  { k: 'trivial-minuto', titular: '¡PASAPALABRA!', escena: RoscoAnuncio, img: () => <i>⏱️</i>, boton: 'Ir al trivial', t: 'El trivial, en un minuto', s: () => 'Tres preguntas ocultas y un minuto para todas. Si dudas, di pasapalabra y vuelve a ella al final.', desde: Date.parse('2026-12-28T22:00:00+01:00'), ir: { trivial: true } },
   { k: 'muro', titular: '¡MURO NUEVO!', escena: PegatinasAnuncio, img: () => <i>💬</i>, boton: 'Ir al muro', t: 'Pegatinas en el muro', s: () => 'Manda a cualquiera del grupo hecho una pegatina y contesta a cada mensaje. Y ojo al ranking: ahora se ve quién adelanta a quién.', desde: ESTRENO, ir: { muro: true } },
   { k: 'lobo', titular: '¡QUE VIENE EL LOBO!', foto: GRITOS['¡AUUUUUH!'].src, boton: 'Ir a jugar', img: () => <img src={GRITOS['¡AUUUUUH!'].src} alt="" />, t: 'El Lobo', s: () => 'Lobos, vidente, bruja y cazador. De noche devoran y de día votáis. Está en el Salón.', ir: { lobo: true } },
   { k: 'futbol', titular: '¡HAY FÚTBOL!', escena: GolAnuncio, pre: (me) => `${me.name.split(' ')[0]}, te han convocado`, img: () => <i>⚽</i>, boton: '¡Al estadio!', t: 'Fútbol en el casino', s: () => 'Un partido cada 4 minutos, y jugáis vosotros. Apuesta a quién gana, al resultado o a quién marca.', desde: FUTBOL, ir: { sala: 'futbol' } },
