@@ -1,5 +1,5 @@
 import { faceKey, honorees } from './caras'
-import { dayPodium, listNames, previa } from './liga'
+import { comodinesDe, dayPodium, listNames, previa } from './liga'
 import { diaJuego } from './util'
 
 // Qué ha cambiado en la liga en cada actualización: quién sube, a quién adelanta, quién entra en la zona de regalo.
@@ -30,7 +30,7 @@ export function cortes(b, live) {
   }
   let list = b?.ranking || []
   ;(b?.days || []).forEach((day, i) => {
-    const antes = previa(list, day), primero = i === b.days.length - 1
+    const antes = previa(list, day, comodinesDe(b, day)), primero = i === b.days.length - 1
     out.push({ key: `d${day.day}`, at: gala(day.day), day, list: mueve(list, primero ? list : antes) })
     list = antes
   })

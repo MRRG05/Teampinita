@@ -16,6 +16,7 @@ import { LLUVIA, libre } from './AnuncioCasino'
 import { Pin } from './CasinoHoy'
 import { Sala } from './Cine'
 import { RoscoAnuncio } from './Trivial'
+import { COMODIN } from '../comodinArt'
 import { ESTRENO } from '../cambios'
 import { PegatinasAnuncio } from './MuroExtra'
 import JuegosAnuncio from './JuegosAnuncio'
@@ -32,7 +33,9 @@ const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta
 // pronto: todavía no se ha abierto. Se cuenta como adelanto y, cuando se abra, vuelve a salir ya como noticia
 const FUTBOL = Date.parse('2026-12-26T22:15:00+01:00') // la misma hora que la clave futbol de app_config
 const CASINO_VIVO = Date.parse('2026-12-28T22:00:00+01:00') // la misma hora que la clave casino_vivo de app_config
+const ANUNCIO_COMODIN = Date.parse('2026-12-29T22:00:00+01:00') // si el comodín se abre antes, se ve en «Hoy» y en el Salón; el anuncio espera al día siguiente
 const NOTICIAS = [
+  { k: 'comodin', titular: '¡TIENES UN COMODÍN!', foto: COMODIN, boton: 'Ver mi comodín', img: () => <img src={COMODIN} alt="" />, t: 'Comodín para rehacer un juego', s: () => 'Recupera un juego que no jugaste o mejora tu puntuación en otro. El primero es gratis y el segundo cuesta 1000 piñitas. Tienes hasta el 5 de enero a las 21:00.', desde: ANUNCIO_COMODIN, ir: { comodin: true } },
   { k: 'juegos-28', titular: '¡TRES JUEGOS NUEVOS!', escena: JuegosAnuncio, img: () => <i>🎮</i>, boton: 'Empezar por el 2048', t: '2048, Sudokupiña y ajedrez', s: () => 'Toca el que quieras. El 2048 y el sudoku de cada día están en el Salón, y el ajedrez, en el casino.', desde: Date.parse('2026-12-28T22:00:00+01:00'), ir: { dosmil: true } },
   { k: 'trivial-minuto', titular: '¡PASAPALABRA!', escena: RoscoAnuncio, img: () => <i>⏱️</i>, boton: 'Ir al trivial', t: 'El trivial, en un minuto', s: () => 'Tres preguntas ocultas y un minuto para todas. Si dudas, di pasapalabra y vuelve a ella al final.', desde: Date.parse('2026-12-28T22:00:00+01:00'), ir: { trivial: true } },
   { k: 'vivo', titular: '¡CASINO EN DIRECTO!', foto: crupierSrc('ojos', 'normal', 'copa'), boton: 'A ver qué pasa', img: () => <img src={crupierSrc('ojos')} alt="" />, t: 'Don Piña lo cuenta todo', s: () => 'Quién gana y quién se arruina. Y hay más: doble o nada en la tragaperras y Gran Premio de coches cada día a las 16:15. Ya puedes apostar.', desde: CASINO_VIVO, ir: { sala: 'ruleta' } },
