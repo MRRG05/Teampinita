@@ -32,17 +32,17 @@ const NADA = {
 }
 
 export default function Arcade({ A, me, reloadCasino, ir, onIr }) {
-  const [b, setB] = useState(null)
+  const [b, setB] = useState(() => A.visto('get_board'))
   const [err, setErr] = useState('')
   const [playing, setPlaying] = useState(null) // { G, theme, key, seed }
   const [result, setResult] = useState(null)
-  const [salon, setSalon] = useState(null) // lo que llevo ganado hoy; null si el casino está apagado
-  const [marcas, setMarcas] = useState(null) // ranking de cada juego
+  const [salon, setSalon] = useState(() => { const s = A.visto('get_salon'); return s?.on ? s : null }) // lo que llevo ganado hoy; null si el casino está apagado
+  const [marcas, setMarcas] = useState(() => A.visto('get_marcas')) // ranking de cada juego
   const play = useRef(null) // promesa con el número de partida en el servidor
   useWakeLock(!!playing)
   const loadSalon = () => A.salon().then(s => setSalon(s?.on ? s : null)).catch(() => {})
   const loadMarcas = () => A.marcas().then(m => { setMarcas(m); return m }).catch(() => null)
-  useEffect(() => { A.board().then(setB).catch(e => setErr(e.message)); loadSalon(); loadMarcas() }, [])
+  useEffect(() => { A.board(60000).then(setB).catch(e => setErr(e.message)); loadSalon(); loadMarcas() }, [])
   // Desde el Histórico se entra directo al juego elegido
   useEffect(() => {
     if (!ir || !b) return

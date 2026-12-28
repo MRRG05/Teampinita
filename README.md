@@ -9,9 +9,18 @@ App web instalable (PWA) para la liga de minijuegos del grupo: un minijuego al d
 - Trofeos (`src/trofeos.js`, `supabase/016_trofeos.sql`): se calculan a partir de partidas y muro, sin dar puntos. Ensayo con datos inventados: `/?trofeos=1`. El de «Mecenas de la banca» sale del blackjack (`supabase/078_trofeo_mecenas.sql`).
 
 ## Puntos
-Cada día: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 … hasta 1. +2 por jugar, +5 por acertar la pregunta. Vale el mejor de 3 intentos (si una partida se corta, se devuelve el intento, una vez por juego y día); hay 1 partida de prueba que no cuenta. Los juegos y el trivial se cierran a las 21:00; a las 22:00 se revelan los resultados y se abre el día siguiente (el 2 de enero, cierre y resultados a las 13:00). El 23 de diciembre fue la única jornada con cierre a las 23:00 y gala a las 00:00.
+Cada día: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 … hasta 1. +2 por jugar, +5 por acertar la pregunta. Vale el mejor de 3 intentos (si una partida se corta, se devuelve el intento, una vez por juego y día); hay 1 partida de prueba que no cuenta. Los juegos y el trivial se cierran a las 21:00; a las 22:00 se revelan los resultados y se abre el día siguiente (el 2 de enero, cierre y resultados a las 13:00). Desde el 29 de diciembre el trivial es estilo Pasapalabra: preguntas ocultas hasta empezar y un minuto para las tres, con el reloj en el servidor (app_config: trivial_desde y trivial_segundos). El 23 de diciembre fue la única jornada con cierre a las 23:00 y gala a las 00:00.
 
 El **día de juego** no es el del calendario: el 25 empieza el 24 a las 22:00. En la base de datos, `tp_dia(momento)`, `tp_abre(día)` y `tp_today()` (`supabase/030_horario_22.sql`); en la app, `diaJuego()` (`src/util.js`). Usarlas siempre que algo vaya «por días».
+
+## Ranking que se mueve y muro
+`src/cambios.js` saca de `get_board` y `get_live` qué ha cambiado en cada actualización (quién sube, a quién adelanta, quién entra en la zona de regalo). No guarda nada ni toca la base de datos.
+- Ranking (`src/screens/Movida.jsx`): la primera vez que se ve cada actualización en un móvil (`tp_rk_vista`), las filas salen donde estaban y se adelantan a la vista. A quien ha subido se le celebra a pantalla completa.
+- Muro (`src/screens/Wall.jsx`): entre los mensajes salen las noticias de la liga. Las apuestas de «¿de quién es el próximo día?» siguen siendo mensajes sueltos en la base de datos, pero se juntan en una tarjeta por día y no encienden el punto rojo. Contestar a alguien guarda la cita en la primera línea del propio mensaje (`ponCita` y `leeCita`).
+
+- Pegatinas, encuestas y cotilleos (`src/screens/MuroExtra.jsx`): salen desde `ESTRENO` (`src/cambios.js`), a la vez que su anuncio en Novedades; en el ensayo, siempre. Las pegatinas y las encuestas viajan como mensajes con una marca; los votos van en `poll_votes` (`supabase/126_encuestas.sql`). Sin esa migración, las encuestas no se ofrecen y lo demás funciona.
+
+Ensayo sin guardar nada: `/?ranking=1` y `/?muro=1` (`/?muro=anuncio`, con el anuncio del estreno).
 
 ## Copias de seguridad
 Cada noche a las 4:34 se guarda una foto de todas las tablas en el esquema `copias`, y quedan las 14 últimas (`supabase/125_copias.sql`; ahí está cómo mirar y recuperar una tabla). Admin enseña cuándo se hizo la última. Antes de una migración que cambie datos, hacer una al momento: `select copias.hacer();`. Es una copia dentro del mismo proyecto de Supabase: no cubre perder el proyecto entero.
