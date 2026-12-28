@@ -7,7 +7,7 @@ import { Red } from './hackeo'
 // Es solo dibujo: no llama al servidor para guardar nada, no cambia el ranking ni los puntos y no pide ningún dato de pago.
 // Para quitarla antes sin publicar nada: days.theme del 28 con "inocente": false.
 const DIA = '2026-12-28'
-export const ACABA = Date.parse('2026-12-28T21:00:00+01:00') // hora de Miguel. Desde aquí no pica nadie más, y a los engañados se les cuenta. El malo de las 17:00 cae en medio
+export const ACABA = Date.parse('2026-12-28T18:30:00+01:00') // hora de Miguel. Desde aquí no pica nadie más, y a los engañados se les cuenta. El malo de las 17:00 cae en medio
 const TOPE = 22 // anuncios a pantalla completa por persona: pesado, pero que se pueda jugar
 const CADA = 15000, QUIETO = 60000 // ms entre anuncios al cambiar de pestaña, y si se queda en la misma
 const SITIOS = ['hoy', 'ranking', 'historico', 'muro', 'yo'] // en el casino y en el Salón no: allí hay manos y partidas con reloj
