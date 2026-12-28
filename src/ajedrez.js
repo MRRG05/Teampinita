@@ -36,12 +36,13 @@ export const RITMOS = [
   { k: 'rapida', icon: '⏱️', name: 'Del tirón', how: '10 minutos cada uno y 5 segundos de regalo por jugada. Para jugarla los dos a la vez.' },
   { k: 'calma', icon: '☕', name: 'Con calma', how: '24 horas para cada jugada. Te avisa cuando te toca y no hace falta coincidir.' },
 ]
+// how: en una línea, al elegirlo. mas: la explicación entera, para la guía (AjedrezModos.jsx)
 export const MODOS = [
-  { k: 'clasico', icon: '♟️', name: 'Clásico', how: 'El de toda la vida. Es el único que mueve el Elo.' },
-  { k: 'loca', icon: '🎲', name: 'Salida loca', how: 'La fila de atrás sale barajada, igual para los dos. Sin enroque.' },
-  { k: 'colina', icon: '⛰️', name: 'Rey de la colina', how: 'Además del mate, gana quien meta a su rey en una de las cuatro casillas del centro.' },
-  { k: 'jaques', icon: '🎯', name: 'Tres jaques', how: 'Además del mate, gana quien dé tres jaques.' },
-  { k: 'peones', icon: '🐣', name: 'Solo peones', how: 'Solo reyes y peones. El primero que corone tiene mucho ganado.' },
+  { k: 'clasico', icon: '♟️', name: 'Clásico', how: 'El de toda la vida. Es el único que mueve el Elo.', mas: 'El de toda la vida: gana quien da jaque mate. Es el único que cuenta para el ranking de Elo.' },
+  { k: 'loca', icon: '🎲', name: 'Salida loca', how: 'La fila de atrás sale barajada, igual para los dos. Sin enroque.', mas: 'La fila de atrás empieza barajada, igual para los dos. Aquí no valen las jugadas de memoria. No hay enroque y se gana con jaque mate.' },
+  { k: 'colina', icon: '⛰️', name: 'Rey de la colina', how: 'Además del mate, gana quien meta a su rey en una de las cuatro casillas del centro.', mas: 'Lleva a tu rey a una de las cuatro casillas doradas del centro y ganas al momento. También vale el jaque mate.' },
+  { k: 'jaques', icon: '🎯', name: 'Tres jaques', how: 'Además del mate, gana quien amenace tres veces al rey del otro.', mas: 'Cada vez que amenazas al rey del otro, sumas un jaque y se enciende un punto rojo. Con tres, ganas. También vale el jaque mate.' },
+  { k: 'peones', icon: '🐣', name: 'Solo peones', how: 'Solo reyes y peones. Si un peón llega al otro lado, se convierte en dama.', mas: 'Cada uno sale con su rey y ocho peones. El peón que llega al otro lado se convierte en dama, y con ella ya puedes dar jaque mate.' },
 ]
 export const modo = (k) => MODOS.find((x) => x.k === k)
 export const ritmo = (k) => RITMOS.find((x) => x.k === k)

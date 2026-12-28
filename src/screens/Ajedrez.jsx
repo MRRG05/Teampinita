@@ -3,7 +3,7 @@ import { MODOS, MOTIVO, RITMOS, acabadas, botin, casilla, eloDe, enJuego, esBlan
 import { piezaSrc } from '../ajedrezArt'
 import { BOTS, bot, piensa } from '../ajedrezBots'
 import { Avatar } from '../caras'
-import { TIENDA, corto, quien, vistos } from '../casino'
+import { TIENDA, corto, marcar, quien, vistos } from '../casino'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
 import { MuteBtn, Titulo } from '../games/portada'
@@ -11,6 +11,7 @@ import { sfx, synth } from '../games/sfx'
 import { useLook } from '../looks'
 import { ask, notify, useAtras, useOcupado, useWakeLock } from '../ui'
 import { fmtLeft } from '../util'
+import { Guia, Regla } from './AjedrezModos'
 import { Pin } from './CasinoHoy'
 import { Caras, Fichas } from './Casino'
 import { Pieza, Vitrina } from './Piezas'
@@ -29,6 +30,7 @@ export default function Ajedrez({ A, me, d, reload }) {
   const [ver, setVer] = useState(null) // la partida abierta
   const [prep, setPrep] = useState(null) // lo que trae puesto el formulario al pedir la revancha
   const [sec, setSec] = useState('jugar')
+  const [guia, setGuia] = useState(() => !vistos(me.id).ajModos) // la primera vez se explican los modos
   const abiertas = useRef(new Set()), off = useRef(d.offset)
   const pon = (x) => { if (!x?.on) return; off.current = new Date(x.now) - Date.now(); setAj(x) }
   useEffect(() => { if (d.ajedrez?.on) setAj(d.ajedrez) }, [d.ajedrez])
@@ -53,6 +55,7 @@ export default function Ajedrez({ A, me, d, reload }) {
     <>
       <div className="aj-secs" role="group" aria-label="Secciones del ajedrez">{SECCIONES.map(([k, i, n]) => <button key={k} className={sec === k ? 'on' : ''} aria-pressed={sec === k} onClick={() => { sfx.tap(); setSec(k) }}><i>{i}</i>{n}{((k === 'jugar' && avisa > 0) || (k === 'maquina' && aj.maq.viva)) && <u aria-label="Tienes algo pendiente" />}</button>)}</div>
       {sec === 'jugar' ? <Jugar {...P} mias={mias} prep={prep} /> : sec === 'maquina' ? <Maquina {...P} contra={contra} /> : sec === 'ranking' ? <Ranking {...P} /> : <Aspecto {...P} />}
+      {guia && !ver && <Guia onClose={() => { marcar(me.id, 'ajModos', 1); setGuia(false) }} />}
       {ver && <Partida key={ver.id} A={A} me={me} d={d} aj={aj} ini={ver} onClose={() => { setVer(null); mirar(); reload() }} onOtra={otra} onSube={(g, k) => { setVer(null); contra(k, g.ritmo, g.modo, null) }} />}
     </>
   )
@@ -70,7 +73,7 @@ function Jugar({ A, me, d, aj, mias, prep, hacer, abrir, ahora }) {
       {para.map((g) => (
         <div key={g.id} className="panel rt-in">
           <Avatar name={quien(d, g.a).name} emoji={quien(d, g.a).emoji} size={52} mood="happy" />
-          <span><b>{n(g.a)} {g.b ? 'te reta' : 'reta a quien se atreva'}</b><small>{que(g)}</small><small>Tiene {eloDe(aj.elo, g.a)} de Elo · quedan {fmtLeft(new Date(g.hasta) - ahora())}</small></span>
+          <span><b>{n(g.a)} {g.b ? 'te reta' : 'reta a quien se atreva'}</b><small>{que(g)}</small>{g.modo !== 'clasico' && <small className="aj-que-es">{modo(g.modo).how}</small>}<small>Tiene {eloDe(aj.elo, g.a)} de Elo · quedan {fmtLeft(new Date(g.hasta) - ahora())}</small></span>
           {g.stake > 0 ? <Pin n={g.stake} /> : <span className="aj-honor">Sin piñitas</span>}
           <div className="row">{g.b && <button className="btn small" onClick={() => quitar(g, `¿Pasas del reto de ${n(g.a)}?`)}>Paso</button>}<button className="btn small primary" disabled={g.stake > d.yo.saldo} onClick={() => aceptar(g)}>{g.stake > d.yo.saldo ? 'No te llega' : 'Acepto'}</button></div>
         </div>
@@ -96,6 +99,12 @@ function Jugar({ A, me, d, aj, mias, prep, hacer, abrir, ahora }) {
 // Elegir ritmo o modo, con la explicación de lo elegido
 const Elige = ({ L, k, onPick, cls }) => <><div className={`cs-kinds ${cls}`}>{L.map((x) => <button key={x.k} className={k === x.k ? 'on' : ''} aria-pressed={k === x.k} onClick={() => { sfx.tap(); onPick(x.k) }}><i>{x.icon}</i>{x.name}</button>)}</div><p className="cs-ask">{L.find((x) => x.k === k).how}</p></>
 
+// Los modos llevan además el botón que los explica todos
+function EligeModo({ k, onPick }) {
+  const [guia, setGuia] = useState(false)
+  return <><Elige L={MODOS} k={k} onPick={onPick} cls="aj-modos" /><button className="aj-duda" onClick={() => { sfx.tap(); setGuia(true) }}>¿Qué es cada modo?</button>{guia && <Guia k={k} onPick={onPick} onClose={() => setGuia(false)} />}</>
+}
+
 // Contra la máquina: seis rivales, del que se deja al que no perdona. No da piñitas, solo Elo en su propia tabla
 function Maquina({ me, d, aj, contra, abrir, ahora }) {
   const yo = aj.maq.elo.find((x) => x.id === me.id), elo = yo?.elo ?? 1000, v = aj.maq.viva
@@ -111,7 +120,7 @@ function Maquina({ me, d, aj, contra, abrir, ahora }) {
         <div className="aj-bots">{BOTS.map((x) => { const [g] = aj.maq.yo[x.k] || [0]; return <button key={x.k} className={k === x.k ? 'on' : ''} aria-pressed={k === x.k} onClick={() => { sfx.tap(); setK(x.k) }}><CaraBot b={x} size={58} />{g > 0 && <u aria-label={`Le has ganado ${g} veces`}>👑{g > 1 && g}</u>}<b>{x.elo}</b></button> })}</div>
         <div className="aj-pres"><b>{b.name}</b><p>{b.de}</p></div>
         <Elige L={ritmos} k={rit} onPick={setRit} cls="aj-ritmos" />
-        <Elige L={MODOS} k={mod} onPick={setMod} cls="aj-modos" />
+        <EligeModo k={mod} onPick={setMod} />
         <div className="aj-color">{[['w', 'Blancas'], [null, 'A suertes'], ['b', 'Negras']].map(([c, t]) => <button key={t} className={color === c ? 'on' : ''} aria-pressed={color === c} onClick={() => { sfx.tap(); setColor(c) }}>{c ? <img src={piezaSrc(c === 'w' ? 'K' : 'k')} alt="" /> : <i>🎲</i>}{t}</button>)}</div>
         <button className="cs-go" disabled={busy || !!v} onClick={async () => { setBusy(true); await contra(k, rit, mod, color); setBusy(false) }}>{v ? 'Acaba antes la que tienes' : <>Jugar contra {b.corto}<small>{mod === 'clasico' ? `Si ganas, ${signo(gana(elo, b.elo, yo?.n || 0, 1))} de Elo. Si pierdes, ${signo(gana(elo, b.elo, yo?.n || 0, 0))}.` : 'En este modo no se mueve el Elo.'}</small></>}</button>
       </div>
@@ -198,7 +207,7 @@ function Lanzar({ A, me, d, aj, prep, llenos, hacer }) {
     <div className="cs-felt aj-lanzar">
       <div className="cs-close"><b>{prep ? 'La revancha' : 'Retar al ajedrez'}</b><span>{llenos ? 'Ya tienes 3 esperando' : 'Uno contra uno'}</span></div>
       <Elige L={RITMOS} k={k} onPick={setK} cls="aj-ritmos" />
-      <Elige L={MODOS} k={mod} onPick={setMod} cls="aj-modos" />
+      <EligeModo k={mod} onPick={setMod} />
       <button className={`rt-any ${to === 0 ? 'on' : ''}`} aria-pressed={to === 0} onClick={() => { sfx.tap(); setTo(0) }}>📣 Contra quien se atreva</button>
       <Caras d={d} off={[me.id]} sel={to ? [to] : []} onPick={setTo} foot={(p) => aj.elo.find((x) => x.id === p.id)?.elo} />
       <div className="cs-bet">
@@ -221,6 +230,7 @@ function Partida({ A, me, d, aj, ini, onClose, onOtra, onSube }) {
   const [visto, setVisto] = useState(false) // el cartel del final, ya cerrado
   const [sabido] = useState(() => (vistos(me.id).aj || []).includes(ini.id)) // y si ya se vio otro día
   const [now, setNow] = useState(Date.now())
+  const [regla, setRegla] = useState(() => (ini.a === me.id || ini.b === me.id) && ini.status !== 'fin' && ini.modo !== 'clasico' && !(vistos(me.id).ajReglas || []).includes(ini.modo)) // la primera partida de cada modo empieza con su regla
   const rapida = ini.ritmo !== 'calma'
   const ref = useRef(null), off = useRef(d.offset), G = useRef(null), antes = useRef(null), enviando = useRef(false), vivo = useRef(true)
   const mia = ini.a === me.id || ini.b === me.id, B = ini.maquina && bot(ini.maquina)
@@ -336,10 +346,11 @@ function Partida({ A, me, d, aj, ini, onClose, onOtra, onSube }) {
       : J.length < 2 && g.toca === me.id ? (B ? 'Mueves tú' : `Mueves tú. Haz tu primera jugada antes de ${rapida ? '10 minutos' : '24 horas'}`)
         : toca ? (g.jaque ? '¡Jaque! Protege a tu rey' : 'Te toca') : `${g.jaque ? '¡Jaque! ' : ''}Piensa ${n(g.toca)}…`
   const mas = fin ? miElo(g, me) : null, sube = B && g.ganador === me.id && BOTS[BOTS.indexOf(B) + 1]
+  const Que = g.modo === 'clasico' ? 'span' : 'button' // en los modos raros, el título enseña la regla
   const cartel = fin && listo && mia && !visto && !sabido && ply == null
   return (
     <div className="aj-show" role="dialog" aria-modal="true" aria-label="Partida de ajedrez">
-      <div className="pk-top"><button onClick={onClose}>Salir</button><span><b>{g.stake ? `${g.stake * 2} piñitas` : modo(g.modo).name}</b><small>{ritmo(g.ritmo).icon} {ritmo(g.ritmo).name}{g.stake > 0 && g.modo !== 'clasico' && ` · ${modo(g.modo).icon} ${modo(g.modo).name}`}</small></span><MuteBtn className="aj-son" /></div>
+      <div className="pk-top"><button onClick={onClose}>Salir</button><Que {...(g.modo === 'clasico' ? {} : { className: 'aj-que', 'aria-label': `${modo(g.modo).name}: cómo se gana`, onClick: () => { sfx.tap(); setRegla(true) } })}><b>{g.stake ? `${g.stake * 2} piñitas` : modo(g.modo).name}{g.modo !== 'clasico' && <i>?</i>}</b><small>{ritmo(g.ritmo).icon} {ritmo(g.ritmo).name}{g.stake > 0 && g.modo !== 'clasico' && ` · ${modo(g.modo).icon} ${modo(g.modo).name}`}</small></Que><MuteBtn className="aj-son" /></div>
       <div className="aj-mesa">
         {lado(arriba, !blancas)}
         <div className={`aj-tab ${tabla || ''} ${g.modo === 'colina' ? 'colina' : ''} ${toca ? 'toca' : ''}`} ref={ref} onPointerDown={baja} onPointerMove={arrastra} onPointerUp={suelta} onPointerCancel={() => setDrag(null)}>
@@ -358,6 +369,7 @@ function Partida({ A, me, d, aj, ini, onClose, onOtra, onSube }) {
           {mia && fin && <button className="otra" onClick={() => onOtra(g)}>{B ? 'Otra partida' : 'Revancha'}</button>}
         </div>
       </div>
+      {regla && <Regla k={g.modo} onClose={() => { const v = vistos(me.id).ajReglas || []; if (!v.includes(g.modo)) marcar(me.id, 'ajReglas', [...v, g.modo]); setRegla(false) }} />}
       {cartel && <div className="modal-bg aj-fin" onClick={() => setVisto(true)}><div className="modal center cs-felt" onClick={(e) => e.stopPropagation()}>
         {B && <CaraBot b={B} size={84} h={g.ganador === me.id ? 'pierde' : vence ? 'gana' : ''} />}
         <Titulo text={g.motivo === 'anulada' ? 'Anulada' : !vence ? '¡Tablas!' : g.ganador === me.id ? '¡Ganas tú!' : B ? '¡Has perdido!' : `¡Gana ${n(g.ganador)}!`} />
