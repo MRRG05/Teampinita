@@ -163,6 +163,8 @@ export function authed(s) {
     blackjackCall: () => guardar('blackjack_call', a),
     carreras: () => leer('get_carreras'), futbol: () => leer('get_futbol'),
     futbolApostar: (slot, kind, x, y, stake) => guardar('futbol_apostar', { ...a, p_slot: slot, p_kind: kind, p_a: x, p_b: y, p_stake: stake }),
+    granPremio: () => leer('get_gran_premio'), granPremioDia: (dia) => call('get_gran_premio_dia', { ...a, p_dia: dia }), pistaPoner: (n) => guardar('gp_poner', { ...a, p_n: n }),
+    gpApostar: (slot, kind, x, y, stake) => guardar('gp_apostar', { ...a, p_slot: slot, p_kind: kind, p_a: x, p_b: y, p_stake: stake }),
     carrerasApostar: (slot, kind, x, y, stake) => guardar('carreras_apostar', { ...a, p_slot: slot, p_kind: kind, p_a: x, p_b: y, p_stake: stake }),
     bingo: (con = null) => call('get_bingo', { ...a, p_con: con }),
     bingoPulso: (game) => call('bingo_pulso', { ...a, p_game: game }),
