@@ -226,8 +226,9 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
     const cv = canvasRef.current, ctx = cv.getContext('2d', { alpha: false })
     let W, H, dpr, sc, gy, viewW, zm = 1, zmTo = 1
     const fit = () => {
-      dpr = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight
-      cv.width = W * dpr; cv.height = H * dpr
+      const d = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight
+      if (!w || !h || (W === w && H === h && dpr === d)) return // cambiar el tamaño borra el lienzo: solo si de verdad ha cambiado
+      dpr = d; W = w; H = h; cv.width = W * dpr; cv.height = H * dpr
       gy = H - Math.min(104, H * 0.2)
       sc = Math.min(W / 320, gy / 330)
       viewW = W / (sc * zm)
@@ -547,7 +548,6 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       // aprieta si te alejas y afloja si te tiene encima: siempre se la ve venir
       const gap = P.x - CH.x, v = Math.max(110, Math.min(350, 185 + (gap - 145) * 1.6))
       CH.x += v * dt; CH.rot += v * dt / K.r
-      if (shake < 0.05) shake = 0.05
       if ((CH.dust = (CH.dust || 0) + dt) > 0.07) { CH.dust = 0; parts.push({ x: CH.x - 20 + Math.random() * 60, y: -4, vx: -60 + Math.random() * 90, vy: -120 - Math.random() * 120, t: G.t, c: CH.k === 'roca' ? '#c9ad8a' : '#fff3d6' }) }
       if ((CH.snd = (CH.snd || 0) + dt) > 0.28) { CH.snd = 0; beep(62, 0.2, 'triangle', 0.12, 40) }
       for (const e of L.E) if (!e.dead && e.x < CH.x + K.r - 10 && e.x > CH.x - 120) { e.dead = G.t; burst(e.x + 10, e.y + 10, ['#2fa84f', '#111', '#ffd23f'], 6) }
@@ -764,14 +764,14 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       if (SP.st === 'fin') return
       for (const q of SP.got) {
         const u = Math.min(1, (t - q.t) / 0.32), e = 1 - (1 - u) ** 3, tx = cx + Math.cos(q.a) * 158, ty = cy + Math.sin(q.a) * 176, x = cx + q.sx + (tx - cx - q.sx) * e, y = cy + q.sy + (ty - cy - q.sy) * e
-        if (u >= 1) { ctx.strokeStyle = 'rgba(255,236,150,.55)'; ctx.lineWidth = 3 + Math.sin(t * 14 + q.a * 9) * 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(SP.x, SP.y); ctx.stroke() }
+        if (u >= 1) { ctx.strokeStyle = 'rgba(255,236,150,.55)'; ctx.lineWidth = 3 + Math.sin(t * 5 + q.a * 9) * 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(SP.x, SP.y); ctx.stroke() }
         faces.face(ctx, q.k, x, y + Math.sin(t * 5 + q.a * 7) * 3, 19, { ring: '#ffe066' })
         if (t - q.t < 0.9) { ctx.font = '900 13px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.7)'; const nm = `¡${NOMBRE[q.k] || q.k[0].toUpperCase() + q.k.slice(1)}!`; ctx.strokeText(nm, x, y - 29); ctx.fillStyle = '#fff'; ctx.fillText(nm, x, y - 29) }
       }
     }
     function superPantalla(t) { // aviso de tocar y barra de fuerza
       if (SP.st !== 'carga' && SP.st !== 'llena') return
-      const y = Math.min(H - 92, gy + 26), k = 1 + Math.sin(t * 12) * 0.05, llena = SP.st === 'llena', w = Math.min(300, W - 50)
+      const y = Math.min(H - 92, gy + 26), k = 1 + Math.sin(t * 7) * 0.05, llena = SP.st === 'llena', w = Math.min(300, W - 50)
       ctx.fillStyle = 'rgba(0,0,0,.6)'; rr(ctx, W / 2 - w / 2 - 4, y + 24, w + 8, 22, 11); ctx.fill()
       ctx.fillStyle = llena ? '#7dffb0' : '#ffe066'; rr(ctx, W / 2 - w / 2, y + 28, Math.max(14, w * SP.n / GRUPO.length), 14, 7); ctx.fill()
       ctx.save(); ctx.translate(W / 2, y); ctx.scale(k, k); ctx.font = `900 ${Math.min(30, W / 13)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = '#3a0d1a'
@@ -802,7 +802,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       if (boost > 0) boost -= dt
       if (ctrlLock > 0) ctrlLock -= dt
       if (shotCd > 0) shotCd -= dt
-      if (shake > 0) shake -= dt
+      if (shake > 0) shake = Math.min(0.5, shake) - dt
       for (const s of L.S) {
         if (s.bump > 0) s.bump -= dt
         if (s.mv) { const m = s.mv, a = 0.5 - 0.5 * Math.cos((G.t + m.off) / m.per * 6.2832), nx = m.x0 + m.ax * a, ny = m.y0 + m.ay * a; s.dx = nx - s.x; s.dy = ny - s.y; s.x = nx; s.y = ny }
@@ -973,7 +973,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       if (phase === 'play' && !G.boss && Math.random() < dt / 9) talk(TAUNT[Math.floor(Math.random() * TAUNT.length)], 'plaza', 1.8)
 
       // la cámara sigue al personaje hacia delante y también hacia atrás (se puede retroceder)
-      zm += (zmTo - zm) * Math.min(1, dt * 2.2); viewW = W / (sc * zm)
+      zm = Math.abs(zmTo - zm) < 0.004 ? zmTo : zm + (zmTo - zm) * Math.min(1, dt * 2.2); viewW = W / (sc * zm)
       camK += ((CH?.st === 1 ? 0.58 : 0.4) - camK) * Math.min(1, dt * 1.6)
       if (P.x - cam > viewW * camK) cam = P.x - viewW * camK
       else if (P.x - cam < viewW * 0.25) cam = P.x - viewW * 0.25
@@ -1012,8 +1012,9 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       const lv = G.lvl, t = G.t, Z = zone()
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       drawBg(ctx, W, H, Z, cam * sc, t, gy, sc, stars)
-      const sh = shake > 0 ? (Math.random() - 0.5) * 10 * shake / 0.3 : 0
-      const wz = sc * zm; ctx.setTransform(dpr * wz, 0, 0, dpr * wz, (-cam * wz + sh) * dpr, (gy + sh * 0.6) * dpr)
+      // temblor: un vaivén suave que se apaga (al azar en cada fotograma se veía como un parpadeo) y siempre a píxel entero
+      const sk = Math.min(1, Math.max(0, shake) / 0.35) ** 2, sx = Math.sin(t * 34) * 4 * sk, sy = Math.sin(t * 27 + 1) * 3 * sk
+      const wz = sc * zm; ctx.setTransform(dpr * wz, 0, 0, dpr * wz, Math.round((-cam * wz + sx) * dpr), Math.round((gy + sy) * dpr))
       const x0 = cam - 60, x1 = cam + viewW + 60
       if (L.boss && G.boss && G.boss !== 'won') drawFocos(ctx, L.boss.x0 + 10, L.boss.x1 - 10, t, M?.hot ? '255,110,90' : M ? '150,200,255' : '255,214,120')
       if (L.castleX < x1 + 200) drawCastle(ctx, L.castleX, Z, t, P.inside, LEVELS[lv].castle)
@@ -1025,7 +1026,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       for (const h of L.H) {
         if (h.x < x0 - 40 || h.x > x1 + 40) continue
         if (h.k === 'sello') { if (h.mark && t - h.mark < 1.4) drawSelloMark(ctx, h.x, 1 - (t - h.mark) / 1.4); drawSello(ctx, h.x, h.y, t, h.warn) }
-        else { if (h.warn || h.y > -330) drawShadow(ctx, h.x, 10 + 12 * Math.max(0, Math.min(1, (h.y + 330) / 330 + (h.warn ? 0.4 : 0))), 0.3); if (h.y > -330 || h.warn) drawTomo(ctx, h.x, h.y + (h.warn ? Math.sin(t * 40) * 1.5 : 0), t, h.c) }
+        else { if (h.warn || h.y > -330) drawShadow(ctx, h.x, 10 + 12 * Math.max(0, Math.min(1, (h.y + 330) / 330 + (h.warn ? 0.4 : 0))), 0.3); if (h.y > -330 || h.warn) drawTomo(ctx, h.x, h.y + (h.warn ? Math.sin(t * 22) * 1.8 : 0), t, h.c) }
       }
       for (const c of L.C) {
         if (c.x < x0 || c.x > x1) continue
@@ -1072,7 +1073,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       if (P.onG && !P.inside) { ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(P.x + P.w / 2, P.y + P.h, 13, 3.5, 0, 0, 6.28); ctx.fill() }
       // jugador
       if (!P.inside) { // recién golpeado: transparente, sin parpadear
-        if (star > 0) { ctx.fillStyle = `hsla(${(t * 200) % 360},95%,65%,.45)`; ctx.beginPath(); ctx.ellipse(P.x + P.w / 2, P.y + P.h / 2 - 6, 25, 35, 0, 0, 6.28); ctx.fill() }
+        if (star > 0) { ctx.fillStyle = `hsla(${(t * 70) % 360},95%,65%,.45)`; ctx.beginPath(); ctx.ellipse(P.x + P.w / 2, P.y + P.h / 2 - 6, 25, 35, 0, 0, 6.28); ctx.fill() }
         ctx.globalAlpha = inv > 0 && phase === 'play' ? 0.6 : 1
         ctx.save(); ctx.translate(P.x + P.w / 2, P.y + P.h); if (P.face < 0) ctx.scale(-1, 1)
         drawChar(ctx, lead(), 0, 0, t, { run: Math.abs(P.vx) > 10, air: !P.onG && phase === 'play', hurt: ctrlLock > 0 && ctrlLock < 1, mood: combo > 0 || G.caught ? 'laugh' : 'ok' })

@@ -20,7 +20,7 @@ export function drawToner(g, x, u, t) {
     return
   }
   const a = Math.min(1, u / 0.08), f = Math.max(0, 1 - Math.max(0, u - 0.35) / 0.25), h = 128 * a
-  for (const [w, c] of [[30, `rgba(190,90,255,${0.85 * f})`], [22, `rgba(20,8,28,${0.95 * f})`], [9, `rgba(255,110,60,${0.95 * f})`]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x - w, 0); g.quadraticCurveTo(x - w * 0.6, -h * 0.6, x + Math.sin(t * 20) * 4, -h - w * 0.5); g.quadraticCurveTo(x + w * 0.6, -h * 0.6, x + w, 0); g.fill() }
+  for (const [w, c] of [[30, `rgba(190,90,255,${0.85 * f})`], [22, `rgba(20,8,28,${0.95 * f})`], [9, `rgba(255,110,60,${0.95 * f})`]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x - w, 0); g.quadraticCurveTo(x - w * 0.6, -h * 0.6, x + Math.sin(t * 9) * 4, -h - w * 0.5); g.quadraticCurveTo(x + w * 0.6, -h * 0.6, x + w, 0); g.fill() }
 }
 // Veredicto a lo grande, en letras con serifa sobre una franja negra. rgb = color, u = segundos desde que sale, d = duración
 export function drawVeredicto(g, W, y, s, rgb, u, d) {
@@ -49,8 +49,8 @@ export function drawFocos(g, x0, x1, t, rgb) {
 // La Fotocopiadora 3000. (x, y) = centro entre las patas, a ras de suelo. Dibujada mirando a la izquierda.
 // st: { face, open 0..1 (tapa), scan 0..1, hot, swell, arm, print, txt, bmood, squash }
 export function drawCopier(g, x, y, t, st = {}) {
-  const f = st.face || -1, hot = st.hot, sw = 1 + (st.swell || 0) * (0.1 + Math.sin(t * 34) * 0.025), q = st.squash || 0
-  const jig = st.swell ? Math.sin(t * 60) * 3 : hot ? Math.sin(t * 40) * 0.8 : 0
+  const f = st.face || -1, hot = st.hot, sw = 1 + (st.swell || 0) * (0.1 + Math.sin(t * 9) * 0.025), q = st.squash || 0
+  const jig = st.swell ? Math.sin(t * 24) * 2 : 0
   g.save(); g.translate(x + jig, y); g.scale(sw * (1 + q * 0.14), sw * (1 - q * 0.16))
   // el becario, en la cabina de arriba (detrás de la tapa)
   const cabina = () => { if (st.solo) return; g.save(); g.translate(18 * -f, -138 + Math.sin(t * 5) * 1.5); g.scale(0.8, 0.8); drawBecario(g, 0, 0, t, { face: f, mood: st.bmood || 'smug', throwing: st.arm > 0.3 }); g.restore() }
@@ -59,7 +59,7 @@ export function drawCopier(g, x, y, t, st = {}) {
   const TF = (s, x, y, fo, c) => { g.save(); g.translate(x, y); g.scale(-f, 1); T(g, s, 0, 0, fo, c); g.restore() } // los rótulos no se leen al revés cuando mira a la derecha
   const re = st.re, body = re ? '#3b2b3c' : hot ? '#d9b8b0' : '#cfd8e4', side = re ? '#1f1424' : hot ? '#a87870' : '#8f9db4', dark = re ? '#0f0a14' : '#2b3148'
   if (re) { // renacida: llamas de tóner por detrás y cuernos de bandeja
-    for (let k = 0; k < 9; k++) { const u = -78 + k * 19, h = 62 + Math.sin(t * 7 + k * 1.9) * 16 + (4 - Math.abs(k - 4)) * 14; for (const [z, c] of [[1, 'rgba(110,40,150,.55)'], [0.62, 'rgba(255,84,40,.6)']]) { g.fillStyle = c; g.beginPath(); g.moveTo(u - 17 * z, -96); g.quadraticCurveTo(u - 13 * z, -130 - h * 0.5 * z, u + Math.sin(t * 9 + k) * 7, -130 - h * z); g.quadraticCurveTo(u + 15 * z, -126 - h * 0.4 * z, u + 17 * z, -96); g.fill() } }
+    for (let k = 0; k < 9; k++) { const u = -78 + k * 19, h = 62 + Math.sin(t * 4 + k * 1.9) * 16 + (4 - Math.abs(k - 4)) * 14; for (const [z, c] of [[1, 'rgba(110,40,150,.55)'], [0.62, 'rgba(255,84,40,.6)']]) { g.fillStyle = c; g.beginPath(); g.moveTo(u - 17 * z, -96); g.quadraticCurveTo(u - 13 * z, -130 - h * 0.5 * z, u + Math.sin(t * 5 + k) * 7, -130 - h * z); g.quadraticCurveTo(u + 15 * z, -126 - h * 0.4 * z, u + 17 * z, -96); g.fill() } }
     for (const s of [-1, 1]) { g.fillStyle = '#d8c9a8'; g.beginPath(); g.moveTo(s * 50, -148); g.quadraticCurveTo(s * 96, -158, s * 92, -208); g.quadraticCurveTo(s * 78, -172, s * 34, -154); g.fill() }
     g.save(); g.scale(-f, 1); cabina(); g.restore()
   }
@@ -80,14 +80,14 @@ export function drawCopier(g, x, y, t, st = {}) {
   else { L(g, -64, -114, -34, -104, '#1b2035', 6); L(g, 22, -114, -8, -104, '#1b2035', 6) }
   if (re) { // grietas al rojo
     const c = `rgba(255,${100 + Math.sin(t * 5) * 40 | 0},50,.95)`; L(g, -66, -122, -50, -112, c, 2.5); L(g, -50, -112, -54, -104, c, 2); L(g, 40, -146, 28, -128, c, 2.5); L(g, 28, -128, 38, -116, c, 2.5); L(g, 38, -116, 30, -104, c, 2); L(g, 44, -58, 30, -50, c, 2.5); L(g, -66, -58, -58, -46, c, 2)
-    for (const u of [-46, 4]) { g.fillStyle = 'rgba(255,70,40,.75)'; g.beginPath(); g.moveTo(u - 9, -96); g.quadraticCurveTo(u - 4, -112, u + 5 + Math.sin(t * 11 + u) * 4, -124); g.quadraticCurveTo(u + 10, -108, u + 9, -94); g.fill(); C(g, u, -92, 4, '#ffe9a0') }
+    for (const u of [-46, 4]) { g.fillStyle = 'rgba(255,70,40,.75)'; g.beginPath(); g.moveTo(u - 9, -96); g.quadraticCurveTo(u - 4, -112, u + 5 + Math.sin(t * 6 + u) * 4, -124); g.quadraticCurveTo(u + 10, -108, u + 9, -94); g.fill(); C(g, u, -92, 4, '#ffe9a0') }
   }
   // boca: la bandeja de salida
   B(g, -60, -78, 78, 22, 5, '#1b2035'); for (let k = 0; k < 6; k++) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-56 + k * 12, -78); g.lineTo(-50 + k * 12, -70); g.lineTo(-44 + k * 12, -78); g.fill() }
   if (st.print > 0) { R(g, -52, -66, 60, 6 + st.print * 26, '#fff'); for (let k = 0; k < 4; k++) if (6 + st.print * 26 > 8 + k * 7) R(g, -46, -62 + k * 7, 40 - (k % 2) * 12, 2, '#9aa6bd') }
   // pantallita y botones
   B(g, -60, -54, 74, 15, 3, '#10261c'); TF(st.txt || 'LISTA', -23, -46, 'bold 9px monospace', hot || st.open > 0.4 ? '#ff6b6b' : '#7dffb0')
-  for (let k = 0; k < 3; k++) C(g, 24 + k * 9, -47, 3.2, ['#3fcf7a', '#ffd23f', '#ff3b5c'][(k + Math.floor(t * 2)) % 3])
+  for (let k = 0; k < 3; k++) C(g, 24 + k * 9, -47, 3.2, ['#3fcf7a', '#ffd23f', '#ff3b5c'][k])
   TF(re ? 'SEÑORA DEL TÓNER' : 'FOTOCOPIADORA 3000', -11, -126, 'bold 9px system-ui', re ? '#ffb08a' : '#44506e'); R(g, 24, -84, 16, 16, '#f6d84a'); TF('⚠', 32, -75, '10px system-ui', '#222')
   // cristal y tapa con bisagra
   R(g, -68, -156, 134, 7, dark); B(g, -64, -157, 124, 4, 2, st.scan > 0 ? '#7dffb0' : '#6fd0c0')
@@ -112,7 +112,7 @@ export function drawBall(g, x, y, rot, back) {
 // Rayo del escáner: primero una línea fina de aviso y luego la barra verde
 export function drawScan(g, x0, x1, on, u, t) {
   if (!on) { g.fillStyle = `rgba(125,255,176,${0.25 + 0.45 * u})`; g.fillRect(x0, -13, x1 - x0, 2 + u * 3); return }
-  g.fillStyle = 'rgba(80,255,160,.35)'; g.fillRect(x0, -30, x1 - x0, 30); g.fillStyle = 'rgba(150,255,200,.9)'; g.fillRect(x0, -20, x1 - x0, 12); g.fillStyle = '#fff'; g.fillRect(x0, -16, x1 - x0, 4 + Math.sin(t * 50) * 1.2)
+  g.fillStyle = 'rgba(80,255,160,.35)'; g.fillRect(x0, -30, x1 - x0, 30); g.fillStyle = 'rgba(150,255,200,.9)'; g.fillRect(x0, -20, x1 - x0, 12); g.fillStyle = '#fff'; g.fillRect(x0, -16, x1 - x0, 4)
 }
 
 // La bola de piedra de las ruinas, a lo película

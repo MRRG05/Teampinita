@@ -100,7 +100,7 @@ export function drawChar(ctx, who, x, y, t, st = {}) {
 // La plaza: un pergamino dorado con alitas, cara de pilla y sello rojo
 export function drawPlaza(ctx, x, y, t, s = 1, happy = false) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s)
-  const f = Math.sin(t * 18)
+  const f = Math.sin(t * 9)
   // alas
   ctx.fillStyle = '#fff'
   for (const side of [-1, 1]) {
@@ -157,7 +157,7 @@ export function drawEnemy(ctx, e, t) {
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-8, -6); ctx.lineTo(-4, 0); ctx.lineTo(-8, 6); ctx.closePath(); ctx.fill()
     ctx.strokeStyle = '#9aa'; ctx.lineWidth = 0.8; ctx.stroke(); line(ctx, -5, -1, 4, 0, '#36c', 0.8)
   } else { // volador: BOJA o una fecha de historia con alas de murciélago
-    const f = Math.sin(t * 16 + e.ph)
+    const f = Math.sin(t * 9 + e.ph)
     ctx.fillStyle = e.c || '#3a2d5a'
     for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 9, -12); ctx.quadraticCurveTo(s * 20, -22 - f * 8, s * 26, -10 - f * 10); ctx.quadraticCurveTo(s * 20, -10, s * 18, -6); ctx.quadraticCurveTo(s * 14, -9, s * 9, -6); ctx.fill() }
     ctx.fillStyle = e.paper || '#f6ecd2'; rr(ctx, -12, -19, 24, 16, 3); ctx.fill()
@@ -243,7 +243,7 @@ export function drawBg(ctx, W, H, ph, camX, t, gy, sc, stars) {
   if (ph === 2) layer(ctx, W, camX, 0.6, 180 * sc, (x, i) => { // guirnaldas de luces
     ctx.strokeStyle = '#0d1230'; ctx.lineWidth = 3 * sc; ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x, base - 160 * sc); ctx.stroke()
     ctx.lineWidth = 1.2 * sc; ctx.beginPath(); ctx.moveTo(x, base - 155 * sc); ctx.quadraticCurveTo(x + 90 * sc, base - 110 * sc, x + 180 * sc, base - 155 * sc); ctx.stroke()
-    for (let k = 1; k < 9; k++) { const u = k / 9, px = x + 180 * sc * u, py = base - 155 * sc + (1 - Math.pow(2 * u - 1, 2)) * 22 * sc, c = (k + i + Math.floor(t * 3)) % 4; circle(ctx, px, py + 3 * sc, 7 * sc, ['rgba(255,90,110,.25)', 'rgba(255,224,102,.25)', 'rgba(125,255,176,.25)', 'rgba(127,211,255,.25)'][c]); circle(ctx, px, py + 3 * sc, 3 * sc, ['#ff5a6e', '#ffe066', '#7dffb0', '#7fd3ff'][c]) }
+    for (let k = 1; k < 9; k++) { const u = k / 9, px = x + 180 * sc * u, py = base - 155 * sc + (1 - Math.pow(2 * u - 1, 2)) * 22 * sc, c = (k + i) % 4; circle(ctx, px, py + 3 * sc, 7 * sc, ['rgba(255,90,110,.25)', 'rgba(255,224,102,.25)', 'rgba(125,255,176,.25)', 'rgba(127,211,255,.25)'][c]); circle(ctx, px, py + 3 * sc, 3 * sc, ['#ff5a6e', '#ffe066', '#7dffb0', '#7fd3ff'][c]) }
   })
 }
 
@@ -259,7 +259,7 @@ export function drawCastle(ctx, x, lvl, t, open, name = ['JUNTA', 'TRIBUNAL', 'L
   if (open) { ctx.fillStyle = 'rgba(255,220,120,.85)'; ctx.beginPath(); ctx.moveTo(58, 0); ctx.lineTo(58, -44); ctx.arc(80, -44, 22, Math.PI, 0); ctx.lineTo(102, 0); ctx.fill() }
   for (let i = 0; i < 12; i++) { // guirnalda con luces bajo las almenas
     const x = 6 + i * 13.5, y = -122 + Math.sin(i * 1.3) * 1.5
-    circle(ctx, x, y, 6, '#2a7a3e'); circle(ctx, x + 3, y + 4, 2.2, ['#ff5a6e', '#ffe066', '#7fd3ff'][(i + Math.floor(t * 3)) % 3])
+    circle(ctx, x, y, 6, '#2a7a3e'); circle(ctx, x + 3, y + 4, 2.2, ['#ff5a6e', '#ffe066', '#7fd3ff'][(i) % 3])
   }
   ctx.strokeStyle = '#2a7a3e'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(80, -72, 10, 0, TAU); ctx.stroke() // corona navideña
   circle(ctx, 80, -62, 3, '#d7263d')
@@ -298,7 +298,7 @@ function skyDecor(ctx, W, gy, ph, camX, t, sc) {
       ctx.strokeStyle = 'rgba(120,70,40,.5)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 115 * sc, y + 36 * sc, x + 230 * sc, y); ctx.stroke()
       for (let k = 1; k < 10; k++) {
         const u = k / 10, px = x + 230 * sc * u, py = y + (1 - Math.pow(2 * u - 1, 2)) * 18 * sc
-        const on = (k + i + Math.floor(t * 4)) % 3 !== 0
+        const on = (k + i) % 3 !== 0
         circle(ctx, px, py + 4 * sc, (on ? 3.2 : 2.4) * sc, on ? '#fff3b0' : '#e0b060')
       }
       const cx = x + 115 * sc, cy = y + 30 * sc // estrella central
@@ -345,7 +345,7 @@ export function drawProp(ctx, p, t) {
     ctx.fillStyle = '#fff'; ctx.font = 'bold 7px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.txt || 'OPOSICIONES →', 0, -42.5 - 12)
   } else if (k === 'antorcha') {
     ctx.fillStyle = '#5a4030'; ctx.fillRect(-2, -54, 4, 54); ctx.fillStyle = '#7a5a3a'; rr(ctx, -5, -60, 10, 8, 2); ctx.fill()
-    const f = Math.sin(t * 20 + p.x) * 2
+    const f = Math.sin(t * 7 + p.x) * 2
     ctx.fillStyle = 'rgba(255,170,60,.25)'; ctx.beginPath(); ctx.arc(0, -68, 20, 0, TAU); ctx.fill()
     ctx.fillStyle = '#ff8a1f'; ctx.beginPath(); ctx.moveTo(-6, -60); ctx.quadraticCurveTo(-6 + f, -74, 0, -82 + f); ctx.quadraticCurveTo(6 - f, -72, 6, -60); ctx.fill()
     ctx.fillStyle = '#ffe066'; ctx.beginPath(); ctx.moveTo(-3, -60); ctx.quadraticCurveTo(-2, -68, 0, -73 - f); ctx.quadraticCurveTo(3, -67, 3, -60); ctx.fill()
@@ -365,7 +365,7 @@ export function drawProp(ctx, p, t) {
   } else if (k === 'arbolito') { // árbol de Navidad con luces
     ctx.fillStyle = '#6b4a2a'; ctx.fillRect(-3, -8, 6, 8)
     for (let i = 0; i < 3; i++) { ctx.fillStyle = ['#1f6b3a', '#24804a', '#2a9455'][i]; ctx.beginPath(); ctx.moveTo(0, -60 + i * 14); ctx.lineTo(-20 + i * 3, -14 - (2 - i) * 12 + 4); ctx.lineTo(20 - i * 3, -14 - (2 - i) * 12 + 4); ctx.fill() }
-    for (let i = 0; i < 7; i++) circle(ctx, Math.sin(i * 2.3) * (6 + i * 1.6), -50 + i * 6, 2, ['#ff5a6e', '#ffe066', '#7fd3ff'][(i + Math.floor(t * 3)) % 3])
+    for (let i = 0; i < 7; i++) circle(ctx, Math.sin(i * 2.3) * (6 + i * 1.6), -50 + i * 6, 2, ['#ff5a6e', '#ffe066', '#7fd3ff'][(i) % 3])
     ctx.fillStyle = '#ffe066'; ctx.beginPath(); for (let k2 = 0; k2 < 10; k2++) { const r = k2 % 2 ? 2.5 : 6, a = -Math.PI / 2 + k2 * Math.PI / 5; ctx.lineTo(Math.cos(a) * r, -62 + Math.sin(a) * r) } ctx.fill()
     ctx.fillStyle = '#fff'; ell(ctx, -16, -14, 6, 2.5, '#fff'); ell(ctx, 14, -26, 5, 2, '#fff')
   } else if (k === 'muneco') { // muñeco de nieve con gorro de elfo
@@ -423,7 +423,7 @@ export function plazaIcon() {
 export function drawBecario(ctx, x, y, t, st = {}) {
   const f = st.face || -1, mood = st.mood || 'smug'
   ctx.save(); ctx.translate(x, y)
-  if (st.windup) ctx.translate(Math.sin(t * 60) * 1.6, 0)
+  if (st.windup) ctx.translate(Math.sin(t * 22) * 2, 0)
   ctx.scale(-f, 1) // dibujado mirando a la izquierda
   const run = st.run ? Math.sin(t * 16) : 0
   // piernas y zapatos con cascabel
@@ -483,13 +483,13 @@ export function drawCage(ctx, x, y, t, open = 0) {
 // Onda de choque del salto del becario
 export function drawWave(ctx, x, t) {
   ctx.fillStyle = 'rgba(255,255,255,.85)'
-  ctx.beginPath(); ctx.moveTo(x - 14, 0); ctx.quadraticCurveTo(x, -26 - Math.sin(t * 30) * 3, x + 14, 0); ctx.fill()
+  ctx.beginPath(); ctx.moveTo(x - 14, 0); ctx.quadraticCurveTo(x, -26 - Math.sin(t * 10) * 3, x + 14, 0); ctx.fill()
   ctx.fillStyle = 'rgba(127,211,255,.5)'; ctx.beginPath(); ctx.moveTo(x - 20, 0); ctx.quadraticCurveTo(x, -14, x + 20, 0); ctx.fill()
 }
 
 // Sello gigante de la Junta: baja de golpe. (x = centro, y = borde de abajo del sello)
 export function drawSello(ctx, x, y, t, warn) {
-  ctx.save(); ctx.translate(x + (warn ? Math.sin(t * 70) * 1.5 : 0), y)
+  ctx.save(); ctx.translate(x + (warn ? Math.sin(t * 22) * 1.8 : 0), y)
   line(ctx, 0, -60, 0, -420, '#6b6b7a', 3)
   ctx.fillStyle = '#7a4a2a'; rr(ctx, -9, -64, 18, 26, 6); ctx.fill(); circle(ctx, 0, -66, 11, '#8f5a34'); circle(ctx, -3, -69, 4, 'rgba(255,255,255,.2)')
   ctx.fillStyle = '#5a3420'; ctx.fillRect(-26, -40, 52, 26); ctx.fillStyle = '#7a4a2a'; ctx.fillRect(-26, -40, 52, 5)
