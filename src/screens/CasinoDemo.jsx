@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '../caras'
 import { LUJO, TIRADAS, GRATIS, RODILLO, RODILLO_B, TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga, premioTraga } from '../casino'
+import { ajedrezDemo } from '../ajedrezDemo'
 import { blackjackDemo } from '../blackjackDemo'
 import { servidorBingo } from '../bingoDemo'
 import { servidorCarreras } from '../carrerasDemo'
@@ -12,6 +13,7 @@ import munecos from '../../supabase/022_munecos.sql?raw'
 import rasgos from '../../supabase/066_rasgos.sql?raw'
 import adornos from '../../supabase/089_titulos_marcos.sql?raw'
 import barajas from '../../supabase/090_barajas.sql?raw'
+import tableros from '../../supabase/115_ajedrez.sql?raw'
 import atuendos from '../../supabase/067_atuendos_lujo.sql?raw'
 import monedas from '../../supabase/028_monedas.sql?raw'
 import lujo from '../../supabase/035_lujo.sql?raw'
@@ -26,7 +28,7 @@ import Wall from './Wall'
 const NAMES = ['Alvarito', 'Andrea Zapico', 'Antonio', 'Camille', 'Carmen', 'Claudia', 'Cristi', 'Esther', 'Mabel', 'Mario', 'Michel', 'Miguel', 'Pablo', 'Paula']
 const ICONS = ['⚡', '💉', '🚒', '🥐', '🏖️', '📣', '👶', '✈️', '💊', '🪖', '📜', '💻', '🧠', '🍎']
 const PRECIO = { santa: 50, reno: 50, cotillon: 60, elfo: 80, gafas: 100, cordobes: 130, pina: 200, corona: 400, nieve: 40, espumillon: 70, luces: 110, fuego: 180, oro: 300, polvoron: 30, cunado: 40, siesta: 40, gambas: 50, vip: 60, ludopata: 70, leyenda: 80, jeque: 150, lobo: 250, caramelo: 60, nevada: 60, noche: 100, neon: 140, dorado: 250, beso: 15, carbon: 25, tomate: 25, payaso: 30, rotulador: 40, limpiar: 10 }
-for (const [, id, precio] of (munecos + barajas + rasgos + atuendos + adornos + monedas + lujo).matchAll(/\('([a-z]+(?:-[a-z]+)?)','[a-z]+',(\d+)\)/g)) PRECIO[id] = +precio // las piezas del muñeco y las monedas, con los precios de verdad
+for (const [, id, precio] of (munecos + barajas + tableros + rasgos + atuendos + adornos + monedas + lujo).matchAll(/\('([a-z]+(?:-[a-z]+)?)','[a-z]+',(\d+)\)/g)) PRECIO[id] = +precio // las piezas del muñeco y las monedas, con los precios de verdad
 const ME = 12, dia = (i) => new Date(Date.UTC(2026, 11, 23 + i)).toISOString().slice(0, 10)
 const rnd = (n) => Math.floor(Math.random() * n), de = (a) => a[rnd(a.length)], hace = (m) => new Date(Date.now() - m * 60000).toISOString(), en = (h) => new Date(Date.now() + h * 3600000).toISOString()
 const medianoche = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return new Date(d - Date.now() < 600000 ? +d + 86400000 : +d).toISOString() }
@@ -110,6 +112,7 @@ function servidor(limpio, vivo) {
   // Las carreras, el fútbol y el bingo, con sus servidores de mentira, para que el menú salga entero. Lo que se gana o se pierde ahí pasa al saldo de aquí
   const otro = (S) => { let prev = S.saldo(); const cuadra = () => { yo.mesas += S.saldo() - prev; prev = S.saldo() }; return (f) => async (...a) => { const r = await f(...a); cuadra(); return r?.saldo != null ? { ...r, saldo: saldo() } : r } }
   const anexo = () => Object.assign({}, ...[servidorCarreras({ gente, ME }), servidorFutbol({ gente, ME }), servidorBingo({ gente, ME, saldo0: 500 })].map((S) => { const pon = otro(S); return Object.fromEntries(Object.entries(S.A).map(([k, f]) => [k, pon(f)])) }))
+  const ajedrez = ajedrezDemo({ ME, gente, saldo, fallo, mover: (n) => { yo.mesas += n } })
   const get = () => structuredClone({
     vivo: vivo ? { golpe, ult, hoy: Object.entries(van).filter((x) => x[1]).map(([i, n]) => ({ id: +i, n })) } : undefined, on: true, rasca: boletos + extra.rasca, extra, bote, poker: poker.gente(), now: new Date().toISOString(), next: hoy < 10 ? { day: dia(hoy + 1), closes_at: medianoche() } : null, mesa: new Set(ocultas.map((b) => b.who)).size + (abiertas.length > 0),
     yo: { ...yo, saldo: saldo() }, gente, mias: abiertas,
@@ -120,7 +123,7 @@ function servidor(limpio, vivo) {
   })
   const estrenos = vivo ? ['traga', 'blackjack'] : [], pronto = new URLSearchParams(location.search).has('pronto') // ?casino=1&pronto=1: la tragaperras aún sin su bonus
   const A = {
-    ...poker, ...blackjack,
+    ...poker, ...blackjack, ...ajedrez,
     casino: async () => get(),
     bingo: async () => ({ on: false }), carreras: async () => ({ on: false }), futbol: async () => ({ on: false }), ...(vivo ? anexo() : {}),
     estreno: async (juego) => { if (estrenos.includes(juego)) return 0; estrenos.push(juego); yo.mesas += 50; return 50 },
@@ -161,7 +164,7 @@ function servidor(limpio, vivo) {
     saveLook: async (look) => {
       const falta = Object.values(look).filter((k) => k && !tengo.includes(k)), total = falta.reduce((a, k) => a + PRECIO[k], 0)
       cobrarme(total); yo.gastado += total; tengo.push(...falta)
-      const { gorro, marco, titulo, muro, broma, moneda, tapete, entrada, trono, baraja } = looks.Miguel || {}; looks.Miguel = { gorro, marco, titulo, muro, broma, moneda, tapete, entrada, trono, baraja, ...look }
+      const { gorro, marco, titulo, muro, broma, moneda, tapete, entrada, trono, baraja, piezas, tablero } = looks.Miguel || {}; looks.Miguel = { gorro, marco, titulo, muro, broma, moneda, tapete, entrada, trono, baraja, piezas, tablero, ...look }
     },
     spin: async (bets) => {
       const stake = cobrarme(Object.values(bets).reduce((a, x) => a + x, 0)), n = rnd(37), pays = Object.entries(bets).reduce((a, [k, v]) => a + (acierta(k, n) ? v * paga(k) : 0), 0)
