@@ -16,7 +16,7 @@ h1{font-size:clamp(26px,5.5vw,56px);margin:0;letter-spacing:0;font-weight:900;co
 <div class="cards"><div>🎄 Árbol de luces · genera ⭐</div><div>🐧 Pingüino · lanza bolas de nieve</div><div>🧊 Cañón de hielo · ralentiza</div><div>🎁 Regalo gigante · muro</div><div>🧨 Petardo · explota en área</div><div>🛷 Trineo · última defensa de cada fila</div></div>
 <p class="sub" style="font-size:14px;margin-top:0">Clic en una defensa (o teclas 1-5) y luego en una casilla · 6 = quitar · Clic derecho o Esc = cancelar · ESPACIO / P = pausa</p><div><button class="btn" onclick="init(.8)">Fácil</button><button class="btn" onclick="init(1)">Normal</button><button class="btn" onclick="init(1.35)">Difícil</button></div></div>
 <div id="end" class="ov hide"></div></div>
-<script src="gente.js"></script><script src="arte.js"></script>
+<script src="sonido.js"></script><script src="gente.js"></script><script src="arte.js"></script>
 <script>
 const C=document.getElementById('c'),X=C.getContext('2d'),W=960,H=540,GX=170,GY=100,CS=86,RW=5,CL=9;
 const D={arbol:{e:'🎄',c:50,cd:6,hp:6},pingu:{e:'🐧',c:100,cd:6,hp:6},hielo:{e:'🧊',c:175,cd:10,hp:6},muro:{e:'🎁',c:50,cd:18,hp:40},petardo:{e:'🧨',c:150,cd:30,hp:99}};

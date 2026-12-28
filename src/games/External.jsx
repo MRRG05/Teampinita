@@ -67,7 +67,7 @@ export default function External({ game, onFinish }) {
     const id = setInterval(() => {
       if (performance.now() < t0) return
       const w = ref.current?.contentWindow
-      try { if (w.document.readyState === 'complete') { clearInterval(id); w.focus(); P.go(w); return } } catch {}
+      try { if (w.document.readyState === 'complete') { clearInterval(id); w.focus(); w.tpSonido?.(); P.go(w); return } } catch {}
       if (++n > 60) clearInterval(id)
     }, 100)
   }
@@ -76,7 +76,7 @@ export default function External({ game, onFinish }) {
   return (
     <div className="ext-wrap" ref={wrap}>
       <div className={`ext-stage ${turned ? 'turned' : ''}`} style={turned ? { width: box.h, height: box.w, left: box.w } : undefined}>
-        <iframe ref={ref} src={`/alumnos/${game.file}?v=8`} title={game.name} className="ext-frame" allow="autoplay; fullscreen" />
+        <iframe ref={ref} src={`/alumnos/${game.file}?v=9`} title={game.name} className="ext-frame" allow="autoplay; fullscreen" />
         {on && !done && !P.ownMute && <MuteBtn className="ext-mute" />}
         {!done && <button className="ext-quit" onClick={quit} aria-label="Salir">✕</button>}
         {game.turn && upright && !done && <button className="ext-turn" onClick={() => setTurn(!turn)}>{turned ? '↻' : '📱↻ Jugar en grande'}</button>}

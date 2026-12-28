@@ -62,6 +62,8 @@ export default function Casino({ A, me, d, reload, ir }) {
     pregunta(0); return () => { vivo = false; clearTimeout(t) }
   }, [A])
   const caja = useParaFuera()
+  // Se ha venido desde el anuncio justo al abrirse: se pregunta ya, sin esperar a la próxima vez
+  useEffect(() => { if (sala !== 'ajedrez' || d.ajedrez) return; reload(); const i = setInterval(() => reload(), 8000); return () => clearInterval(i) }, [sala, !!d.ajedrez])
   const P = { A, me, d, reload, setHold, go: setSala, onMas: () => { sfx.tap(); setMas(true) } }
   const retos = meRetan(d, me).length + contestados(d, me).length
   const aj = retosAj(d, me).length + meToca(d, me).length + acabadas(d, me).length
@@ -88,6 +90,7 @@ export default function Casino({ A, me, d, reload, ir }) {
       {sala === 'ruleta' && <Ruleta {...P} />}
       {sala === 'poker' && d.poker && <Suspense fallback={<div className="cs-felt"><p className="cs-ask">Abriendo las mesas…</p></div>}><Poker {...P} mesa={mesa} onMesa={() => setMesa(null)} /></Suspense>}
       {sala === 'blackjack' && bj && <Suspense fallback={<div className="cs-felt"><p className="cs-ask">Abriendo la mesa…</p></div>}><Blackjack {...P} ve={bj} /></Suspense>}
+      {sala === 'ajedrez' && !d.ajedrez && <div className="cs-felt"><p className="cs-ask">Colocando las piezas…</p></div>}
       {sala === 'ajedrez' && d.ajedrez && <Suspense fallback={<div className="cs-felt"><p className="cs-ask">Colocando las piezas…</p></div>}><Ajedrez {...P} /></Suspense>}
       {sala === 'retos' && <Retos {...P} />}
       {sala === 'tienda' && <Suspense fallback={<div className="loading">Cargando…</div>}><Tienda key={seccion} {...P} seccion={seccion ? 'moneda' : ir?.seccion || null} victima={ir?.victima} editor={ir?.editor} /></Suspense>}
