@@ -7,6 +7,7 @@ import Cine from './Cine'
 import { num, puesto } from '../marcas'
 import EntradaImpostor from './EntradaImpostor'
 import EntradaLobo from './EntradaLobo'
+import EntradaDosmil from './EntradaDosmil'
 import EntradaSudoku from './EntradaSudoku'
 
 // Salón de juegos: cada juego se desbloquea cuando se revelan los resultados de su día
@@ -121,6 +122,7 @@ export default function Arcade({ A, me, reloadCasino, ir, onIr }) {
     <div>
       <EntradaLobo A={A} me={me} abierto={!!ir?.lobo} />
       <EntradaImpostor A={A} me={me} abierto={!!ir?.impostor} />
+      <EntradaDosmil A={A} me={me} abierto={!!ir?.dosmil} reloadCasino={reloadCasino} />
       <EntradaSudoku A={A} me={me} abierto={!!ir?.sudoku} reloadCasino={reloadCasino} />
       <div className="panel center">
         <h2>🕹️ Salón de juegos</h2>

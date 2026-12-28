@@ -149,6 +149,7 @@ export function authed(s) {
     pokerLeave: () => guardar('poker_leave', a),
     pokerSay: (say) => guardar('poker_say', { ...a, p_say: say }),
     pokerCall: () => guardar('poker_call', a),
+    inocente: () => guardar('casino_inocente', a), // las 99 piñitas del 28: lo que cae (0 si ya se cobraron)
     estreno: (juego) => guardar('casino_estreno', { ...a, p_juego: juego }), // regalo de la primera vez: lo que cae (0 si ya se dio)
     elfos: (que, mano = null, n = null) => guardar('elfos', { ...a, p_que: que, p_mano: mano, p_n: n }),
     pokerEnsena: (hand) => guardar('poker_ensena', { ...a, p_hand: hand }),
@@ -193,6 +194,8 @@ export function authed(s) {
     loboDispara: (game, quien) => guardar('lobo_dispara', { ...a, p_game: game, p_a: quien }),
     loboVoto: (game, ronda, quien) => guardar('lobo_voto', { ...a, p_game: game, p_ronda: ronda, p_a: quien }),
     loboMando: (game, que, v, arg = null) => guardar('lobo_mando', { ...a, p_game: game, p_que: que, p_v: v, p_arg: arg }),
+    dosmil: () => call('get_dosmil', a),
+    dosmilGuarda: (game, score, tile) => guardar('save_dosmil', { ...a, p_game: game, p_score: score, p_tile: tile }),
     sudoku: () => call('get_sudoku', a),
     sudokuEmpezar: (day) => guardar('sudoku_empezar', { ...a, p_day: day }),
     sudokuAcabar: (day, grid) => guardar('sudoku_acabar', { ...a, p_day: day, p_grid: grid }),
