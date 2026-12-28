@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { DialogHost } from '../ui'
 import { FranjaInocente, Inocente, PegadoInocente, useInocente } from '../inocente'
 import { busca } from './MuroDemo'
+import { Anuncio } from './Inocente'
 import Ranking from './Ranking'
 
 // Ensayo de la inocentada con una liga inventada: /?inocente=1 (y &yo=Mabel). No lee ni guarda nada.
@@ -10,6 +11,8 @@ const L = b.ranking
 export default function InocenteDemo({ yo }) {
   const [quien, setQuien] = useState(yo || 'Miguel')
   const [n, setN] = useState(0)
+  const uno = new URLSearchParams(location.search).get('ad') // &ad=3: solo ese anuncio, para verlos de uno en uno
+  if (uno) return <Anuncio e={{ ads: 0, n: +uno }} me={{ name: '' }} cerrar={() => {}} premium={() => {}} />
   return <Pantalla key={`${quien}${n}`} quien={quien} otra={(q) => { setQuien(q); setN((x) => x + 1) }} />
 }
 function Pantalla({ quien, otra }) {

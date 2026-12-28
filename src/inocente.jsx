@@ -8,7 +8,7 @@ import { Red } from './hackeo'
 // Para quitarla antes sin publicar nada: days.theme del 28 con "inocente": false.
 const DIA = '2026-12-28'
 export const ACABA = Date.parse('2026-12-28T16:30:00+01:00') // desde aquí no pica nadie más, y a los engañados se les cuenta (a las 17:00 sale el malo)
-const TOPE = 18 // anuncios a pantalla completa por persona: pesado, pero que se pueda jugar
+const TOPE = 22 // anuncios a pantalla completa por persona: pesado, pero que se pueda jugar
 const CADA = 15000, QUIETO = 60000 // ms entre anuncios al cambiar de pestaña, y si se queda en la misma
 const SITIOS = ['hoy', 'ranking', 'historico', 'muro', 'yo'] // en el casino y en el Salón no: allí hay manos y partidas con reloj
 const importar = () => import('./screens/Inocente')

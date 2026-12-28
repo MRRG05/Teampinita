@@ -6,26 +6,38 @@ import { Titulo } from '../games/portada'
 import { sfx } from '../games/sfx'
 import { listNames } from '../liga'
 import { useAtras, useOcupado } from '../ui'
+import { BOLA, CHICHARRONES, CINE, COPA, HAMBURGUESA, PIZZA, POLLO, PORCION } from './inocenteArt'
 import './inocente.css'
 
 const pila = (n) => n.split(' ')[0]
 const ROSA = ['#e0507a', '#9c1040'], FUEGO = ['#e0701a', '#a82c0a'], AZUL = ['#3d86d6', '#173f8a'], VERDE = ['#2f9a78', '#0f523b'], LILA = ['#8a5ad0', '#432080'], TIERRA = ['#a8662c', '#5e3210'], NOCHE = ['#4a5a78', '#1b2438']
 const ANUNCIOS = [
   { quien: 'Mabel', marca: 'Botica de Mabel', lema: 'Dignidol 500 mg', texto: 'Para quien va por debajo del décimo y dice que solo juega por divertirse.', pie: 'Lea el prospecto. O no, si total ya da igual.', boton: 'Pedir sin receta', c: ROSA },
+  { dibujo: COPA, marca: 'Dr. Daniels', lema: 'El santuario', texto: 'Consulta sin cita. El doctor receta siempre lo mismo y nadie pide una segunda opinión.', pie: 'Se peregrina andando. Se vuelve como se puede.', boton: 'Pasar consulta', c: TIERRA },
   { quien: 'Antonio', marca: 'Extintores Antonio', lema: 'Apagamos lo que sea', texto: 'Fuegos, velas de cumpleaños y discusiones del grupo a las tres de la mañana.', pie: 'Llegamos en 8 minutos. En 20 si hay partido.', boton: 'Llamar ya', c: FUEGO },
   { quien: 'Claudia', marca: 'Agencia Claudia', lema: 'Este anuncio es nuestro', texto: 'Los otros también. Si te están molestando, es que funcionan.', pie: 'Campaña pagada con jamón.', boton: 'Contratar', c: LILA },
+  { dibujo: PORCION, marca: 'Pizzería Franver', lema: 'La última porción es tuya', texto: 'Eso te dicen mientras alargan la mano. Pide otra y cena en paz.', pie: 'Lo de familiar es por el tamaño.', boton: 'Pedir otra', c: VERDE },
   { quien: 'Esther', marca: 'Aerolíneas Esther', lema: 'Madrid - Sevilla, 4,99 €', texto: 'El asiento, la maleta y el aire se pagan aparte. La sonrisa va incluida.', pie: 'Oferta válida para un pasajero. En total.', boton: 'Reservar', c: AZUL },
+  { dibujo: BOLA, marca: 'Discoteca B3', lema: 'Solo una y a casa', texto: 'La frase más repetida en la puerta desde que hay puerta.', pie: 'B3: tocado y hundido.', boton: 'Apuntarme en lista', c: LILA },
   { quien: 'Andrea', marca: 'Siestas Andrea', lema: 'Cuenta atrás desde diez', texto: 'Anestesista titulada. Nadie ha llegado todavía al siete.', pie: 'No conducir después. Ni jugar al póker.', boton: 'Dormirme ya', c: NOCHE },
   { quien: 'Pablo', marca: 'Academia Pablo', lema: 'Tu plaza o tus apuntes', texto: 'Psicotécnicos hasta en sueños. Si no apruebas, por lo menos sabrás binario.', pie: '01101110 01101111', boton: 'Matricularme', c: VERDE },
+  { dibujo: CHICHARRONES, marca: 'Chicharrones La Codorniz', lema: 'Un cartucho y nos vamos', texto: 'Así empezó una comida que acabó a las once de la noche.', pie: 'Preguntar por la codorniz es de primerizos.', boton: 'Otro cartucho', c: FUEGO },
   { quien: 'Michel', marca: 'Editorial Michel', lema: 'Breve historia de todo', texto: 'Solo catorce tomos. El prólogo te lo acabas para Semana Santa.', pie: 'El bigote no está incluido.', boton: 'Comprar el tomo I', c: TIERRA },
   { quien: 'Cristi', marca: 'Matronas Cristi', lema: 'Respira y empuja', texto: 'Sirve para un parto y para el último nivel del juego de hoy.', pie: 'Epidural bajo consulta. Con Andrea.', boton: 'Pedir cita', c: ROSA },
+  { dibujo: CINE, marca: 'Cinequinto', lema: 'Hoy: «Me han sobornado»', texto: 'Drama basado en hechos reales, con un organizador y mucho jamón.', pie: 'Las palomitas no entran en el soborno.', boton: 'Sacar entrada', c: NOCHE },
   { quien: 'Mario', marca: 'Campamento Mario', lema: 'Diana a las 6:00', texto: 'Una semana de marcha con mochila. Familiar, relajado y obligatorio.', pie: 'Ya estás en la lista.', boton: 'Alistarme', c: VERDE },
+  { dibujo: HAMBURGUESA, marca: 'Golden Burger', lema: 'Cógela con las dos manos', texto: 'Así no puedes mirar el ranking, que falta te hace descansar.', pie: 'Servilletas: todas.', boton: 'Con todo', c: ROSA },
   { quien: 'Paula', marca: 'Paula English School', lema: 'Inglés en tres días', texto: 'El primero, los colores. El segundo, los números. El tercero te buscas la vida.', pie: 'Con acento de Vélez-Málaga, sin recargo.', boton: 'Sign up', c: AZUL },
   { quien: 'Alvarito', marca: 'Luces Alvarito', lema: 'La Feria en tu salón', texto: 'Veinte mil bombillas instaladas en una tarde. El contador de la luz es cosa tuya.', pie: 'También montamos pasos.', boton: 'Encender', c: FUEGO },
+  { dibujo: PIZZA, marca: 'Pizzería Ciao', lema: 'Ciao, dieta', texto: 'La dieta empieza el lunes. Hoy es lunes, pero de Navidad, y esos no cuentan.', pie: 'Se dice igual al entrar que al salir.', boton: 'Decir ciao', c: AZUL },
   { quien: 'Carmen', marca: 'Ayudas Carmen', lema: 'Subsidio por ir último', texto: 'Si llevas tres días sin pisar el podio, tienes derecho a una palmadita.', pie: 'Plazas agotadas. Hay mucha necesidad.', boton: 'Solicitar', c: LILA },
   { quien: 'Camille', marca: 'Croissants Camille', lema: 'Mantequilla con algo de masa', texto: 'Receta de la abuela. Si le pones jamón, Camille se entera.', pie: 'Envíos a todo Montequinto.', boton: 'Pedir media docena', c: TIERRA },
+  { dibujo: POLLO, marca: 'Asador Montequinto', lema: 'Pollo para catorce', texto: 'Sois catorce y todos queréis muslo. Haz tú las cuentas.', pie: 'Siete pollos. Ya las hemos hecho nosotros.', boton: 'Reservar muslo', c: TIERRA },
   { quien: 'Miguel', marca: 'Fundación Miguel', lema: 'Apadrina un jamón', texto: 'Con tu ayuda, el organizador podrá seguir siendo imparcial.', pie: 'Desgrava lo mismo que nada.', boton: 'Donar', c: NOCHE },
 ]
+// quien: alguien del grupo; dibujo: un sitio de Montequinto
+const Foto = ({ a }) => (a.quien ? <Muneco name={a.quien} /> : <img className="in-dib" src={a.dibujo} alt="" draggable={false} />)
+const Mini = ({ a, size }) => (a.quien ? <Avatar name={a.quien} size={size} mood="happy" /> : <img className="in-mini" src={a.dibujo} alt="" style={{ width: size, height: size }} />)
 // Cada persona empieza por uno distinto y los ve todos antes de repetir
 const cual = (me, n) => ANUNCIOS[(n + [...me.name].reduce((a, c) => a + c.charCodeAt(0), 0)) % ANUNCIOS.length]
 const tipo = (n) => (n === 3 ? 'galletas' : n % 4 === 2 ? 'ventana' : n % 4 === 0 ? 'doble' : 'normal')
@@ -98,11 +110,11 @@ function Comunicado({ e, me, cerrar, premium }) {
 }
 
 // A pantalla completa y con cuenta atrás. doble: al acabar viene otro. Tocar el botón también trae otro
-function Anuncio({ e, me, cerrar, premium, doble }) {
+export function Anuncio({ e, me, cerrar, premium, doble }) {
   const [n, setN] = useState(0) // cuántos van seguidos
   const [s, setS] = useState(5)
   const [nota, setNota] = useState('')
-  const a = cual(me, e.ads + n * 5)
+  const a = cual(me, (e.n ?? e.ads) + n * 5)
   const otro = (x) => { sfx.tap(); setNota(x); setN(n + 1); setS(5) }
   const saltar = () => (doble && !n ? otro('Y ahora, otro') : (sfx.tap(), cerrar()))
   useOcupado(true)
@@ -111,7 +123,7 @@ function Anuncio({ e, me, cerrar, premium, doble }) {
   return (
     <div className="in in-ad" key={n} style={{ '--a': a.c[0], '--b': a.c[1] }} role="dialog" aria-modal="true" aria-label={`Anuncio: ${a.marca}`}>
       <div className="in-ad-top"><span>{nota || 'Anuncio'}</span><button disabled={s > 0} onClick={saltar}>{s ? `Saltar en ${s}` : 'Saltar anuncio ✕'}</button></div>
-      <div className="in-ad-in"><b className="in-marca">{a.marca}</b><Muneco name={a.quien} /><h2>{a.lema}</h2><p>{a.texto}</p><button className="in-go" disabled={n > 0} onClick={() => otro('Como te ha gustado, otro')}>{n ? 'Ya te llamaremos' : a.boton}</button><small>{a.pie}</small></div>
+      <div className="in-ad-in"><b className="in-marca">{a.marca}</b><Foto a={a} /><h2>{a.lema}</h2><p>{a.texto}</p><button className="in-go" disabled={n > 0} onClick={() => otro('Como te ha gustado, otro')}>{n ? 'Ya te llamaremos' : a.boton}</button><small>{a.pie}</small></div>
       <button className="in-quita" onClick={() => { sfx.tap(); premium() }}>{e.premium ? `Tu Premium: puesto ${cola(e.ads)} de la cola` : 'Quitar anuncios por 9,99 € al mes'}</button>
     </div>
   )
@@ -130,7 +142,7 @@ function Ventana({ e, me, cerrar, anuncio }) {
       <div className="in-ventana" style={{ '--a': a.c[0], '--b': a.c[1] }}>
         <button key={n} className="in-x" style={HUIDAS[n]} aria-label="Cerrar anuncio" onClick={x}>✕</button>
         <em>{['Eres la visita 1.000.000', 'Casi', 'Ahora sí'][n]}</em>
-        <Muneco name={a.quien} /><b>{a.marca}</b><h2>{a.lema}</h2>
+        <Foto a={a} /><b>{a.marca}</b><h2>{a.lema}</h2>
         <button className="in-go" onClick={anuncio}>{a.boton}</button>
       </div>
     </div>
@@ -192,7 +204,7 @@ function Descubierto({ e, me, cerrar }) {
 export function Franja({ i, tab }) {
   const a = ANUNCIOS[(i.e.ads + tab.length) % ANUNCIOS.length]
   return <>
-    <button className="in-banner" style={{ '--a': a.c[0], '--b': a.c[1] }} onClick={i.anuncio}><Avatar name={a.quien} size={44} mood="happy" /><span><b>{a.marca}</b>{a.lema}</span><small>Anuncio</small></button>
+    <button className="in-banner" style={{ '--a': a.c[0], '--b': a.c[1] }} onClick={i.anuncio}><Mini a={a} size={44} /><span><b>{a.marca}</b>{a.lema}</span><small>Anuncio</small></button>
     {tab === 'ranking' && <div className="panel in-sancion"><b>Hoy no puntúan {listNames(i.e.top.map(pila))}</b><p>El provisional todavía les suma. Se les quita en la gala.</p></div>}
   </>
 }
@@ -205,7 +217,7 @@ export function Pegado({ i }) {
   const a = ANUNCIOS[n % ANUNCIOS.length]
   return (
     <div className="in-pegado">
-      <button key={n} className="in-banner" style={{ '--a': a.c[0], '--b': a.c[1] }} onClick={i.anuncio}><Avatar name={a.quien} size={38} mood="happy" /><span><b>{a.lema}</b>{a.marca}</span></button>
+      <button key={n} className="in-banner" style={{ '--a': a.c[0], '--b': a.c[1] }} onClick={i.anuncio}><Mini a={a} size={38} /><span><b>{a.lema}</b>{a.marca}</span></button>
       <button className="in-x" aria-label="Cerrar anuncio" onClick={() => { sfx.tap(); setFuera(true) }}>✕</button>
     </div>
   )
