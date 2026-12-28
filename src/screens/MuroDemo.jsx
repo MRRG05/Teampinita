@@ -32,7 +32,7 @@ function liga(seed) {
 }
 // Busca una liga en la que me pase lo que se quiere ver
 const CASOS = { subo: (d) => d >= 3, bajo: (d) => d <= -3, igual: (d) => d === 0 }
-function busca(caso, desde) {
+export function busca(caso, desde) {
   for (let s = desde; s < desde + 4000; s++) { const l = liga(s), yo = l.vivo.find((p) => p.name === 'Miguel'); if (CASOS[caso](yo.move) && l.vivo.some((p) => p.move >= 3) && previa(l.b.ranking, l.b.days[0])[0].name !== l.b.ranking[0].name) return { ...l, s } }
   return { ...liga(desde), s: desde }
 }

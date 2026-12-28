@@ -40,7 +40,7 @@ export function useHackeo(hoy, libre) {
 }
 
 // Si algo fallara dentro de la escena, se cierra sola y la app sigue como si nada
-class Red extends Component {
+export class Red extends Component {
   state = { roto: false }
   static getDerivedStateFromError() { return { roto: true } }
   componentDidCatch() { this.props.onClose() }

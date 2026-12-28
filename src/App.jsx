@@ -3,6 +3,7 @@ import { api, authed, loadSession, saveSession } from './api'
 import { perezoso } from './perezoso'
 import { DialogHost, usePlayingNow } from './ui'
 import { Hackeo, useHackeo } from './hackeo'
+import { FranjaInocente, Inocente, PegadoInocente, useInocente } from './inocente'
 import { Avatar } from './caras'
 import { dayPodium, leaguePodium, podiumSig } from './liga'
 import Login from './screens/Login'
@@ -41,6 +42,7 @@ const BingoDemo = lazy(() => import('./screens/BingoDemo')) // ensayo con datos 
 const ZonasDemo = lazy(() => import('./zonas/ZonasDemo')) // ensayo del juego de zonas por equipos: /?zonas=1
 const MuroDemo = lazy(() => import('./screens/MuroDemo')) // ensayo con datos inventados: /?muro=1 y /?ranking=1
 const TrofeosDemo = lazy(() => import('./screens/TrofeosDemo')) // ensayo con datos inventados: /?trofeos=1
+const InocenteDemo = lazy(() => import('./screens/InocenteDemo')) // ensayo de la inocentada del 28: /?inocente=1
 const LoboDemo = lazy(() => import('./screens/LoboDemo')) // ensayo con jugadores inventados: /?lobo=1
 const ImpostorDemo = lazy(() => import('./screens/ImpostorDemo')) // ensayo con compañeros inventados: /?impostor=1
 
@@ -150,6 +152,7 @@ export default function App() {
   if (q.get('gala')) return <GalaDemo final={!!q.get('final')} />
   if (q.get('muro') || q.get('ranking')) return <Suspense fallback={<div className="loading">Cargando…</div>}><MuroDemo inicio={q.get('muro') ? 'muro' : 'ranking'} anuncio={q.get('muro') === 'anuncio'} /></Suspense>
   if (q.get('trofeos')) return <Suspense fallback={<div className="loading">Cargando…</div>}><TrofeosDemo /></Suspense>
+  if (q.get('inocente')) return <Suspense fallback={<div className="loading">Cargando…</div>}><InocenteDemo yo={q.get('yo')} /></Suspense>
   if (q.get('lobo')) return <Suspense fallback={<div className="loading">Cargando…</div>}><LoboDemo /></Suspense>
   if (q.get('impostor')) return <Suspense fallback={<div className="loading">Cargando…</div>}><ImpostorDemo /></Suspense>
   if (q.get('frase')) return <><FraseDemo /><DialogHost /></>
@@ -231,6 +234,7 @@ function Main() {
   // Hackeo del malo: lo que haya programado para hoy, en cualquier pestaña y nunca encima de otra cosa
   const [hoy, setHoy] = useState(null)
   const [hack, setHack] = useHackeo(hoy, !!me && !playing && !gala && (!welcome || !!me.tester) && tab !== 'admin')
+  const inocente = useInocente(A, me, hoy, !!me && !playing && !gala && !entrega && !hack && (!welcome || !!me.tester) && tab !== 'admin', tab)
   // Casino: solo aparece si está encendido en el servidor. Guarda también lo que lleva puesto cada uno
   const [casino, loadCasino] = useCasino(A, clave)
   const [ir, setIr] = useState(null) // sala en la que se entra: { sala, victima }
@@ -269,6 +273,7 @@ function Main() {
         <MuteBtn className="top-son" />
       </header>
       <main key={tab}>
+        <FranjaInocente i={inocente} tab={tab} />
         {tab !== 'muro' && <AvisoTrofeos list={nuevo} onOpen={() => setEntrega(nuevo)} />}
         {(tab === 'hoy' || tab === 'salon') && <EntradaZonas A={A} me={me} />}
         {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={cambiaDia} trofeos={trofeos} goTrophies={() => setTab('yo')} onHack={setHack} casino={casino} goCasino={() => goCasino(null)} goRanking={() => setTab('ranking')} />}
@@ -294,6 +299,8 @@ function Main() {
       <Suspense fallback={null}><Novedades d={casino} me={me} pausa={tab !== 'hoy' || playing || !!gala || !!entrega || !!hack || (welcome && !me.tester)} onOpen={(ir) => { if (ir.trivial) return setTimeout(() => document.getElementById('trivial')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500); if (ir.muro) return setTab('muro'); if (!ir.impostor && !ir.lobo) return goCasino(ir); setIrSalon(ir); setTab('salon') }} /></Suspense>
       <DialogHost />
       {hack && !playing && <Hackeo {...hack} me={me} onClose={() => setHack(null)} />}
+      {!playing && <PegadoInocente i={inocente} tab={tab} />}
+      {!playing && <Inocente i={inocente} me={me} />}
     </div>
   )
 }
