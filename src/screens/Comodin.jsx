@@ -40,17 +40,15 @@ export default function Comodin({ A, reloadCasino, onClose, goSalon }) {
 
   const mio = (j) => x.mios.find((c) => c.day === j.day && c.slot === j.slot)
   const libres = x.juegos.filter((j) => !mio(j)), faltan = libres.filter((j) => !j.jugado)
-  const lista = x.precio == null ? [] : faltan.length ? faltan : libres.slice().sort((a, b) => a.puntos - b.puntos) // primero, donde más se puede ganar
+  const lista = x.precio == null ? [] : libres.slice().sort((a, b) => a.puntos - b.puntos) // primero, los que no se jugaron y donde más se puede ganar
   const llega = x.precio === 0 || x.saldo >= x.precio
-  const intentos = faltan.length ? 3 : 1
 
   async function juega(j) {
     const c = mio(j), G = gameFor(j.key, j.slot), t = titulo(j)
     if (!G) return notify('Ese juego no se puede abrir. Cierra la app y vuelve a entrar.')
     const cuesta = x.precio ? `Te costará ${num(x.precio)} piñitas.` : 'Es tu comodín gratis.'
     const texto = c ? `Vas a gastar un intento de tu comodín en «${t}». No cierres la app hasta el final. ¿Vamos?`
-      : j.jugado ? `Vas a gastar el comodín en «${t}». ${cuesta} Tienes un intento y solo cuenta si mejoras. No cierres la app hasta el final. ¿Vamos?`
-        : `Vas a gastar el comodín en «${t}». ${cuesta} Tienes 3 intentos y vale el mejor. ¿Vamos?`
+      : `Vas a gastar el comodín en «${t}». ${cuesta} Tienes un solo intento${j.jugado ? ' y solo cuenta si mejoras' : ''}. No cierres la app hasta el final. ¿Vamos?`
     if (!(await ask(texto, { ok: '¡Vamos!' }))) return
     setBusy(true)
     // el juego se descarga ANTES de gastar nada
@@ -87,9 +85,9 @@ export default function Comodin({ A, reloadCasino, onClose, goSalon }) {
       <div className="co-top"><button className="btn small" onClick={onClose}>‹ Volver</button></div>
       <div className="co-hero">
         <h2>Comodín</h2>
-        <p>{x.precio == null ? 'Ya has gastado los dos.' : faltan.length ? 'Recupera un juego que no pudiste jugar.' : 'Lo has jugado todo, así que puedes mejorar tu puntuación en un juego.'}</p>
-        <div className="co-cartas">
-          {[1, 2].map((n) => {
+        <p>{x.precio == null ? 'Ya no te quedan más.' : faltan.length ? 'Recupera un juego que no jugaste o mejora tu puntuación en otro.' : 'Repite un juego de otro día para mejorar tu puntuación.'}</p>
+        <div className={`co-cartas ${x.caro == null ? 'una' : ''}`}>
+          {(x.caro == null ? [1] : [1, 2]).map((n) => {
             const c = x.mios.find((m) => m.n === n), j = c && x.juegos.find((g) => g.day === c.day && g.slot === c.slot), toca = x.usados + 1 === n
             return (
               <div key={n} className={`co-carta ${c ? 'usada' : toca ? 'toca' : 'luego'}`}>
@@ -111,7 +109,7 @@ export default function Comodin({ A, reloadCasino, onClose, goSalon }) {
                 <h2>{num(res.score)} en {res.title}</h2>
                 <p>{res.pts > 0 ? `Con esa marca habrías quedado ${res.rnk}.º. ${res.mejor > res.pts ? `Te vale la mejor, que suma ${pts(res.mejor)}.` : res.pts === 1 ? 'Ese punto se suma en la gala de las 22:00.' : 'Esos puntos se suman en la gala de las 22:00.'}`
                   : `Esa marca habría sido un ${res.rnk}.º puesto y no mejora lo que tenías. Tus puntos se quedan igual.`}</p>
-                {res.quedan > 0 && <p className="hint">Te {res.quedan === 1 ? 'queda 1 intento' : `quedan ${res.quedan} intentos`} con este comodín.</p>}
+                {res.quedan > 0 && <p className="hint">Se te cortó una partida, así que te queda 1 intento con este comodín.</p>}
               </>}
           <button className="btn">Vale</button>
         </div>
@@ -121,8 +119,8 @@ export default function Comodin({ A, reloadCasino, onClose, goSalon }) {
 
       {x.precio != null ? (
         <div className="panel">
-          <h3>{faltan.length ? 'Te falta por jugar' : 'Elige el juego que quieres mejorar'}</h3>
-          {lista.length > 0 && <p className="co-nota">{intentos === 3 ? 'Tienes 3 intentos y vale el mejor.' : 'Tienes un solo intento.'} Puedes practicar antes todo lo que quieras en el <button className="co-link" onClick={goSalon}>Salón</button>.</p>}
+          <h3>Elige un juego</h3>
+          {lista.length > 0 && <p className="co-nota">Tienes un solo intento. Puedes practicar antes todo lo que quieras en el <button className="co-link" onClick={goSalon}>Salón</button>.</p>}
           {!llega && <p className="co-aviso">Te faltan <Pin n={x.precio - x.saldo} /> para el segundo comodín.</p>}
           {lista.length ? <div className="co-lista">{lista.map(fila)}</div> : <p className="hint">Todavía no hay ningún juego que rehacer.</p>}
         </div>
@@ -130,10 +128,10 @@ export default function Comodin({ A, reloadCasino, onClose, goSalon }) {
 
       <div className="panel rules">
         <h3>¿Cómo funciona?</h3>
-        <p>Cada uno tiene un comodín gratis en toda la liga y puede comprar otro por {num(x.caro)} piñitas.</p>
-        <p>Te llevas los puntos del puesto que habrías sacado aquel día con tu marca nueva. Si ya lo habías jugado, se suma solo la diferencia, y si sale peor no pierdes nada.</p>
+        <p>Cada uno tiene un comodín gratis en toda la liga{x.caro == null ? '' : x.caro ? ` y puede comprar otro por ${num(x.caro)} piñitas` : ' y otro más después'}. Vale para un juego de un día que ya haya pasado por la gala, con un solo intento.</p>
+        <p>Te llevas los puntos del puesto que habrías sacado aquel día con tu marca nueva. Si ya lo habías jugado, se suma solo la diferencia: de 7 puntos a 17 son 10 más. Si sale peor, no pierdes nada.</p>
         <p>A los demás no se les quita ni un punto ni un puesto de aquel día.</p>
-        <p>Sirve para los días que ya han pasado por la gala. Se puede usar hasta el {new Date(x.hasta).toLocaleString('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' })} a las {new Date(x.hasta).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })}.</p>
+        <p>Los puntos se suman en la gala de esa noche. Se puede usar hasta el {new Date(x.hasta).toLocaleString('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' })} a las {new Date(x.hasta).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })}.</p>
       </div>
     </div>
   )

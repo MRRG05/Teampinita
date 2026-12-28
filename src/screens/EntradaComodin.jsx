@@ -13,9 +13,9 @@ export default function EntradaComodin({ A, onOpen, mini = false }) {
   if (mini && !medias && x.precio !== 0 && !(falta && x.precio != null)) return null
   const b = medias ? 'Comodín a medias' : x.precio === 0 ? 'Tienes un comodín' : 'Comodín'
   const s = medias ? `Te ${medias.quedan === 1 ? 'queda 1 intento' : `quedan ${medias.quedan} intentos`}.`
-    : x.precio == null ? 'Ya has gastado los dos.'
+    : x.precio == null ? 'Ya no te quedan más.'
       : x.precio > 0 ? `Otro por ${x.precio.toLocaleString('es-ES')} piñitas.`
-        : falta ? 'Recupera el juego que no jugaste. Es gratis.' : 'Mejora tu puntuación en un juego. Es gratis.'
+        : falta ? 'Recupera un juego que no jugaste. Es gratis.' : 'Mejora tu puntuación en un juego. Es gratis.'
   const abre = () => { sfx.tap(); onOpen() }
   if (mini) return <button className="panel co-mini" onClick={abre}><img src={COMODIN} alt="" /><span><b>{b}</b></span></button>
   return <button className="co-entrada" onClick={abre}><img src={COMODIN} alt="" /><span><b>{b}</b><small>{s}</small></span></button>

@@ -1,6 +1,6 @@
--- El comodín (Miguel, 28-dic): cada persona tiene uno gratis en toda la liga y puede comprar otro por 1000 piñitas.
---  * Con un juego sin jugar de un día ya cerrado: se juega ahora, con los 3 intentos de siempre.
---  * Con todo jugado: un intento más en el juego que se elija. Solo cuenta si mejora; nunca resta.
+-- El comodín (Miguel, 28-dic): dos por persona como mucho, el primero gratis y el segundo por 1000 piñitas.
+-- Sirve para cualquier juego de un día ya cerrado, se jugara o no, con un solo intento para todos. Solo cuenta si mejora; nunca resta.
+-- Hasta el 5 de enero a las 21:00, para que la gala final no cambie a última hora (Miguel, 28-dic).
 -- Los puntos son los que habría dado esa marca aquel día. A los demás no se les mueve nada: ni puesto, ni puntos, ni juegos ganados.
 -- Por eso no se toca attempts ni tp_day_results: lo que se gana va aparte y get_board lo suma como un extra.
 -- Se suma en la gala del día en que se juega, para no destripar el ranking antes de tiempo.
@@ -33,13 +33,14 @@ alter table comodin_plays enable row level security;
 revoke all on comodines, comodin_plays from anon, authenticated;
 revoke all on sequence comodines_id_seq, comodin_plays_id_seq from anon, authenticated;
 
-create or replace function tp_comodin_precio(p_n int) returns int language sql immutable set search_path = public as $$ select case p_n when 1 then 0 else 1000 end $$;
-
--- Hasta cuándo se puede empezar una partida: el cierre del último día de la liga
-create or replace function tp_comodin_fin() returns timestamptz
+-- El precio del segundo está en app_config, clave 'comodin_segundo'. Si no existe, solo hay uno (null = no se ofrece)
+create or replace function tp_comodin_precio(p_n int) returns int
 language sql stable security definer set search_path = public as $$
-  select tp_cierre(day, reveal_at) from days where counts order by day desc limit 1
+  select case p_n when 1 then 0 when 2 then (select value::int from app_config where key = 'comodin_segundo') end
 $$;
+
+-- Hasta cuándo se puede empezar una partida
+create or replace function tp_comodin_fin() returns timestamptz language sql immutable set search_path = public as $$ select '2027-01-05 21:00+01'::timestamptz $$;
 create or replace function tp_comodin_abierto() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from app_config where key = 'comodin' and value::timestamptz <= now()) and now() < tp_comodin_fin()
@@ -64,11 +65,10 @@ language sql stable security definer set search_path = public as $$
   where r.player_id <> p_player and case p_slot when 1 then r.played and r.best > p_score else r.played2 and r.best2 > p_score end
 $$;
 
--- Intentos de un comodín: 3 si no lo había jugado y 1 si es para mejorar. Si se corta una partida se devuelve, como mucho una vez
+-- Un intento por comodín. Si se corta la partida se devuelve, como mucho una vez
 create or replace function tp_comodin_quedan(p_comodin bigint) returns int
 language sql stable security definer set search_path = public as $$
-  select greatest(0, case when c.recupera then 3 else 1 end
-      + (exists (select 1 from comodin_plays where comodin_id = c.id and finished_at is null))::int
+  select greatest(0, 1 + (exists (select 1 from comodin_plays where comodin_id = c.id and finished_at is null))::int
       - (select count(*)::int from comodin_plays where comodin_id = c.id))
   from comodines c where c.id = p_comodin
 $$;
@@ -78,7 +78,7 @@ create or replace function tp_comodin_cuenta() returns table(player_id int, day 
 language sql stable security definer set search_path = public as $$
   select distinct on (c.id) c.player_id, c.day, c.slot, c.recupera, p.pts, g.day
   from comodines c join comodin_plays p on p.comodin_id = c.id and p.finished_at is not null and p.pts > 0
-    join days g on g.day = least(tp_dia(p.finished_at), (select max(z.day) from days z where z.counts)) and now() >= g.reveal_at
+    join days g on g.day = tp_dia(p.finished_at) and now() >= g.reveal_at
   order by c.id, p.pts desc, p.id
 $$;
 
@@ -90,7 +90,7 @@ begin
   if not tp_comodin_abierto() then return json_build_object('on', false); end if;
   select count(*) into llevo from comodines where player_id = p_id;
   return json_build_object('on', true, 'now', now(), 'hasta', tp_comodin_fin(), 'saldo', tp_saldo(p_id),
-    'usados', llevo, 'precio', case when llevo < 2 then tp_comodin_precio(llevo + 1) end, 'caro', tp_comodin_precio(2),
+    'usados', llevo, 'precio', tp_comodin_precio(llevo + 1), 'caro', tp_comodin_precio(2),
     -- los que ya se han abierto, con sus partidas
     'mios', (select coalesce(json_agg(json_build_object('id', c.id, 'n', c.n, 'day', c.day, 'slot', c.slot, 'recupera', c.recupera, 'quedan', tp_comodin_quedan(c.id),
         'mejor', (select json_build_object('score', p.score, 'rnk', p.rnk, 'pts', p.pts) from comodin_plays p where p.comodin_id = c.id and p.finished_at is not null order by p.score desc, p.id limit 1),
@@ -117,9 +117,8 @@ begin
     if not found then raise exception 'Ese juego todavía no se puede rehacer'; end if;
     select count(*) into llevo from comodines where player_id = p_id;
     if llevo >= 2 then raise exception 'Ya has gastado tus dos comodines'; end if;
-    if j.jugado and exists (select 1 from tp_comodin_juegos(p_id) x where not x.jugado and not exists (select 1 from comodines y where y.player_id = p_id and y.day = x.day and y.slot = x.slot))
-      then raise exception 'Primero tienes que recuperar el juego que te falta'; end if;
     k := tp_comodin_precio(llevo + 1);
+    if k is null then raise exception 'Ya has gastado tu comodín'; end if;
     if p_precio is distinct from k then raise exception 'El precio ha cambiado. Vuelve a entrar en el comodín.'; end if;
     if k > 0 then
       if tp_saldo(p_id) < k then raise exception 'No te llegan las piñitas'; end if;
@@ -144,7 +143,7 @@ begin
   if not found then raise exception 'Partida no encontrada'; end if;
   select * into c from comodines where id = p.comodin_id;
   if p.finished_at is null then
-    if now() > (select greatest(reveal_at, tp_comodin_fin() + interval '20 minutes') from days where counts order by day desc limit 1) then raise exception 'La liga ya se ha cerrado'; end if;
+    if now() >= tp_comodin_fin() + interval '1 hour' then raise exception 'Los comodines ya se han cerrado'; end if; -- la gala de esa noche ya es definitiva
     select x.puntos into antes from tp_comodin_juegos(p_id) x where x.day = c.day and x.slot = c.slot;
     r := tp_comodin_puesto(p_id, c.day, c.slot, s);
     suma := greatest(0, tp_rank_points(r) + 2 - coalesce(antes, 0));

@@ -19,13 +19,13 @@ export function servidorComodin({ falta, saldo }) {
   })
   const mios = [], de = (day, slot) => js.find((j) => j.day === day && j.slot === slot)
   let dinero = saldo, sig = 1
-  const quedan = (c) => Math.max(0, (c.recupera ? 3 : 1) - c.plays.length)
+  const quedan = (c) => Math.max(0, 1 - c.plays.length)
   const mejor = (c) => c.plays.filter((p) => p.pts != null).sort((a, b) => b.score - a.score)[0] || null
   const puesto = (j, s) => { const otros = Array.from({ length: 14 }, (_, i) => i + 1).filter((r) => r !== j.rnk).map((r) => marca(j.max, r)); return 1 + otros.filter((x) => x > s).length }
   const A = {
     ensayo: true,
     comodin: async () => ({
-      on: true, now: new Date().toISOString(), hasta: '2027-01-06T21:00:00+01:00', saldo: dinero, usados: mios.length, precio: mios.length ? (mios.length < 2 ? 1000 : null) : 0, caro: 1000, juegos: js.map(({ max, ...j }) => j),
+      on: true, now: new Date().toISOString(), hasta: '2027-01-05T21:00:00+01:00', saldo: dinero, usados: mios.length, precio: mios.length ? (mios.length < 2 ? 1000 : null) : 0, caro: 1000, juegos: js.map(({ max, ...j }) => j),
       mios: mios.map((c) => ({ id: c.id, n: c.n, day: c.day, slot: c.slot, recupera: c.recupera, quedan: quedan(c), mejor: mejor(c), sumado: c.sumado })),
     }),
     comodinEmpezar: async (day, slot) => {
