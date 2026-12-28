@@ -3,6 +3,7 @@
 -- No cambia lo que paga nada. El doble o nada es a cara o cruz: de media no crea ni quita piñitas. Va en filas aparte (what = 'doble'),
 -- que el saldo ya suma en «mesas» y que no cuentan ni para el bote de la ruleta ni para las tiradas del día.
 -- Necesita la 092 (tp_saldo) y la 093. Se puede volver a aplicar entera.
+-- El Gran Premio lleva sus apuestas en gp_bets: la 141 redefine cv_jugadas y cv_json para contarlas. Si se vuelve a aplicar esta, detrás va la 141.
 set local lock_timeout = '3s';
 
 create or replace function cv_abierto(p_player int) returns boolean language sql stable security definer set search_path = public as $$
