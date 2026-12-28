@@ -4,7 +4,7 @@ import { Ready, HUD, Summary } from './common'
 import { sfx, isMuted, rawCtx } from './sfx'
 import { drawChar, drawPlaza, drawEnemy, drawBook, drawCoffee, drawSolid, drawBg, drawCastle, drawPole, drawProp, drawSnow, drawBecario, drawCage, drawWave, drawSello, drawSelloMark, drawTomo, drawShadow, drawPaper, drawStaple, drawHelmet, plazaIcon, rr } from './plazaArt'
 import { makeFaces } from './caras'
-import { COP, drawAprobados, drawAvalancha, drawBall, drawCopier, drawFocos, drawRays, drawRing, drawRoca, drawScan, drawTemario } from './plazaEpica'
+import { COP, drawAprobados, drawAvalancha, drawBall, drawCopier, drawFocos, drawRays, drawRing, drawRoca, drawScan, drawTemario, drawToner, drawVeredicto } from './plazaEpica'
 import { plazaBg } from './plazaFondos'
 import { musica } from './musica'
 import PlazaCarta, { logoPerro } from './plazaCarta'
@@ -28,7 +28,7 @@ const LEVELS = [
   { who: 'claudia', ph: 3, time: 75, speed: 190, castle: 'EXAMEN', name: 'Dentro de la Junta', desc: 'Ojo con los sellos de DENEGADO' },
   { who: 'michel', ph: 1, time: 85, speed: 195, castle: 'ARCHIVO', name: 'Michel y las opos de Historia', desc: 'Cuidado con las fechas… y con lo que rueda', caza: 'roca' },
   { who: 'michel', ph: 4, time: 95, caza: 'avalancha', speed: 195, castle: 'TRIBUNAL', name: 'El Archivo de Indias', desc: 'Los tomos se caen de las estanterías' },
-  { who: 'both', ph: 2, time: 240, speed: 205, castle: 'LA PLAZA', name: '¡Los dos a por la plaza!', desc: 'Al final os espera el becario…' },
+  { who: 'both', ph: 2, time: 300, speed: 205, castle: 'LA PLAZA', name: '¡Los dos a por la plaza!', desc: 'Al final os espera el becario…' },
 ]
 const LAST = LEVELS.length - 1
 // Frases del becario en el juego (no repiten las de los vídeos). Cortas, literales, serviciales; nunca insulta.
@@ -50,6 +50,7 @@ const BL = {
   idle: ['Yo también me presenté, ¿eh? Tres veces', 'Suspendí el psicotécnico. El del dominó', '¿Me dais un «me gusta» luego?', '¿Esto lo ficho como formación?', 'Si gano, igual me hacen fijo. Igual', 'El temario os lo sabéis, ¿no? Yo no'],
   maquina: ['¡Imprimiendo problemas!', 'Uy, le he dado a «500 copias»', 'No sé qué hace este botón. ¡Ay!', '¡Que alguien me traiga el manual!', 'Esto cuenta como manejo de maquinaria', 'Perdón. Va sola. Casi'],
   escaner: ['¡Escáner! No miréis la luz', 'Sonreíd, que os escaneo'],
+  renace: ['Yo no he tocado nada. Lo juro', '¿Rodar? A mí me enseñaron a grapar', 'Esto no salía en el cursillo', 'Ahora imprime en negro. Todo en negro', '¿Dónde se pausa? ¿No se pausa?'],
   atasco: ['¡Se ha atascado! Siempre igual', 'Bandeja 2. ¡Siempre es la bandeja 2!', '¿Alguien sabe abrir esto?'],
   calor: ['Huele a quemado. ¿Eso es normal?', 'Pone «llame al técnico». El técnico soy yo'],
   wipe: ['Uy… a la cola otra vez. Lo siento', 'Siguiente número, por favor', 'Vuelve mañana. Bueno, vuelve ya'],
@@ -237,11 +238,11 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
     const G = { score: 0, books: 0, stomps: 0, hits: 0, falls: 0, flags: 0, timeBonus: 0, caught: false, done: false, t: 0, lvl: -1 }
     let L, P, cam, tl, phase, seq, plaza, parts, floats, say, trail, dust, wasAir, fallLog, inv, star, boost, shield, combo, ctrlLock, lastSafe, pops
     let B, waves, shots, plaza2, shotCd, shake, script, papers, staples, bq, bcam = null
-    let CH, M, SP, balls, scans, camK, freeze = 0, slow = 0, rings, stamp
+    let CH, M, SP, balls, scans, camK, freeze = 0, slow = 0, rings, stamp, toner, ds
     const CROWD = ['antonio', 'mario', 'paula', 'alvarito', 'carmen', 'esther', 'mabel', 'cristina', 'andrea', 'camille']
     const faces = makeFaces(Math.min(2, (window.devicePixelRatio || 1)) * 1.6); faces.preload(GRUPO, ['happy'])
     G.tandem = 0; G.bossDown = false
-    const enSala = () => ['intro', 'fight', 'mintro', 'mecha', 'super'].includes(G.boss)
+    const enSala = () => ['intro', 'fight', 'mintro', 'mecha', 'renace', 'super'].includes(G.boss)
     const push = () => setHud({ score: G.score, books: G.books, lvl: G.lvl })
     const float = (x, y, txt, c = '#ffe066') => floats.push({ x, y, txt, c, t: G.t })
     const burst = (x, y, cols, n = 10) => { for (let k = 0; k < n; k++) parts.push({ x, y, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 280 - 60, t: G.t, c: cols[k % cols.length] }) }
@@ -258,7 +259,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       plaza = { x: 9 * T, y: -150, inCastle: false }
       parts = []; floats = []; trail = []; pops = []; dust = []; wasAir = false; fallLog = []; say = null
       B = null; waves = []; shots = []; papers = []; staples = []; bq = []; plaza2 = null; shotCd = 0; shake = 0; script = null; G.boss = null; G.hearts = 0; setFight(false); setCine(false)
-      CH = L.chase ? { ...L.chase, x: 0, st: 0, hits: 0, rot: 0 } : null; M = null; SP = null; balls = []; scans = []; rings = []; stamp = null; camK = 0.4; freeze = 0; slow = 0; zm = zmTo = 1; viewW = W / sc
+      CH = L.chase ? { ...L.chase, x: 0, st: 0, hits: 0, rot: 0 } : null; M = null; SP = null; balls = []; scans = []; rings = []; stamp = null; toner = []; ds = null; camK = 0.4; freeze = 0; slow = 0; zm = zmTo = 1; viewW = W / sc
       musica.play(PISTA[i], 1.1); onParte?.(i)
       inv = 0; star = 0; boost = 0; shield = false; combo = 0; ctrlLock = 0; lastSafe = { x: 3 * T, y: -44 }
       setLeft(tl); push()
@@ -266,7 +267,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       if (i) sfx.level()
       setTimeout(() => talk(TAUNT[i % TAUNT.length], 'plaza', 2), 900)
     }
-    const desde = theme.directo ? theme.desde || 0 : 0 // ensayo por partes: 5 = el becario, 6 = la fotocopiadora
+    const desde = theme.directo ? theme.desde || 0 : 0 // ensayo por partes: 5 = el becario, 6 = la fotocopiadora, 7 = cuando renace
     startLevel(Math.min(desde, LAST))
     if (desde > LAST) { P.x = L.boss.x0 - 20; lastSafe.x = P.x; cam = P.x - 100; plaza.x = P.x + 180 }
 
@@ -385,16 +386,16 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       talk('Vale… habéis ganado. Sois buenísimos', 'b', 2)
       plaza2 = { x: plaza.x, y: plaza.y }; push()
     }
-    function bossHurtsPlayer() { // corazones: 5 con el becario y 4 con la máquina; si se acaban, a la cola (solo la máquina recupera algo de vida)
+    function bossHurtsPlayer() { // 5 corazones; si se acaban, a la cola (solo la máquina renacida recupera un poco de vida)
       if (inv > 0 || star > 0 || phase !== 'play') return
       const hadShield = shield
       hurt(); inv = Math.max(inv, 2.4)
       if (hadShield || (G.boss !== 'fight' && G.boss !== 'mecha')) return
       G.hearts--; bsay('hurtP', 0.7)
       if (G.hearts <= 0) {
-        G.hearts = G.maxH; G.score = Math.max(0, G.score - 300); if (M) M.hp = Math.min(M.hot ? M.max / 2 : M.max, M.hp + 2); push()
+        G.hearts = G.maxH; G.score = Math.max(0, G.score - 300); if (M) { if (M.re) M.hp = Math.min(M.max, M.hp + 1); if (M.re) ds = { txt: 'HAS SUSPENDIDO', c: '190,30,40', t: G.t, d: 1.9 } } push()
         P.x = M && M.x < cageX() ? L.boss.x1 - 3 * T : L.boss.x0 + 2 * T; P.y = -P.h - 4; P.vx = 0; P.vy = 0; inv = 2.4
-        float(P.x + 10, -120, M ? '¡A la cola! La máquina recarga tóner' : '¡A la cola! Pero su daño se queda', '#ff6b6b'); bsay('wipe', 1, true); sfx.bad()
+        float(P.x + 10, -120, M?.re ? '¡A la cola! La máquina recarga tóner' : '¡A la cola! Pero su daño se queda', '#ff6b6b'); bsay('wipe', 1, true); sfx.bad()
       }
     }
     function pickAttack() {
@@ -572,7 +573,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       for (const e of L.E) if (!e.dead && e.x > L.boss.x0 - 40 && e.x < L.boss.x1 + 40) kill(e, 50)
       onParte?.(6)
       const side = P.x < cx ? 1 : -1
-      M = { x: Math.max(cx - 180, Math.min(cx + 180, P.x + side * 240)), y: -900, vy: 0, face: -side, hp: 20, max: 20, st: 'off', tt: 0, open: 0, scan: 0, print: 0, arm: 0, squash: 0, swell: 0, hot: false, inv: 0, ev: [], n: 0, txt: 'HOLA' }
+      M = { x: Math.max(cx - 180, Math.min(cx + 180, P.x + side * 240)), y: -900, vy: 0, face: -side, hp: 12, max: 12, st: 'off', tt: 0, open: 0, scan: 0, print: 0, arm: 0, squash: 0, swell: 0, hot: false, inv: 0, ev: [], n: 0, txt: 'HOLA' }
       later(0.2, () => talk('Vale, vale… ¿me dejáis un segundo?', 'b', 1.6))
       later(1.9, () => talk('Jefe… cojo la grande. Luego relleno el parte', 'b', 1.9))
       later(2.2, () => { zmTo = 0.76 })
@@ -582,9 +583,29 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       later(5.4, () => { B.st = 'drop2'; B.mount = true; burst(bossCx(), B.y + 20, ['#fff', '#cfe0ff'], 12); beep(300, 0.3, 'square', 0.05, 900) })
       later(5.6, () => { M.txt = 'CALENTANDO'; talk('Me han dado un cursillo. De una hora', 'b', 1.5) })
       later(7.0, () => { setBanner({ i: 'cop', boss: true, tag: 'JEFE FINAL (AHORA SÍ)', name: 'LA FOTOCOPIADORA 3000', desc: 'Pisa sus bolas de papel para devolvérselas' }); setTimeout(() => setBanner(null), 2300); musica.play('destino', 1.7) })
-      later(8.6, () => { G.boss = 'mecha'; G.hearts = G.maxH = 4; seq = 0; ctrlLock = 0; M.st = 'idle'; M.tt = 0.8; M.txt = 'LISTA'; setCine(false); setFight(true); talk('¡Tú tira libros, que yo salto!', 'p', 1.5); push() })
+      later(8.6, () => { G.boss = 'mecha'; G.hearts = G.maxH = 5; seq = 0; ctrlLock = 0; M.st = 'idle'; M.tt = 0.8; M.txt = 'LISTA'; setCine(false); setFight(true); talk('¡Tú tira libros, que yo salto!', 'p', 1.5); push() })
+      if (desde > 6) { L.boss.x0 = cx - 270; L.boss.x1 = cx + 270; M.y = 0; M.x = cx + side * 60; B.mount = true; zmTo = 0.76; startRenace() }
     }
-    const M_AT = [['balls', 0.4], ['scan', 0.2], ['print', 0.12], ['hop', 0.28]], M_HOT = [['balls', 0.34], ['scan', 0.2], ['rain', 0.16], ['print', 0.08], ['hop', 0.22]]
+    // parece destruida… y renace peor, como los jefes de los juegos difíciles
+    function startRenace() {
+      G.boss = 'renace'; seq = 0; ctrlLock = 99; P.vx = 0; keys.current.l = keys.current.r = 0; setFight(false); setCine(true); musica.stop(0.3); onParte?.(7)
+      balls = []; scans = []; waves = []; papers = []; shots = []; inv = 0
+      for (const e of L.E) if (!e.dead && e.x > L.boss.x0 - 40 && e.x < L.boss.x1 + 40) kill(e, 50)
+      M.ev = []; M.y = 0; M.st = 'rota'; M.tt = 99; M.txt = 'ERROR'; M.swell = 1; slow = 0.7; shake = 0.8; sfx.boom(); setTimeout(sfx.boom, 260)
+      rings.push({ x: M.x, y: -90, t: G.t, r: 220, c: '255,224,102' }); burst(M.x, -90, ['#fff', '#ffe066', '#cfd8e4', '#ff5a6e'], 40)
+      later(0.6, () => { M.swell = 0; M.txt = ' '; ds = { txt: 'MÁQUINA DESTRUIDA', c: '232,193,90', t: G.t, d: 2.6 }; beep(196, 1.8, 'sine', 0.09, 98); beep(294, 1.8, 'triangle', 0.05, 147) })
+      later(1.5, () => talk('¡La tenemos! ¡Se acabó!', 'p', 1.5))
+      later(3.3, () => talk('Buf, menos mal. ¿Quién firma el parte?', 'b', 1.7))
+      later(5.1, () => { M.noche = 1; M.txt = 'REINICIO'; beep(55, 1.6, 'sawtooth', 0.09, 110); talk('Oye… ¿eso se está moviendo?', 'm', 1.4) })
+      later(6.6, () => {
+        M.re = M.hot = true; M.st = 'off'; M.txt = 'x666'; M.hp = 0; M.max = 18; M.squash = 1; freeze = 0.12; shake = 1; sfx.boom(); setTimeout(sfx.boom, 180); beep(70, 1.2, 'sawtooth', 0.11, 40); musica.play('diesirae', 1.8)
+        for (const [d, c] of [[180, '255,70,50'], [300, '150,60,200']]) rings.push({ x: M.x, y: -80, t: G.t, r: d, c }); burst(M.x, -80, ['#1a0f1e', '#ff4a30', '#7a3ab0', '#ff9a3a'], 44); try { navigator.vibrate?.([60, 40, 120]) } catch {}
+      })
+      later(7.2, () => talk('Esto parece un boss del Dark Souls', 'b', 2.1))
+      later(9.4, () => { talk('¿Y la hoguera para guardar?', 'p', 1.5); setBanner({ i: 're', boss: true, tag: 'FASE 2 · RENACE', name: 'LA SEÑORA DEL TÓNER', desc: '¡Sal de los charcos negros antes de que revienten!' }); setTimeout(() => setBanner(null), 2300) })
+      later(11.3, () => { G.boss = 'mecha'; G.hearts = G.maxH = 5; seq = 0; ctrlLock = 0; M.hp = M.max; M.st = 'idle'; M.tt = 1; M.n = 0; M.last = null; setCine(false); setFight(true); lastB = G.t; push() })
+    }
+    const M_AT = [['balls', 0.4], ['scan', 0.2], ['print', 0.12], ['hop', 0.28]], M_HOT = [['balls', 0.26], ['toner', 0.3], ['scan', 0.16], ['rain', 0.12], ['hop', 0.16]]
     function hitMecha(n, kind) {
       if (G.boss !== 'mecha') return
       M.hp = Math.max(0, M.hp - n); M.inv = 0.15
@@ -594,40 +615,41 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
         G.balls = (G.balls || 0) + 1; M.st = 'jam'; M.tt = 3.4; M.txt = 'ATASCO'; scans = []; freeze = 0.12; shake = 0.4; sfx.boom(); rings.push({ x: M.x, y: -90, t: G.t, r: 150, c: '125,255,176' })
         burst(M.x, -90, ['#fff', '#7dffb0', '#ffe066'], 24); if (!bsay('atasco', 0.7)) talk('¡Ahora, Michel, a libros!', 'p', 1.3)
       } else if (kind === 'tandem') { G.tandem++; freeze = 0.04; shake = 0.18; sfx.good(); burst(M.x, -110, ['#7dffb0', '#ffe066', '#fff'], 10) } else beep(300, 0.06, 'square', 0.05, 180)
-      if (M.hp <= 0) { startSuper(); return }
-      if (!M.hot && M.hp <= M.max / 2) { M.hot = true; shake = 0.45; sfx.level(); setTimeout(() => G.boss === 'mecha' && bsay('calor', 1, true), 2100); musica.hurry(true); setBanner({ i: 'hot', boss: true, tag: 'FASE 2', name: 'Tóner a tope', desc: '¡Echa humo y va más deprisa!' }); setTimeout(() => setBanner(null), 2000) }
+      if (M.hp <= 0) M.re ? startSuper() : startRenace()
     }
     function stepMecha(dt, prevBottom) {
-      const { x0, x1 } = L.boss, K = M.hot ? 1.3 : 1, k = keys.current
+      const { x0, x1 } = L.boss, K = M.re ? 1.15 : 1, k = keys.current
+      if (G.boss === 'renace') { seq += dt; if (M.re) M.hp = Math.min(M.max, Math.max(0, (seq - 7.6) / 2.6) * M.max); M.osc = Math.min(1, (M.osc || 0) + (M.noche ? dt : 0)) }
       if (G.boss === 'mintro') { // la sala se estrecha para que quepan todos en pantalla
         seq += dt; const cx = cageX(), k2 = Math.min(1, dt * 1.6), h = L.boss.x1 - cx, nh = h + (270 - h) * k2; L.boss.x0 = cx - nh; L.boss.x1 = cx + nh
       }
-      for (const q of M.ev) if (!q.done && G.boss === 'mintro' && seq >= q.at) { q.done = true; q.fn() }
+      for (const q of M.ev) if (!q.done && (G.boss === 'mintro' || G.boss === 'renace') && seq >= q.at) { q.done = true; q.fn() }
       M.inv -= dt; M.tt -= dt; M.squash = Math.max(0, M.squash - dt * 3)
       const ease = (a, b, v) => a + (b - a) * Math.min(1, dt * v)
-      M.open = ease(M.open, M.st === 'jam' ? 1 : 0, 9); M.arm = ease(M.arm, M.st === 'balls' || M.st === 'print' ? 1 : 0, 8)
+      M.open = ease(M.open, M.st === 'jam' || M.st === 'rota' ? 1 : 0, 9); M.arm = ease(M.arm, M.st === 'balls' || M.st === 'print' ? 1 : 0, 8)
       // caída y saltos
       if (M.st === 'fall' || M.st === 'air') {
         M.vy += 2100 * dt; M.y += M.vy * dt; if (M.st === 'air') M.x += M.vx * dt
         if (M.y >= 0) {
           M.y = 0; M.squash = 1; shake = 0.6; sfx.boom(); burst(M.x, -8, ['#fff', '#cfe0ff', '#aab'], 26); rings.push({ x: M.x, y: -6, t: G.t, r: 190, c: '200,220,255' })
           if (M.st === 'fall') M.st = 'off'
-          else { waves.push({ x: M.x - 60, d: -1 }, { x: M.x + 60, d: 1 }); M.face = M.x > cageX() ? -1 : 1; M.st = 'idle'; M.tt = 1.3 / K; if (Math.abs(P.x + P.w / 2 - M.x) < 66 && P.y + P.h > -60) bossHurtsPlayer() }
+          else { waves.push({ x: M.x - 60, d: -1 }, { x: M.x + 60, d: 1 }); M.face = M.x > cageX() ? -1 : 1; if (M.re && !M.again && ra.next() < 0.5) { M.again = true; M.st = 'hop'; M.tt = 0.55 } else { M.again = false; M.st = 'idle'; M.tt = 1.3 / K } if (Math.abs(P.x + P.w / 2 - M.x) < 66 && P.y + P.h > -60) bossHurtsPlayer() }
         }
       }
       if (B.mount) { B.x = M.x + 18 * -M.face - B.w / 2; B.y = M.y - 138 - B.h - 30; B.face = M.face }
       if (G.boss === 'super') { stepSuper(dt); return }
       if (G.boss !== 'mecha') return
-      if (G.t - lastB > 6) bsay('maquina', 1)
+      if (G.t - lastB > 6) bsay(M.re ? 'renace' : 'maquina', 1)
       if (M.st === 'idle' && M.tt <= 0) {
         const tb = M.hot ? M_HOT : M_AT; let q = ra.next(), pick = 'balls'
         if (M.n++ % 3) for (const [a, w] of tb) { q -= w; if (q < 0) { pick = a; break } } // una de cada tres, fijo, son bolas: es lo que la vence
         if (pick === M.last && pick !== 'balls') pick = 'balls'; M.last = pick
         M.st = pick; M.done = 0
-        if (pick === 'balls') { M.tt = M.hot ? 2 : 1.9; M.txt = 'IMPRIME'; if (!bsay('maquina', 0.35)) beep(200, 0.5, 'sawtooth', 0.04, 420) }
+        if (pick === 'balls') { M.tt = M.hot ? 2 : 1.9; M.txt = 'IMPRIME'; if (!bsay(M.re ? 'renace' : 'maquina', 0.35)) beep(200, 0.5, 'sawtooth', 0.04, 420) }
         if (pick === 'scan') { M.tt = 1.15 / K + 0.4; M.txt = 'ESCANEA'; bsay('escaner', 0.7); scans.push({ t0: G.t + 1.15 / K, t1: G.t + 1.15 / K + 0.32 }); if (M.hot) scans.push({ t0: G.t + 1.15 / K + 0.95, t1: G.t + 1.15 / K + 1.25 }); if (M.hot) M.tt += 0.95; beep(400, 1.1 / K, 'sine', 0.05, 1500) }
         if (pick === 'print') { M.tt = 1.5; M.txt = 'x2 COPIAS'; bsay('call', 0.8) }
         if (pick === 'rain') { M.tt = 1.7; M.txt = 'A3 COLOR'; bsay('rain', 0.8); spawnRain() }
+        if (pick === 'toner') { M.tt = 2.3; M.txt = 'TÓNER'; beep(90, 0.8, 'sawtooth', 0.06, 60) }
         if (pick === 'hop') { M.tt = 0.75; M.txt = '¡APARTA!'; beep(120, 0.6, 'sawtooth', 0.05, 300) }
       }
       if (M.st === 'balls') {
@@ -638,6 +660,9 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       else if (M.st === 'print') {
         if (M.tt < 1 && !M.done) { M.done = 1; for (const d of [0, 1]) L.E.push({ k: 'elfo', x: M.x + M.face * (74 + d * 26), y: -60, w: 20, h: 34, vx: 55 * M.face, vy: -200 - d * 60 }) }
         if (M.tt <= 0) { M.st = 'idle'; M.tt = 1 / K; M.txt = 'LISTA' }
+      } else if (M.st === 'toner') { // tres charcos seguidos, cada uno donde estés: hay que moverse
+        M.arm = 1; if (M.done < 3 && 2.3 - M.tt > 0.15 + M.done * 0.6) { M.done++; toner.push({ x: Math.max(x0 + 24, Math.min(x1 - 24, P.x + P.w / 2)), t0: G.t + 0.95 }); beep(160, 0.5, 'sine', 0.06, 70) }
+        if (M.tt <= 0) { M.st = 'idle'; M.tt = 0.9; M.txt = 'LISTA' }
       } else if (M.st === 'rain') { if (M.tt <= 0) { M.st = 'idle'; M.tt = 0.9; M.txt = 'LISTA' } }
       else if (M.st === 'hop') { M.squash = 0.8; if (M.tt <= 0) { const to = M.x > cageX() ? x0 + 90 : x1 - 90; M.st = 'air'; M.y = -1; M.vy = -1000; M.vx = (to - M.x) / (2000 / 2100); M.to = to } }
       else if (M.st === 'jam' && M.tt <= 0) { M.st = 'idle'; M.tt = 0.5; M.txt = M.hot ? 'ERROR 3000' : 'LISTA' }
@@ -663,11 +688,13 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       // escáner: hay que estar en el aire (o en una plataforma) cuando pasa
       for (const q of scans) { if (G.t > q.t0 && !q.z) { q.z = true; beep(1500, 0.3, 'sawtooth', 0.05, 700); shake = Math.max(shake, 0.1) } if (G.t > q.t0 && G.t < q.t1 && P.y + P.h > -24) bossHurtsPlayer() }
       scans = scans.filter((q) => G.t < q.t1)
+      for (const q of toner) { if (G.t > q.t0 && !q.z) { q.z = true; sfx.boom(); shake = Math.max(shake, 0.15) } if (G.t > q.t0 && G.t < q.t0 + 0.35 && overlap(P, { x: q.x - 22, y: -125, w: 44, h: 125 })) bossHurtsPlayer() }
+      toner = toner.filter((q) => G.t < q.t0 + 0.6)
       hazards(dt, K)
       for (const b of shots) { // libros de Michel
         b.vy += 650 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += dt * 14
         if (b.y > 0 || b.x < x0 - 40 || b.x > x1 + 40) { b.dead = true; continue }
-        if (M.st !== 'air' && Math.abs(b.x - M.x) < 66 && b.y > -COP.h) { b.dead = true; hitMecha(M.st === 'jam' ? 1.5 : 0.25, M.st === 'jam' ? 'tandem' : 'libro'); burst(b.x, b.y, ['#fff', '#b06bff'], 4) }
+        if (M.st !== 'air' && Math.abs(b.x - M.x) < 66 && b.y > -COP.h) { b.dead = true; hitMecha(M.st === 'jam' ? 1.5 : 0.35, M.st === 'jam' ? 'tandem' : 'libro'); burst(b.x, b.y, ['#fff', '#b06bff'], 4) }
       }
       shots = shots.filter((b) => !b.dead)
     }
@@ -675,7 +702,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
 
     // ---------- golpe final: el grupo entero manda fuerza ----------
     function startSuper() {
-      G.boss = 'super'; seq = 0; ctrlLock = 99; P.vx = 0; keys.current.l = keys.current.r = 0; setFight(false); setCine(true); balls = []; scans = []; waves = []; papers = []; shots = []; inv = 0
+      G.boss = 'super'; seq = 0; ctrlLock = 99; P.vx = 0; keys.current.l = keys.current.r = 0; setFight(false); setCine(true); balls = []; scans = []; waves = []; papers = []; shots = []; toner = []; inv = 0
       for (const e of L.E) if (!e.dead && e.x > L.boss.x0 - 40 && e.x < L.boss.x1 + 40) kill(e, 50)
       M.y = 0; M.st = 'jam'; M.tt = 99; M.txt = 'ERROR'; M.hot = true; slow = 0.8; shake = 0.6; sfx.boom(); musica.hurry(false); musica.play('misterio', 0.9)
       const side = P.x < M.x ? -1 : 1
@@ -721,10 +748,12 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
 
     // dibujo de la máquina y del golpe final
     function dibujaMaquina(t) {
+      if (M.osc) { ctx.fillStyle = `rgba(16,4,14,${0.62 * M.osc})`; ctx.fillRect(cam - 60, -1400, viewW + 400, 1400) } // se hace de noche cuando renace
+      for (const q of toner) drawToner(ctx, q.x, t - q.t0, t)
       if (M.sombra && M.y < -20) drawShadow(ctx, M.x, 20 + 60 * (1 - Math.min(1, -M.y / 900)), 0.4)
       if (M.st === 'air' && M.to) drawShadow(ctx, M.to, 70, 0.35)
       for (const q of scans) { const on = t >= q.t0; if (!on && q.t0 - t > 1.2) continue; drawScan(ctx, L.boss.x0, L.boss.x1, on, 1 - Math.max(0, q.t0 - t), t) }
-      if (M.st !== 'off' || M.y > -700) drawCopier(ctx, M.x, M.y, t, { face: M.face, open: M.open, scan: M.scan, hot: M.hot, swell: M.swell, arm: M.arm, print: M.print, txt: M.txt, squash: M.squash, bmood: M.st === 'jam' ? 'dizzy' : M.hot ? 'angry' : 'smug', solo: !B.mount })
+      if (M.st !== 'off' || M.y > -700) drawCopier(ctx, M.x, M.y, t, { face: M.face, open: M.open, scan: M.scan, hot: M.hot, re: M.re, swell: M.swell, arm: M.arm, print: M.print, txt: M.txt, squash: M.squash, bmood: M.st === 'jam' ? 'dizzy' : M.hot ? 'angry' : 'smug', solo: !B.mount })
       for (const b of balls) { drawShadow(ctx, b.x, 13, 0.25); drawBall(ctx, b.x, b.y, b.rot, b.back) }
     }
     function dibujaSuper(t) {
@@ -749,11 +778,12 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       const tx = llena ? '¡TEMARIO COMPLETO!' : '¡TOCA SIN PARAR! 👆'; ctx.strokeText(tx, 0, 0); ctx.fillStyle = llena ? '#7dffb0' : '#ffe066'; ctx.fillText(tx, 0, 0); ctx.restore()
     }
     function barraMaquina(t) {
-      const bx = 12, bw = W - 24, by = 84
-      ctx.font = '900 12px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText('LA FOTOCOPIADORA 3000', bx, 74); ctx.fillStyle = M.hot ? '#ff9a8a' : '#cfe0ff'; ctx.fillText('LA FOTOCOPIADORA 3000', bx, 74)
+      const bx = 12, bw = W - 24, by = 84, nom = M.re ? 'Fotocopiadora 3000, Señora del Tóner' : 'LA FOTOCOPIADORA 3000'
+      ctx.font = M.re ? 'italic 700 13px Georgia, serif' : '900 12px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(nom, bx, 74); ctx.fillStyle = M.re ? '#f0dcb4' : '#cfe0ff'; ctx.fillText(nom, bx, 74)
       ctx.textAlign = 'right'; ctx.font = '14px system-ui'; ctx.fillText('❤️'.repeat(G.hearts) + '🖤'.repeat(G.maxH - G.hearts), W - 12, 74)
-      ctx.fillStyle = 'rgba(0,0,0,.5)'; rr(ctx, bx, by, bw, 13, 6); ctx.fill(); ctx.fillStyle = M.st === 'jam' ? '#7dffb0' : M.hot ? '#ff5a3b' : '#ff3b5c'; rr(ctx, bx, by, Math.max(8, bw * M.hp / M.max), 13, 6); ctx.fill(); ctx.fillStyle = '#ffe066'; ctx.fillRect(bx + bw / 2 - 1, by - 2, 2, 17)
-      const tag = M.st === 'jam' ? '¡ATASCADA! 📚 Los libros valen por seis' : M.st === 'scan' ? '¡SALTA cuando pase la luz!' : balls.some((b) => !b.back) ? '¡Pisa la bola de papel!' : M.st === 'air' || M.st === 'hop' ? '¡Cuidado, que salta!' : ''
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; rr(ctx, bx, by, bw, 13, 6); ctx.fill(); ctx.fillStyle = M.st === 'jam' ? '#7dffb0' : M.re ? '#a3172a' : '#ff3b5c'; rr(ctx, bx, by, Math.max(8, bw * M.hp / M.max), 13, 6); ctx.fill()
+      if (G.boss === 'renace') return
+      const tag = M.st === 'toner' || toner.length ? '¡Sal del charco negro!' : M.st === 'jam' ? '¡ATASCADA! 📚 Los libros valen por seis' : M.st === 'scan' ? '¡SALTA cuando pase la luz!' : balls.some((b) => !b.back) ? '¡Pisa la bola de papel!' : M.st === 'air' || M.st === 'hop' ? '¡Cuidado, que salta!' : ''
       if (tag) { ctx.textAlign = 'center'; ctx.font = '900 14px system-ui'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(tag, W / 2, 114); ctx.fillStyle = M.st === 'jam' ? '#7dffb0' : '#ffe066'; ctx.fillText(tag, W / 2, 114) }
       const sx = (M.x - cam) * sc * zm
       if (sx < -30 || sx > W + 30) { const d = sx < 0 ? -1 : 1, ax = d < 0 ? 16 : W - 16, ay = gy - 90; ctx.fillStyle = '#ff3b5c'; ctx.beginPath(); ctx.moveTo(ax + d * 10, ay); ctx.lineTo(ax - d * 6, ay - 10); ctx.lineTo(ax - d * 6, ay + 10); ctx.fill() }
@@ -1085,8 +1115,9 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       if (Z === 2) drawSnow(ctx, W, H, t, sc)
       if (phase === 'party') for (let i = 0; i < 46; i++) { const u = (t * (0.16 + (i % 7) * 0.02) + i * 0.137) % 1; ctx.save(); ctx.translate((i * 97 % W) + Math.sin(t * 2 + i) * 16, u * H); ctx.rotate(t * 3 + i); ctx.fillStyle = ['#ffe066', '#ff5a6e', '#7dffb0', '#7fd3ff', '#fff'][i % 5]; ctx.fillRect(-4, -2.5, 8, 5); ctx.restore() }
-      if (['intro', 'mintro', 'super'].includes(G.boss) && phase === 'play') { const k = Math.min(1, seq / 0.4) * 34; ctx.fillStyle = '#05060f'; ctx.fillRect(0, 0, W, k + 6); ctx.fillRect(0, H - k * 1.6, W, k * 1.6) } // bandas de cine
+      if (['intro', 'mintro', 'renace', 'super'].includes(G.boss) && phase === 'play') { const k = Math.min(1, seq / 0.4) * 34; ctx.fillStyle = '#05060f'; ctx.fillRect(0, 0, W, k + 6); ctx.fillRect(0, H - k * 1.6, W, k * 1.6) } // bandas de cine
       if (SP) superPantalla(t)
+      if (ds && t - ds.t < ds.d) drawVeredicto(ctx, W, gy * 0.5, ds.txt, ds.c, t - ds.t, ds.d)
       if (stamp) { const a = t - stamp; if (a < 2.6) drawAprobados(ctx, W / 2, gy * 0.42, Math.min(1.1, W / 330) * (a < 0.2 ? 3 - 10 * a : 1), a > 2 ? (2.6 - a) / 0.6 : Math.min(1, a * 8)) }
       if (phase === 'party') { // cartel final
         const a = Math.min(1, seq / 0.6), z = 0.6 + 0.4 * a + Math.sin(seq * 4) * 0.02
@@ -1101,8 +1132,8 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
           logoPerro(ctx, W / 2 - w / 2 + 34, y + 31, 23); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#6d1220'; ctx.font = '900 13px system-ui'; ctx.fillText('PDR SNCHZ', W / 2 - w / 2 + 68, y + 20); ctx.fillStyle = '#2a1a10'; ctx.font = '700 14px system-ui'; ctx.fillText('¿Dos plazas? ¡¿DOS?! Esto no queda así.', W / 2 - w / 2 + 68, y + 41, w - 78)
         }
       }
-      if (M && G.boss === 'mecha') { barraMaquina(t); return }
-      if (G.boss === 'mintro' || G.boss === 'super') return
+      if (M && (G.boss === 'mecha' || (G.boss === 'renace' && M.re && seq > 7.4))) { barraMaquina(t); return }
+      if (G.boss === 'mintro' || G.boss === 'renace' || G.boss === 'super') return
       if (B && (G.boss === 'intro' || G.boss === 'fight')) { // vida del becario
         const bx = 92, bw = W - 106, by = 72
         ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.strokeText('EL BECARIO', 12, 76); ctx.fillStyle = '#ffb3bd'; ctx.fillText('EL BECARIO', 12, 76)
@@ -1152,7 +1183,7 @@ export default function Plaza({ seed, theme, onFinish, onParte }) {
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
-    if (/[?&]bot=1/.test(location.search)) window.__pz = { G, keys: keys.current, press, throwBook, get P() { return P }, get L() { return L }, get B() { return B }, get M() { return M }, get SP() { return SP }, get CH() { return CH }, get balls() { return balls }, get scans() { return scans }, get tl() { return tl }, get phase() { return phase }, get waves() { return waves } }
+    if (/[?&]bot=1/.test(location.search)) window.__pz = { G, keys: keys.current, press, throwBook, get P() { return P }, get L() { return L }, get B() { return B }, get M() { return M }, get SP() { return SP }, get CH() { return CH }, get balls() { return balls }, get scans() { return scans }, get tl() { return tl }, get phase() { return phase }, get waves() { return waves }, get toner() { return toner } }
 
     // ---------- controles ----------
     const KEYS = { ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r' }

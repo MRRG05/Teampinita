@@ -54,6 +54,9 @@ const TRACKS = {
   destino: { bpm: 150, bar: 8, beat: 2, key: -2, lead: 'metal', alt: 'metal', drums: 'guerra', fuerte: 1, // Beethoven, quinta sinfonía
     mel: '- E5 E5 E5 C5:4 - D5 D5 D5 B4:4 - E5 E5 E5 C5 F5 F5 F5 E5 C6 C6 C6 A5:4 - E5 E5 E5 B4 F5 F5 F5 E5 D6 D6 D6 B5:4 E6 E6 D6 C6 B5:2 E5:2 E6 E6 D6 C6 B5:2 E5:2 E6 E6 D6 C6 A5:4 A4:2 C5:2 E5:2 G#5:2',
     chords: 'Am|E|Am|Am|E|E|Am E|Am E|Am|E' },
+  diesirae: { bpm: 132, bar: 8, beat: 2, key: -3, lead: 'metal', alt: 'metal', drums: 'guerra', fuerte: 1, // Dies irae, canto gregoriano
+    mel: 'C5:2 B4:2 C5:2 A4:2 B4:2 G4:2 A4:4 C5:2 D5 C5 B4 A4 G4:2 B4:2 C5 B4 A4:4 C6:2 B5:2 C6:2 A5:2 B5:2 G5:2 A5:4 C6:2 D6 C6 B5 A5 G5:2 B5:2 C6 B5 A5:4',
+    chords: 'Am|G Am|C G|E Am|Am|G Am|C G|E Am' },
   alegria: { bpm: 126, bar: 8, beat: 2, key: 0, lead: 'metal', alt: 'chip', drums: 'marcha', fuerte: 1, // Beethoven, himno a la alegría
     mel: 'E5:2 E5:2 F5:2 G5:2 G5:2 F5:2 E5:2 D5:2 C5:2 C5:2 D5:2 E5:2 E5:3 D5 D5:4 E5:2 E5:2 F5:2 G5:2 G5:2 F5:2 E5:2 D5:2 C5:2 C5:2 D5:2 E5:2 D5:3 C5 C5:4',
     chords: 'C|G|C|G|C|G|C|G C' },
