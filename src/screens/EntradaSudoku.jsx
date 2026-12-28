@@ -1,12 +1,13 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { corto } from '../casino'
 import { sfx } from '../games/sfx'
+import { perezoso } from '../perezoso'
 import { tiempo } from '../sudoku'
 import { PINA } from '../sudokuArt'
 import './impostor.css'
 import './sudoku.css'
 
-const Sudoku = lazy(() => import('./Sudoku'))
+const Sudoku = perezoso(() => import('./Sudoku'))
 
 // Cartel de Sudokupiña en el Salón. Pregunta una vez al entrar; si el servidor no lo tiene encendido, no sale nada.
 export default function EntradaSudoku({ A, me, abierto = false, reloadCasino, onSalir }) {

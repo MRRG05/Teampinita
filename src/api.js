@@ -1,24 +1,49 @@
-import { createClient } from '@supabase/supabase-js'
+import { diaJuego } from './util'
 
 const URL = import.meta.env.VITE_SUPABASE_URL || 'https://rjjfeqijmxgwfekjopkp.supabase.co'
 const KEY = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_LiJDAZtJzT8yQD9_pRKbcg_xzkLErjM'
 export const VAPID_PUBLIC = import.meta.env.VITE_VAPID_PUBLIC || 'BMeZZk2_K-Mkz2WaTfuJuR0gdAI6i6jDzX-OVo6Mr1enHqCBfss8S6B2P-ha_WIN0S_QSL8c_leW7c39Lwt09ww'
 
-const sb = createClient(URL, KEY, { auth: { persistSession: false } })
-
+// La app solo llama a funciones de la base de datos, así que basta con fetch: la librería de Supabase pesaba casi la cuarta parte de lo que se descarga al abrir.
+// Los errores que lanza la propia app llevan el código P0001. Con cualquier otro (o sin código: no hay red) se puede volver a intentar
 async function call(fn, args = {}) {
-  const { data, error } = await sb.rpc(fn, args)
-  if (error) throw Object.assign(new Error(error.message || 'Error de conexión'), { code: error.code })
+  let r, data
+  try {
+    r = await fetch(`${URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) })
+    const t = await r.text()
+    data = t ? JSON.parse(t) : null
+  } catch { throw new Error('Error de conexión') }
+  if (!r.ok) throw Object.assign(new Error(data?.message || 'Error de conexión'), { code: data?.code })
   return data
 }
 
 // Lecturas agrupadas: lo que se pide casi a la vez (al abrir la app, unas diez cosas) viaja en una sola petición, get_varios.
 // Si dos partes de la app piden lo mismo mientras está en camino, comparten la respuesta.
+// Lo último que llegó se guarda: con leer(fn, edad) vale si tiene menos de esos ms, y visto(fn) lo da al momento, para pintar la pantalla mientras llega lo nuevo.
+// Nada guardado sirve de un día de juego para otro, ni como reciente después de guardar algo.
 const JUNTAR = 25 // ms que se espera por si alguien más pide algo
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms))
+const copia = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)))
 function lector(a) {
   let cola = null
   const vivas = new Map() // función → respuesta en camino
+  const vistas = new Map() // función → { v, t, dia, tanda }: lo último que llegó
+  let tanda = 0 // sube al guardar algo: lo que se pidió antes ya no cuenta como reciente
+  const deHoy = (x) => !!x && x.dia === diaJuego(Date.now())
+  // La hora del servidor que trae la respuesta avanza lo que haya pasado desde que llegó
+  const saca = (x) => { const v = copia(x.v), h = Date.parse(v?.now); if (h) v.now = new Date(h + Date.now() - x.t).toISOString(); return v }
+  const HOY = 'tp_hoy' // la pantalla «Hoy» también se guarda en el móvil, para que al abrir la app salga sin esperar
+  const olvida = () => { tanda++; try { localStorage.removeItem(HOY) } catch { /* sin almacenamiento */ } }
+  const apunta = (fn, v, de) => {
+    const x = { v: copia(v), t: Date.now(), dia: diaJuego(Date.now()), tanda: de }
+    vistas.set(fn, x)
+    if (fn === 'get_today' && de === tanda) try { localStorage.setItem(HOY, JSON.stringify({ ...x, id: a.p_id })) } catch { /* sin almacenamiento */ }
+  }
+  const visto = (fn) => {
+    let x = vistas.get(fn)
+    if (!x && fn === 'get_today') try { const y = JSON.parse(localStorage.getItem(HOY)); if (y?.id === a.p_id) x = y } catch { /* sin almacenamiento */ }
+    return deHoy(x) ? saca(x) : null
+  }
   // Si la base de datos va ahogada o se corta la conexión, otro intento al rato. Los errores que lanza la propia app (P0001) no se repiten.
   const pedir = async (fn, args) => {
     try { return await call(fn, args) } catch (e) {
@@ -35,21 +60,25 @@ function lector(a) {
       for (const [fn, { ok, ko }] of c) { const x = r?.[fn]; if (x && 'ok' in x) ok(x.ok); else ko(new Error(x?.error || 'Error de conexión')) }
     }, (e) => { for (const { ko } of c.values()) ko(e) })
   }
-  const leer = (fn) => {
+  const leer = (fn, edad = 0) => {
+    const r = edad && vistas.get(fn)
+    if (r?.tanda === tanda && Date.now() - r.t < edad && deHoy(r)) return Promise.resolve(saca(r))
     const ya = cola?.get(fn)?.p || vivas.get(fn)
-    if (ya) return ya.then((x) => JSON.parse(JSON.stringify(x))) // cada uno con su copia
+    if (ya) return ya.then(copia) // cada uno con su copia
     if (!cola) { cola = new Map(); setTimeout(mandar, JUNTAR) }
     const q = {}
     const p = (q.p = new Promise((ok, ko) => { q.ok = ok; q.ko = ko }))
     cola.set(fn, q)
     vivas.set(fn, p)
+    const de = tanda
+    p.then((v) => apunta(fn, v, de), () => {})
     const fin = () => { if (vivas.get(fn) === p) vivas.delete(fn) }
     p.then(fin, fin)
     return p
   }
   // Al guardar algo, lo que estuviera en camino ya puede ser viejo: quien lea después pide datos nuevos
-  const guardar = async (fn, args) => { vivas.clear(); try { return await call(fn, args) } finally { vivas.clear() } }
-  return { leer, guardar }
+  const guardar = async (fn, args) => { vivas.clear(); olvida(); try { return await call(fn, args) } finally { vivas.clear(); olvida() } }
+  return { leer, guardar, visto, olvida }
 }
 
 const SESSION_KEY = 'tp_session'
@@ -70,20 +99,24 @@ export const api = {
 // llamadas autenticadas: añaden id + pin
 export function authed(s) {
   const a = { p_id: s.id, p_pin: s.pin }
-  const { leer, guardar } = lector(a)
+  const { leer, guardar, visto, olvida } = lector(a)
   return {
-    today: () => leer('get_today'),
+    visto, olvida,
+    today: (edad) => leer('get_today', edad),
     teaser: () => leer('get_teaser'),
     start: (kind, slot = 1) => guardar('start_attempt', { ...a, p_kind: kind, p_slot: slot }),
     finish: (attempt, score) => guardar('finish_attempt', { ...a, p_attempt: attempt, p_score: Math.round(score) }),
     answer: (option, qn = 0) => guardar('answer_question', { ...a, p_option: option, p_qn: qn }),
-    board: () => leer('get_board'),
+    triviaOpen: () => guardar('trivia_abrir', a), // con reloj: el servidor da las preguntas y empieza a contar
+    board: (edad) => leer('get_board', edad),
     live: () => leer('get_live'),
-    messages: () => leer('get_messages'),
+    messages: (edad) => leer('get_messages', edad),
     reactions: () => leer('get_reactions'),
     react: (message, emoji) => guardar('react_message', { ...a, p_message: message, p_emoji: emoji }),
+    pollVotes: () => call('get_poll_votes', a),
+    votePoll: (message, opt) => guardar('vote_poll', { ...a, p_message: message, p_opt: opt }),
     medalStats: () => leer('get_medal_stats'),
-    trophyStats: () => leer('get_trophy_stats'),
+    trophyStats: (edad) => leer('get_trophy_stats', edad),
     wearTrophy: (id) => guardar('wear_trophy', { ...a, p_trophy: id }),
     mission: () => leer('get_mission'),
     missionVote: (suspect) => guardar('vote_mission', { ...a, p_suspect: suspect }),
@@ -92,7 +125,7 @@ export function authed(s) {
     frase: () => leer('get_frase'),
     saveFrase: (text) => guardar('save_frase', { ...a, p_text: text }),
     voteFrase: (answers) => guardar('vote_frase', { ...a, p_answers: answers }),
-    casino: () => leer('get_casino'),
+    casino: (edad) => leer('get_casino', edad),
     bet: (day, kind, target, rival, stake, odds) => guardar('place_bet', { ...a, p_day: day, p_kind: kind, p_target: target, p_rival: rival, p_stake: stake, p_odds: odds }),
     unbet: (bet) => guardar('cancel_bet', { ...a, p_bet: bet }),
     buy: (item, target = null) => guardar('buy_item', { ...a, p_item: item, p_target: target }),
@@ -104,7 +137,7 @@ export function authed(s) {
     traga: (stake) => guardar('play_tragaperras', { ...a, p_stake: stake }),
     rasca: () => guardar('play_rasca', a),
     dorado: () => guardar('play_dorado', a),
-    quien: () => leer('get_quien'),
+    quien: (edad) => leer('get_quien', edad),
     playQuien: (day, vote, bet = null, stake = 0) => guardar('play_quien', { ...a, p_day: day, p_vote: vote, p_bet: bet, p_stake: stake }),
     salon: () => leer('get_salon'),
     salonStart: (day, slot) => guardar('start_salon', { ...a, p_day: day, p_slot: slot }),
@@ -173,6 +206,7 @@ export function authed(s) {
     impostorPalabra: (word, cat) => guardar('impostor_palabra', { ...a, p_word: word, p_cat: cat }),
     impostorQuitar: (word) => guardar('impostor_quitar', { ...a, p_word: word }),
     adminOverview: () => call('admin_overview', a),
+    adminCopias: () => call('admin_copias', a),
     adminSaveDay: (day) => guardar('admin_save_day', { ...a, p_day: day }),
     adminAddPlayer: (name, pin) => guardar('admin_add_player', { ...a, p_name: name, p_new_pin: pin }),
     adminSetPin: (player, pin) => guardar('admin_set_pin', { ...a, p_player: player, p_new_pin: pin }),
