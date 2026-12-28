@@ -9,12 +9,27 @@ import { useAtras, useOcupado } from '../ui'
 import './inocente.css'
 
 const pila = (n) => n.split(' ')[0]
+const ROSA = ['#e0507a', '#9c1040'], FUEGO = ['#e0701a', '#a82c0a'], AZUL = ['#3d86d6', '#173f8a'], VERDE = ['#2f9a78', '#0f523b'], LILA = ['#8a5ad0', '#432080'], TIERRA = ['#a8662c', '#5e3210'], NOCHE = ['#4a5a78', '#1b2438']
 const ANUNCIOS = [
-  { quien: 'Mabel', marca: 'Botica de Mabel', lema: 'Dignidol 500 mg', texto: 'Para quien va por debajo del décimo y dice que solo juega por divertirse.', pie: 'Lea el prospecto. O no, si total ya da igual.', boton: 'Pedir sin receta', c: ['#e0507a', '#9c1040'] },
-  { quien: 'Antonio', marca: 'Extintores Antonio', lema: 'Apagamos lo que sea', texto: 'Fuegos, velas de cumpleaños y discusiones del grupo a las tres de la mañana.', pie: 'Llegamos en 8 minutos. En 20 si hay partido.', boton: 'Llamar ya', c: ['#e0701a', '#a82c0a'] },
-  { quien: 'Esther', marca: 'Aerolíneas Esther', lema: 'Madrid - Sevilla, 4,99 €', texto: 'El asiento, la maleta y el aire se pagan aparte. La sonrisa va incluida.', pie: 'Oferta válida para un pasajero. En total.', boton: 'Reservar', c: ['#3d86d6', '#173f8a'] },
-  { quien: 'Pablo', marca: 'Academia Pablo', lema: 'Tu plaza o tus apuntes', texto: 'Psicotécnicos hasta en sueños. Si no apruebas, por lo menos sabrás binario.', pie: '01101110 01101111', boton: 'Matricularme', c: ['#2f9a78', '#0f523b'] },
+  { quien: 'Mabel', marca: 'Botica de Mabel', lema: 'Dignidol 500 mg', texto: 'Para quien va por debajo del décimo y dice que solo juega por divertirse.', pie: 'Lea el prospecto. O no, si total ya da igual.', boton: 'Pedir sin receta', c: ROSA },
+  { quien: 'Antonio', marca: 'Extintores Antonio', lema: 'Apagamos lo que sea', texto: 'Fuegos, velas de cumpleaños y discusiones del grupo a las tres de la mañana.', pie: 'Llegamos en 8 minutos. En 20 si hay partido.', boton: 'Llamar ya', c: FUEGO },
+  { quien: 'Claudia', marca: 'Agencia Claudia', lema: 'Este anuncio es nuestro', texto: 'Los otros también. Si te están molestando, es que funcionan.', pie: 'Campaña pagada con jamón.', boton: 'Contratar', c: LILA },
+  { quien: 'Esther', marca: 'Aerolíneas Esther', lema: 'Madrid - Sevilla, 4,99 €', texto: 'El asiento, la maleta y el aire se pagan aparte. La sonrisa va incluida.', pie: 'Oferta válida para un pasajero. En total.', boton: 'Reservar', c: AZUL },
+  { quien: 'Andrea', marca: 'Siestas Andrea', lema: 'Cuenta atrás desde diez', texto: 'Anestesista titulada. Nadie ha llegado todavía al siete.', pie: 'No conducir después. Ni jugar al póker.', boton: 'Dormirme ya', c: NOCHE },
+  { quien: 'Pablo', marca: 'Academia Pablo', lema: 'Tu plaza o tus apuntes', texto: 'Psicotécnicos hasta en sueños. Si no apruebas, por lo menos sabrás binario.', pie: '01101110 01101111', boton: 'Matricularme', c: VERDE },
+  { quien: 'Michel', marca: 'Editorial Michel', lema: 'Breve historia de todo', texto: 'Solo catorce tomos. El prólogo te lo acabas para Semana Santa.', pie: 'El bigote no está incluido.', boton: 'Comprar el tomo I', c: TIERRA },
+  { quien: 'Cristi', marca: 'Matronas Cristi', lema: 'Respira y empuja', texto: 'Sirve para un parto y para el último nivel del juego de hoy.', pie: 'Epidural bajo consulta. Con Andrea.', boton: 'Pedir cita', c: ROSA },
+  { quien: 'Mario', marca: 'Campamento Mario', lema: 'Diana a las 6:00', texto: 'Una semana de marcha con mochila. Familiar, relajado y obligatorio.', pie: 'Ya estás en la lista.', boton: 'Alistarme', c: VERDE },
+  { quien: 'Paula', marca: 'Paula English School', lema: 'Inglés en tres días', texto: 'El primero, los colores. El segundo, los números. El tercero te buscas la vida.', pie: 'Con acento de Vélez-Málaga, sin recargo.', boton: 'Sign up', c: AZUL },
+  { quien: 'Alvarito', marca: 'Luces Alvarito', lema: 'La Feria en tu salón', texto: 'Veinte mil bombillas instaladas en una tarde. El contador de la luz es cosa tuya.', pie: 'También montamos pasos.', boton: 'Encender', c: FUEGO },
+  { quien: 'Carmen', marca: 'Ayudas Carmen', lema: 'Subsidio por ir último', texto: 'Si llevas tres días sin pisar el podio, tienes derecho a una palmadita.', pie: 'Plazas agotadas. Hay mucha necesidad.', boton: 'Solicitar', c: LILA },
+  { quien: 'Camille', marca: 'Croissants Camille', lema: 'Mantequilla con algo de masa', texto: 'Receta de la abuela. Si le pones jamón, Camille se entera.', pie: 'Envíos a todo Montequinto.', boton: 'Pedir media docena', c: TIERRA },
+  { quien: 'Miguel', marca: 'Fundación Miguel', lema: 'Apadrina un jamón', texto: 'Con tu ayuda, el organizador podrá seguir siendo imparcial.', pie: 'Desgrava lo mismo que nada.', boton: 'Donar', c: NOCHE },
 ]
+// Cada persona empieza por uno distinto y los ve todos antes de repetir
+const cual = (me, n) => ANUNCIOS[(n + [...me.name].reduce((a, c) => a + c.charCodeAt(0), 0)) % ANUNCIOS.length]
+const tipo = (n) => (n === 3 ? 'galletas' : n % 4 === 2 ? 'ventana' : n % 4 === 0 ? 'doble' : 'normal')
+const cola = (n) => (4812 - n).toLocaleString('es-ES', { useGrouping: 'always' })
 
 // El monigote de papel de toda la vida, pegado con celo
 const Monigote = () => (
@@ -28,11 +43,13 @@ const Monigote = () => (
 
 export default function Escena({ vista, ...p }) {
   if (vista === 'aviso') return <Comunicado {...p} />
-  if (vista === 'anuncio') return <Anuncio key={p.e.ads} {...p} />
-  return <Descubierto por={vista.fin} {...p} />
+  if (vista === 'premium') return <Premium {...p} />
+  if (vista === 'fin') return <Descubierto {...p} />
+  const t = tipo(p.e.ads)
+  return t === 'galletas' ? <Galletas {...p} /> : t === 'ventana' ? <Ventana {...p} /> : <Anuncio doble={t === 'doble'} {...p} />
 }
 
-function Comunicado({ e, me, cerrar, descubre }) {
+function Comunicado({ e, me, cerrar, premium }) {
   const [hoja, setHoja] = useState(0)
   const [queja, setQueja] = useState(false)
   const caja = useRef(null)
@@ -48,7 +65,7 @@ function Comunicado({ e, me, cerrar, descubre }) {
         {hoja === 0 ? <>
           <h2>Me han sobornado</h2>
           <p>No voy a decir quién ni con cuánto jamón. Un trato es un trato, y el trato es este:</p>
-          <p className="in-ley">Hoy, 28 de diciembre, los tres primeros de la clasificación no puntúan.</p>
+          <p className="in-ley">Hoy los tres primeros de la clasificación no puntúan.</p>
           <div className="in-top">{e.top.map((n) => <div key={n}><Avatar name={n} size={66} mood="idle" /><b>{pila(n)}</b><em>No puntúa</em></div>)}</div>
           <p>{mio ? <><b>{pila(me.name)}, lo siento, te ha tocado.</b> Juega hoy igualmente: si prospera tu reclamación, tus partidas valen.</> : <><b>{pila(me.name)}, tú sí puntúas.</b> Hoy es el día de recortar, así que juega.</>}</p>
           <div className="in-firma"><i>Miguel</i><small>Organizador, y ahora con jamón</small></div>
@@ -72,7 +89,7 @@ function Comunicado({ e, me, cerrar, descubre }) {
           <button className="in-go" onClick={pasa}>Seguir leyendo</button>
           <button className="in-no" disabled={queja} onClick={() => { sfx.bad(); setQueja(true) }}>{queja ? 'Reclamación 4.812 en cola' : 'Poner una reclamación'}</button>
         </> : <>
-          <button className="in-go oro" onClick={() => descubre('premium')}>Hacerme Premium</button>
+          <button className="in-go oro" onClick={() => { sfx.tap(); premium() }}>Hacerme Premium</button>
           <button className="in-no" onClick={() => { sfx.tap(); cerrar() }}>Seguir gratis, con anuncios</button>
         </>}
       </div>
@@ -80,28 +97,81 @@ function Comunicado({ e, me, cerrar, descubre }) {
   )
 }
 
-function Anuncio({ e, me, cerrar, descubre }) {
+// A pantalla completa y con cuenta atrás. doble: al acabar viene otro. Tocar el botón también trae otro
+function Anuncio({ e, me, cerrar, premium, doble }) {
+  const [n, setN] = useState(0) // cuántos van seguidos
   const [s, setS] = useState(5)
-  const a = ANUNCIOS[(e.ads - 1 + me.name.length) % ANUNCIOS.length] // no a todos les sale primero el mismo
+  const [nota, setNota] = useState('')
+  const a = cual(me, e.ads + n * 5)
+  const otro = (x) => { sfx.tap(); setNota(x); setN(n + 1); setS(5) }
+  const saltar = () => (doble && !n ? otro('Y ahora, otro') : (sfx.tap(), cerrar()))
   useOcupado(true)
-  useAtras(true, () => { if (!s) cerrar() })
+  useAtras(true, () => { if (!s) saltar() })
   useEffect(() => { if (!s) return; const t = setTimeout(() => setS(s - 1), 1000); return () => clearTimeout(t) }, [s])
   return (
-    <div className="in in-ad" style={{ '--a': a.c[0], '--b': a.c[1] }} role="dialog" aria-modal="true" aria-label={`Anuncio: ${a.marca}`}>
-      <div className="in-ad-top"><span>Anuncio {e.ads} de 48</span><button disabled={s > 0} onClick={() => { sfx.tap(); cerrar() }}>{s ? `Saltar en ${s}` : 'Saltar anuncio ✕'}</button></div>
-      <div className="in-ad-in"><b className="in-marca">{a.marca}</b><Muneco name={a.quien} /><h2>{a.lema}</h2><p>{a.texto}</p><button className="in-go" onClick={() => descubre('anuncio')}>{a.boton}</button><small>{a.pie}</small></div>
-      <button className="in-quita" onClick={() => descubre('premium')}>Quitar anuncios por 9,99 € al mes</button>
+    <div className="in in-ad" key={n} style={{ '--a': a.c[0], '--b': a.c[1] }} role="dialog" aria-modal="true" aria-label={`Anuncio: ${a.marca}`}>
+      <div className="in-ad-top"><span>{nota || 'Anuncio'}</span><button disabled={s > 0} onClick={saltar}>{s ? `Saltar en ${s}` : 'Saltar anuncio ✕'}</button></div>
+      <div className="in-ad-in"><b className="in-marca">{a.marca}</b><Muneco name={a.quien} /><h2>{a.lema}</h2><p>{a.texto}</p><button className="in-go" disabled={n > 0} onClick={() => otro('Como te ha gustado, otro')}>{n ? 'Ya te llamaremos' : a.boton}</button><small>{a.pie}</small></div>
+      <button className="in-quita" onClick={() => { sfx.tap(); premium() }}>{e.premium ? `Tu Premium: puesto ${cola(e.ads)} de la cola` : 'Quitar anuncios por 9,99 € al mes'}</button>
     </div>
   )
 }
 
-const POR = {
-  premium: '¿De verdad ibas a pagar 9,99 € al mes por esto? No se ha cobrado nada, tranquilidad.',
-  anuncio: 'Has tocado un anuncio. En 2026. Con los años que tienes.',
-  anuncios: 'Te has tragado tres anuncios enteros sin rechistar.',
-  hora: 'Llevas desde esta mañana creyéndotelo.',
+// Ventana con una ✕ pequeña que se escapa dos veces
+const HUIDAS = [{ top: 8, right: 8 }, { bottom: 8, left: 8 }, { top: 8, left: 8 }]
+function Ventana({ e, me, cerrar, anuncio }) {
+  const [n, setN] = useState(0)
+  const a = cual(me, e.ads)
+  const x = () => { sfx.tap(); if (n < 2) setN(n + 1); else cerrar() }
+  useOcupado(true)
+  useAtras(true, x)
+  return (
+    <div className="in-velo" role="dialog" aria-modal="true" aria-label={`Anuncio: ${a.marca}`}>
+      <div className="in-ventana" style={{ '--a': a.c[0], '--b': a.c[1] }}>
+        <button key={n} className="in-x" style={HUIDAS[n]} aria-label="Cerrar anuncio" onClick={x}>✕</button>
+        <em>{['Eres la visita 1.000.000', 'Casi', 'Ahora sí'][n]}</em>
+        <Muneco name={a.quien} /><b>{a.marca}</b><h2>{a.lema}</h2>
+        <button className="in-go" onClick={anuncio}>{a.boton}</button>
+      </div>
+    </div>
+  )
 }
-function Descubierto({ por, me, cerrar }) {
+
+function Galletas({ cerrar }) {
+  const [no, setNo] = useState(false)
+  useOcupado(true)
+  useAtras(true, cerrar)
+  return (
+    <div className="in-velo abajo" role="dialog" aria-modal="true" aria-label="Aviso de cookies">
+      <div className="in-galletas">
+        <h2>Usamos cookies</h2>
+        <p>{no ? 'Tu rechazo se ha guardado en una cookie. Gracias por aceptarla.' : 'Para enseñarte anuncios que te molesten a ti en concreto. Las compartimos con nuestros 1.284 socios y con un señor de Huelva.'}</p>
+        <button className="in-go oro" onClick={() => { sfx.tap(); cerrar() }}>{no ? 'De nada' : 'Aceptar todas'}</button>
+        {!no && <button className="in-no" onClick={() => { sfx.bad(); setNo(true) }}>Rechazar</button>}
+      </div>
+    </div>
+  )
+}
+
+// Hacerse Premium no funciona nunca y no cobra ni pide nada: se queda en una cola
+function Premium({ e, cerrar }) {
+  const [p, setP] = useState(0)
+  const ya = p >= 99
+  useOcupado(true)
+  useAtras(true, () => { if (ya) cerrar() })
+  useEffect(() => { if (ya) { sfx.bad(); return } const t = setTimeout(() => setP(Math.min(99, p + 3 + Math.round(Math.random() * 9))), 190); return () => clearTimeout(t) }, [p])
+  return (
+    <div className="in" role="dialog" aria-modal="true" aria-label="Team Piñita Premium">
+      <div className="in-cola">
+        <div className="in-plan"><span>Team Piñita</span><strong>Premium</strong><div className="in-barra"><i style={{ width: `${p}%` }} /></div><small>{ya ? 'Se ha quedado en el 99 %' : `Activando tu cuenta, ${p} %`}</small></div>
+        {ya && <><h2>Puesto {cola(e.ads)} de la cola</h2><p>Hay mucha gente haciéndose Premium a la vez. Te avisamos cuando te toque.</p><p>No se te ha cobrado nada. Mientras tanto, seguirás viendo anuncios.</p></>}
+      </div>
+      <div className="in-pie"><button className="in-go oro" disabled={!ya} onClick={() => { sfx.tap(); cerrar() }}>Esperar viendo anuncios</button></div>
+    </div>
+  )
+}
+
+function Descubierto({ e, me, cerrar }) {
   useOcupado(true)
   useAtras(true, cerrar)
   useEffect(() => { fanfarria.tachan(true) }, [])
@@ -111,9 +181,8 @@ function Descubierto({ por, me, cerrar }) {
       <div className="in-fin-in">
         <Titulo text="¡INOCENTE!" />
         <div className="in-espalda"><Muneco name={me.name} /><Monigote /></div>
-        <p className="in-por">{POR[por]}</p>
-        <p>Ni soborno, ni anuncios, ni suscripción. <b>Los tres primeros puntúan como siempre</b> y todo lo que juegues hoy cuenta.</p>
-        <p className="in-chis">No digas nada en el grupo, que todavía queda gente por picar.</p>
+        <p className="in-por">{e.ads > 1 ? `Te has tragado ${e.ads} anuncios` : 'Te lo habías creído'}{e.premium && ', y encima querías pagar 9,99 € al mes'}.</p>
+        <p>Ni soborno, ni anuncios, ni suscripción. <b>Los tres primeros puntúan como siempre</b> y todo lo que se juegue hoy cuenta.</p>
       </div>
       <div className="in-pie"><button className="in-go oro" onClick={() => { sfx.tap(); cerrar() }}>Vale, he picado</button></div>
     </div>
@@ -123,7 +192,21 @@ function Descubierto({ por, me, cerrar }) {
 export function Franja({ i, tab }) {
   const a = ANUNCIOS[(i.e.ads + tab.length) % ANUNCIOS.length]
   return <>
-    <button className="in-banner" style={{ '--a': a.c[0], '--b': a.c[1] }} onClick={() => i.descubre('anuncio')}><Avatar name={a.quien} size={44} mood="happy" /><span><b>{a.marca}</b>{a.lema}</span><small>Anuncio</small></button>
-    {tab === 'ranking' && <div className="panel in-sancion"><b>Hoy no puntúan {listNames(i.e.top.map(pila))}</b><p>Por decisión de la organización, y de un jamón.</p></div>}
+    <button className="in-banner" style={{ '--a': a.c[0], '--b': a.c[1] }} onClick={i.anuncio}><Avatar name={a.quien} size={44} mood="happy" /><span><b>{a.marca}</b>{a.lema}</span><small>Anuncio</small></button>
+    {tab === 'ranking' && <div className="panel in-sancion"><b>Hoy no puntúan {listNames(i.e.top.map(pila))}</b><p>El provisional todavía les suma. Se les quita en la gala.</p></div>}
   </>
+}
+// Pegado encima de las pestañas y cambiando solo. Al cerrarlo vuelve a los 20 segundos
+export function Pegado({ i }) {
+  const [n, setN] = useState(() => i.e.ads + 4)
+  const [fuera, setFuera] = useState(false)
+  useEffect(() => { const t = setTimeout(() => { setFuera(false); setN(n + 1) }, fuera ? 20000 : 7000); return () => clearTimeout(t) }, [n, fuera])
+  if (fuera) return null
+  const a = ANUNCIOS[n % ANUNCIOS.length]
+  return (
+    <div className="in-pegado">
+      <button key={n} className="in-banner" style={{ '--a': a.c[0], '--b': a.c[1] }} onClick={i.anuncio}><Avatar name={a.quien} size={38} mood="happy" /><span><b>{a.lema}</b>{a.marca}</span></button>
+      <button className="in-x" aria-label="Cerrar anuncio" onClick={() => { sfx.tap(); setFuera(true) }}>✕</button>
+    </div>
+  )
 }

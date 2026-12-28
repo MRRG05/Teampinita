@@ -3,7 +3,7 @@ import { api, authed, loadSession, saveSession } from './api'
 import { perezoso } from './perezoso'
 import { DialogHost, usePlayingNow } from './ui'
 import { Hackeo, useHackeo } from './hackeo'
-import { FranjaInocente, Inocente, useInocente } from './inocente'
+import { FranjaInocente, Inocente, PegadoInocente, useInocente } from './inocente'
 import { Avatar } from './caras'
 import { dayPodium, leaguePodium, podiumSig } from './liga'
 import Login from './screens/Login'
@@ -301,6 +301,7 @@ function Main() {
       <Suspense fallback={null}><Novedades d={casino} me={me} pausa={tab !== 'hoy' || playing || !!gala || !!entrega || !!hack || (welcome && !me.tester)} onOpen={(ir) => { if (ir.muro) return setTab('muro'); if (!ir.impostor && !ir.lobo) return goCasino(ir); setIrSalon(ir); setTab('salon') }} /></Suspense>
       <DialogHost />
       {hack && !playing && <Hackeo {...hack} me={me} onClose={() => setHack(null)} />}
+      {!playing && <PegadoInocente i={inocente} tab={tab} />}
       {!playing && <Inocente i={inocente} me={me} />}
     </div>
   )

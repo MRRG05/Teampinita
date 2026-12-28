@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { DialogHost } from '../ui'
-import { FranjaInocente, Inocente, useInocente } from '../inocente'
+import { FranjaInocente, Inocente, PegadoInocente, useInocente } from '../inocente'
 import { busca } from './MuroDemo'
 import Ranking from './Ranking'
 
@@ -24,13 +24,14 @@ function Pantalla({ quien, otra }) {
         <FranjaInocente i={i} tab={tab} />
         {tab === 'hoy' && <div className="panel">
           <h3>Ensayo de la inocentada</h3>
-          <p>Cambia de pestaña para que salten los anuncios. Se descubre al tocar un anuncio, al hacerse Premium o después del tercero.</p>
-          <div className="col"><button className="btn big" onClick={() => otra(L[0].name)}>Empezar como el primero ({L[0].name})</button><button className="btn big" onClick={() => otra(L[8].name)}>Empezar como el noveno ({L[8].name})</button></div>
+          <p>Cambia de pestaña para que salten anuncios. Aquí van más seguidos que en la app. El «¡Inocente!» les saldrá a todos a las 16:30.</p>
+          <div className="col"><button className="btn primary big" onClick={i.descubre}>Ver el final de las 16:30</button><button className="btn big" onClick={() => otra(L[0].name)}>Empezar como el primero ({L[0].name})</button><button className="btn big" onClick={() => otra(L[8].name)}>Empezar como el noveno ({L[8].name})</button></div>
         </div>}
         {tab === 'ranking' && <Ranking A={A} me={me} onGala={() => {}} pausa />}
       </main>
       <nav className="tabs">{[['hoy', '🎮', 'Hoy'], ['ranking', '🏆', 'Ranking']].map(([k, d, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><span>{d}</span>{l}</button>)}</nav>
       <DialogHost />
+      <PegadoInocente i={i} tab={tab} />
       <Inocente i={i} me={me} />
     </div>
   )
