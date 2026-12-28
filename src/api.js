@@ -107,6 +107,7 @@ export function authed(s) {
     start: (kind, slot = 1) => guardar('start_attempt', { ...a, p_kind: kind, p_slot: slot }),
     finish: (attempt, score) => guardar('finish_attempt', { ...a, p_attempt: attempt, p_score: Math.round(score) }),
     answer: (option, qn = 0) => guardar('answer_question', { ...a, p_option: option, p_qn: qn }),
+    triviaOpen: () => guardar('trivia_abrir', a), // con reloj: el servidor da las preguntas y empieza a contar
     board: (edad) => leer('get_board', edad),
     live: () => leer('get_live'),
     messages: (edad) => leer('get_messages', edad),
