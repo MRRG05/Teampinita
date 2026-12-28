@@ -32,7 +32,7 @@ export function useTrofeos(A, key) {
     let alive = true
     const load = () => {
       if (document.visibilityState !== 'visible') return
-      Promise.all([A.board(), A.trophyStats()]).then(([b, st]) => { if (alive && st?.players) setAll(trophies(b, st)) }).catch(() => {})
+      Promise.all([A.board(60000), A.trophyStats(60000)]).then(([b, st]) => { if (alive && st?.players) setAll(trophies(b, st)) }).catch(() => {})
     }
     load()
     const i = setInterval(load, 5 * 60000)
