@@ -18,7 +18,7 @@ export default function InocenteDemo({ yo }) {
 function Pantalla({ quien, otra }) {
   const me = L.find((p) => p.name === quien) || L[5]
   const [tab, setTab] = useState('ranking')
-  const A = useMemo(() => ({ ensayo: { visto: 20 }, board: async () => b, live: async () => null, medalStats: async () => [], trophyStats: async () => null }), [])
+  const A = useMemo(() => ({ ensayo: { visto: 20 }, board: async () => b, live: async () => null, medalStats: async () => [], trophyStats: async () => null, inocente: async () => 99 }), [])
   const i = useInocente(A, me, null, true, tab, true)
   return (
     <div className="app">

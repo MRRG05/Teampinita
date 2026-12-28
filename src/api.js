@@ -149,6 +149,7 @@ export function authed(s) {
     pokerLeave: () => guardar('poker_leave', a),
     pokerSay: (say) => guardar('poker_say', { ...a, p_say: say }),
     pokerCall: () => guardar('poker_call', a),
+    inocente: () => guardar('casino_inocente', a), // las 99 piñitas del 28: lo que cae (0 si ya se cobraron)
     estreno: (juego) => guardar('casino_estreno', { ...a, p_juego: juego }), // regalo de la primera vez: lo que cae (0 si ya se dio)
     elfos: (que, mano = null, n = null) => guardar('elfos', { ...a, p_que: que, p_mano: mano, p_n: n }),
     pokerEnsena: (hand) => guardar('poker_ensena', { ...a, p_hand: hand }),

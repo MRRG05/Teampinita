@@ -5,6 +5,7 @@ import { fanfarria } from '../fanfarria'
 import { Titulo } from '../games/portada'
 import { sfx } from '../games/sfx'
 import { listNames } from '../liga'
+import { PINITA } from '../tiendaArt'
 import { useAtras, useOcupado } from '../ui'
 import { BOLA, CHICHARRONES, CINE, COPA, HAMBURGUESA, PIZZA, POLLO, PORCION } from './inocenteArt'
 import './inocente.css'
@@ -183,7 +184,10 @@ function Premium({ e, cerrar }) {
   )
 }
 
-function Descubierto({ e, me, cerrar }) {
+function Descubierto({ e, me, cerrar, cobrar }) {
+  const pico = e.top.length > 0
+  const [c, setC] = useState('') // '' → 'va' → 'ya' (cobradas), 'antes' (ya las tenía) o 'mal'
+  const pide = () => { sfx.tap(); setC('va'); cobrar().then((x) => { setC(x > 0 ? 'ya' : 'antes'); if (x > 0) fanfarria.tachan(true) }).catch(() => setC('mal')) }
   useOcupado(true)
   useAtras(true, cerrar)
   useEffect(() => { fanfarria.tachan(true) }, [])
@@ -193,11 +197,16 @@ function Descubierto({ e, me, cerrar }) {
       <div className="in-fin-in">
         <Titulo text="¡INOCENTE!" />
         <div className="in-espalda"><Muneco name={me.name} /><Monigote /></div>
-        <p className="in-por">{e.ads > 1 ? `Te has tragado ${e.ads} anuncios` : 'Te lo habías creído'}{e.premium && ', y encima querías pagar 9,99 € al mes'}.</p>
-        <p>Ni soborno, ni anuncios, ni suscripción. <b>Los tres primeros puntúan como siempre</b> y todo lo que se juegue hoy cuenta.</p>
+        <p className="in-por">{pico ? <>{e.ads > 1 ? `Te has tragado ${e.ads} anuncios` : 'Te lo habías creído'}{e.premium && ', y encima querías pagar 9,99 € al mes'}.</> : 'Era la inocentada del 28.'}</p>
+        <p>{!pico && 'La app decía que me habían sobornado, y era mentira. '}Ni soborno, ni anuncios, ni suscripción. <b>Los tres primeros puntúan como siempre</b> y todo lo que se juegue hoy cuenta.</p>
         <p className="in-aviso">Ahora en serio: la app se mantiene con algunas donaciones, y está a punto de salir <b>una gran actualización</b>.</p>
       </div>
-      <div className="in-pie"><button className="in-go oro" onClick={() => { sfx.tap(); cerrar() }}>Vale, he picado</button></div>
+      <div className="in-pie" aria-live="polite">
+        <p className="in-regalo"><img src={PINITA} alt="" />{c === 'ya' ? <b>¡99 piñitas para ti!</b> : c === 'antes' ? 'Tus 99 piñitas ya estaban cobradas' : c === 'mal' ? 'No se han podido cobrar. Prueba otra vez' : pico ? 'Por las molestias, 99 piñitas para todos' : 'De regalo, 99 piñitas para todos'}</p>
+        {c === 'ya' || c === 'antes' ? <button className="in-go oro" onClick={() => { sfx.tap(); cerrar() }}>{pico ? 'Vale, he picado' : 'Vale'}</button>
+          : <button className="in-go oro" disabled={c === 'va'} onClick={pide}>Cobrar mis 99 piñitas</button>}
+        {c === 'mal' && <button className="in-luego" onClick={cerrar}>Ahora no</button>}
+      </div>
     </div>
   )
 }
