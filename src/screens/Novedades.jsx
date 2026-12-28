@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { crupier } from '../blackjack'
 import { Avatar, Muneco } from '../caras'
-import { marcar, vistos } from '../casino'
+import { avisadoHoy, marcarAviso, vistos } from '../casino'
 import { crupierSrc } from '../crupier'
 import { fanfarria } from '../fanfarria'
 import { LOGOS } from '../logos'
@@ -15,9 +15,15 @@ import { useAtras, useOcupado } from '../ui'
 import { LLUVIA, libre } from './AnuncioCasino'
 import { Pin } from './CasinoHoy'
 import { Sala } from './Cine'
+import { RoscoAnuncio } from './Trivial'
+import { ESTRENO } from '../cambios'
+import { PegatinasAnuncio } from './MuroExtra'
+import JuegosAnuncio from './JuegosAnuncio'
+import './movida.css'
 
 const GolAnuncio = lazy(() => import('./GolAnuncio'))
 export const REGALO = 50 // solo para el cartel; lo que cae lo decide el servidor (casino_estreno)
+const MAX = 3 // las que salen de una vez. Las demás se dan por vistas: son las menos importantes y siguen en su sitio
 const IMPOSTOR = Date.parse('2026-12-26T11:00:00+01:00')
 const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta <= 0 ? 'Ya se puede jugar.' : falta < 11 * 36e5 ? 'Se juega hoy desde las 11:00.' : 'Se juega mañana desde las 11:00.' }
 
@@ -26,7 +32,9 @@ const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta
 // pronto: todavía no se ha abierto. Se cuenta como adelanto y, cuando se abra, vuelve a salir ya como noticia
 const FUTBOL = Date.parse('2026-12-26T22:15:00+01:00') // la misma hora que la clave futbol de app_config
 const NOTICIAS = [
-  { k: 'dosmil', titular: '¡LLEGA EL 2048!', boton: 'Ir a jugar', img: () => <i>🔢</i>, t: '2048', s: () => 'El de siempre: junta números iguales. Con ranking propio y hasta 100 piñitas al día. Está en el Salón.', ir: { dosmil: true } },
+  { k: 'juegos-28', titular: '¡TRES JUEGOS NUEVOS!', escena: JuegosAnuncio, img: () => <i>🎮</i>, boton: 'Empezar por el 2048', t: '2048, Sudokupiña y ajedrez', s: () => 'Toca el que quieras. El 2048 y el sudoku de cada día están en el Salón, y el ajedrez, en el casino.', desde: Date.parse('2026-12-28T22:00:00+01:00'), ir: { dosmil: true } },
+  { k: 'trivial-minuto', titular: '¡PASAPALABRA!', escena: RoscoAnuncio, img: () => <i>⏱️</i>, boton: 'Ir al trivial', t: 'El trivial, en un minuto', s: () => 'Tres preguntas ocultas y un minuto para todas. Si dudas, di pasapalabra y vuelve a ella al final.', desde: Date.parse('2026-12-28T22:00:00+01:00'), ir: { trivial: true } },
+  { k: 'muro', titular: '¡MURO NUEVO!', escena: PegatinasAnuncio, img: () => <i>💬</i>, boton: 'Ir al muro', t: 'Pegatinas en el muro', s: () => 'Manda a cualquiera del grupo hecho una pegatina y contesta a cada mensaje. Y ojo al ranking: ahora se ve quién adelanta a quién.', desde: ESTRENO, ir: { muro: true } },
   { k: 'lobo', titular: '¡QUE VIENE EL LOBO!', foto: GRITOS['¡AUUUUUH!'].src, boton: 'Ir a jugar', img: () => <img src={GRITOS['¡AUUUUUH!'].src} alt="" />, t: 'El Lobo', s: () => 'Lobos, vidente, bruja y cazador. De noche devoran y de día votáis. Está en el Salón.', ir: { lobo: true } },
   { k: 'futbol', titular: '¡HAY FÚTBOL!', escena: GolAnuncio, pre: (me) => `${me.name.split(' ')[0]}, te han convocado`, img: () => <i>⚽</i>, boton: '¡Al estadio!', t: 'Fútbol en el casino', s: () => 'Un partido cada 4 minutos, y jugáis vosotros. Apuesta a quién gana, al resultado o a quién marca.', desde: FUTBOL, ir: { sala: 'futbol' } },
   { k: 'tapadas', titular: 'TAPA TUS CARTAS', foto: dorsoSrc('royal'), boton: 'Ir al póker', img: () => <img src={dorsoSrc('royal')} alt="" />, t: 'Cartas tapadas en el póker', s: () => 'Si jugáis juntos, toca el ojo de tu mesa: tus cartas se ponen boca abajo y solo las ves con el dedo encima.', ir: { sala: 'poker' } },
@@ -45,7 +53,8 @@ const NOTICIAS = [
 const abierta = (x) => !x.desde || Date.now() >= x.desde // con hora de salida: antes de ella no se cuenta nada
 
 // prueba: la clave de una noticia, para verla en un ensayo aunque no haya llegado su hora
-export default function Novedades({ d, me, pausa, onOpen, prueba }) {
+export default function Novedades({ d, me, pausa: ocupado, onOpen, prueba }) {
+  const pausa = ocupado || avisadoHoy(me.id)
   const [lista, setLista] = useState(() => (prueba ? NOTICIAS.filter((x) => x.k === prueba) : null))
   const [video, setVideo] = useState(null)
   const [, setHora] = useState(0)
@@ -60,23 +69,23 @@ export default function Novedades({ d, me, pausa, onOpen, prueba }) {
     const i = setInterval(() => { if (!libre()) return; setLista(NOTICIAS.filter((x) => abierta(x) && !sabe.includes(x.k)).map((x) => ({ ...x, pronto: !!x.pronto?.(d) }))); fanfarria.tachan(true) }, 1200)
     return () => clearInterval(i)
   }, [toca])
-  const cerrar = (x) => { sfx.tap(); marcar(me.id, 'novedades', [...new Set([...sabe, ...lista.filter((x) => !x.pronto).map((x) => x.k)])]); setLista(null); if (x?.video) setVideo(x.video); else if (x) onOpen(x.ir) }
+  const cerrar = (x) => { sfx.tap(); marcarAviso(me.id, 'novedades', [...new Set([...sabe, ...lista.filter((x) => !x.pronto).map((x) => x.k)])]); setLista(null); if (x?.video) setVideo(x.video); else if (x) onOpen(x.ir) }
   useOcupado(!!lista || !!video)
   useAtras(!!lista, () => cerrar())
   useAtras(!!video, () => setVideo(null))
   if (video) return <Sala c={video} volver="Volver" onClose={() => setVideo(null)} />
   if (!lista) return null
-  const jefa = lista.find((x) => !x.pronto), Escena = jefa.escena, grande = !!jefa.foto && lista.length < 4 // con pocas noticias, el dibujo de la primera va en grande
+  const jefa = lista.find((x) => !x.pronto), salen = [jefa, ...lista.filter((x) => x !== jefa)].slice(0, MAX), Escena = jefa.escena, grande = !!jefa.foto // el dibujo de la primera va en grande
   return (
     <div className="an gn-an nv" role="dialog" aria-modal="true" aria-label="Novedades">
       <div className="an-lluvia" aria-hidden="true">{LLUVIA.map((s, i) => <img key={i} src={PINITA} alt="" style={s} />)}</div>
       <div className="an-in">
-        <p className="an-pre">{jefa.pre ? jefa.pre(me) : lista.length > 1 ? 'Hay novedades' : 'Ya está aquí'}</p>
+        <p className="an-pre">{jefa.pre ? jefa.pre(me) : salen.length > 1 ? 'Hay novedades' : 'Ya está aquí'}</p>
         <Titulo text={jefa.titular} />
-        {Escena && <Suspense fallback={null}><Escena d={d} me={me} /></Suspense>}
+        {Escena && <Suspense fallback={null}><Escena d={d} me={me} onIr={(ir) => cerrar({ ir })} /></Suspense>}
         {grande && <img className="nv-foto" src={jefa.foto} alt="" />}
         <div className="nv-lista">
-          {lista.map((x) => (
+          {salen.map((x) => (
             <button key={x.k} disabled={x.pronto} onClick={() => cerrar(x)}>
               {!((grande || Escena) && x === jefa) && <span className="nv-img" aria-hidden="true">{x.img(me)}</span>}
               <span className="nv-t"><b>{x.t}</b><small>{x.s(x.pronto)}</small>{x.regalo && <em><Pin n={REGALO} /> de regalo al entrar</em>}</span>

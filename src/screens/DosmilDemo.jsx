@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Avatar } from '../caras'
 import { DialogHost } from '../ui'
 import EntradaDosmil from './EntradaDosmil'
+import Novedades from './Novedades'
 import './casino.css'
 
 // Ensayo del 2048 con un ranking inventado y sin guardar nada en el servidor: /?2048=1. Las mismas cuentas que 105_dosmil.sql
@@ -20,7 +21,8 @@ function PruebaVibra() {
   )
 }
 
-export default function DosmilDemo() {
+export default function DosmilDemo({ anuncio: ver }) {
+  const [anuncio, setAnuncio] = useState(ver) // /?2048=anuncio: el del estreno, con los otros dos juegos
   const A = useMemo(() => {
     const marcas = [['Mabel', 14820, 1024], ['Pablo', 11204, 1024], ['Claudia', 6932, 512], ['Antonio', 5416, 512], ['Esther', 3180, 256], ['Mario', 1244, 128]].map(([name, score, tile], id) => ({ id, name, emoji: '🎄', score, tile }))
     const partidas = new Map()
@@ -46,6 +48,7 @@ export default function DosmilDemo() {
         <EntradaDosmil A={A} me={ME} />
         <PruebaVibra />
       </main>
+      {anuncio && <Novedades d={{}} me={ME} prueba="juegos-28" onOpen={() => setAnuncio(false)} />}
       <DialogHost />
     </div>
   )

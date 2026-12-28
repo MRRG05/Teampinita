@@ -1,24 +1,43 @@
 // Efectos de sonido sintetizados (WebAudio) + vibración. Sin archivos de audio.
 let AC = null
 export const isMuted = () => localStorage.getItem('tp_mute') === '1'
-export const setMuted = (m) => localStorage.setItem('tp_mute', m ? '1' : '0')
+export const setMuted = (m) => { localStorage.setItem('tp_mute', m ? '1' : '0'); sesion(); avisa() }
 // Música de fondo aparte: se puede dejar solo con los efectos
 export const isMusicOff = () => localStorage.getItem('tp_music') === '0'
-export const setMusicOff = (m) => localStorage.setItem('tp_music', m ? '0' : '1')
+export const setMusicOff = (m) => { localStorage.setItem('tp_music', m ? '0' : '1'); avisa() }
+// Quien pinte un botón de sonido escucha 'tp-sonido' para enterarse de los cambios hechos en otro sitio
+const avisa = () => window.dispatchEvent(new Event('tp-sonido'))
+// iPhone: por defecto lo sintetizado se calla con el interruptor de silencio del móvil, aunque los vídeos sí suenen. Como 'playback'
+// suena siempre. Con la app en silencio se deja en 'ambient' para no cortar la música que lleve puesta cada uno.
+function sesion() { try { if (navigator.audioSession) navigator.audioSession.type = isMuted() ? 'ambient' : 'playback' } catch {} }
 function ctx() {
   try {
-    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)()
-    if (AC.state === 'suspended') AC.resume().catch(() => {})
+    if (!AC) { sesion(); AC = new (window.AudioContext || window.webkitAudioContext)() }
+    // no solo 'suspended': tras una llamada, un aviso o bloquear el móvil, el iPhone lo deja en 'interrupted'
+    if (AC.state !== 'running' && !document.hidden) AC.resume().catch(() => {})
   } catch { AC = null }
   return AC
 }
-// Desbloquear el audio en el primer toque (iOS lo exige)
+// El móvil solo deja arrancar el sonido con un toque, y para eso cuenta levantar el dedo, no ponerlo ('pointerdown' no vale con
+// pantallas táctiles). Se escucha siempre, no solo la primera vez, porque el sonido se puede volver a parar a mitad.
+// Lo mismo está en public/alumnos/sonido.js para los juegos de los alumnos.
 if (typeof window !== 'undefined') {
-  const unlock = () => { ctx(); window.removeEventListener('pointerdown', unlock) }
-  window.addEventListener('pointerdown', unlock)
+  let t = -1, visto = 0
+  const toque = () => {
+    if (!ctx()) return
+    // A veces el iPhone dice 'running' con el reloj del sonido parado: solo se arregla parándolo y volviendo a arrancar
+    const ya = performance.now()
+    if (AC.state === 'running' && AC.currentTime === t) { if (ya - visto > 400) { visto = ya; AC.suspend().then(() => AC.resume()).catch(() => {}) } } else { t = AC.currentTime; visto = ya }
+  }
+  for (const e of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(e, toque, { capture: true, passive: true })
+  window.tpSonido = toque // los juegos de los alumnos avisan de sus toques, que aquí no llegan
+  document.addEventListener('visibilitychange', () => {
+    if (!AC) return
+    if (document.hidden) AC.suspend().catch(() => {}); else AC.resume().catch(() => {})
+  })
 }
 function tone(f, d, type = 'sine', v = 0.15, f2 = null, delay = 0) {
-  if (isMuted() || !ctx()) return
+  if (isMuted() || document.hidden || !ctx()) return // con la app tapada no se encola nada: sonaría todo de golpe al volver
   try {
     const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain()
     o.type = type; o.frequency.setValueAtTime(f, t)
@@ -29,7 +48,7 @@ function tone(f, d, type = 'sine', v = 0.15, f2 = null, delay = 0) {
   } catch {}
 }
 function noise(d, v = 0.35, from = 2200, to = 150, at = 0) {
-  if (isMuted() || !ctx()) return
+  if (isMuted() || document.hidden || !ctx()) return
   try {
     const n = Math.floor(AC.sampleRate * d), buf = AC.createBuffer(1, n, AC.sampleRate), data = buf.getChannelData(0)
     for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2)
