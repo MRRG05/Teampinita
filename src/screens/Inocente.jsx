@@ -195,6 +195,7 @@ function Descubierto({ e, me, cerrar }) {
         <div className="in-espalda"><Muneco name={me.name} /><Monigote /></div>
         <p className="in-por">{e.ads > 1 ? `Te has tragado ${e.ads} anuncios` : 'Te lo habías creído'}{e.premium && ', y encima querías pagar 9,99 € al mes'}.</p>
         <p>Ni soborno, ni anuncios, ni suscripción. <b>Los tres primeros puntúan como siempre</b> y todo lo que se juegue hoy cuenta.</p>
+        <p className="in-aviso">Ahora en serio: la app se mantiene con algunas donaciones, y está a punto de salir <b>una gran actualización</b>.</p>
       </div>
       <div className="in-pie"><button className="in-go oro" onClick={() => { sfx.tap(); cerrar() }}>Vale, he picado</button></div>
     </div>
