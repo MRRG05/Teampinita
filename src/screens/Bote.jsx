@@ -75,7 +75,7 @@ export function Campeon({ d, me, parado }) {
 export const Reventon = ({ n, onClose }) => <Fiesta n={n} titulo="¡EL BOTE ES TUYO!" despues="La Ruleta calentita ha reventado en tu tirada" boton="¡A la saca!" onClose={onClose} />
 
 // A pantalla completa y contando
-function Fiesta({ n, titulo, cara, antes, despues, boton, onClose }) {
+export function Fiesta({ n, titulo, cara, antes, despues, boton, onClose }) {
   const [v, setV] = useState(0), listo = v >= n
   useOcupado(true)
   useAtras(true, onClose)
