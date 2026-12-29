@@ -59,6 +59,8 @@ export const CON_NOMBRE = {
   sube1: 'Fuerte subida de {N}, que gana posiciones en la tabla.',
   sube2: 'La remontada de la jornada la firma {N}.',
   regalo: 'Y atención a {N}, que entra en puestos de regalo.',
+  sudoku: 'En el sudoku, el mejor tiempo es de {N}.',
+  dosmil: 'Y hay nuevo récord en el 2048, con la firma de {N}.',
   baja1: 'Peores noticias para {N}, que pierde posiciones.',
   baja2: 'Caída de {N} en la tabla. Su entorno pide paciencia.',
   va: 'A un lado, {N}.',

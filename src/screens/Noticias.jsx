@@ -4,6 +4,7 @@ import { corto } from '../casino'
 import { crupierSrc } from '../crupier'
 import { MuteBtn, Titulo } from '../games/portada'
 import { isMuted } from '../games/sfx'
+import { listNames } from '../liga'
 import { MESA, SECCIONES, guion, num, secciones } from '../noticias'
 import { CIUDAD, COCHE, COPA, GLOBO, SOFA, donBoca, pinaBoca, pinaCabeza, pinaCuerpo, pinaManos, pinaParpados } from '../noticiasArt'
 import { noticiasSon } from '../noticiasSon'
@@ -16,7 +17,7 @@ import './noticias.css'
 // PiñaNews: el telediario de la jornada, con la Señorita Piña. Los planos pasan solos; a la derecha se adelanta, a la izquierda se vuelve y con el dedo puesto se para.
 const CLUBES = Object.values(import.meta.glob('../futbolClubes.js', { eager: true }))[0] // los escudos de la Piñampions, si están
 const DIA = 864e5, CABECERA = 5200, CORTINILLA = 950, MIN = 3400
-const CARA = { cabecera: 'normal', titulares: 'normal', podio: 'alegre', tabla: 'normal', pique: 'picara', duplex: 'picara', gana: 'sorpresa', pierde: 'pena', vacio: 'pena', motor: 'alegre', copa: 'alegre', liga: 'normal', sofa: 'picara', novedades: 'alegre', fin: 'alegre' }
+const CARA = { cabecera: 'normal', titulares: 'normal', podio: 'alegre', tabla: 'normal', salon: 'alegre', pique: 'picara', duplex: 'picara', gana: 'sorpresa', pierde: 'pena', vacio: 'pena', motor: 'alegre', copa: 'alegre', liga: 'normal', sofa: 'picara', novedades: 'alegre', fin: 'alegre' }
 const leer = (t) => 900 + t.length * 58 // lo que se tarda en leer una frase, si no se oye
 
 export default function Noticias({ n, b, me, onClose, goWall }) {
@@ -203,7 +204,13 @@ function Grafico({ p, n, me, don, pausa }) {
       <div className="nt-tabla"><div style={{ '--filas': Math.ceil(p.list.length / 2) }}>{p.list.map((x, i) => {
         const d = x.antes - x.place
         return <div key={x.name} className={`${x.place <= p.regalo && x.total > 0 ? 'reg' : ''} ${x.name === me?.name ? 'yo' : ''}`} style={{ animationDelay: `${i * 0.05}s` }}><i>{x.place}</i><span className="nt-cara"><Avatar name={x.name} emoji={x.emoji} size={24} mood="happy" />{d !== 0 && <u className={d > 0 ? 'su' : 'ba'}>{d > 0 ? '▲' : '▼'}{Math.abs(d)}</u>}</span><b>{corto(x.name)}</b><strong>{num(x.total)}</strong></div>
-      })}</div><p>En dorado, zona de regalo</p></div>
+      })}</div><p>{p.comodin.length ? `🃏 Con comodín: ${listNames(p.comodin.map((x) => `${corto(x.who)} +${x.n}`))}` : 'En dorado, zona de regalo'}</p></div>
+    )
+    case 'salon': return (
+      <div className="nt-salon">
+        {p.sudoku.length > 0 && <div><small>Sudokupiña</small>{p.sudoku.map((x) => <p key={x.who}><i>{x.puesto}</i><Avatar name={x.who} emoji={emo(x.who)} size={34} mood="happy" /><b>{corto(x.who)}</b><strong>{x.t}</strong></p>)}</div>}
+        {p.dosmil && <div className="dm"><small>2048</small><Avatar name={p.dosmil.who} emoji={emo(p.dosmil.who)} size={62} mood="happy" /><b>{corto(p.dosmil.who)}</b><strong>{num(p.dosmil.n)}</strong><em>{p.dosmil.record ? '¡Récord!' : `Ficha de ${p.dosmil.ficha}`}</em></div>}
+      </div>
     )
     case 'pique': return <div className="nt-vs">{[p.a, p.b].map((x, i) => <div key={x.name} className={i ? 'der' : 'izq'}><Muneco name={x.name} mood="idle" /><b>{corto(x.name)}</b><span>{num(x.total)}</span></div>)}<strong>VS</strong></div>
     case 'duplex': { const max = Math.max(...p.mesas.map((m) => m.puesto)); return (

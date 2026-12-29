@@ -1,15 +1,16 @@
 import { corto } from './casino'
 import { faceKey } from './caras'
-import { dayPodium, listNames, withPlace } from './liga'
+import { comodinesDe, dayPodium, listNames, previa } from './liga'
 import { CON_NOMBRE, DON, SUELTAS } from './noticiasVoz'
 
 // PiñaNews: el guion de cada edición. Se escribe solo con lo que manda get_noticias (casino y deportes de una jornada cerrada) y get_board (juegos y ranking).
 // El mismo día da siempre el mismo guion, así que en todos los móviles se ve el mismo telediario. No guarda nada.
 export const SECCIONES = { inicio: 'Titulares', juegos: 'Juegos', casino: 'Casino', deportes: 'Deportes', novedades: 'Novedades', fin: 'Cierre' }
 const REGALO = 5 // hasta qué puesto hay regalo
-const EN = { traga: 'en la tragaperras', ruleta: 'en la ruleta', blackjack: 'al blackjack', poker: 'al póker', carreras: 'en las carreras', futbol: 'en el fútbol', bingo: 'en el bingo', apuestas: 'apostando a la liga', retos: 'en los retos' }
-export const MESA = { traga: ['🎰', 'Tragaperras'], ruleta: ['🎡', 'Ruleta'], blackjack: ['♠️', 'Blackjack'], poker: ['🃏', 'Póker'], carreras: ['🏁', 'Carreras'], futbol: ['⚽', 'Fútbol'], bingo: ['🎱', 'Bingo'], apuestas: ['🔮', 'Apuestas'], retos: ['⚔️', 'Retos'] }
+const EN = { traga: 'en la tragaperras', ruleta: 'en la ruleta', blackjack: 'al blackjack', poker: 'al póker', carreras: 'en las carreras', futbol: 'en el fútbol', bingo: 'en el bingo', apuestas: 'apostando a la liga', retos: 'en los retos', ajedrez: 'al ajedrez' }
+export const MESA = { traga: ['🎰', 'Tragaperras'], ruleta: ['🎡', 'Ruleta'], blackjack: ['♠️', 'Blackjack'], poker: ['🃏', 'Póker'], carreras: ['🏁', 'Carreras'], futbol: ['⚽', 'Fútbol'], bingo: ['🎱', 'Bingo'], apuestas: ['🔮', 'Apuestas'], retos: ['⚔️', 'Retos'], ajedrez: ['♟️', 'Ajedrez'] }
 export const num = (n) => Math.abs(n).toLocaleString('es-ES', { useGrouping: 'always' })
+const reloj = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`)
 const pl = (n, uno, mas) => `${num(n)} ${n === 1 ? uno : mas}`
 const APOSTO = { gana: (a) => `${a} ganaba la jornada`, podio: (a) => `${a} subía al podio`, duelo: (a, b) => `${a} quedaba por delante de ${b}`, ultimo: (a) => `${a} cerraba la tabla`, olvida: (a) => `${a} se olvidaba de jugar` }
 
@@ -18,10 +19,11 @@ const di = (k, name) => (name ? { clip: `${k}-${faceKey(name)}`, txt: CON_NOMBRE
 
 // Cómo estaba la liga al cerrar esa jornada y cómo estaba la víspera
 function tabla(b, dia) {
-  const i = b.days.findIndex((d) => d.day === dia), suma = (n) => b.days.slice(0, n).reduce((o, d) => { for (const r of d.results || []) o[r.name] = (o[r.name] || 0) + r.total; return o }, {})
-  const orden = (quita) => withPlace(b.ranking.map((p) => ({ name: p.name, emoji: p.emoji, total: p.total - (quita[p.name] || 0) })).sort((x, y) => y.total - x.total || x.name.localeCompare(y.name, 'es')))
-  const ya = orden(suma(i)), antes = i < b.days.length - 1 ? orden(suma(i + 1)) : null, pos = antes && Object.fromEntries(antes.map((p) => [p.name, p.place]))
-  return { list: ya.map((p) => ({ ...p, antes: pos ? pos[p.name] : p.place })), primera: !antes }
+  let l = b.ranking; const i = b.days.findIndex((d) => d.day === dia)
+  for (const d of b.days.slice(0, i)) l = previa(l, d, comodinesDe(b, d))
+  const pon = (x) => x.map((p, k) => ({ name: p.name, emoji: p.emoji, total: p.total, place: k + 1 })) // el mismo orden que el ranking de la app: a igualdad de puntos, quien haya ganado más juegos
+  const primera = i === b.days.length - 1, pos = primera ? null : Object.fromEntries(pon(previa(l, b.days[i], comodinesDe(b, b.days[i]))).map((p) => [p.name, p.place]))
+  return { list: pon(l).map((p) => ({ ...p, antes: pos ? pos[p.name] : p.place })), primera }
 }
 
 export function guion(n, b, novedades = []) {
@@ -48,7 +50,7 @@ export function guion(n, b, novedades = []) {
       const otra = quieta ? di('quieta') : entra ? di('regalo', entra.name) : sube ? di(var_('sube', 2), sube.name) : baja ? di(var_('baja', 2), baja.name) : null
       const mueve = [sube && `${corto(sube.name)} sube ${sube.antes - sube.place}`, baja && `${corto(baja.name)} baja ${baja.place - baja.antes}`].filter(Boolean)
       plano('juegos', 'tabla', [cambia ? di('nuevo', top.name) : di(var_('lider', 2), top.name), otra].filter(Boolean), cambia ? `${corto(top.name)} le quita el liderato a ${corto(era?.name || l[1].name)}` : `${corto(top.name)} lidera con ${num(top.total)} puntos`,
-        mueve.length ? `${mueve.join(' · ')}` : quieta ? 'Nadie cambia de puesto' : l[1] ? `Le saca ${num(top.total - l[1].total)} a ${corto(l[1].name)}` : '', { list: t.list, regalo: REGALO })
+        mueve.length ? `${mueve.join(' · ')}` : quieta ? 'Nadie cambia de puesto' : l[1] ? `Le saca ${num(top.total - l[1].total)} a ${corto(l[1].name)}` : '', { list: t.list, regalo: REGALO, comodin: comodinesDe(b, day).map((x) => ({ who: x.name, n: x.points })) })
       // El pique: dos seguidos con muy poca distancia. Pesan más el liderato y el último puesto con regalo, y cada día se mira por otro lado si hay varios igual de apretados
       const piques = l.slice(0, -1).map((p, i) => ({ a: p, b: l[i + 1], i, dif: p.total - l[i + 1].total })).map((x) => ({ ...x, peso: x.dif * (x.i === 0 || x.i === REGALO - 1 ? 0.5 : 1) + (x.i > 8 ? 4 : 0) + ((x.i * 7 + k) % 5) * 0.6 })).sort((x, y) => x.peso - y.peso)
       const p = piques[0]
@@ -59,8 +61,17 @@ export function guion(n, b, novedades = []) {
     const pleno = (day.results || []).filter((r) => r.q_pts >= 2 * (day.trivia?.length || 3) && r.q_pts > 0).map((r) => corto(r.name))
     if (pleno.length) teletipo.push(`Pleno en el trivial: ${listNames(pleno)}`)
     const faltan = (day.results || []).filter((r) => !r.played && !r.played2).map((r) => corto(r.name))
+    const cm = comodinesDe(b, day)
+    if (cm.length) teletipo.unshift(`Con el comodín suman ${listNames(cm.map((x) => `${corto(x.name)} (+${x.points})`))}`)
     if (faltan.length) teletipo.push(`Sin noticias de ${listNames(faltan)}: jornada en blanco`)
   }
+
+  // El Salón: el sudoku de esa jornada y, si cae, el récord del 2048
+  const sa = n.datos.salon || {}, su = sa.sudoku || [], dm = sa.dosmil
+  if (su.length || dm?.record) plano('juegos', 'salon', [su.length && di('sudoku', de(su[0].who)), dm?.record && di('dosmil', de(dm.who))].filter(Boolean),
+    su.length ? `${N(su[0].who)}, ${reloj(su[0].secs)} en el sudoku` : `${N(dm.who)}, récord en el 2048`, dm ? `${dm.record ? 'Récord en el 2048' : 'Lo mejor en el 2048'}: ${N(dm.who)}, ${num(dm.n)}` : '',
+    { sudoku: su.map((x) => ({ who: de(x.who), t: reloj(x.secs), puesto: x.puesto })), dosmil: dm && { who: de(dm.who), n: dm.n, ficha: dm.ficha, record: dm.record } })
+  for (const x of (sa.ajedrez || []).slice(-3)) teletipo.push(x.tablas ? `Ajedrez: tablas entre ${N(x.a)} y ${N(x.b)}` : `Ajedrez: ${N(x.a)} gana a ${N(x.b)}`)
 
   if (c.veces > 0) {
     const rico = c.neto[0], pobre = c.neto[c.neto.length - 1], bote = c.bote?.[0], esBote = bote && bote.who === rico.who
@@ -89,7 +100,7 @@ export function guion(n, b, novedades = []) {
     if (gp) sumario.deportes = 'tgp'
     if (gp) tit.push({ sec: 'deportes', who, t: `${corto(who)} gana el Gran Premio` })
     plano('deportes', 'motor', [...prim(), ...(fu ? [di('motor')] : []), di(gp ? 'gp' : 'carrera', who)], gp ? `${corto(who)} gana el Gran Premio` : `${corto(who)} gana la carrera más jugada`,
-      pod[1] ? `${N(pod[1])} llega en segundo lugar` : '', { pod: pod.map(de), gp: !!gp })
+      gp?.bote ? (gp.para.length ? `Bote de ${num(gp.bote)} piñitas para ${listNames(gp.para.map(N))}` : `Nadie acierta el bote: ${num(gp.bote)} piñitas que siguen en juego`) : pod[1] ? `${N(pod[1])} llega en segundo lugar` : '', { pod: pod.map(de), gp: !!gp })
   }
   if (ca) teletipo.push(`La carrera más jugada: ${pl(ca.apuestas, 'apuesta', 'apuestas')} y ${pl(ca.aciertos, 'acierto', 'aciertos')}`)
   if (fu) {
