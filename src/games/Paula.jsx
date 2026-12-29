@@ -10,6 +10,9 @@ import './paula.css'
 //  1) La clase de Miss Paula (0-85 s): los del grupo son sus alumnos. Toca al que haga una trastada antes de
 //     que la líe (+100 y rapidez), pero no al que se porta bien (−30). Si alguien levanta la mano ✋, tócalo y
 //     contesta su duda de inglés (+120 y rapidez; fallo −40). Lunes → día de examen (chuletas) → fiesta.
+//     Angelitos: hay quien hace algo bueno, y no se toca (−60). El lunes van en verde; desde el examen todos los
+//     globos son iguales y hay que leerlos. Órdenes de la pizarra (ORDERS), con las trastadas en marcha: pasar
+//     lista en orden, recordar quién tenía la chuleta y pasar lista al revés. +60 por alumno y rapidez; fallo −40.
 //  2) Chiringuito en Torre del Mar (85-155 s): los guiris piden en inglés. Pon espetos en la barca y recógelos
 //     dorados, llena la bandeja y toca la mesa para servir. Mesa completa: +60 por cosa y propina por rapidez.
 //  3) Los antojos de Paula (155-225 s): Mario corre con la cesta (arrastra el dedo). Atrapa el antojo que pide
@@ -18,7 +21,7 @@ import './paula.css'
 const TIME = 225
 const P2 = 85000, P3 = 155000
 const PHASES = [
-  { at: 0, name: 'La clase de Miss Paula', desc: 'Pilla las trastadas y contesta las manos ✋' },
+  { at: 0, name: 'La clase de Miss Paula', desc: 'Pilla las trastadas, deja a los buenos y cumple la pizarra 📋' },
   { at: P2, name: 'Chiringuito en Torre del Mar', desc: 'Los guiris piden en inglés: ¡sirve rápido!' },
   { at: P3, name: 'Los antojos de Paula', desc: 'Mario, atrapa lo que pida… ¡y nada prohibido!' },
 ]
@@ -28,10 +31,26 @@ const pickR = (arr) => arr[Math.floor(Math.random() * arr.length)]
 
 // ---------- fase 1: la clase ----------
 const STAGES = [
-  { until: 30000, board: 'Monday · Lesson 1', every: 1650, max: 2, life: 3500, mix: { mis: 0.72, hand: 0.28 } },
-  { until: 60000, board: 'EXAM DAY 📝 · Silence!', every: 1300, max: 3, life: 3100, mix: { cheat: 0.42, mis: 0.33, hand: 0.25 } },
-  { until: P2, board: 'Christmas party 🎉', every: 1000, max: 4, life: 2600, mix: { mis: 0.74, hand: 0.26 } },
+  { until: 30000, board: 'Monday · Lesson 1', every: 1300, max: 3, life: 3400, mix: { mis: 0.58, hand: 0.2, good: 0.22 } },
+  { until: 60000, board: 'EXAM DAY 📝 · Silence!', every: 1150, max: 3, life: 3100, mix: { cheat: 0.32, mis: 0.25, hand: 0.15, good: 0.28 } },
+  { until: P2, board: 'Christmas party 🎉', every: 950, max: 4, life: 2700, mix: { mis: 0.54, hand: 0.16, good: 0.3 } },
 ]
+const ORDERS = [
+  { at: 9000, kind: 'list', n: 3, life: 8000 }, { at: 20000, kind: 'list', n: 4, life: 9000 },
+  { at: 33000, kind: 'memo', n: 3, life: 7000 }, { at: 46500, kind: 'memo', n: 4, life: 8000 },
+  { at: 61500, kind: 'back', n: 3, life: 8500 }, { at: 73000, kind: 'back', n: 4, life: 9500 },
+]
+const MEMO_SHOW = 1900 // ms que se ven las chuletas
+const ORDER_TXT = {
+  list: ['ROLL CALL 📋 · tócalos en orden', 'Roll call! In order, please 📋'],
+  back: ['BACKWARDS! 🔄 · del último al primero', '¡Ahora al revés! Backwards! 🔄'],
+  memo: ['WHO WAS IT? 🕵️ · tócalos a todos', '¡Chuletas! Fíjate bien 👀'],
+}
+const GOODS = [
+  ['📖', 'Leyendo en inglés'], ['✏️', 'Haciendo los deberes'], ['🧹', 'Barriendo la clase'], ['🍎', 'Manzana para la seño'],
+  ['🤓', 'Repasando los verbos'], ['💡', 'Ayudando a un compañero'], ['🎁', 'Regalo para Miss Paula'], ['🎶', 'Ensayando el villancico'],
+]
+const GOOD_EXAM = ['📝', 'Repasando su examen']
 const HAND_LIFE = 6500
 const KIDS = {
   antonio: { e: '💪', mis: 'Flexiones en el pupitre', scold: 'Antonio, ¡las pesas al gimnasio! 🏋️', q: ['bombero', 'Firefighter', 'Fireworker'] },
@@ -62,6 +81,9 @@ const LINES1 = {
   late: ['Too late… 🤦‍♀️', '¡Ya la ha liado!', 'Oh my God… 🙈'],
   right: ['Very good! ⭐', 'Excellent! 👏', 'Gold star for you! 🌟', 'Well done, darling!'],
   wrong: ['No, no, NO! ❌', 'Wrong! Pay attention 🙄', 'Ay, que te suspendo…'],
+  good: ['¡Pero si se estaba portando bien! 😇', '¡Ese es un angelito! 😅', 'He was being good! 🥺'],
+  order: ['Perfect! 👏', 'Well done, class! ⭐', 'That\'s my class! 💛'],
+  orderKo: ['No, no! Lista perdida 🙄', '¡Te has liado! 🤦‍♀️', 'Wrong order! ❌'],
   ignored: ['Miss!! 😩', '¡Nadie me hace caso!'],
 }
 
@@ -124,6 +146,7 @@ export default function Paula({ seed, theme, onFinish }) {
   const [board, setBoard] = useState(STAGES[0].board)
   const [seats, setSeats] = useState([])
   const [q, setQ] = useState(null)
+  const [order, setOrder] = useState(null)
   // fase 2
   const [tables, setTables] = useState([])
   const [grill, setGrill] = useState([])
@@ -136,7 +159,7 @@ export default function Paula({ seed, theme, onFinish }) {
   useEffect(() => {
     if (!started) return
     const r = makeRng(seed)
-    const S = { score: 0, streak: 0, mult: 1, done: false, scolds: 0, missed: 0, qOk: 0, qAll: 0, tables: 0, perfect: 0, lost: 0, craves: 0, banned: 0 }
+    const S = { score: 0, streak: 0, mult: 1, done: false, scolds: 0, missed: 0, qOk: 0, qAll: 0, ordOk: 0, ordAll: 0, tables: 0, perfect: 0, lost: 0, craves: 0, banned: 0 }
     const t0 = performance.now()
     let last = t0, phase = 0, saidAt = 0
     const push = () => setHud({ score: Math.round(S.score), mult: S.mult })
@@ -156,7 +179,8 @@ export default function Paula({ seed, theme, onFinish }) {
     let bench = order.slice(9)
     const qDeck = r.shuffle(QPOOL)
     const asked = new Set()
-    let nextEv = 1200, stage = 0, evId = 0, curQ = null
+    let nextEv = 1200, stage = 0, evId = 0, curQ = null, ord = null, ordN = 0
+    const goodDeck = r.shuffle(GOODS)
     const syncSeats = () => setSeats(seat.map((s) => ({ ...s, ev: s.ev && { ...s.ev } })))
     const seatPos = (i) => ({ x: 17 + (i % 3) * 33, y: 40 + Math.floor(i / 3) * 18 })
     const note = (i, txt) => { seat[i].note = { txt, id: Math.random() } }
@@ -169,18 +193,55 @@ export default function Paula({ seed, theme, onFinish }) {
         if (phase === 0) syncSeats()
       }, ms)
     }
+    const syncOrder = () => setOrder(ord && { ...ord, names: ord.list.map((i) => PEOPLE[seat[i].k].name), done: [...ord.done] })
+    // Orden de la pizarra. Sus alumnos quedan reservados (res): no hacen trastadas mientras dura.
+    function startOrder(now) {
+      const o = ORDERS[ordN]
+      const free = seat.map((s, i) => i).filter((i) => !seat[i].ev && seat[i].mood === 'idle')
+      if (curQ || free.length < o.n || seat.some((s) => s.ev?.type === 'hand')) return
+      const list = r.shuffle(free).slice(0, o.n)
+      const show = o.kind === 'memo'
+      ord = { ...o, id: ++ordN, list, seq: o.kind === 'back' ? [...list].reverse() : list, done: [], start: show ? now + MEMO_SHOW : now, show }
+      list.forEach((i) => { seat[i].res = true; if (show) { seat[i].mood = 'naughty'; seat[i].flash = true } })
+      S.ordAll++; sfx.level(); say(ORDER_TXT[o.kind][1], 'happy'); syncOrder(); syncSeats()
+    }
+    function endOrder(now, ok, txt) {
+      const o = ord; ord = null
+      o.list.forEach((i) => { const s = seat[i]; s.res = false; s.flash = false; if (!ok && !o.done.includes(i)) note(i, o.kind === 'memo' ? '📝' : '👋'); settle(i, ok ? 'happy' : 'sad', 800) })
+      if (ok) {
+        const pts = win(60 * o.n, now, o.start, o.life, 80); S.ordOk++; sfx.star()
+        say(pickR(LINES1.order), 'happy'); pop(50, 30, `¡ORDEN! +${pts}`, true)
+      } else { lose(40); sfx.bad(); say(txt, 'angry'); pop(50, 30, '−40', false) }
+      syncOrder(); syncSeats()
+    }
+    function tapOrder(i, now) {
+      if (ord.show || ord.done.includes(i)) return
+      const ok = ord.kind === 'memo' ? ord.list.includes(i) : ord.seq[ord.done.length] === i
+      if (!ok) { endOrder(now, false, pickR(LINES1.orderKo)); return }
+      ord.done.push(i); note(i, '✅'); seat[i].mood = 'happy'
+      if (ord.done.length === ord.n) endOrder(now, true)
+      else { sfx.tap(); syncOrder(); syncSeats() }
+    }
     function spawn1(now) {
       const st = STAGES[stage]
-      const free = seat.map((s, i) => i).filter((i) => !seat[i].ev && seat[i].mood === 'idle')
-      if (!free.length || seat.filter((s) => s.ev).length >= st.max) return
+      const free = seat.map((s, i) => i).filter((i) => !seat[i].ev && !seat[i].res && seat[i].mood === 'idle')
+      if (ord?.show || !free.length || seat.filter((s) => s.ev).length >= st.max) return
       const i = r.pick(free), s = seat[i]
       const x = r.next(); let type = 'mis', acc = 0
       for (const [k, v] of Object.entries(st.mix)) { acc += v; if (x < acc) { type = k; break } }
       if (type === 'hand' && (curQ || seat.some((z) => z.ev?.type === 'hand'))) type = stage === 1 ? 'cheat' : 'mis'
-      const d = type === 'cheat' ? CHEAT : KIDS[s.k]
+      if (ord && type === 'hand') type = 'mis'
+      if (ord?.kind === 'memo' && type === 'cheat') type = 'mis'
+      if (now < 4500 && type === 'good') type = 'mis'
+      let d = type === 'cheat' ? CHEAT : KIDS[s.k]
+      if (type === 'good') {
+        let g = GOOD_EXAM
+        if (stage !== 1 || r.next() < 0.6) { g = goodDeck.shift(); goodDeck.push(g) }
+        d = { e: g[0], mis: g[1] }
+      }
       const life = type === 'hand' ? HAND_LIFE : st.life
       s.ev = { type, id: ++evId, at: now, life, e: type === 'hand' ? '✋' : d.e, txt: type === 'hand' ? 'Miss, Miss!' : d.mis }
-      s.mood = type === 'hand' ? 'hand' : 'naughty'
+      s.mood = type === 'hand' ? 'hand' : type === 'good' ? 'happy' : 'naughty'
       syncSeats()
     }
     function makeQ(k) {
@@ -193,7 +254,10 @@ export default function Paula({ seed, theme, onFinish }) {
     input.current.seat = (i) => {
       if (phase !== 0 || S.done) return
       const now = performance.now() - t0, s = seat[i], p = seatPos(i)
-      if (s.ev && s.ev.type !== 'hand') {
+      if (s.ev && s.ev.type === 'good') {
+        lose(60); sfx.bad(); say(pickR(LINES1.good), 'oops')
+        pop(p.x, p.y, '−60', false); note(i, '😭'); settle(i, 'sad'); syncSeats()
+      } else if (s.ev && s.ev.type !== 'hand') {
         const pts = win(100, now, s.ev.at, s.ev.life)
         S.scolds++; sfx.good()
         say(r.next() < 0.6 ? (s.ev.type === 'cheat' ? CHEAT.scold : KIDS[s.k].scold) : pickR(SCOLD_GEN), 'angry')
@@ -203,6 +267,8 @@ export default function Paula({ seed, theme, onFinish }) {
         sfx.tap()
         curQ = { i, id: s.ev.id, at: now, ...makeQ(s.k) }
         setQ({ ...curQ, name: PEOPLE[s.k].name })
+      } else if (ord && (s.res || s.mood === 'idle')) {
+        tapOrder(i, now)
       } else if (s.mood === 'idle') {
         lose(30); sfx.bad(); say(pickR(LINES1.innocent), 'oops')
         pop(p.x, p.y, '−30', false); note(i, '😇'); syncSeats()
@@ -224,12 +290,15 @@ export default function Paula({ seed, theme, onFinish }) {
     function tick1(now) {
       const ns = STAGES.findIndex((s) => now < s.until)
       if (ns !== stage && ns >= 0) { stage = ns; setBoard(STAGES[ns].board); sfx.level(); say(ns === 1 ? 'Exam time! Phones away 📵' : 'Merry Christmas, class! 🎄', 'happy') }
+      if (!ord && ORDERS[ordN] && now >= ORDERS[ordN].at) startOrder(now)
+      if (ord?.show && now >= ord.start) { ord.show = false; ord.list.forEach((i) => { seat[i].mood = 'idle'; seat[i].flash = false }); syncOrder(); syncSeats() }
+      if (ord && now - ord.start > ord.life) endOrder(now, false, 'Too slow! ⏰')
       if (now >= nextEv) { spawn1(now); nextEv = now + STAGES[stage].every * (0.75 + r.next() * 0.5) }
       let ch = false
       seat.forEach((s, i) => {
         if (!s.ev || now - s.ev.at < s.ev.life) return
         const p = seatPos(i)
-        if (s.ev.type === 'hand') {
+        if (s.ev.type === 'good') { note(i, '😇'); settle(i, 'happy', 700) } else if (s.ev.type === 'hand') {
           if (curQ && curQ.i === i && now - curQ.at < 8000) return // la pregunta abierta aguanta un poco más
           if (curQ && curQ.i === i) { curQ = null; setQ(null) }
           lose(25); sfx.bad(); say(pickR(LINES1.ignored), 'oops'); pop(p.x, p.y, '−25', false); note(i, '😩'); settle(i, 'sad')
@@ -411,7 +480,7 @@ export default function Paula({ seed, theme, onFinish }) {
       const np = phaseAt(now)
       if (np !== phase) {
         phase = np; setPh(np)
-        if (np === 1) { curQ = null; setQ(null); say('Espetos a la barca 🐟, llena la bandeja y toca la mesa 👆', 'happy'); tb.forEach((t, i) => { t.next = now + 600 + i * 2500 }); syncTables(); syncGrill() }
+        if (np === 1) { curQ = null; setQ(null); ord = null; setOrder(null); say('Espetos a la barca 🐟, llena la bandeja y toca la mesa 👆', 'happy'); tb.forEach((t, i) => { t.next = now + 600 + i * 2500 }); syncTables(); syncGrill() }
         if (np === 2) { setTimeout(() => { measure(); newCrave(performance.now() - t0) }, 50); nextFall = now + 1600 }
       }
       if (phase === 0) tick1(now)
@@ -421,7 +490,7 @@ export default function Paula({ seed, theme, onFinish }) {
         S.done = true
         falls.forEach((f) => f.el.remove()); falls = []
         setEnd({ total: Math.round(S.score), rows: [
-          ['🤫 Trastadas pilladas', S.scolds], ['✋ Dudas de inglés', `${S.qOk}/${S.qAll}`],
+          ['🤫 Trastadas pilladas', S.scolds], ['✋ Dudas de inglés', `${S.qOk}/${S.qAll}`], ['📋 Órdenes de la pizarra', `${S.ordOk}/${S.ordAll}`],
           ['🏖️ Mesas servidas', S.tables], ['🔥 Espetos en su punto', S.perfect],
           ['🥒 Antojos cumplidos', S.craves], ['🚫 Cosas prohibidas', S.banned],
         ] })
@@ -437,7 +506,7 @@ export default function Paula({ seed, theme, onFinish }) {
   if (!started) return (
     <Ready title={theme.gameName || 'Miss Paula'} icon={<img src={paulaSrc('happy', 'teacher')} alt="" className="mp-ready-img" />} variant="cozy" music="wish" cover={{ bg: fondoSrc('beach'), heroes: [{ src: paulaSrc('happy', 'teacher'), h: 102, z: 2 }], tint: ['#ffe27a', '#1f7fb0'], by: `El juego de ${hero}`, time: '3:45 min', props: ['🐟', '🇬🇧', '🥑'] }} onGo={() => setStarted(true)}>
       <p>Un día con {hero}, profe de inglés de Vélez y futura mamá. <b>3 fases · 3:45 min.</b></p>
-      <p>👩‍🏫 <b>En clase</b>, vosotros sois los alumnos: toca al que haga una trastada (¡no al que se porta bien!) y contesta las manos ✋.</p>
+      <p>👩‍🏫 <b>En clase</b>, vosotros sois los alumnos: toca al que haga una trastada, contesta las manos ✋ y <b>no toques al que se porta bien</b> 😇. Si la pizarra manda pasar lista 📋, ¡hazle caso!</p>
       <p>🏖️ <b>En el chiringuito</b> de Torre del Mar los guiris piden en inglés: espetos dorados 🐟 y lo que pidan, a la mesa.</p>
       <p>🤰 <b>Los antojos</b>: arrastra a Mario con la cesta y atrapa lo que pida Paula. ¡Nada de vino ni sushi!</p>
     </Ready>
@@ -453,18 +522,29 @@ export default function Paula({ seed, theme, onFinish }) {
         <img className="mp-bg" src={bgSrc('class')} alt="" draggable={false} />
         <div className="mp-top">
           <img className="mp-paula" src={paulaSrc(paula.mood, 'teacher')} alt="" draggable={false} />
-          <div className="mp-board">
-            <small>{board}</small>
-            <b key={paula.n}>{paula.say || ' '}</b>
-          </div>
+          {order
+            ? <div className="mp-board ord" key={'o' + order.id}>
+                {order.show
+                  ? <><small>CHEATERS! 📝</small><b>Fíjate en quién tiene chuleta 👀</b></>
+                  : <><small>{ORDER_TXT[order.kind][0]}</small>
+                      {order.kind === 'memo'
+                        ? <b>¿Quiénes tenían la chuleta? {order.done.length}/{order.n}</b>
+                        : <b className="mp-list">{order.names.map((nm, j) => <span key={j} className={order.done.includes(order.list[j]) ? 'got' : ''}>{j + 1}. {nm}</span>)}</b>}
+                      <i className="mp-ord-t" style={{ '--life': `${order.life}ms` }} /></>}
+              </div>
+            : <div className="mp-board">
+                <small>{board}</small>
+                <b key={paula.n}>{paula.say || ' '}</b>
+              </div>}
         </div>
-        <div className="mp-desks">
+        <div className={`mp-desks ${board === STAGES[0].board ? '' : 'same'}`}>
           {seats.map((s, i) => (
             <button key={i} className={`mp-seat ${s.ev ? s.ev.type : ''}`} onPointerDown={(e) => { e.preventDefault(); input.current.seat(i) }}>
               <img key={s.k + (s.swap || '')} src={studentSrc(s.k, s.mood)} alt="" draggable={false} />
               <span className="mp-name">{PEOPLE[s.k].name}</span>
               {s.ev && <span className="mp-ev" key={s.ev.id} style={{ '--life': `${s.ev.life}ms` }}><b>{s.ev.e}</b><i /></span>}
               {s.ev && <span className="mp-what" key={'w' + s.ev.id}>{s.ev.txt}</span>}
+              {s.flash && <span className="mp-flash">📝</span>}
               {s.note && <em className="mp-note" key={s.note.id}>{s.note.txt}</em>}
             </button>
           ))}
@@ -475,7 +555,7 @@ export default function Paula({ seed, theme, onFinish }) {
                 <div className="mp-q-ask"><b>{q.name}:</b> Miss, ¿cómo se dice <u>«{q.es}»</u>?</div>
                 <div className="mp-q-opts">{q.opts.map((o, j) => <button key={j} onPointerDown={(e) => { e.preventDefault(); input.current.answer(j) }}>{o}</button>)}</div>
               </>
-            : <div className="mp-q-hint">👆 Toca al que haga <b>trastadas</b> · ✋ toca las <b>manos</b> para contestar</div>}
+            : <div className="mp-q-hint">👆 Toca las <b>trastadas</b> y las <b>manos</b> ✋<br />😇 No toques a los <b>buenos</b> · 📋 Haz caso a la <b>pizarra</b></div>}
         </div>
       </div>}
 
