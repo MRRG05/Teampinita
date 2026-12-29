@@ -54,13 +54,14 @@ export function guion(n, b, novedades = []) {
       // El pique: dos seguidos con muy poca distancia. Pesan más el liderato y el último puesto con regalo, y cada día se mira por otro lado si hay varios igual de apretados
       const piques = l.slice(0, -1).map((p, i) => ({ a: p, b: l[i + 1], i, dif: p.total - l[i + 1].total })).map((x) => ({ ...x, peso: x.dif * (x.i === 0 || x.i === REGALO - 1 ? 0.5 : 1) + (x.i > 8 ? 4 : 0) + ((x.i * 7 + k) % 5) * 0.6 })).sort((x, y) => x.peso - y.peso)
       const p = piques[0]
-      if (sumario.juegos === 'tpodio' && (quieta || p?.dif <= 5)) sumario.juegos = 'tpique'
+      if (sumario.juegos === 'tpodio' && p?.dif <= 5 && p.i < REGALO) sumario.juegos = 'tpique' // «máxima igualdad», solo si es arriba
+      else if (sumario.juegos === 'tpodio' && quieta) delete sumario.juegos // esa frase dice que la tabla se mueve
       if (p) plano('juegos', 'pique', [di(var_('pique', 3)), di('va', p.a.name), di('vb', p.b.name)], p.dif ? `${pl(p.dif, 'punto', 'puntos')} entre ${corto(p.a.name)} y ${corto(p.b.name)}` : `${corto(p.a.name)} y ${corto(p.b.name)}, empate a ${num(p.a.total)}`,
         p.i === 0 ? 'Se juegan el liderato' : p.i === REGALO - 1 ? 'Se juegan el último regalo' : `Se juegan el ${p.a.place}.º puesto`, { a: p.a, b: p.b })
     }
     const pleno = (day.results || []).filter((r) => r.q_pts >= 2 * (day.trivia?.length || 3) && r.q_pts > 0).map((r) => corto(r.name))
     if (pleno.length) teletipo.push(`Pleno en el trivial: ${listNames(pleno)}`)
-    const faltan = (day.results || []).filter((r) => !r.played && !r.played2).map((r) => corto(r.name))
+    const faltan = (day.results || []).filter((r) => !r.played && !r.played2 && !r.answered && !r.q_pts).map((r) => corto(r.name))
     const cm = comodinesDe(b, day)
     if (cm.length) teletipo.unshift(`Con el comodín suman ${listNames(cm.map((x) => `${corto(x.name)} (+${x.points})`))}`)
     if (faltan.length) teletipo.push(`Sin noticias de ${listNames(faltan)}: jornada en blanco`)
@@ -116,7 +117,7 @@ export function guion(n, b, novedades = []) {
   if (novedades.length) plano('novedades', 'novedades', [di(var_('nov', 2))], novedades.length > 1 ? `${num(novedades.length)} novedades en la app` : novedades[0].t, novedades.length > 1 ? listNames(novedades.map((x) => x.t)) : 'Ya está dentro', { cosas: novedades.slice(0, 3) })
 
   const titulares = ['juegos', 'casino', 'deportes'].flatMap((s) => tit.filter((x) => x.sec === s).slice(-1))
-  planos.unshift({ sec: 'inicio', tipo: 'cabecera', frases: [] }, { sec: 'inicio', tipo: 'titulares', frases: [di(var_('hola', 3)), ...[sumario.juegos, sumario.deportes || sumario.casino].filter(Boolean).map((x) => di(x))], titulo: 'En esta edición', sub: '', titulares })
+  planos.unshift({ sec: 'inicio', tipo: 'cabecera', frases: [] }, { sec: 'inicio', tipo: 'titulares', frases: [di(var_('hola', 3)), ...[sumario.juegos, sumario.deportes, sumario.casino].filter(Boolean).slice(0, 2).map((x) => di(x))], titulo: 'En esta edición', sub: '', titulares })
   plano('fin', 'fin', [di(var_('fin', 3))], 'Hasta la próxima edición', 'Cada noche, a las 22:30')
   return { dia: n.dia, planos, titulares, teletipo: teletipo.length ? teletipo : ['Sin más novedades en la redacción'] }
 }
