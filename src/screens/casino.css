@@ -339,3 +339,9 @@
 
 /* bloques del casino fuera de la pantalla: sus animaciones esperan. Si dentro hay una ventana abierta, no */
 .cs-fuera:not(:has([aria-modal="true"])), .cs-fuera:not(:has([aria-modal="true"]))::before, .cs-fuera:not(:has([aria-modal="true"]))::after, .cs-fuera:not(:has([aria-modal="true"])) *, .cs-fuera:not(:has([aria-modal="true"])) *::before, .cs-fuera:not(:has([aria-modal="true"])) *::after { animation-play-state: paused !important; }
+/* Lo que está de vacaciones: en gris y con su cartelito */
+.cs-tabs { scroll-margin-top: 8px; }
+.cs-tabs button.vaca { color: rgba(255,255,255,.62); } .cs-tabs button.vaca i { filter: grayscale(1); opacity: .6; animation: none; } .cs-tabs button.vaca small { display: block; margin-top: 1px; font-size: clamp(8px, 2.5vw, 10px); font-weight: 700; line-height: 1.1; white-space: nowrap; color: #ffd98a; }
+.vc-foco { display: grid; place-items: center; height: min(170px, 30vh); margin: -6px 0 12px; border-radius: 16px; background: linear-gradient(#8fd8f2 0 55%, #ffe2a0 55%); font-size: 84px; line-height: 1; } .vc-foco span { display: flex; align-items: flex-end; gap: 6px; } .vc-foco i { font-style: normal; } .vc-foco i + i { font-size: 62px; }
+.nv-regalo.vc strong { font-size: 27px; line-height: 1.12; }
+@media (max-width: 350px) { .cs-tabs button { font-size: 11px; } }
