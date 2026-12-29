@@ -3,9 +3,7 @@ import { Avatar } from '../caras'
 import { LUJO, TIRADAS, GRATIS, RODILLO, RODILLO_B, TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga, premioTraga } from '../casino'
 import { ajedrezDemo } from '../ajedrezDemo'
 import { blackjackDemo } from '../blackjackDemo'
-import { servidorBingo } from '../bingoDemo'
 import { servidorCarreras } from '../carrerasDemo'
-import { servidorFutbol } from '../futbolDemo'
 import { mesaDemo } from '../pokerDemo'
 import { DialogHost, notify } from '../ui'
 import { fmtShort } from '../util'
@@ -60,7 +58,7 @@ function servidor(limpio, vivo) {
   const jugado = () => { dar('rasca', 2, 'juego'); dar('traga', 10, 'juego'); if (extra.racha % 5 === 3) dar('traga', 10, 'racha'); if (extra.racha % 5 === 0) dar('dorado', 1, 'racha') }
   jugado(); dar('rasca', 1, 'marca')
   let lleva = 26 // la barra del cofre
-  const bote = { hay: 895, minimo: 500, apuesta: 20, uno: 80, quedan: 20, ult: [{ id: 1, who: 7, n: 1128, at: hace(90) }], parte: 4, diario: 100, regalo: 0 }, alBote = (p) => { bote.hay += Math.floor(p / bote.parte); bote.uno = bote.hay < 500 ? null : 150 } // en el ensayo salta mucho más que de verdad
+  const bote = { hay: +new URLSearchParams(location.search).get('bote') || 1240, minimo: 1000, apuesta: 20, uno: 150, quedan: 20, ult: [{ id: 1, who: 7, n: 1128, at: hace(90) }], parte: 4, diario: 200, regalo: 0 }, alBote = (p) => { bote.hay += Math.floor(p / bote.parte); bote.uno = bote.hay < bote.minimo ? null : 150 } // en el ensayo salta mucho más que de verdad
   const premios = [{ id: ++id, who: 8, r: ['pina', 'pina', 'pina'], pays: 250 }, { id: ++id, who: 13, r: ['cara', 'cara', 'cara'], pays: 200 }, { id: ++id, who: 3, r: ['campana', 'campana', 'campana'], pays: 160 }]
   // «¿Quién es más probable que…?»: preguntas solo para el ensayo; las de verdad son sorpresa
   const PREG = ['se coma el turrón que era para las visitas', 'se pierda yendo a un sitio que ya conoce', 'mande un mensaje al grupo que no era', 'diga «la última» y se quede tres horas más']
@@ -109,9 +107,9 @@ function servidor(limpio, vivo) {
   }
   const pasaba = [[13, 'blackjack', -200, 'pierde'], [10, 'blackjack', 340], [13, 'blackjack', -500, 'mal'], [1, 'traga', 4, 'racha'], [3, 'ruleta', 175], [6, 'blackjack', -150, 'pierde'], [13, 'traga', 490], [9, 'ruleta', 895, 'bote']]
   if (vivo) setInterval(() => { const x = pasaba.shift(); if (x) { pasa(...x); pasaba.push(x) } }, 16000)
-  // Las carreras, el fútbol y el bingo, con sus servidores de mentira, para que el menú salga entero. Lo que se gana o se pierde ahí pasa al saldo de aquí
+  // Las carreras, con su servidor de mentira. El fútbol y el bingo están de vacaciones, como en la app. Lo que se gana o se pierde ahí pasa al saldo de aquí
   const otro = (S) => { let prev = S.saldo(); const cuadra = () => { yo.mesas += S.saldo() - prev; prev = S.saldo() }; return (f) => async (...a) => { const r = await f(...a); cuadra(); return r?.saldo != null ? { ...r, saldo: saldo() } : r } }
-  const anexo = () => Object.assign({}, ...[servidorCarreras({ gente, ME }), servidorFutbol({ gente, ME }), servidorBingo({ gente, ME, saldo0: 500 })].map((S) => { const pon = otro(S); return Object.fromEntries(Object.entries(S.A).map(([k, f]) => [k, pon(f)])) }))
+  const anexo = () => Object.assign({}, ...[servidorCarreras({ gente, ME })].map((S) => { const pon = otro(S); return Object.fromEntries(Object.entries(S.A).map(([k, f]) => [k, pon(f)])) }))
   const ajedrez = ajedrezDemo({ ME, gente, saldo, fallo, mover: (n) => { yo.mesas += n } })
   const get = () => structuredClone({
     vivo: vivo ? { golpe, ult, hoy: Object.entries(van).filter((x) => x[1]).map(([i, n]) => ({ id: +i, n })) } : undefined, on: true, rasca: boletos + extra.rasca, extra, bote, poker: poker.gente(), now: new Date().toISOString(), next: hoy < 10 ? { day: dia(hoy + 1), closes_at: medianoche() } : null, mesa: new Set(ocultas.map((b) => b.who)).size + (abiertas.length > 0),
@@ -170,7 +168,7 @@ function servidor(limpio, vivo) {
       const stake = cobrarme(Object.values(bets).reduce((a, x) => a + x, 0)), n = rnd(37), pays = Object.entries(bets).reduce((a, [k, v]) => a + (acierta(k, n) ? v * paga(k) : 0), 0)
       yo.mesas += pays - stake; tiradas.unshift({ id: ++id, who: ME, n, amount: pays - stake })
       if (pays < stake) alBote(stake - pays)
-      let gana = 0; if (stake >= 20 && bote.quedan > 0) { bote.quedan--; if (bote.hay >= 500 && Math.random() < 0.2) { gana = bote.hay; yo.mesas += gana; bote.hay = 0; bote.uno = null; bote.regalo = 0; bote.ult = [{ id: ++id, who: ME, n: gana, at: new Date().toISOString() }] } }
+      let gana = 0; if (stake >= 20 && bote.quedan > 0) { bote.quedan--; if (bote.hay >= bote.minimo && Math.random() < 0.2) { gana = bote.hay; yo.mesas += gana; bote.hay = 0; bote.uno = null; bote.regalo = 0; bote.ult = [{ id: ++id, who: ME, n: gana, at: new Date().toISOString() }] } }
       const g = vivo ? pasa(ME, 'ruleta', pays + gana - stake, gana ? 'bote' : pays >= stake ? 'gana' : 'pierde') : null
       return { n, stake, pays, bote: gana, golpe: g || undefined }
     },
@@ -193,7 +191,7 @@ function servidor(limpio, vivo) {
       if (b.who === ME) { yo.en_juego -= b.stake; yo.apuestas += b.payout - b.stake } else { otros[b.who].total += b.payout - b.stake; otros[b.who].net += b.payout - b.stake }
     })
     pagadas = vivas.sort((x, y) => y.payout - x.payout); vivas = [...ocultas, ...abiertas]; abiertas = []; hoy++; ocultas = mesaDe(dia(hoy + 1)); boletos = 3; palancas = TIRADAS
-    bote.hay += 60 + rnd(160); bote.uno = bote.hay < 500 ? null : 150; bote.quedan = 20; if (bote.hay > 1100) { bote.ult = [{ id: ++id, who: 7, n: bote.hay, at: new Date().toISOString() }]; bote.hay = 35; bote.regalo = 0 }
+    bote.hay += 60 + rnd(160); bote.uno = bote.hay < bote.minimo ? null : 150; bote.quedan = 20; if (bote.hay > 2200) { bote.ult = [{ id: ++id, who: 7, n: bote.hay, at: new Date().toISOString() }]; bote.hay = 35; bote.regalo = 0 }
     extra.racha++; extra.marcas = 0; dar('rasca', 1 + rnd(3), 'trivial'); if (Math.random() < 0.4) dar('rasca', 1 + rnd(3), 'podio'); jugado()
     yo.paga += 20; yo.juegos += 20; yo.trivial += 10; gente.forEach((p) => { otros[p.id].total += 50 })
   }
