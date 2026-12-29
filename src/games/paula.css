@@ -36,6 +36,21 @@
 @keyframes mpBounce { to { transform: translateY(-4px); } }
 .mp-what { position: absolute; top: 2px; left: 2px; right: 40px; font-size: 9.5px; font-weight: 800; line-height: 1.1; text-align: left; background: rgba(214,40,59,.92); color: #fff; border-radius: 7px; padding: 2px 5px; pointer-events: none; animation: mpPopIn .2s ease-out; }
 .mp-seat.hand .mp-what { background: rgba(29,95,176,.92); }
+.mp-seat.good { background: radial-gradient(ellipse at 50% 60%, rgba(60,190,110,.35), transparent 70%); }
+.mp-seat.good .mp-ev { box-shadow: 0 0 0 3px #2fb56a, 0 3px 6px rgba(0,0,0,.3); }
+.mp-seat.good .mp-ev i { background: #2fb56a; }
+.mp-seat.good .mp-what { background: rgba(24,130,72,.94); }
+/* desde el examen, trastadas y angelitos se ven igual: hay que leer */
+.mp-desks.same .mp-seat:is(.mis, .cheat, .good) { background: radial-gradient(ellipse at 50% 60%, rgba(244,180,48,.38), transparent 70%); }
+.mp-desks.same .mp-seat.good img { animation: mpWiggle .35s ease-in-out infinite alternate; }
+.mp-desks.same .mp-seat:is(.mis, .cheat, .good) .mp-ev { box-shadow: 0 0 0 3px #f4b430, 0 3px 6px rgba(0,0,0,.3); }
+.mp-desks.same .mp-seat:is(.mis, .cheat, .good) .mp-ev i { background: #f4b430; }
+.mp-desks.same .mp-seat:is(.mis, .cheat, .good) .mp-what { background: rgba(60,44,20,.94); }
+.mp-flash { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); font-size: 40px; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); animation: mpPopIn .2s ease-out; }
+.mp-board.ord { position: relative; border-color: #ffd23f; background: #1f4a6e; overflow: hidden; }
+.mp-board .mp-list { display: flex; flex-wrap: wrap; gap: 1px 9px; }
+.mp-list .got { opacity: .45; text-decoration: line-through; }
+.mp-ord-t { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: #ffd23f; transform-origin: 0 50%; animation: mpLife var(--life) linear forwards; }
 .mp-note { position: absolute; left: 76%; top: 8%; font-style: normal; font-size: 30px; pointer-events: none; animation: mpNote 1s ease-out forwards; }
 @keyframes mpNote { from { transform: translate(-50%, 0) scale(.5); opacity: 0; } 25% { transform: translate(-50%, -6px) scale(1.15); opacity: 1; } to { transform: translate(-50%, -30px) scale(1); opacity: 0; } }
 .mp-q { position: relative; z-index: 2; flex: none; height: 98px; background: rgba(22,28,52,.9); border-top: 3px solid #f4c430; padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; justify-content: center; }

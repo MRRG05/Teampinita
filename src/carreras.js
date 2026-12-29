@@ -19,13 +19,13 @@ export const lugar = (tipo, slot) => { const k = Math.floor(slot / 2); return ti
 // Un color por dorsal: [color, oscuro, letra]
 export const COLOR = [null, ['#e8243c', '#8d0d20', '#fff'], ['#2f7fe0', '#123f86', '#fff'], ['#ffc62e', '#b57600', '#4a2607'], ['#22a862', '#0a5a30', '#fff'], ['#f5781f', '#954008', '#fff'], ['#9a4fe0', '#4c1d8a', '#fff'], ['#f4f1ea', '#8d8778', '#3a2418'], ['#ff7ab8', '#a52a66', '#fff']]
 
-const PUESTOS = { renos: 2, coches: 3 }
+const PUESTOS = { renos: 2, coches: 3, semi: 4 } // 'semi': una semifinal del Gran Premio, donde se apuesta a quién pasa
 export const TIPOS = {
   gana: { icon: '👑', name: () => 'Gana', ask: () => '¿Quién gana?' },
-  podio: { icon: '🏅', name: (t) => (t === 'renos' ? 'Top 2' : 'Top 3'), ask: (t) => `¿Quién llega entre los ${PUESTOS[t]} primeros?` },
+  podio: { icon: '🏅', name: (t) => (t === 'semi' ? 'Pasa' : `Top ${PUESTOS[t]}`), ask: (t) => (t === 'semi' ? '¿Quién pasa a la final?' : `¿Quién llega entre los ${PUESTOS[t]} primeros?`) },
   pareja: { icon: '👯', name: () => 'Pareja', ask: () => 'Elige a los dos primeros. El orden da igual.' },
 }
-export const decirApuesta = (tipo, b, nom) => (b.kind === 'gana' ? `Gana ${nom(b.a)}` : b.kind === 'podio' ? `${nom(b.a)}, entre los ${PUESTOS[tipo]} primeros` : `${nom(b.a)} y ${nom(b.b)}, los dos primeros`)
+export const decirApuesta = (tipo, b, nom) => (b.kind === 'gana' ? `Gana ${nom(b.a)}` : b.kind === 'podio' && tipo === 'semi' ? `${nom(b.a)} pasa a la final` : b.kind === 'podio' ? `${nom(b.a)}, entre los ${PUESTOS[tipo]} primeros` : `${nom(b.a)} y ${nom(b.b)}, los dos primeros`)
 // ¿Acierta con este orden (dorsales)? La misma cuenta que cr_pagar
 export const acierta = (tipo, b, orden) => (b.kind === 'gana' ? orden[0] === b.a : b.kind === 'pareja' ? orden.slice(0, 2).includes(b.a) && orden.slice(0, 2).includes(b.b) : orden.slice(0, PUESTOS[tipo]).includes(b.a))
 // Las primeras apuestas del día llevan regalo: un 10 % más si aciertan. La misma cuenta que cr_premio

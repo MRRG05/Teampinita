@@ -28,6 +28,7 @@ const claro = (c) => { const n = parseInt(c.slice(1), 16); return (n >> 16) * 0.
 export default function Futbol({ A, me, d, reload, setHold, inicial, saltar }) {
   const conOff = (x) => (x?.on ? { ...x, off: x.off ?? new Date(x.now) - Date.now() } : null)
   const [c, setC] = useState(() => conOff(inicial)), [x, setX] = useState(0), [mudo, setMudo] = useState(isMuted)
+  useEffect(() => { const f = () => setMudo(isMuted()); window.addEventListener('tp-sonido', f); return () => window.removeEventListener('tp-sonido', f) }, []) // por si se cambia con el botón de arriba
   const vivo = useRef(true), pidiendo = useRef(false), sucio = useRef(false), ultima = useRef(0), tele = useRef(null)
   const [saldo, setSaldo] = useState(d.yo.saldo)
   useEffect(() => { if (!sucio.current) setSaldo(d.yo.saldo) }, [d.yo.saldo])

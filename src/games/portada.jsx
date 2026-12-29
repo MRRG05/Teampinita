@@ -8,10 +8,15 @@ import './portada.css'
 export function MuteBtn({ className = 'pill mute' }) {
   const [m, setM] = useState(isMuted() ? 2 : isMusicOff() ? 1 : 0), [tip, setTip] = useState(false)
   const tm = useRef(0)
-  useEffect(() => () => clearTimeout(tm.current), [])
+  useEffect(() => {
+    const lee = () => setM(isMuted() ? 2 : isMusicOff() ? 1 : 0)
+    window.addEventListener('tp-sonido', lee); window.addEventListener('storage', lee) // 'storage': cambios hechos dentro de un juego de los alumnos
+    return () => { clearTimeout(tm.current); window.removeEventListener('tp-sonido', lee); window.removeEventListener('storage', lee) }
+  }, [])
   const next = (e) => {
     e.stopPropagation(); const n = (m + 1) % 3
-    setMuted(n === 2); setMusicOff(n === 1); setM(n); setTip(true); clearTimeout(tm.current); tm.current = setTimeout(() => setTip(false), 1100)
+    setMuted(n === 2); setMusicOff(n === 1); setM(n); setTip(true); if (n === 0) sfx.good(); // para oír al momento si funciona
+    clearTimeout(tm.current); tm.current = setTimeout(() => setTip(false), 1100)
   }
   return <button className={className} aria-label="Sonido" onPointerDown={next}>{['🔊', '🔉', '🔇'][m]}{tip && <i className="mute-tip">{['Música y efectos', 'Solo efectos', 'Silencio'][m]}</i>}</button>
 }

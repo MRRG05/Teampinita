@@ -44,16 +44,16 @@ export const GAMES = {
   atrapa: { name: 'Atrapa regalos', icon: '🛷', C: Atrapa, unit: 'pts' },
   bombero: { name: 'Salvar a los renos', icon: '🚒', C: Bombero, unit: 'pts' },
   amor: { name: 'Palabras de amor', icon: '💌', C: Amor, unit: 'pts', how: 'El juego de Michel y Camille: ordena las letras con la pista para escribir la carta de amor. 3 capítulos (historia, francés y Sevilla), racha hasta ×2 y bonus volando. Unos 3 min.' },
-  psico: { name: 'El psicotécnico de Pablo', icon: '🧠', C: Psico, unit: 'pts' },
+  psico: { name: 'El psicotécnico de Pablo', icon: '🧠', C: Psico, unit: 'pts', partes: ['🧩 Series psicotécnicas', '💡 Luces en binario', '🎨 Test de Stroop', '👀 La mesa de Pablo', '📝 Examen final con humo'] },
   equipaje: { name: 'Equipaje perdido', icon: '🧳', C: Equipaje, unit: 'pts' },
   arbol: { name: 'Decorar el árbol', icon: '🎄', C: Arbol, unit: 'pts' },
   leo: { name: 'Cuidar a Leo', icon: '🍼', C: Leo, unit: 'pts' },
   paritorio: { name: 'El paritorio de Cristina', icon: '👶', C: Paritorio, unit: 'pts', how: 'El juego de Cristina: toca para empujar cuando el aro rosa se cierre sobre la barriga (los grises son contracciones falsas) y lleva cada bebé a su incubadora sin equivocarte (primero por color, luego por nombre, y al final los prematuros y los amarillitos a su sitio). Papás nerviosos, gemelos, Leo con Paula y Mario y, al final, Nochebuena en Belén con el Niño Jesús. 3 min.' },
-  plaza: { name: 'Persigue la plaza', icon: '📜', C: Plaza, unit: 'pts' },
+  plaza: { name: 'Persigue la plaza', icon: '📜', C: Plaza, unit: 'pts', partes: ['💃 Claudia por Sevilla', '🏢 Dentro de la Junta', '🪨 Michel y la bola de piedra', '📚 La avalancha del Archivo', '🌙 Los dos juntos', '🤓 El becario', '🖨️ La Fotocopiadora 3000', '🔥 La Fotocopiadora renace'], how: 'El juego de Claudia y Michel: plataformas en 5 niveles por Sevilla, la Junta, las ruinas y el Archivo de Indias, con persecuciones y un jefe final que se guarda una sorpresa. Unos 6 min.' },
   portero: { name: 'El portero del grupo', icon: '🚪', C: Portero, unit: 'pts', how: 'El juego de Pablo, gestor del grupo: nos ha echado a todos sin querer y tú decides quién vuelve a entrar revisando carnés, invitaciones y permisos. Al final, expedientes para echar a los de los audios largos. 3 turnos, unos 3,5 min.' },
   jefe: { name: 'El examen final de Miguel', icon: '👑', C: Jefe, unit: 'pts' },
   embolio: { name: 'La venganza de Embolioman', icon: '🦹', C: Embolio, unit: 'pts' },
-  paula: { name: 'Miss Paula', icon: '👩‍🏫', C: Paula, unit: 'pts', how: 'El juego de Paula en 3 fases (3:45 min): pilla las trastadas de sus alumnos y contesta sus dudas de inglés, sirve a los guiris en un chiringuito de Torre del Mar y ayuda a Mario a atrapar los antojos de Paula.' },
+  paula: { name: 'Miss Paula', icon: '👩‍🏫', C: Paula, unit: 'pts', how: 'El juego de Paula en 3 fases (3:45 min): pilla las trastadas de sus alumnos sin tocar a los que se portan bien, contesta sus dudas de inglés y haz caso a la pizarra, sirve a los guiris en un chiringuito de Torre del Mar y ayuda a Mario a atrapar los antojos de Paula.' },
 }
 
 // Juegos cedidos por los alumnos de Miguel (se cargan en un iframe desde /alumnos)

@@ -7,36 +7,37 @@ import { Avatar } from '../caras'
 import { TrofeosHoy } from './Trofeos'
 import { CasinoHoy } from './CasinoHoy'
 import { NoticiasHoy } from './NoticiasHoy'
+import EntradaComodin from './EntradaComodin'
 import { HypeHour } from './Hype'
-import { MisionCard, useMision } from './Mision'
+import { TrivialJuego, TrivialPanel } from './Trivial'
 import { FraseCard, useFrase } from './Frase'
 import { ask, notify, SinAtras, useOcupado, useWakeLock } from '../ui'
 import { RastroDelMalo } from '../hackeo'
+import { RoboHoy } from '../robo'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
-export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack, casino, goCasino, goRanking }) {
+export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack, casino, goCasino, goRanking, goComodin, robo }) {
   const [data, setData] = useState(() => A.visto('get_today')) // lo último que se vio hoy, mientras llega lo de ahora
   // La portada espera a saber si antes toca la gala de ESTE día (App va un paso por detrás cuando entra el día nuevo)
   const dayKey = data?.today?.day || (data?.season_over ? 'final' : null)
   const ready = open && (!dayKey || galaFor === dayKey)
   const [err, setErr] = useState('')
   const [playing, setPlaying] = useState(null) // {attempt_id, seed, kind, n}
+  const [trivial, setTrivial] = useState(null) // trivial con reloj abierto: { directo }
   const [result, setResult] = useState(null)
   const [tease, setTease] = useState(null) // { next, offset } → el juego siguiente, sin decir de quién es
   const opens = tease?.next && new Date(tease.next.opens_at).getTime()
   const now = useServerNow(tease?.offset || 0, opens)
   const [busy, setBusy] = useState(false)
-  useWakeLock(!!playing)
+  useWakeLock(!!playing || !!trivial)
   const [pushAsk, setPushAsk] = useState(() => (pushSupported() && Notification.permission === 'default') || (isIOS() && !isStandalone()))
 
   const hype = !!data?.today && now >= Date.parse(data.today.close_at) && data.today.close_at < data.today.reveal_at // del cierre a la gala
-  const [cover, closeCover] = useDayCover((data?.today?.counts || me.tester) && data?.today?.day, data?.today?.game_key, ready && !playing && !result && !hype)
+  const [cover, closeCover] = useDayCover((data?.today?.counts || me.tester) && data?.today?.day, data?.today?.game_key, ready && !playing && !trivial && !result && !hype)
   useEffect(() => { if (hype) closeCover() }, [hype])
 
-  const [mision, loadMision] = useMision(A)
-  const dia = data?.today?.day, primero = useRef({}) // sobre y frase ya se piden al entrar: aquí, solo si después cambia algo
-  useEffect(() => { if (primero.current.dia && dia && dia !== primero.current.dia) loadMision(); primero.current.dia = dia }, [dia]) // al cambiar el día, sobre nuevo
+  const dia = data?.today?.day, primero = useRef({}) // la frase ya se pide al entrar: aquí, solo si después cambia algo
   const [frase, loadFrase] = useFrase(A)
   useEffect(() => { const k = dia && `${dia}${hype}`; if (primero.current.k && k && k !== primero.current.k) loadFrase(); primero.current.k = k }, [dia, hype]) // frase nueva con el día y votación al cerrarse los juegos
 
@@ -56,13 +57,13 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   const lastLoad = useRef(0), retraso = useRef(Math.random() * 1500)
   useEffect(() => {
     // cada móvil con un retraso distinto (hasta segundo y medio), para que no pregunten todos en el mismo instante
-    if (playing || !data?.today || new Date(data.today.reveal_at).getTime() + retraso.current > now || Date.now() - lastLoad.current < 2000) return
+    if (playing || trivial || !data?.today || new Date(data.today.reveal_at).getTime() + retraso.current > now || Date.now() - lastLoad.current < 2000) return
     lastLoad.current = Date.now(); load()
   }, [now])
   useEffect(() => { if (data) onDay?.(dayKey) }, [data?.today?.day, data?.season_over])
   // últimos 10 segundos: cuenta atrás a pantalla completa, que aguanta hasta que sale la portada del día nuevo
   const [launch, setLaunch] = useState(null)
-  useEffect(() => { const left = opens - now; if (ready && !playing && !result && left > 0 && left <= 10000) setLaunch(tease.next) }, [now])
+  useEffect(() => { const left = opens - now; if (ready && !playing && !trivial && !result && left > 0 && left <= 10000) setLaunch(tease.next) }, [now])
   useEffect(() => { if (cover) setLaunch(null) }, [cover])
   useEffect(() => {
     if (!launch) return
@@ -70,7 +71,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     return () => clearTimeout(t)
   }, [launch, data?.today?.day])
   useOcupado(!!(cover || launch || result || busy))
-  // Lo que falta por jugar va arriba. A quien vuelve con todo hecho le salen primero el sobre, el casino y los trofeos.
+  // Lo que falta por jugar va arriba. A quien vuelve con todo hecho le salen primero el casino y los trofeos.
   // Se decide al entrar (y con cada día nuevo), para que nada cambie de sitio mientras se está jugando.
   const orden = useRef({})
   if (data?.today && orden.current.day !== data.today.day) orden.current = { day: data.today.day, hecho: pendingToday(data)?.left === 0 }
@@ -165,6 +166,8 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     )
   }
 
+  if (trivial) return <TrivialJuego A={A} {...trivial} total={data.trivia.length} secs={data.trivia_reloj?.secs} onClose={() => { setTrivial(null); load() }} />
+
   async function answer(n, i) {
     const q = data.trivia[n]
     if (!me.tester && !(await ask(`¿Respuesta final: "${q.o[i]}"? No se puede cambiar.`))) return
@@ -182,8 +185,8 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
 
   const extras = (
     <div className="hoy-extras">
-      <MisionCard A={A} me={me} data={mision} reload={loadMision} now={now} />
       {casino && <CasinoHoy d={casino} me={me} onOpen={goCasino} />}
+      {goComodin && t.counts && <EntradaComodin A={A} onOpen={goComodin} mini />}
       {trofeos?.[me.name] && <TrofeosHoy d={trofeos[me.name]} onOpen={goTrophies} />}
     </div>
   )
@@ -200,6 +203,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
         <HypeHour day={t.day} next={tease?.next} now={now} until={new Date(t.reveal_at).getTime()} goRanking={goRanking} parar={!!launch} frase={fraseCard}>
           {tease?.next && !me.tester && <Apuesta A={A} next={tease.next} people={data.status} goWall={goWall} />}
           {noticias}
+          <RoboHoy r={robo} />
           {extras}
           {pushPanel}
         </HypeHour>
@@ -210,6 +214,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   const resto = (
     <>
       {noticias}
+      <RoboHoy r={robo} />
       {extras}
       {fraseCard}
       <RastroDelMalo hoy={t} onVer={onHack} />
@@ -235,7 +240,8 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
       <GameCard slot={1} G={G} tries={triesOf(1)} atts={atts} busy={busy} play={play} tester={me.tester} />
       {G2 && <GameCard slot={2} G={G2} tries={triesOf(2)} atts={atts} busy={busy} play={play} tester={me.tester} />}
 
-      {(data.trivia || []).length > 0 && (
+      {(data.trivia || []).length > 0 && data.trivia_reloj && <TrivialPanel A={A} data={data} tester={me.tester} reload={load} onPlay={(directo) => setTrivial({ directo })} />}
+      {(data.trivia || []).length > 0 && !data.trivia_reloj && (
         <div id="trivial" className="panel tv">
           <h3>🧠 Trivial del día <small>· 2 puntos por acierto</small></h3>
           {data.trivia.map((q, n) => {

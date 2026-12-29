@@ -1,0 +1,24 @@
+/* Comodín para rehacer un juego */
+.co-entrada { display: flex; align-items: center; gap: 14px; width: 100%; margin: 0 0 12px; padding: 10px 14px; border: 0; border-radius: 20px; text-align: left; color: #fff; background: radial-gradient(circle at 12% 0, #7a3bb0, #45186f 62%, #2a0d49); box-shadow: inset 0 0 0 2px rgba(255,212,90,.6), var(--shadow); }
+.co-entrada img { flex: none; width: 46px; margin: -2px 0; transform: rotate(-7deg); filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); }
+.co-entrada b { display: block; font: 400 22px/1.1 'Lilita', system-ui; } .co-entrada small { display: block; margin-top: 3px; color: #eadcf8; font-size: 13.5px; line-height: 1.3; }
+.co-mini { border: 0; color: #fff; background: radial-gradient(circle at 20% 0, #7a3bb0, #45186f 70%); align-items: center; } .co-mini img { width: 34px; transform: rotate(-7deg); } .co-mini b { font: 400 17px/1.15 'Lilita', system-ui; }
+
+.co-top { margin: 0 0 8px; }
+.co-hero { margin: 0 0 12px; padding: 16px 14px 18px; border-radius: 22px; text-align: center; color: #fff; background: radial-gradient(circle at 50% -10%, #8a48c4, #4b1b78 58%, #2a0d49); box-shadow: inset 0 0 0 2px rgba(255,212,90,.55), var(--shadow); }
+.co-hero h2 { margin: 0; font: 400 38px/1 'Lilita', system-ui; color: #ffd45a; text-shadow: 0 3px 0 rgba(0,0,0,.35); } .co-hero > p { margin: 8px auto 16px; max-width: 32ch; font-size: 15.5px; line-height: 1.35; text-wrap: balance; }
+.co-cartas { display: grid; grid-template-columns: repeat(2, minmax(0, 150px)); justify-content: center; gap: 18px; }
+.co-cartas.una { grid-template-columns: minmax(0, 150px); }
+.co-carta { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; } .co-carta > img { width: 104px; margin-bottom: 8px; filter: drop-shadow(0 8px 12px rgba(0,0,0,.4)); }
+.co-carta:first-child > img { transform: rotate(-4deg); } .co-carta:last-child > img { transform: rotate(4deg); }
+.co-carta b { font: 400 22px/1.1 'Lilita', system-ui; } .co-carta .pin-n { justify-content: center; color: #ffd45a; } .co-carta small { color: #eadcf8; font-size: 13px; line-height: 1.25; text-wrap: balance; }
+.co-carta.toca > img { animation: coBaila 2.6s ease-in-out infinite; } .co-carta.usada > img { filter: grayscale(.85) brightness(.8); } .co-carta.luego { opacity: .62; }
+@keyframes coBaila { 50% { transform: rotate(3deg) translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .co-carta.toca > img { animation: none; } }
+
+.co-lista { display: grid; gap: 8px; }
+.co-juego { display: flex; align-items: center; gap: 11px; width: 100%; padding: 10px 12px; border: 2px solid #ead9c4; border-radius: 16px; background: #fff; color: var(--ink); text-align: left; } .co-juego:active:not(:disabled) { transform: scale(.98); } .co-juego:disabled { opacity: .55; }
+.co-juego > i { flex: none; font-style: normal; font-size: 28px; line-height: 1; } .co-juego > span { flex: 1; min-width: 0; } .co-juego span b { display: block; font-size: 15.5px; line-height: 1.2; } .co-juego small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.3; }
+.co-juego > em { flex: none; min-width: 58px; padding: 6px 8px; border-radius: 12px; background: #f1e6fb; color: #4b1b78; font-style: normal; font-weight: 700; font-size: 12px; line-height: 1.1; text-align: center; } .co-juego > em b { display: block; font: 400 20px/1.1 'Lilita', system-ui; }
+.co-nota { margin: 0 0 10px; color: var(--muted); font-size: 14px; line-height: 1.35; } .co-aviso { margin: 0 0 10px; font-weight: 700; } .co-aviso .pin-n { vertical-align: -4px; } .co-link { padding: 0; border: 0; background: none; color: #6a2aa0; font-weight: 700; text-decoration: underline; }
+.co-mas { font: 400 64px/1 'Lilita', system-ui; color: #6a2aa0; }

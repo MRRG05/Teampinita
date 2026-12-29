@@ -9,9 +9,18 @@ App web instalable (PWA) para la liga de minijuegos del grupo: un minijuego al d
 - Trofeos (`src/trofeos.js`, `supabase/016_trofeos.sql`): se calculan a partir de partidas y muro, sin dar puntos. Ensayo con datos inventados: `/?trofeos=1`. El de «Mecenas de la banca» sale del blackjack (`supabase/078_trofeo_mecenas.sql`).
 
 ## Puntos
-Cada día: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 … hasta 1. +2 por jugar, +5 por acertar la pregunta. Vale el mejor de 3 intentos (si una partida se corta, se devuelve el intento, una vez por juego y día); hay 1 partida de prueba que no cuenta. Los juegos y el trivial se cierran a las 21:00; a las 22:00 se revelan los resultados y se abre el día siguiente (el 2 de enero, cierre y resultados a las 13:00). El 23 de diciembre fue la única jornada con cierre a las 23:00 y gala a las 00:00.
+Cada día: 1º 30 · 2º 20 · 3º 15 · 4º 12 · 5º 10 · 6º 9 … hasta 1. +2 por jugar, +5 por acertar la pregunta. Vale el mejor de 3 intentos (si una partida se corta, se devuelve el intento, una vez por juego y día); hay 1 partida de prueba que no cuenta. Los juegos y el trivial se cierran a las 21:00; a las 22:00 se revelan los resultados y se abre el día siguiente (el 2 de enero, cierre y resultados a las 13:00). Desde el 29 de diciembre el trivial es estilo Pasapalabra: preguntas ocultas hasta empezar y un minuto para las tres, con el reloj en el servidor (app_config: trivial_desde y trivial_segundos). El 23 de diciembre fue la única jornada con cierre a las 23:00 y gala a las 00:00.
 
 El **día de juego** no es el del calendario: el 25 empieza el 24 a las 22:00. En la base de datos, `tp_dia(momento)`, `tp_abre(día)` y `tp_today()` (`supabase/030_horario_22.sql`); en la app, `diaJuego()` (`src/util.js`). Usarlas siempre que algo vaya «por días».
+
+## Ranking que se mueve y muro
+`src/cambios.js` saca de `get_board` y `get_live` qué ha cambiado en cada actualización (quién sube, a quién adelanta, quién entra en la zona de regalo). No guarda nada ni toca la base de datos.
+- Ranking (`src/screens/Movida.jsx`): la primera vez que se ve cada actualización en un móvil (`tp_rk_vista`), las filas salen donde estaban y se adelantan a la vista. A quien ha subido se le celebra a pantalla completa.
+- Muro (`src/screens/Wall.jsx`): entre los mensajes salen las noticias de la liga. Las apuestas de «¿de quién es el próximo día?» siguen siendo mensajes sueltos en la base de datos, pero se juntan en una tarjeta por día y no encienden el punto rojo. Contestar a alguien guarda la cita en la primera línea del propio mensaje (`ponCita` y `leeCita`).
+
+- Pegatinas, encuestas y cotilleos (`src/screens/MuroExtra.jsx`): salen desde `ESTRENO` (`src/cambios.js`), a la vez que su anuncio en Novedades; en el ensayo, siempre. Las pegatinas y las encuestas viajan como mensajes con una marca; los votos van en `poll_votes` (`supabase/126_encuestas.sql`). Sin esa migración, las encuestas no se ofrecen y lo demás funciona.
+
+Ensayo sin guardar nada: `/?ranking=1` y `/?muro=1` (`/?muro=anuncio`, con el anuncio del estreno).
 
 ## Copias de seguridad
 Cada noche a las 4:34 se guarda una foto de todas las tablas en el esquema `copias`, y quedan las 14 últimas (`supabase/125_copias.sql`; ahí está cómo mirar y recuperar una tabla). Admin enseña cuándo se hizo la última. Antes de una migración que cambie datos, hacer una al momento: `select copias.hacer();`. Es una copia dentro del mismo proyecto de Supabase: no cubre perder el proyecto entero.
@@ -57,8 +66,26 @@ Bingo en directo (`supabase/050_bingo.sql`, `src/bingo.js`, `src/screens/Bingo.j
 
 Muñeco a medida (`supabase/022_munecos.sql`, más rasgos en `066_rasgos.sql` y atuendos de lujo en `067_atuendos_lujo.sql`, `src/muneco.js`, `src/screens/Editor.jsx`): cada uno cambia el pelo, los adornos, la cara y la ropa del suyo desde «Yo» o la tienda. Los dibujos están en `muneco.js` y los precios en la base de datos; una pieza sin precio sale a oscuras y con candado, y se estrena con `insert into shop_items(id, kind, price) values ('comp-halo', 'comp', 60)`. Quien no ha tocado nada sigue saliendo con su archivo de `src/assets/caras`. Ensayo sin guardar nada: `/?muneco=1`.
 
+## Ajedrez
+En el casino (`supabase/115_ajedrez.sql`, `src/ajedrez.js`, `src/screens/Ajedrez.jsx`): retos entre dos y partidas contra la máquina. No da puntos de la liga. Solo aparece desde el momento que diga la clave `ajedrez` de `app_config`.
+
+- **Reglas:** las lleva el servidor. Manda las jugadas legales y el móvil contesta con «e2e4». No hay procesos de fondo: el tiempo se da por acabado cuando alguien mira.
+- **Ritmos:** Relámpago (3 min + 2 s por jugada), Del tirón (10 min + 5 s) y Con calma (24 horas por jugada, con aviso al móvil si el rival no está mirando).
+- **Modos:** clásico, salida loca, rey de la colina, tres jaques y solo peones.
+- **Piñitas:** entre personas, de 5 en adelante o ninguna. Se apartan al aceptar, con filas `what = 'ajedrez'` de `casino_mov`; quien gana se lleva todo y en tablas vuelven.
+- **Elo:** cada cual empieza en 1000 y suma lo que gana y pierde en cada partida (`mas_a`, `mas_b`). Solo cuenta el modo clásico. Hay dos tablas: entre personas y contra la máquina.
+- **La máquina** (`src/ajedrezMotor.js`, `src/ajedrezBots.js`): piensa en el móvil de quien juega, en un Web Worker, y el servidor comprueba que lo que mueve vale (no que sea lo mejor). No da piñitas. La fuerza va en posiciones miradas, no en segundos, para que sea la misma en todos los móviles. Si se toca, hay que volver a medir los niveles y cambiar el Elo también en `aj_nivel`.
+- **Piezas y tableros:** artículos de la tienda de tipo `piezas` y `tablero` (`src/ajedrezArt.js`, `src/screens/Piezas.jsx`). Las piezas de cada cual las ven los dos; el tablero, solo su dueño.
+- **Ensayo:** `/?ajedrez=1`, sin guardar nada (`src/ajedrezDemo.js`). Repite las reglas del SQL: si se cambia una, cambiar la otra.
+
+## Sudokupiña
+Un sudoku al día en el Salón (`supabase/110_sudoku.sql`, `src/sudoku.js`, `src/screens/Sudoku.jsx`), de 22:00 a 22:00. Gana quien antes lo resuelve. No cuenta para la liga: tiene ranking del día, medallero general y piñitas (30 por acabarlo; 50, 30 y 20 al podio, que se pagan solas media hora después del cierre). El reloj es del servidor, empieza al abrirlo y no se para. Es el mismo para todos, pero a cada persona le salen los números cambiados (`su_clave`), para que no sirva copiar. Solo aparece si existe la clave `sudoku` en `app_config` (cuándo se abre). Los sudokus van en la tabla `sudokus`, no en el repo: se fabrican con `node scripts/sudokus.mjs <primer día> <cuántos>` y se cargan a mano; un día sin sudoku sale como «Hoy no hay sudoku». Ensayo sin guardar nada: `/?sudoku=1`.
+
 ## El Lobo
 Juego de grupo en el Salón (`supabase/096_lobo.sql`, `097_lobo_prisa.sql` y `099_lobo_cupido.sql`; `src/screens/Lobo.jsx`): lobos, vidente, bruja (3 pociones, para salvar o matar), cazador, Cupido (desde 8 personas) y aldeanos. La app hace de narrador. De noche actúan todos a la vez, también los aldeanos (dicen de quién sospechan), para que no se note quién es quién; la noche acaba en cuanto eligen todos, o a su hora. De día se discute y se vota; si hay empate, se vota otra vez solo entre quienes empatan. No cuenta para la liga ni mueve piñitas. Solo aparece si existe la clave `lobo` en `app_config` (cuándo se abre). Los papeles no salen del servidor: cada móvil recibe el suyo, los muertos los ven todos. Ensayo sin guardar nada: `/?lobo=1`.
+
+## El 2048
+El clásico, en el Salón (`supabase/105_dosmil.sql`, `src/dosmil.js`, `src/screens/Dosmil.jsx`). Sin intentos ni puntos para la liga: ranking propio con la mejor partida de cada uno y piñitas al llegar a 256, 512, 1024 y 2048, hasta 100 por día de juego. La partida se guarda en el móvil a cada jugada; al servidor solo se le manda al llegar a una de esas fichas, al acabar, al empezar otra y al salir. Solo aparece si existe la clave `dosmil` en `app_config` (cuándo se abre). Ensayo sin guardar nada: `/?2048=1` (y `/?2048=anuncio`, con el anuncio de los tres juegos del 28-dic, `src/screens/JuegosAnuncio.jsx`).
 
 ## El impostor
 Juego de grupo en el Salón (`supabase/070_impostor.sql`, `src/screens/Impostor.jsx`): todos reciben la misma palabra menos uno o varios, que disimulan; se dan pistas (de viva voz o escritas, si hay alguien en casa) y se vota. El impostor puede parar la partida una vez para decir la palabra (`supabase/100_impostor_parar.sql`). No cuenta para la liga ni mueve piñitas. Solo aparece si existe la clave `impostor` en `app_config` (cuándo se abre); antes de esa hora ya se pueden meter palabras. La palabra y los papeles no salen del servidor hasta el final. Las palabras van en la tabla `im_words`, no en el repo. Ensayo sin guardar nada: `/?impostor=1`.
