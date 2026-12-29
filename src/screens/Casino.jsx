@@ -9,6 +9,7 @@ import { Titulo } from '../games/portada'
 import { acabadas, meToca, retosAj } from '../ajedrez'
 import { APUESTAS, TIENDA, cobra, contestados, corto, cuotaDuelo, decir, fmtCuota, marcar, meRetan, quien, vistos } from '../casino'
 import { ask, notify, useOcupado } from '../ui'
+import { robado } from '../robo'
 import { fmtLeft, fmtMsgTime, fmtShort, fmtTime } from '../util'
 import { Pin, pideAj, sinCobrar } from './CasinoHoy'
 import Bote, { Campeon } from './Bote'
@@ -262,8 +263,8 @@ function Cobro({ d, me, mesa, onClose }) {
   )
 }
 
-function Ricos({ me, d, go }) {
-  const y = d.yo, rows = [['Para empezar', 100], ['Paga diaria (20 cada día)', y.paga], ['Por jugar, votar, rascar y regalos', y.juegos], ['Por contestar el trivial (10 al día)', y.trivial], ['Apuestas', y.apuestas], ['En las mesas de juego', y.mesas], ['Retos', y.retos], ['Gastado en la tienda', -y.gastado], ['Apartado en apuestas, retos y póker', -y.en_juego]].filter((r) => r[1])
+function Ricos({ A, me, d, go }) {
+  const y = d.yo, rb = robado(A.visto?.('get_robo')), rows = [['Para empezar', 100], ['Paga diaria (20 cada día)', y.paga], ['Por jugar, votar, rascar y regalos', y.juegos + rb], ['Robado por ???', -rb], ['Por contestar el trivial (10 al día)', y.trivial], ['Apuestas', y.apuestas], ['En las mesas de juego', y.mesas], ['Retos', y.retos], ['Gastado en la tienda', -y.gastado], ['Apartado en apuestas, retos y póker', -y.en_juego]].filter((r) => r[1])
   return (
     <>
       {d.vivo && <button className="cs-go ri-retar" onClick={() => { sfx.tap(); go('retos') }}>⚔️ Retar a alguien<small>Dados, cara o cruz, pares o nones… de tú a tú</small></button>}

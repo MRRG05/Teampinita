@@ -12,10 +12,11 @@ import { TrivialJuego, TrivialPanel } from './Trivial'
 import { FraseCard, useFrase } from './Frase'
 import { ask, notify, SinAtras, useOcupado, useWakeLock } from '../ui'
 import { RastroDelMalo } from '../hackeo'
+import { RoboHoy } from '../robo'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
-export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack, casino, goCasino, goRanking, goComodin }) {
+export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack, casino, goCasino, goRanking, goComodin, robo }) {
   const [data, setData] = useState(() => A.visto('get_today')) // lo último que se vio hoy, mientras llega lo de ahora
   // La portada espera a saber si antes toca la gala de ESTE día (App va un paso por detrás cuando entra el día nuevo)
   const dayKey = data?.today?.day || (data?.season_over ? 'final' : null)
@@ -199,6 +200,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
         {countdown}
         <HypeHour day={t.day} next={tease?.next} now={now} until={new Date(t.reveal_at).getTime()} goRanking={goRanking} parar={!!launch} frase={fraseCard}>
           {tease?.next && !me.tester && <Apuesta A={A} next={tease.next} people={data.status} goWall={goWall} />}
+          <RoboHoy r={robo} />
           {extras}
           {pushPanel}
         </HypeHour>
@@ -208,6 +210,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
 
   const resto = (
     <>
+      <RoboHoy r={robo} />
       {extras}
       {fraseCard}
       <RastroDelMalo hoy={t} onVer={onHack} />

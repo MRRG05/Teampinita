@@ -204,6 +204,7 @@ export function authed(s) {
     ajedrezRendirse: (game) => guardar('ajedrez_rendirse', { ...a, p_game: game }),
     dosmil: () => call('get_dosmil', a),
     dosmilGuarda: (game, score, tile) => guardar('save_dosmil', { ...a, p_game: game, p_score: score, p_tile: tile }),
+    robo: (edad) => leer('get_robo', edad), // lo que me ha robado el malo y lo que lleva entre todos
     comodin: (edad) => leer('get_comodin', edad),
     comodinEmpezar: (day, slot, precio) => guardar('comodin_empezar', { ...a, p_day: day, p_slot: slot, p_precio: precio }),
     comodinAcabar: (play, score) => guardar('comodin_acabar', { ...a, p_play: play, p_score: Math.round(score) }),
