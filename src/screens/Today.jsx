@@ -9,7 +9,6 @@ import { CasinoHoy } from './CasinoHoy'
 import EntradaComodin from './EntradaComodin'
 import { HypeHour } from './Hype'
 import { TrivialJuego, TrivialPanel } from './Trivial'
-import { MisionCard, useMision } from './Mision'
 import { FraseCard, useFrase } from './Frase'
 import { ask, notify, SinAtras, useOcupado, useWakeLock } from '../ui'
 import { RastroDelMalo } from '../hackeo'
@@ -36,9 +35,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   const [cover, closeCover] = useDayCover((data?.today?.counts || me.tester) && data?.today?.day, data?.today?.game_key, ready && !playing && !trivial && !result && !hype)
   useEffect(() => { if (hype) closeCover() }, [hype])
 
-  const [mision, loadMision] = useMision(A)
-  const dia = data?.today?.day, primero = useRef({}) // sobre y frase ya se piden al entrar: aquí, solo si después cambia algo
-  useEffect(() => { if (primero.current.dia && dia && dia !== primero.current.dia) loadMision(); primero.current.dia = dia }, [dia]) // al cambiar el día, sobre nuevo
+  const dia = data?.today?.day, primero = useRef({}) // la frase ya se pide al entrar: aquí, solo si después cambia algo
   const [frase, loadFrase] = useFrase(A)
   useEffect(() => { const k = dia && `${dia}${hype}`; if (primero.current.k && k && k !== primero.current.k) loadFrase(); primero.current.k = k }, [dia, hype]) // frase nueva con el día y votación al cerrarse los juegos
 
@@ -72,7 +69,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     return () => clearTimeout(t)
   }, [launch, data?.today?.day])
   useOcupado(!!(cover || launch || result || busy))
-  // Lo que falta por jugar va arriba. A quien vuelve con todo hecho le salen primero el sobre, el casino y los trofeos.
+  // Lo que falta por jugar va arriba. A quien vuelve con todo hecho le salen primero el casino y los trofeos.
   // Se decide al entrar (y con cada día nuevo), para que nada cambie de sitio mientras se está jugando.
   const orden = useRef({})
   if (data?.today && orden.current.day !== data.today.day) orden.current = { day: data.today.day, hecho: pendingToday(data)?.left === 0 }
@@ -186,7 +183,6 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
 
   const extras = (
     <div className="hoy-extras">
-      <MisionCard A={A} me={me} data={mision} reload={loadMision} now={now} />
       {casino && <CasinoHoy d={casino} me={me} onOpen={goCasino} />}
       {goComodin && t.counts && <EntradaComodin A={A} onOpen={goComodin} mini />}
       {trofeos?.[me.name] && <TrofeosHoy d={trofeos[me.name]} onOpen={goTrophies} />}

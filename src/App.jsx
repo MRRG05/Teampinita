@@ -17,7 +17,6 @@ import Wall from './screens/Wall'
 import Me from './screens/Me'
 import Cine from './screens/Cine'
 import Gala from './screens/Gala'
-import { MisionDemo } from './screens/Mision'
 import { FraseDemo } from './screens/Frase'
 import Arcade from './screens/Arcade'
 import EntradaZonas from './zonas/Entrada'
@@ -130,7 +129,7 @@ function HackDemo({ q }) {
     return {
       today: async () => ({ today, my_attempts: [], trivia: [], my_answers: {}, status }),
       teaser: async () => ({ now: new Date().toISOString(), next: null }),
-      start: no, answer: no, savePush: no, mission: no,
+      start: no, answer: no, savePush: no, frase: no, visto: () => null,
       finish: () => Promise.reject(new Error('Error de conexión')), // así, si este móvil tiene un resultado real pendiente de enviar, no se pierde
     }
   })
@@ -164,7 +163,6 @@ export default function App() {
   if (q.get('2048')) return <Suspense fallback={<div className="loading">Cargando…</div>}><DosmilDemo anuncio={q.get('2048') === 'anuncio'} /></Suspense>
   if (q.get('sudoku')) return <Suspense fallback={<div className="loading">Cargando…</div>}><SudokuDemo yo={q.get('yo')} /></Suspense>
   if (q.get('comodin')) return <Suspense fallback={<div className="loading">Cargando…</div>}><ComodinDemo /></Suspense>
-  if (q.get('mision')) return <><MisionDemo /><DialogHost /></>
   if (q.get('frase')) return <><FraseDemo /><DialogHost /></>
   if (q.get('muneco')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo muneco /></Suspense>
   if (q.get('poker')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="poker" /></Suspense>
