@@ -1,5 +1,6 @@
 export const fmtDay = (d) => { const s = new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return s[0].toUpperCase() + s.slice(1) }
 export const fmtShort = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' })
+export const fmtEse = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }).replace(',', '') // sábado 26
 export const fmtTime = (ts) => new Date(ts).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })
 // hora del mensaje; si no es de hoy, con el día delante ("lun 22 · 00:42")
 const madridDay = (d) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })

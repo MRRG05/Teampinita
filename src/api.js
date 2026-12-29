@@ -122,6 +122,7 @@ export function authed(s) {
     saveFrase: (text) => guardar('save_frase', { ...a, p_text: text }),
     voteFrase: (answers) => guardar('vote_frase', { ...a, p_answers: answers }),
     casino: (edad) => leer('get_casino', edad),
+    noticias: (edad) => leer('get_noticias', edad),
     bet: (day, kind, target, rival, stake, odds) => guardar('place_bet', { ...a, p_day: day, p_kind: kind, p_target: target, p_rival: rival, p_stake: stake, p_odds: odds }),
     unbet: (bet) => guardar('cancel_bet', { ...a, p_bet: bet }),
     buy: (item, target = null) => guardar('buy_item', { ...a, p_item: item, p_target: target }),

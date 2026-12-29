@@ -6,6 +6,7 @@ import { Apuesta, FinalCountdown, LockScreen, TomorrowCard, useServerNow } from 
 import { Avatar } from '../caras'
 import { TrofeosHoy } from './Trofeos'
 import { CasinoHoy } from './CasinoHoy'
+import { NoticiasHoy } from './NoticiasHoy'
 import EntradaComodin from './EntradaComodin'
 import { HypeHour } from './Hype'
 import { TrivialJuego, TrivialPanel } from './Trivial'
@@ -190,6 +191,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     </div>
   )
 
+  const noticias = <NoticiasHoy A={A} me={me} goWall={goWall} />
   const fraseCard = <FraseCard A={A} me={me} data={frase} reload={loadFrase} now={now} />
 
   // Del cierre a la gala: juegos cerrados y a esperar la gala
@@ -200,6 +202,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
         {countdown}
         <HypeHour day={t.day} next={tease?.next} now={now} until={new Date(t.reveal_at).getTime()} goRanking={goRanking} parar={!!launch} frase={fraseCard}>
           {tease?.next && !me.tester && <Apuesta A={A} next={tease.next} people={data.status} goWall={goWall} />}
+          {noticias}
           <RoboHoy r={robo} />
           {extras}
           {pushPanel}
@@ -210,6 +213,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
 
   const resto = (
     <>
+      {noticias}
       <RoboHoy r={robo} />
       {extras}
       {fraseCard}
