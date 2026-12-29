@@ -7,16 +7,18 @@ export const leaguePodium = (b) => withPlace(b.ranking.filter((r) => r.total > 0
 // Quién está en el podio y en qué puesto, para saber si ha cambiado
 export const podiumSig = (pod) => pod.map((p) => `${p.place}:${p.name}`).sort().join('|')
 
-// Cómo estaba la clasificación antes de sumar una jornada (list: la de después, ya ordenada)
-export function previa(list, day) {
+// Comodines que se sumaron en la gala de un día
+export const comodinesDe = (b, day) => (b?.comodines || []).filter((x) => x.gala === day?.day)
+// Cómo estaba la clasificación antes de sumar una jornada (list: la de después, ya ordenada; extra: los comodines que entraron con ella)
+export function previa(list, day, extra = []) {
   const gain = Object.fromEntries((day.results || []).map((r) => [r.name, r]))
-  return list.map((p) => { const r = gain[p.name]; return { ...p, total: p.total - (r?.total || 0), wins: p.wins - ((r?.played && r.rank === 1 ? 1 : 0) + (r?.played2 && r.rank2 === 1 ? 1 : 0)) } })
+  return list.map((p) => { const r = gain[p.name]; return { ...p, total: p.total - (r?.total || 0) - extra.reduce((a, x) => a + (x.name === p.name ? x.points : 0), 0), wins: p.wins - ((r?.played && r.rank === 1 ? 1 : 0) + (r?.played2 && r.rank2 === 1 ? 1 : 0)) } })
     .sort((x, y) => y.total - x.total || y.wins - x.wins || x.name.localeCompare(y.name, 'es'))
 }
 // Cuántos puestos ha subido (+) o bajado (−) cada uno con la última jornada. Vacío el primer día.
 export function moves(b) {
   if (b.days.length < 2) return {}
-  const pos = Object.fromEntries(previa(b.ranking, b.days[0]).map((p, i) => [p.name, i]))
+  const pos = Object.fromEntries(previa(b.ranking, b.days[0], comodinesDe(b, b.days[0])).map((p, i) => [p.name, i]))
   return Object.fromEntries(b.ranking.map((p, i) => [p.name, pos[p.name] - i]))
 }
 export const listNames = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} y ${a[a.length - 1]}` : a[0] || '')

@@ -6,6 +6,7 @@ import { Apuesta, FinalCountdown, LockScreen, TomorrowCard, useServerNow } from 
 import { Avatar } from '../caras'
 import { TrofeosHoy } from './Trofeos'
 import { CasinoHoy } from './CasinoHoy'
+import EntradaComodin from './EntradaComodin'
 import { HypeHour } from './Hype'
 import { TrivialJuego, TrivialPanel } from './Trivial'
 import { FraseCard, useFrase } from './Frase'
@@ -14,7 +15,7 @@ import { RastroDelMalo } from '../hackeo'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
-export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack, casino, goCasino, goRanking }) {
+export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack, casino, goCasino, goRanking, goComodin }) {
   const [data, setData] = useState(() => A.visto('get_today')) // lo último que se vio hoy, mientras llega lo de ahora
   // La portada espera a saber si antes toca la gala de ESTE día (App va un paso por detrás cuando entra el día nuevo)
   const dayKey = data?.today?.day || (data?.season_over ? 'final' : null)
@@ -183,6 +184,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   const extras = (
     <div className="hoy-extras">
       {casino && <CasinoHoy d={casino} me={me} onOpen={goCasino} />}
+      {goComodin && t.counts && <EntradaComodin A={A} onOpen={goComodin} mini />}
       {trofeos?.[me.name] && <TrofeosHoy d={trofeos[me.name]} onOpen={goTrophies} />}
     </div>
   )

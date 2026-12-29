@@ -128,6 +128,7 @@ export default function Ranking({ A, me, onGala, trofeos, goWall, pausa }) {
         <p>+2 por cada juego jugado · Trivial diario, 3 preguntas en 1 minuto: +2 por acierto · si no juegas, 0.</p>
         <p>Se juega hasta las 21:00. El ranking se actualiza a las 12:00, 16:00 y 18:00, y el podio del día se destapa a las 22:00, cuando se abre el día siguiente.</p>
         <p>Cuenta tu mejor intento de los 3. La partida de prueba no cuenta.</p>
+        {b.comodines?.length > 0 && <><h3>Comodines</h3>{b.comodines.map((x) => <p key={`${x.name}${x.day}${x.title}`}>🃏 {x.name}: +{x.points} · {x.recupera ? 'recupera' : 'mejora'} {x.title}, del {fmtShort(x.day)}</p>)}</>}
         {b.bonuses.length > 0 && <><h3>Puntos extra</h3>{b.bonuses.map((x, i) => <p key={i}>{x.name}: {x.points > 0 ? '+' : ''}{x.points} · {x.reason}</p>)}</>}
       </div>
     </div>

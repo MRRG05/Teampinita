@@ -5,7 +5,7 @@ import { gameFor } from '../games'
 import { Avatar, faceSrc } from '../caras'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
-import { dayPodium, leaguePodium, listNames, moves } from '../liga'
+import { comodinesDe, dayPodium, leaguePodium, listNames, moves } from '../liga'
 import { fmtDay, MEDALS } from '../util'
 import { FraseAutores, fraseDe } from './Frase'
 import './gala.css'
@@ -110,6 +110,7 @@ function League({ b, me, final, close, goFrase }) {
   const top = list.slice(0, 5).filter((p) => p.total > 0), rows = top.concat(my && !top.includes(my) ? [my] : []), gap = fifth ? fifth.total - (my?.total || 0) : 0
   const best = (slot) => day.results.filter((r) => (slot === 1 ? r.played && r.rank === 1 : r.played2 && r.rank2 === 1)).map((r) => r.name)
   const facts = [1, 2].map((s) => { const key = s === 1 ? day.game_key : day.game2_key, w = key && best(s); return w?.length ? { icon: gameFor(key, s)?.icon, t: s === 1 ? day.title : day.title2, w } : null }).filter(Boolean)
+  const comodines = comodinesDe(b, day)
   const full = (day.trivia || []).length ? day.results.filter((r) => r.q_pts === 2 * day.trivia.length).map((r) => r.name) : []
   return (
     <div className="gl-liga">
@@ -125,6 +126,7 @@ function League({ b, me, final, close, goFrase }) {
       <div className="gl-facts">
         {facts.map((f) => <p key={f.t}>{f.icon} <b>{listNames(f.w)}</b> {f.w.length > 1 ? 'ganan' : 'gana'} en {f.t}</p>)}
         {full.length > 0 && <p>🧠 Trivial perfecto: <b>{listNames(full)}</b></p>}
+        {comodines.map((x) => <p key={`${x.name}${x.day}`}>🃏 Comodín de <b>{x.name}</b>: +{x.points} en {x.title}</p>)}
       </div>
       <button className="r2-play cv-play" onClick={goFrase || close}><span className="r2-shine" />{final ? '¡Feliz año, piñitas!' : goFrase ? '¿Quién escribió cada frase?' : 'Vamos con el juego de hoy'}</button>
     </div>

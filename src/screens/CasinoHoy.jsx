@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { acabadas, meToca, retosAj } from '../ajedrez'
 import { BROMA, contestados, corto, marcar, meRetan, quien, vistos } from '../casino'
 import { Avatar } from '../caras'
 import { setLooks } from '../looks'
@@ -11,8 +12,8 @@ export const Pin = ({ n, sign = false }) => <span className="pin-n"><img src={PI
 // Estado del casino para toda la app. Si no está encendido (o el servidor aún no lo conoce), se queda en null y no sale nada.
 export function useCasino(A, key) {
   const [data, setData] = useState(null)
-  const load = useCallback((edad) => (A ? Promise.all([A.casino(edad), A.quien(edad).catch(() => null)]).then(([d, q]) => {
-    const on = d?.on ? { ...d, quien: q, offset: new Date(d.now) - Date.now() } : null
+  const load = useCallback((edad) => (A ? Promise.all([A.casino(edad), A.quien(edad).catch(() => null), A.ajedrez ? A.ajedrez(edad).catch(() => null) : null]).then(([d, q, aj]) => {
+    const on = d?.on ? { ...d, quien: q, ajedrez: aj?.on ? aj : null, offset: new Date(d.now) - Date.now() } : null
     setLooks(on?.looks); setData(on); return on
   }).catch(() => null) : Promise.resolve(null)), [A])
   useEffect(() => { setData(null); setLooks(null) }, [A])
@@ -31,14 +32,18 @@ export const sinCobrar = (d, me) => d.mesas.find((m) => m.done && m.bets.some((b
 // «¿Quién es más probable que…?»: sin votar hoy, o con un resultado que aún no he visto
 export const sinVotar = (d) => !!d.quien?.hoy && !d.quien.hoy.yo
 export const quienNuevo = (d, me) => !!d.quien?.res?.top.length && vistos(me.id).quien !== d.quien.res.day
-export const casinoDot = (d, me) => !!d && (sinVotar(d) || quienNuevo(d, me) || meRetan(d, me).length > 0 || contestados(d, me).length > 0 || !!sinCobrar(d, me))
+// Ajedrez: me retan, me toca mover o ha acabado una partida sin que yo la viera
+export const pideAj = (d, me) => retosAj(d, me).length + meToca(d, me).length + acabadas(d, me).length > 0
+export const casinoDot = (d, me) => !!d && (sinVotar(d) || quienNuevo(d, me) || meRetan(d, me).length > 0 || contestados(d, me).length > 0 || pideAj(d, me) || !!sinCobrar(d, me))
 
 // Resumen en "Hoy"
 export function CasinoHoy({ d, me, onOpen }) {
-  const r = meRetan(d, me)[0], c = contestados(d, me).length, m = sinCobrar(d, me), n = d.mias.length
+  const r = meRetan(d, me)[0], c = contestados(d, me).length, m = sinCobrar(d, me), n = d.mias.length, ra = retosAj(d, me)[0], ta = meToca(d, me)[0]
   const left = d.next && new Date(d.next.closes_at) - Date.now() - d.offset
   const vivas = d.mesas.filter((x) => !x.done).flatMap((x) => x.bets).filter((b) => b.who === me.id).length
   const say = r ? ['⚔️', `${corto(quien(d, r.a).name)} te reta`, `Se juega ${r.stake} piñitas contigo`]
+    : ra ? ['♟️', `${corto(quien(d, ra.a).name)} te reta al ajedrez`, ra.stake ? `Se juega ${ra.stake} piñitas contigo` : 'Sin piñitas, por la honra']
+    : ta ? ['♟️', `Te toca mover contra ${corto(quien(d, ta.a === me.id ? ta.b : ta.a).name)}`, `Te quedan ${fmtLeft(new Date(ta.hasta) - Date.now() - d.offset)}`]
     : c ? ['⚔️', c > 1 ? `Te han contestado a ${c} retos` : 'Te han contestado a un reto', 'Entra a ver quién gana']
       : m ? ['💰', 'Ya se han pagado las apuestas', 'Mira si te has forrado o arruinado']
         : d.traga && !vistos(me.id).traga ? ['🎰', '¡Ya está la tragaperras!', d.rasca > 0 ? 'Y tienes boletos de rasca y gana gratis' : 'Tres piñas pagan 50 veces lo apostado']

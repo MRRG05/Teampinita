@@ -100,7 +100,7 @@ export function drawChar(ctx, who, x, y, t, st = {}) {
 // La plaza: un pergamino dorado con alitas, cara de pilla y sello rojo
 export function drawPlaza(ctx, x, y, t, s = 1, happy = false) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s)
-  const f = Math.sin(t * 18)
+  const f = Math.sin(t * 9)
   // alas
   ctx.fillStyle = '#fff'
   for (const side of [-1, 1]) {
@@ -109,8 +109,8 @@ export function drawPlaza(ctx, x, y, t, s = 1, happy = false) {
     ctx.strokeStyle = '#d9e4f2'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(side * 3, -5); ctx.lineTo(side * 15, -8); ctx.stroke()
     ctx.restore()
   }
-  ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 14
-  ctx.fillStyle = '#fff1c4'; rr(ctx, -15, -11, 30, 22, 3); ctx.fill(); ctx.shadowBlur = 0
+  const halo = ctx.createRadialGradient(0, 0, 8, 0, 0, 34); halo.addColorStop(0, 'rgba(255,214,80,.55)'); halo.addColorStop(1, 'rgba(255,214,80,0)'); ctx.fillStyle = halo; ctx.fillRect(-34, -34, 68, 68) // halo dibujado: shadowBlur parpadea en Android
+  ctx.fillStyle = '#fff1c4'; rr(ctx, -15, -11, 30, 22, 3); ctx.fill()
   ell(ctx, -15, 0, 3.5, 11.5, '#e8c77a'); ell(ctx, 15, 0, 3.5, 11.5, '#e8c77a')
   ctx.fillStyle = '#7a5a1a'; ctx.font = 'bold 6.5px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('PLAZA', 0, -6)
   ell(ctx, -5, 2, 1.6, 2, '#2a1a10'); ell(ctx, 5, 2, 1.6, 2, '#2a1a10')
@@ -157,7 +157,7 @@ export function drawEnemy(ctx, e, t) {
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-8, -6); ctx.lineTo(-4, 0); ctx.lineTo(-8, 6); ctx.closePath(); ctx.fill()
     ctx.strokeStyle = '#9aa'; ctx.lineWidth = 0.8; ctx.stroke(); line(ctx, -5, -1, 4, 0, '#36c', 0.8)
   } else { // volador: BOJA o una fecha de historia con alas de murciélago
-    const f = Math.sin(t * 16 + e.ph)
+    const f = Math.sin(t * 9 + e.ph)
     ctx.fillStyle = e.c || '#3a2d5a'
     for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 9, -12); ctx.quadraticCurveTo(s * 20, -22 - f * 8, s * 26, -10 - f * 10); ctx.quadraticCurveTo(s * 20, -10, s * 18, -6); ctx.quadraticCurveTo(s * 14, -9, s * 9, -6); ctx.fill() }
     ctx.fillStyle = e.paper || '#f6ecd2'; rr(ctx, -12, -19, 24, 16, 3); ctx.fill()
@@ -192,7 +192,7 @@ const suelo = []
 export function drawSolid(ctx, s, t, ph) {
   const T = 32
   if (s.k === 'ground') {
-    const top = ['#f2c14e', '#cbb89a', '#f4f8ff'][s.ph]
+    const top = ['#f2c14e', '#cbb89a', '#f4f8ff', '#c9d4dc', '#e8d9c0'][s.ph]
     ctx.save(); ctx.translate(s.x, s.y); ctx.fillStyle = suelo[s.ph] ||= plazaSuelo(ctx, s.ph); ctx.fillRect(0, 0, s.w, 260); ctx.restore()
     ctx.fillStyle = top; ctx.fillRect(s.x, s.y, s.w, 9)
     if (s.ph === 2) { ctx.fillStyle = '#fff'; for (let x = s.x; x < s.x + s.w; x += 12) { ctx.beginPath(); ctx.arc(x + 6, s.y + 9, 5, 0, Math.PI); ctx.fill() } }
@@ -205,8 +205,9 @@ export function drawSolid(ctx, s, t, ph) {
       ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(s.x + off * 2 + 4, y + 2.5, s.w - 8, 1.5)
     }
   } else if (s.k === 'plat') {
-    ctx.fillStyle = ['#9b5d2e', '#a99c86', '#6a5a8a'][s.ph]; rr(ctx, s.x, s.y, s.w, 12, 4); ctx.fill()
-    ctx.fillStyle = ['#c98a4e', '#d8cdb6', '#e9f0ff'][s.ph]; rr(ctx, s.x, s.y, s.w, 4.5, 3); ctx.fill()
+    ctx.fillStyle = ['#9b5d2e', '#a99c86', '#6a5a8a', '#4a5a6a', '#2a160c'][s.ph]; rr(ctx, s.x, s.y, s.w, 12, 4); ctx.fill()
+    ctx.fillStyle = ['#c98a4e', '#d8cdb6', '#e9f0ff', '#d8e4ec', '#e0b070'][s.ph]; rr(ctx, s.x, s.y, s.w, 4.5, 3); ctx.fill()
+    if (s.mv) { ctx.fillStyle = '#333'; for (const u of [8, s.w - 8]) { ctx.beginPath(); ctx.arc(s.x + u, s.y + 14, 3.5, 0, TAU); ctx.fill() } if (s.ph === 3) { ctx.fillStyle = '#f3e3b8'; for (let q = 0; q < 3; q++) ctx.fillRect(s.x + 6 + q * (s.w - 12) / 3, s.y - 6 - (q % 2) * 2, (s.w - 12) / 3 - 3, 6 + (q % 2) * 2) } }
   } else if (s.k === 'q' || s.k === 'brick') {
     const b = s.bump > 0 ? -Math.sin((1 - s.bump / 0.18) * Math.PI) * 7 : 0
     ctx.save(); ctx.translate(0, b)
@@ -234,22 +235,21 @@ function layer(ctx, W, camX, f, w, fn) {
 }
 export function drawBg(ctx, W, H, ph, camX, t, gy, sc, stars) {
   const bg = plazaBg(ctx, W, H, gy, sc, ph, camX), base = gy + 4
-  ctx.fillStyle = ['#8a4550', '#4a2850', '#0c1236'][ph]; ctx.fillRect(0, gy, W, H - gy) // lo que asoma por los huecos del suelo
+  ctx.fillStyle = ['#8a4550', '#4a2850', '#0c1236', '#4a5a62', '#2a1a14'][ph]; ctx.fillRect(0, gy, W, H - gy) // lo que asoma por los huecos del suelo
   bg.sky()
-  if (ph) { for (const s of stars) { ctx.globalAlpha = ph === 1 ? s.a * 0.5 : s.a * (0.6 + 0.4 * Math.sin(t * 2 + s.x * 30)); ctx.fillStyle = '#fff'; ctx.fillRect(s.x * W, s.y * gy * (ph === 1 ? 0.5 : 1), s.s, s.s) } ctx.globalAlpha = 1 }
+  if (ph === 1 || ph === 2) { for (const s of stars) { ctx.globalAlpha = ph === 1 ? s.a * 0.5 : s.a * (0.6 + 0.4 * Math.sin(t * 2 + s.x * 30)); ctx.fillStyle = '#fff'; ctx.fillRect(s.x * W, s.y * gy * (ph === 1 ? 0.5 : 1), s.s, s.s) } ctx.globalAlpha = 1 }
   skyDecor(ctx, W, gy, ph, camX, t, sc)
   bg.land()
   if (ph === 2) layer(ctx, W, camX, 0.6, 180 * sc, (x, i) => { // guirnaldas de luces
     ctx.strokeStyle = '#0d1230'; ctx.lineWidth = 3 * sc; ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x, base - 160 * sc); ctx.stroke()
     ctx.lineWidth = 1.2 * sc; ctx.beginPath(); ctx.moveTo(x, base - 155 * sc); ctx.quadraticCurveTo(x + 90 * sc, base - 110 * sc, x + 180 * sc, base - 155 * sc); ctx.stroke()
-    for (let k = 1; k < 9; k++) { const u = k / 9, px = x + 180 * sc * u, py = base - 155 * sc + (1 - Math.pow(2 * u - 1, 2)) * 22 * sc, c = (k + i + Math.floor(t * 3)) % 4; circle(ctx, px, py + 3 * sc, 7 * sc, ['rgba(255,90,110,.25)', 'rgba(255,224,102,.25)', 'rgba(125,255,176,.25)', 'rgba(127,211,255,.25)'][c]); circle(ctx, px, py + 3 * sc, 3 * sc, ['#ff5a6e', '#ffe066', '#7dffb0', '#7fd3ff'][c]) }
+    for (let k = 1; k < 9; k++) { const u = k / 9, px = x + 180 * sc * u, py = base - 155 * sc + (1 - Math.pow(2 * u - 1, 2)) * 22 * sc, c = (k + i) % 4; circle(ctx, px, py + 3 * sc, 7 * sc, ['rgba(255,90,110,.25)', 'rgba(255,224,102,.25)', 'rgba(125,255,176,.25)', 'rgba(127,211,255,.25)'][c]); circle(ctx, px, py + 3 * sc, 3 * sc, ['#ff5a6e', '#ffe066', '#7dffb0', '#7fd3ff'][c]) }
   })
 }
 
 // Meta de cada nivel: el "castillo" donde se esconde la plaza
-export function drawCastle(ctx, x, lvl, t, open) {
-  const name = ['JUNTA', 'TRIBUNAL', 'LA PLAZA'][lvl]
-  const wall = ['#f6efe0', '#e3d3b5', '#f7e9b0'][lvl], dark = ['#d9c9a8', '#bba88a', '#e0c66a'][lvl]
+export function drawCastle(ctx, x, lvl, t, open, name = ['JUNTA', 'TRIBUNAL', 'LA PLAZA'][lvl] || 'META') {
+  const wall = ['#f6efe0', '#e3d3b5', '#f7e9b0', '#eef3ef', '#e3c49a'][lvl], dark = ['#d9c9a8', '#bba88a', '#e0c66a', '#c9d4cc', '#b8905e'][lvl]
   ctx.save(); ctx.translate(x, 0)
   ctx.fillStyle = wall; ctx.fillRect(0, -128, 160, 128)
   for (let i = 0; i < 8; i++) ctx.fillRect(i * 20 + 2, -140, 14, 12)
@@ -259,7 +259,7 @@ export function drawCastle(ctx, x, lvl, t, open) {
   if (open) { ctx.fillStyle = 'rgba(255,220,120,.85)'; ctx.beginPath(); ctx.moveTo(58, 0); ctx.lineTo(58, -44); ctx.arc(80, -44, 22, Math.PI, 0); ctx.lineTo(102, 0); ctx.fill() }
   for (let i = 0; i < 12; i++) { // guirnalda con luces bajo las almenas
     const x = 6 + i * 13.5, y = -122 + Math.sin(i * 1.3) * 1.5
-    circle(ctx, x, y, 6, '#2a7a3e'); circle(ctx, x + 3, y + 4, 2.2, ['#ff5a6e', '#ffe066', '#7fd3ff'][(i + Math.floor(t * 3)) % 3])
+    circle(ctx, x, y, 6, '#2a7a3e'); circle(ctx, x + 3, y + 4, 2.2, ['#ff5a6e', '#ffe066', '#7fd3ff'][(i) % 3])
   }
   ctx.strokeStyle = '#2a7a3e'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(80, -72, 10, 0, TAU); ctx.stroke() // corona navideña
   circle(ctx, 80, -62, 3, '#d7263d')
@@ -298,7 +298,7 @@ function skyDecor(ctx, W, gy, ph, camX, t, sc) {
       ctx.strokeStyle = 'rgba(120,70,40,.5)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 115 * sc, y + 36 * sc, x + 230 * sc, y); ctx.stroke()
       for (let k = 1; k < 10; k++) {
         const u = k / 10, px = x + 230 * sc * u, py = y + (1 - Math.pow(2 * u - 1, 2)) * 18 * sc
-        const on = (k + i + Math.floor(t * 4)) % 3 !== 0
+        const on = (k + i) % 3 !== 0
         circle(ctx, px, py + 4 * sc, (on ? 3.2 : 2.4) * sc, on ? '#fff3b0' : '#e0b060')
       }
       const cx = x + 115 * sc, cy = y + 30 * sc // estrella central
@@ -345,7 +345,7 @@ export function drawProp(ctx, p, t) {
     ctx.fillStyle = '#fff'; ctx.font = 'bold 7px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.txt || 'OPOSICIONES →', 0, -42.5 - 12)
   } else if (k === 'antorcha') {
     ctx.fillStyle = '#5a4030'; ctx.fillRect(-2, -54, 4, 54); ctx.fillStyle = '#7a5a3a'; rr(ctx, -5, -60, 10, 8, 2); ctx.fill()
-    const f = Math.sin(t * 20 + p.x) * 2
+    const f = Math.sin(t * 7 + p.x) * 2
     ctx.fillStyle = 'rgba(255,170,60,.25)'; ctx.beginPath(); ctx.arc(0, -68, 20, 0, TAU); ctx.fill()
     ctx.fillStyle = '#ff8a1f'; ctx.beginPath(); ctx.moveTo(-6, -60); ctx.quadraticCurveTo(-6 + f, -74, 0, -82 + f); ctx.quadraticCurveTo(6 - f, -72, 6, -60); ctx.fill()
     ctx.fillStyle = '#ffe066'; ctx.beginPath(); ctx.moveTo(-3, -60); ctx.quadraticCurveTo(-2, -68, 0, -73 - f); ctx.quadraticCurveTo(3, -67, 3, -60); ctx.fill()
@@ -365,7 +365,7 @@ export function drawProp(ctx, p, t) {
   } else if (k === 'arbolito') { // árbol de Navidad con luces
     ctx.fillStyle = '#6b4a2a'; ctx.fillRect(-3, -8, 6, 8)
     for (let i = 0; i < 3; i++) { ctx.fillStyle = ['#1f6b3a', '#24804a', '#2a9455'][i]; ctx.beginPath(); ctx.moveTo(0, -60 + i * 14); ctx.lineTo(-20 + i * 3, -14 - (2 - i) * 12 + 4); ctx.lineTo(20 - i * 3, -14 - (2 - i) * 12 + 4); ctx.fill() }
-    for (let i = 0; i < 7; i++) circle(ctx, Math.sin(i * 2.3) * (6 + i * 1.6), -50 + i * 6, 2, ['#ff5a6e', '#ffe066', '#7fd3ff'][(i + Math.floor(t * 3)) % 3])
+    for (let i = 0; i < 7; i++) circle(ctx, Math.sin(i * 2.3) * (6 + i * 1.6), -50 + i * 6, 2, ['#ff5a6e', '#ffe066', '#7fd3ff'][(i) % 3])
     ctx.fillStyle = '#ffe066'; ctx.beginPath(); for (let k2 = 0; k2 < 10; k2++) { const r = k2 % 2 ? 2.5 : 6, a = -Math.PI / 2 + k2 * Math.PI / 5; ctx.lineTo(Math.cos(a) * r, -62 + Math.sin(a) * r) } ctx.fill()
     ctx.fillStyle = '#fff'; ell(ctx, -16, -14, 6, 2.5, '#fff'); ell(ctx, 14, -26, 5, 2, '#fff')
   } else if (k === 'muneco') { // muñeco de nieve con gorro de elfo
@@ -377,6 +377,31 @@ export function drawProp(ctx, p, t) {
   } else if (k === 'regalos') {
     const box = (x, w, h, c, r) => { ctx.fillStyle = c; ctx.fillRect(x, -h, w, h); ctx.fillStyle = r; ctx.fillRect(x + w / 2 - 1.5, -h, 3, h); ctx.fillRect(x, -h * 0.55, w, 3); circle(ctx, x + w / 2 - 3, -h - 2, 3, r); circle(ctx, x + w / 2 + 3, -h - 2, 3, r) }
     box(-18, 16, 14, '#7fd3ff', '#d7263d'); box(-2, 18, 20, '#ff5a6e', '#ffe066'); box(-10, 12, 10, '#7dffb0', '#b06bff')
+  } else if (k === 'archivador') { // archivador metálico con un cajón abierto
+    ctx.fillStyle = '#8a98a6'; ctx.fillRect(-12, -52, 24, 52); ctx.fillStyle = '#a8b6c2'; for (let i = 0; i < 3; i++) ctx.fillRect(-10, -50 + i * 17, 20, 14)
+    ctx.fillStyle = '#5a6672'; for (let i = 0; i < 3; i++) ctx.fillRect(-4, -44 + i * 17, 8, 2)
+    ctx.fillStyle = '#f3e3b8'; ctx.fillRect(-9, -60, 18, 8); ctx.fillStyle = '#1f8a4c'; ctx.fillRect(-9, -60, 4, 8)
+  } else if (k === 'fuente') { // fuente de agua de oficina
+    ctx.fillStyle = '#d8dee4'; ctx.fillRect(-9, -34, 18, 34); ctx.fillStyle = 'rgba(127,200,255,.75)'; rr(ctx, -8, -56, 16, 22, 5); ctx.fill()
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(-5, -53, 3, 15); circle(ctx, -3, -40 - ((t * 0.7 + p.x) % 1) * 12, 1.4, 'rgba(255,255,255,.8)')
+    ctx.fillStyle = '#3f7fb5'; ctx.fillRect(-3, -28, 6, 4)
+  } else if (k === 'turno') { // dispensador de turnos
+    ctx.fillStyle = '#555'; ctx.fillRect(-2, -40, 4, 40); ctx.fillStyle = '#d7263d'; rr(ctx, -10, -58, 20, 20, 4); ctx.fill()
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 6px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('TURNO', 0, -52); ctx.fillText('047', 0, -44)
+    ctx.fillStyle = '#fff'; ctx.fillRect(-4, -38, 8, 6 + Math.sin(t * 2 + p.x) * 1.5)
+  } else if (k === 'globo') { // bola del mundo antigua
+    ctx.fillStyle = '#6b3f22'; ctx.fillRect(-2, -22, 4, 22); ctx.fillRect(-12, -3, 24, 3)
+    circle(ctx, 0, -38, 15, '#d9c08a'); ctx.fillStyle = '#8a6a3a'; ctx.beginPath(); ctx.ellipse(-4 + Math.sin(t * 0.5) * 3, -40, 6, 8, 0.3, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(6, -33, 4, 5, 0, 0, TAU); ctx.fill()
+    ctx.strokeStyle = '#c9952e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -38, 17, -1.3, 2.2); ctx.stroke()
+  } else if (k === 'atril') { // atril con un códice abierto
+    ctx.fillStyle = '#5a3420'; ctx.fillRect(-2, -36, 4, 36); ctx.fillRect(-10, -3, 20, 3)
+    ctx.save(); ctx.translate(0, -40); ctx.rotate(-0.25); ctx.fillStyle = '#7a1a1a'; ctx.fillRect(-16, -2, 32, 5); ctx.fillStyle = '#f6ecd2'; ctx.fillRect(-15, -5, 14, 5); ctx.fillRect(1, -5, 14, 5); ctx.restore()
+  } else if (k === 'legajos') { // cajas de legajos
+    for (const [x, y, w] of [[-16, 0, 20], [4, 0, 18], [-8, -14, 20]]) { ctx.fillStyle = '#c9a46a'; ctx.fillRect(x, y - 14, w, 14); ctx.fillStyle = '#f6ecd2'; ctx.fillRect(x + 4, y - 10, w - 8, 5); ctx.fillStyle = '#7a1a1a'; ctx.fillRect(x + 5, y - 9, w - 10, 1.2) }
+  } else if (k === 'lampara') { // lámpara de pie
+    ctx.fillStyle = '#3a2a1a'; ctx.fillRect(-1.5, -70, 3, 70); ctx.fillRect(-9, -3, 18, 3)
+    ctx.fillStyle = 'rgba(255,220,150,.2)'; ctx.beginPath(); ctx.arc(0, -76, 24, 0, TAU); ctx.fill()
+    ctx.fillStyle = '#c9952e'; ctx.beginPath(); ctx.moveTo(-10, -70); ctx.lineTo(10, -70); ctx.lineTo(6, -84); ctx.lineTo(-6, -84); ctx.fill()
   }
   ctx.restore()
 }
@@ -391,4 +416,116 @@ export function plazaIcon() {
     ICON = c.toDataURL()
   } catch { ICON = '' }
   return ICON
+}
+
+// El becario (secuaz del malo misterioso): elfo verde de media jornada, gorro rojo y su acreditación.
+// (x, y) = pies; st: { face, mood: 'angry'|'dizzy'|'cry'|'smug', windup, t }
+export function drawBecario(ctx, x, y, t, st = {}) {
+  const f = st.face || -1, mood = st.mood || 'smug'
+  ctx.save(); ctx.translate(x, y)
+  if (st.windup) ctx.translate(Math.sin(t * 22) * 2, 0)
+  ctx.scale(-f, 1) // dibujado mirando a la izquierda
+  const run = st.run ? Math.sin(t * 16) : 0
+  // piernas y zapatos con cascabel
+  for (const [s, a] of [[-1, run], [1, -run]]) { line(ctx, s * 7, -18, s * 7 + a * 8, -3, '#1d3f50', 7); ell(ctx, s * 7 + a * 8 - 4, -2, 7, 3.5, '#6d1220'); circle(ctx, s * 7 + a * 8 - 10, -5, 2, '#c9952e') }
+  // abrigo
+  ctx.fillStyle = '#12283a'; ctx.beginPath(); ctx.moveTo(-15, -46); ctx.quadraticCurveTo(-24, -30, -21, -14); ctx.lineTo(21, -14); ctx.quadraticCurveTo(24, -30, 15, -46); ctx.closePath(); ctx.fill()
+  ctx.fillStyle = '#2a5568'; ctx.fillRect(-2, -46, 4, 32)
+  ctx.fillStyle = '#2d0c14'; ctx.fillRect(-19, -22, 38, 5); ctx.fillStyle = '#8a6a24'; ctx.fillRect(-3.5, -23, 7, 7)
+  // acreditación de BECARIO
+  line(ctx, -7, -46, -2, -32, '#c81d2e', 1.4); line(ctx, 7, -46, 2, -32, '#c81d2e', 1.4)
+  ctx.fillStyle = '#fff'; rr(ctx, -8, -33, 16, 10, 2); ctx.fill()
+  ctx.fillStyle = '#123'; ctx.font = 'bold 3.6px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('BECARIO', 0, -29.5); ctx.fillStyle = '#c81d2e'; ctx.fillText('½ JORNADA', 0, -25.5)
+  // brazo con el taco de fotocopias
+  const arm = st.throwing ? -1.6 : -0.3 + Math.sin(t * 3) * 0.15
+  ctx.save(); ctx.translate(-14, -42); ctx.rotate(arm); line(ctx, 0, 0, 0, 14, '#12283a', 6); circle(ctx, 0, 16, 3.5, '#4f8a68')
+  ctx.fillStyle = '#fff'; ctx.fillRect(-7, 14, 12, 8); ctx.strokeStyle = '#aab'; ctx.lineWidth = 0.6; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-7, 16 + i * 2); ctx.lineTo(5, 16 + i * 2); ctx.stroke() }
+  ctx.restore()
+  line(ctx, 14, -42, 17, -27, '#12283a', 6); circle(ctx, 17, -25, 3.5, '#4f8a68')
+  // cabeza: orejas puntiagudas y cara verde
+  const hy = -64 + Math.sin(t * 2.1) * 1
+  ctx.fillStyle = '#3d7558'
+  for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(d * 15, hy - 4); ctx.quadraticCurveTo(d * 27, hy - 15, d * 33, hy - 12 + (mood === 'dizzy' ? 5 : 0)); ctx.quadraticCurveTo(d * 27, hy + 1, d * 15, hy + 5); ctx.fill() }
+  ell(ctx, 0, hy, 19, 17, '#4f8a68'); ell(ctx, -5, hy - 6, 9, 6, 'rgba(255,255,255,.12)')
+  // gorro rojo con banda y pompón dorado
+  const pt = Math.sin(t * 2.3) * 2
+  ctx.fillStyle = '#b3263a'; ctx.beginPath(); ctx.moveTo(-20, hy - 8); ctx.quadraticCurveTo(-14, hy - 36, 4, hy - 42); ctx.quadraticCurveTo(19, hy - 43, 26, hy - 28 + pt); ctx.quadraticCurveTo(16, hy - 33, 12, hy - 28); ctx.quadraticCurveTo(19, hy - 18, 20, hy - 8); ctx.closePath(); ctx.fill()
+  ctx.fillStyle = '#7f8fb8'; rr(ctx, -22, hy - 13, 44, 8, 4); ctx.fill()
+  circle(ctx, 27, -24 + hy + pt - 4 + 0, 3.2, '#c9952e')
+  // ojos
+  if (mood === 'dizzy') {
+    for (const d of [-1, 1]) { ctx.strokeStyle = '#0a0a12'; ctx.lineWidth = 1.4; ctx.beginPath(); for (let a = 0; a < 12; a += 0.4) ctx.lineTo(d * 7 + Math.cos(a + t * 8) * a * 0.45, hy + 1 + Math.sin(a + t * 8) * a * 0.45); ctx.stroke() }
+    for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; ctx.fillStyle = '#ffe066'; ctx.font = '8px system-ui'; ctx.textAlign = 'center'; ctx.fillText('★', Math.cos(a) * 20, hy - 30 + Math.sin(a) * 4) }
+  } else {
+    for (const d of [-1, 1]) { ell(ctx, d * 7, hy + 1, 5, 6, '#fffdf2'); circle(ctx, d * 7 - 1.5, hy + 2, 2.2, '#0a0a12'); circle(ctx, d * 7 - 0.6, hy + 1, 0.8, '#fff') }
+    if (mood === 'angry') { line(ctx, -12, hy - 7, -3, hy - 4, '#12271f', 2); line(ctx, 12, hy - 7, 3, hy - 4, '#12271f', 2) }
+    if (mood === 'cry') for (const d of [-1, 1]) { const k = (t * 1.5) % 1; ell(ctx, d * 9, hy + 6 + k * 10, 1.6, 2.4, '#8fd3ff') }
+  }
+  ell(ctx, 0, hy + 5, 3, 2.4, '#5f9a78')
+  // boca
+  if (mood === 'cry' || mood === 'dizzy') { ctx.strokeStyle = '#0a1410'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, hy + 13, 4, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke() }
+  else if (mood === 'angry') { ell(ctx, 0, hy + 11, 4, 2.6, '#0a1410'); ctx.fillStyle = '#fff'; ctx.fillRect(-3, hy + 9, 6, 1.2) }
+  else { ctx.strokeStyle = '#0a1410'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-5, hy + 10); ctx.quadraticCurveTo(1, hy + 14, 6, hy + 9); ctx.stroke() }
+  ctx.restore()
+  if (st.windup) { ctx.fillStyle = '#ff3b5c'; ctx.font = 'bold 22px system-ui'; ctx.textAlign = 'center'; ctx.fillText('!', x, y - 118) }
+}
+
+// Jaula colgante donde el becario tiene encerrada la plaza
+export function drawCage(ctx, x, y, t, open = 0) {
+  line(ctx, x, y - 34, x, y - 300, '#6b6b7a', 1.5)
+  ctx.strokeStyle = '#c9a23a'; ctx.lineWidth = 2
+  ctx.beginPath(); ctx.ellipse(x, y - 26, 26, 8, 0, Math.PI, 0); ctx.stroke()
+  for (let i = -2; i <= 2; i++) { if (open && i > 0) continue; ctx.beginPath(); ctx.moveTo(x + i * 11, y - 28 + Math.abs(i) * 1.5); ctx.lineTo(x + i * 11, y + 24); ctx.stroke() }
+  ctx.fillStyle = '#9a7a22'; rr(ctx, x - 28, y + 22, 56, 6, 3); ctx.fill()
+  if (open) { ctx.save(); ctx.translate(x + 26, y + 24); ctx.rotate(-open * 1.6); for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.moveTo(-i * 11 - 4, 0); ctx.lineTo(-i * 11 - 4, -50); ctx.stroke() } ctx.restore() }
+}
+
+// Onda de choque del salto del becario
+export function drawWave(ctx, x, t) {
+  ctx.fillStyle = 'rgba(255,255,255,.85)'
+  ctx.beginPath(); ctx.moveTo(x - 14, 0); ctx.quadraticCurveTo(x, -26 - Math.sin(t * 10) * 3, x + 14, 0); ctx.fill()
+  ctx.fillStyle = 'rgba(127,211,255,.5)'; ctx.beginPath(); ctx.moveTo(x - 20, 0); ctx.quadraticCurveTo(x, -14, x + 20, 0); ctx.fill()
+}
+
+// Sello gigante de la Junta: baja de golpe. (x = centro, y = borde de abajo del sello)
+export function drawSello(ctx, x, y, t, warn) {
+  ctx.save(); ctx.translate(x + (warn ? Math.sin(t * 22) * 1.8 : 0), y)
+  line(ctx, 0, -60, 0, -420, '#6b6b7a', 3)
+  ctx.fillStyle = '#7a4a2a'; rr(ctx, -9, -64, 18, 26, 6); ctx.fill(); circle(ctx, 0, -66, 11, '#8f5a34'); circle(ctx, -3, -69, 4, 'rgba(255,255,255,.2)')
+  ctx.fillStyle = '#5a3420'; ctx.fillRect(-26, -40, 52, 26); ctx.fillStyle = '#7a4a2a'; ctx.fillRect(-26, -40, 52, 5)
+  ctx.fillStyle = '#c81d2e'; ctx.fillRect(-28, -14, 56, 14); ctx.fillStyle = '#ff6b6b'; ctx.fillRect(-28, -14, 56, 3)
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 8px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('DENEGADO', 0, -27)
+  if (warn) { ctx.fillStyle = '#ff3b5c'; ctx.font = 'bold 16px system-ui'; ctx.fillText('!', 34, -40) }
+  ctx.restore()
+}
+export function drawSelloMark(ctx, x, a) {
+  ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#c81d2e'; ctx.lineWidth = 2; ctx.strokeRect(x - 26, -7, 52, 6)
+  ctx.fillStyle = '#c81d2e'; ctx.font = 'bold 6px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('DENEGADO', x, -4); ctx.restore()
+}
+// Tomo enorme que cae de la estantería (x = centro, y = borde de abajo); sombra en el suelo mientras avisa
+export function drawTomo(ctx, x, y, t, c = '#7a1a1a') {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 9 + x) * 0.08)
+  ctx.fillStyle = c; rr(ctx, -20, -26, 40, 26, 3); ctx.fill(); ctx.fillStyle = '#f6ecd2'; ctx.fillRect(-17, -5, 34, 4)
+  ctx.fillStyle = '#c9952e'; ctx.fillRect(-20, -20, 40, 2); ctx.fillRect(-20, -10, 40, 2); ctx.font = 'bold 6px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('TOMO I', 0, -15)
+  ctx.restore()
+}
+export function drawShadow(ctx, x, w, a) { w = Math.max(1, w); ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.beginPath(); ctx.ellipse(x, -1, w, 4, 0, 0, TAU); ctx.fill() }
+// Fotocopia que cae planeando y grapa disparada por la grapadora
+export function drawPaper(ctx, x, y, t) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 6 + x) * 0.5)
+  ctx.fillStyle = '#fff'; ctx.fillRect(-9, -11, 18, 22); ctx.fillStyle = '#9aa'; for (let i = 0; i < 5; i++) ctx.fillRect(-6, -7 + i * 4, 12 - (i % 2) * 4, 1.2)
+  ctx.strokeStyle = '#ccd'; ctx.lineWidth = 0.8; ctx.strokeRect(-9, -11, 18, 22); ctx.restore()
+}
+export function drawStaple(ctx, x, y, d) {
+  ctx.strokeStyle = '#d8dee6'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - 7 * d, y - 4); ctx.lineTo(x + 6 * d, y - 4); ctx.lineTo(x + 6 * d, y + 4); ctx.lineTo(x - 7 * d, y + 4); ctx.stroke()
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 10 * d, y); ctx.lineTo(x - 22 * d, y); ctx.stroke()
+}
+// Carpeta de anillas que el becario se pone de casco
+export function drawHelmet(ctx, x, y, t, crack) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.12 + Math.sin(t * 3) * 0.04)
+  ctx.fillStyle = '#1f6bb5'; rr(ctx, -24, -10, 48, 14, 3); ctx.fill(); ctx.fillStyle = '#3f8ad5'; ctx.fillRect(-24, -10, 48, 4)
+  ctx.fillStyle = '#d8dee6'; for (const u of [-10, 0, 10]) { ctx.beginPath(); ctx.arc(u, -1, 2.4, 0, TAU); ctx.fill() }
+  ctx.fillStyle = '#fff'; ctx.fillRect(10, -7, 11, 7); ctx.fillStyle = '#123'; ctx.font = 'bold 4px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('EPI', 15.5, -3.5)
+  if (crack) { ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-14, -10); ctx.lineTo(-10, -3); ctx.lineTo(-14, 3); ctx.stroke() }
+  ctx.restore()
 }
