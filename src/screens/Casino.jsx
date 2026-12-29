@@ -10,7 +10,7 @@ import { acabadas, meToca, retosAj } from '../ajedrez'
 import { APUESTAS, TIENDA, cobra, contestados, corto, cuotaDuelo, decir, fmtCuota, marcar, meRetan, quien, vistos } from '../casino'
 import { ask, notify, useOcupado } from '../ui'
 import { robado } from '../robo'
-import { fmtLeft, fmtMsgTime, fmtShort, fmtTime } from '../util'
+import { fmtEse, fmtLeft, fmtMsgTime, fmtShort, fmtTime } from '../util'
 import { Pin, pideAj, sinCobrar } from './CasinoHoy'
 import Bote, { Campeon } from './Bote'
 import EnDirecto, { Emociones } from './EnDirecto'
@@ -209,7 +209,7 @@ function Apuestas({ A, me, d, reload }) {
       )}
       {d.mesas.map((m) => (m.done
         ? <Mesa key={m.day} d={d} m={m} me={me} title={`Así acabó la mesa del ${fmtShort(m.day)}`} />
-        : <Mesa key={m.day} d={d} m={m} me={me} title={new Date(m.reveal_at) > now ? 'En juego hoy' : 'Contando los puntos…'} hint={`Se pagan a las ${fmtTime(new Date(m.reveal_at).getTime() + 20 * 60000)}, cuando ya no queda nadie jugando.`} />))}
+        : <Mesa key={m.day} d={d} m={m} me={me} title={new Date(m.reveal_at) > now ? `En juego: ${fmtEse(m.day)}` : 'Contando los puntos…'} hint={`Se pagan el ${fmtEse(m.day)} a las ${fmtTime(new Date(m.reveal_at).getTime() + 20 * 60000)}, cuando ya no queda nadie jugando.`} />))}
       <div className="panel rules">
         <h3>¿Cómo va?</h3>
         <p>La cuota es lo que se multiplica: 10 piñitas a x4,5 son 45 si aciertas. Cambia según cómo le va a cada uno en la liga.</p>

@@ -4,7 +4,7 @@ import { BROMA, contestados, corto, marcar, meRetan, quien, vistos } from '../ca
 import { Avatar } from '../caras'
 import { setLooks } from '../looks'
 import { PINITA } from '../tiendaArt'
-import { fmtLeft } from '../util'
+import { fmtEse, fmtLeft } from '../util'
 import './casino.css'
 
 export const Pin = ({ n, sign = false }) => <span className="pin-n"><img src={PINITA} alt="" draggable={false} />{sign && n > 0 ? '+' : ''}{n.toLocaleString('es-ES')}</span>
@@ -52,7 +52,7 @@ export function CasinoHoy({ d, me, onOpen }) {
         : d.rasca > 0 && d.yo.saldo < 20 ? ['🎟️', '¿Sin blanca? Rasca gratis', d.rasca === 1 ? 'Te queda 1 boleto' : `Te quedan ${d.rasca} boletos`]
         : d.poker?.length ? ['🃏', d.poker.includes(me.id) ? 'Tienes sitio en la mesa de póker' : d.poker.length > 1 ? `Hay ${d.poker.length} jugando al póker` : `${corto(quien(d, d.poker[0]).name)} espera en la mesa de póker`, 'Entra y siéntate']
           : left > 0 ? ['🎰', n ? `Llevas ${n} ${n === 1 ? 'apuesta' : 'apuestas'} para el próximo día` : '¿Quién gana el próximo día? Apuesta', `La mesa cierra en ${fmtLeft(left)}`]
-          : vivas ? ['🤞', `Tienes ${vivas} ${vivas === 1 ? 'apuesta en juego' : 'apuestas en juego'}`, 'Se pagan esta noche'] : ['🎰', 'Casino Piñita', 'Ruleta, retos y tienda']
+          : vivas ? ['🤞', `Tienes ${vivas} ${vivas === 1 ? 'apuesta en juego' : 'apuestas en juego'}`, `Se pagan el ${fmtEse(d.mesas.find((x) => !x.done).day)}`] : ['🎰', 'Casino Piñita', 'Ruleta, retos y tienda']
   return (
     <button className="panel cs-hoy" onClick={onOpen}>
       <i>{say[0]}</i><span><b>{say[1]}</b><small>{say[2]}</small>{d.bote && <em className="bo-hoy">🔥 Bote de la ruleta: {d.bote.hay.toLocaleString('es-ES')}{d.bote.hay < d.bote.minimo ? ` de ${d.bote.minimo}` : ' y puede saltar'}</em>}</span><Pin n={d.yo.saldo} />
