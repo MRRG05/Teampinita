@@ -9,6 +9,7 @@ import { notify } from '../ui'
 import Carreras, { Cara, Mesa, Neto, Repeticion, Tele, nombreDe } from './Carreras'
 import { Fichas } from './Casino'
 import { Pin } from './CasinoHoy'
+import GpGuia from './GpGuia'
 import './granPremio.css'
 
 const hora = (t) => new Date(t).toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid', hour: 'numeric', minute: '2-digit' })
@@ -44,13 +45,15 @@ export default function GranPremio({ A, me, d, reload, setHold, saltar, inicial 
   const [ayer, setAyer] = useState(null), verAyer = async () => { sfx.tap(); try { const y = await A.granPremioDia(g.ayer); if (y) { setAyer(y); scrollTo({ top: 0 }) } } catch (e) { notify(e.message) } }
   const poner = async (n) => { try { const y = await A.pistaPoner(n); sfx.star(); setG({ ...y, off: new Date(y.now) - Date.now() }); await reload(); if (y.pista.va) setDentro(y.pista.va.slot) } catch (e) { notify(e.message) } }
   const A2 = useMemo(() => ({ carreras: async () => { const y = await pedir(); return carreraDe(y, new Date(y.now).getTime()) }, carrerasApostar: A.gpApostar }), [A, pedir])
+  const [guia, setGuia] = useState(() => !vistos(me.id).gpGuia) // la primera vez se explica cómo va
   if (!g) return <div className="cs-felt cr center"><p className="cs-ask">Preparando la pista…</p></div>
   const P = { g, t, d, me, A, pedir, reload }
   if (fase === 'directo') return <><Tira {...P} /><Carreras key={`${g.abre}${vez}`} A={A2} me={me} d={d} reload={reload} setHold={setHold} inicial={carreraDe(g, t)} saltar={saltar} /></>
   if (entro) return <><button className="gp-vuelve" onClick={() => { sfx.tap(); setDentro(null) }}>‹ Volver al Gran Premio</button><Carreras key={abierta.slot} A={A2} me={me} d={d} reload={reload} setHold={setHold} inicial={carreraDe(g, t)} saltar={saltar} /></>
   if (ayer) return <><button className="gp-vuelve" onClick={() => { sfx.tap(); setAyer(null) }}>‹ Volver al de hoy</button><Resumen {...P} g={ayer} pasado key={ayer.abre} /></>
   Object.assign(P, { verAyer, poner, abierta, entrar: () => { sfx.tap(); setDentro(abierta.slot) } })
-  return <>{abierta && <Pista {...P} />}{fase === 'antes' ? <Cartel {...P} /> : <Resumen {...P} key={g.abre} />}<Mundial {...P} /><Reglas /></>
+  return <>{abierta && <Pista {...P} />}{fase === 'antes' ? <Cartel {...P} /> : <Resumen {...P} key={g.abre} />}<Mundial {...P} /><Reglas onGuia={() => { sfx.tap(); setGuia(true) }} />
+    {guia && <GpGuia bote={fase === 'antes' ? g.bote.total : g.bote.sigue ?? g.bote.total} antes={fase === 'antes'} onClose={() => { marcar(me.id, 'gpGuia', 1); setGuia(false) }} />}</>
 }
 // La carrera que toca a esa hora, como la espera la pantalla de las carreras
 function carreraDe(g, t) {
@@ -196,8 +199,9 @@ function Mundial({ g, t, d, me }) {
     </div>
   )
 }
-const Reglas = () => (
+const Reglas = ({ onGuia }) => (
   <div className="panel rules"><h3>¿Cómo va?</h3>
+    <p><button className="link" onClick={onGuia}>Verlo en corto</button></p>
     <p>Un Gran Premio al día y se acabó: cinco carreras seguidas, una cada 3 minutos. Corréis los 14, siete en cada semifinal, y los {PASAN} primeros de cada una pasan a la final. Entre medias, dos de renos.</p>
     <p>Puedes apostar por adelantado durante el día o en directo, hasta 6 segundos antes de cada salida. Si no puedes estar, luego tienes las repeticiones, y no se te cuenta quién gana hasta que quieras.</p>
     <p>La final reparte puntos para el Mundial: {PUNTOS.join(', ')}. No tiene nada que ver con la liga de los juegos.</p>

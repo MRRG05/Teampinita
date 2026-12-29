@@ -22,6 +22,7 @@ import { PegatinasAnuncio } from './MuroExtra'
 import JuegosAnuncio from './JuegosAnuncio'
 import './movida.css'
 
+const GpAnuncio = lazy(() => import('./GpAnuncio'))
 const GolAnuncio = lazy(() => import('./GolAnuncio'))
 export const REGALO = 50 // solo para el cartel; lo que cae lo decide el servidor (casino_estreno)
 const MAX = 3 // las que salen de una vez. Las demás se dan por vistas: son las menos importantes y siguen en su sitio
@@ -34,7 +35,10 @@ const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta
 const FUTBOL = Date.parse('2026-12-26T22:15:00+01:00') // la misma hora que la clave futbol de app_config
 const CASINO_VIVO = Date.parse('2026-12-28T22:00:00+01:00') // la misma hora que la clave casino_vivo de app_config
 const ANUNCIO_COMODIN = Date.parse('2026-12-29T22:00:00+01:00') // si el comodín se abre antes, se ve en «Hoy» y en el Salón; el anuncio espera al día siguiente
+const GRAN_PREMIO = Date.parse('2026-12-30T16:15:00+01:00') // el del bote de 400
+const cuandoGP = () => (Date.now() >= GRAN_PREMIO ? 'Cada día a las 16:15' : `${Date.now() < Date.parse('2026-12-30T00:00:00+01:00') ? 'Mañana' : 'Hoy'} a las 16:15, con 400 piñitas de bote`)
 const NOTICIAS = [
+  { k: 'granpremio', titular: 'GRAN PREMIO PIÑITA', escena: GpAnuncio, pre: (me) => `${me.name.split(' ')[0]}, arranca el coche`, img: () => <i>🏎️</i>, boton: 'Ver cómo funciona', t: 'Carreras de coches con los 14', s: () => `${cuandoGP()}. Apuesta ya a quién gana la final: quienes acierten se reparten el bote.`, desde: Date.parse('2026-12-29T22:00:00+01:00'), ir: { sala: 'carreras' } },
   { k: 'comodin', titular: '¡TIENES UN COMODÍN!', foto: COMODIN, boton: 'Ver mi comodín', img: () => <img src={COMODIN} alt="" />, t: 'Comodín para rehacer un juego', s: () => 'Recupera un juego que no jugaste o mejora tu puntuación en otro. El primero es gratis y el segundo cuesta 1000 piñitas. Tienes hasta el 5 de enero a las 21:00.', desde: ANUNCIO_COMODIN, ir: { comodin: true } },
   { k: 'juegos-28', titular: '¡TRES JUEGOS NUEVOS!', escena: JuegosAnuncio, img: () => <i>🎮</i>, boton: 'Empezar por el 2048', t: '2048, Sudokupiña y ajedrez', s: () => 'Toca el que quieras. El 2048 y el sudoku de cada día están en el Salón, y el ajedrez, en el casino.', desde: Date.parse('2026-12-28T22:00:00+01:00'), ir: { dosmil: true } },
   { k: 'trivial-minuto', titular: '¡PASAPALABRA!', escena: RoscoAnuncio, img: () => <i>⏱️</i>, boton: 'Ir al trivial', t: 'El trivial, en un minuto', s: () => 'Tres preguntas ocultas y un minuto para todas. Si dudas, di pasapalabra y vuelve a ella al final.', desde: Date.parse('2026-12-28T22:00:00+01:00'), ir: { trivial: true } },
