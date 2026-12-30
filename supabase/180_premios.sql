@@ -2,7 +2,7 @@
 -- Las respuestas solo las lee Miguel, desde Admin. Nadie más ve lo que ha puesto cada uno.
 -- No toca partidas, puntos, ranking ni muro: va en dos tablas nuevas. El premio son dos compras a 0 piñitas, así que get_casino y wear_item ya lo conocen.
 -- No hace nada a la vista hasta que exista la clave 'premios' en app_config, con la hora a la que se abre:
---   insert into app_config values ('premios', '2026-12-30 22:00+01'), ('premios_fin', '2027-01-05 21:00+01'), ('premios_pinitas', '100');
+--   insert into app_config values ('premios', '2026-12-30 11:00+01'), ('premios_fin', '2027-01-05 21:00+01'), ('premios_pinitas', '100');
 -- Las 100 piñitas las eligió Miguel (30-dic). Poner esa clave antes de abrir: quien ya haya entregado no las cobra
 -- Apagarlo sin perder respuestas:  delete from app_config where key = 'premios';
 set local lock_timeout = '3s';

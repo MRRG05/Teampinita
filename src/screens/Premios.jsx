@@ -113,9 +113,9 @@ function Intro({ me, x, onOk }) {
       <p className="pr-que">Contesta todas y te llevas este marco y este título. No se venden en la tienda.{x.pinitas > 0 && <> Y <Pin n={x.pinitas} /> de regalo.</>}</p>
       <button className="pr-go" onClick={onOk}>Empezar</button>
       <ul>
-        <li>Se guarda solo. Puedes parar y seguir otro día.</li>
+        <li>Ve a tu ritmo: cada respuesta se guarda sola y puedes seguir otro día.</li>
         <li>{me.is_admin ? 'Las respuestas solo las lees tú.' : 'Solo lo lee Miguel. El resto no ve qué has puesto.'}</li>
-        {x.hasta && <li>Tienes hasta el {cuando(x.hasta)}.</li>}
+        {x.hasta && <li>Tienes hasta el {cuando(x.hasta)}, pero cuanto antes, mejor.</li>}
       </ul>
     </div>
   )
