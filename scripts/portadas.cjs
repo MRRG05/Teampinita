@@ -12,6 +12,7 @@ const dir = path.join(__dirname, '../src/assets/portadas'); mkdirSync(dir, { rec
   const webp = (png, w, h, q) => p.evaluate(async ([src, w, h, q]) => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(i, 0, 0, w, h); return c.toDataURL('image/webp', q).split(',')[1] }, ['data:image/png;base64,' + png.toString('base64'), w, h, q])
   for (const g of process.argv.length > 2 ? process.argv.slice(2) : GAMES) {
     await p.goto(`http://localhost:5199/?demo=${g}&theme=${encodeURIComponent(JSON.stringify(THEME[g] || {}))}`)
+    await p.waitForSelector('.cv-title, .dm-menu'); if (await p.$('.dm-menu')) await p.click('.dm-menu .btn.primary') // los juegos por partes abren antes un menú
     await p.waitForSelector('.cv-title'); await p.waitForTimeout(900)
     const only = (sel) => p.addStyleTag({ content: `*{animation:none!important;transition:none!important} .cover *{visibility:hidden!important} .cover ${sel}{visibility:visible!important} .cv-stage::after{display:none!important} .cv-bg{transform:none!important}` })
     const st = await only('.cv-bg'); await p.waitForTimeout(150)
