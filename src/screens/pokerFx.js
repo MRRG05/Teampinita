@@ -153,6 +153,7 @@ export function usePokerFx(t, { capa, tapete, sitio, meId, nombre, alfombra, maz
       }
     })
     if (t.bb > p.bb) { F.cartel(`¡Suben las ciegas! ${t.sb} y ${t.bb}`, 'gala', 2600); son.suben() }
+    else if (p.voto && !t.voto && t.bb === p.bb && t.hand === p.hand + 1) F.flota(`La ciega se queda en ${t.sb} y ${t.bb}`, 'no', [50, 74])
     // Alguien enseña sus cartas sin tener por qué
     if (!otra && t.last?.ensena) for (const [seat, x] of Object.entries(t.last.ensena)) {
       if (p.last?.ensena?.[seat]) continue
