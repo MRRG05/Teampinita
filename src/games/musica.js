@@ -42,6 +42,7 @@ const TRACKS = {
   // piezas propias: sin melodía escrita, improvisan sobre los acordes
   estudio: { bpm: 74, bar: 8, beat: 2, key: 0, lead: 'piano', alt: 'marimba', drums: 'lofi', chords: 'Am7|Dm7|G7|Cmaj7|Fmaj7|Dm7|E7|Am7', gen: 0.42 },
   misterio: { bpm: 66, bar: 8, beat: 2, key: -3, lead: 'marimba', alt: 'flauta', drums: 'suave', chords: 'Am7|Am7|Fmaj7|E7|Dm7|Am7|Fmaj7|E7', gen: 0.34 },
+  tablao: { bpm: 116, bar: 6, beat: 2, key: 0, lead: 'piano', alt: 'marimba', drums: 'vals2', chords: 'Am|Am|G|G|F|F|E|E', gen: 0.62 }, // cadencia andaluza en tres por cuatro
   aventura: { bpm: 112, bar: 8, beat: 2, key: 2, lead: 'marimba', alt: 'caja', drums: 'salto', chords: 'C|G|Am|F|C|G|F G|C', gen: 0.55 },
   // batalla y carreras: clásicos de dominio público. fuerte: melodía siempre, bajo a cada pulso y percusión marcada
   cancan: { bpm: 152, bar: 8, beat: 2, key: 0, lead: 'chip', alt: 'marimba', drums: 'galope', fuerte: 1, // Offenbach, galop infernal

@@ -32,6 +32,7 @@ const Portero = game(() => import('./Portero'))
 const Jefe = game(() => import('./Jefe'))
 const Embolio = game(() => import('./Embolio'))
 const Paula = game(() => import('./Paula'))
+const Jamon = game(() => import('./Jamon'))
 const Laberinto = game(() => import('./Laberinto'))
 
 export const GAMES = {
@@ -56,6 +57,7 @@ export const GAMES = {
   embolio: { name: 'La venganza de Embolioman', icon: '🦹', C: Embolio, unit: 'pts' },
   laberinto: { name: 'Andrea entre dos tierras', icon: '💉', C: Laberinto, unit: 'pts', partes: ['⛪ Barcelona', '💃 Sevilla', '🤝 Catalanes contra andaluces'], how: 'El juego de Andrea: recorre el laberinto deslizando el dedo, recoge las piñitas y que no te pillen. La jeringa los duerme. Barcelona, Sevilla y, al final, los dos bandos a la vez: cuando discutan, pasa por en medio y pon paz. 3 min.' },
   paula: { name: 'Miss Paula', icon: '👩‍🏫', C: Paula, unit: 'pts', how: 'El juego de Paula en 3 fases (3:45 min): pilla las trastadas de sus alumnos sin tocar a los que se portan bien, contesta sus dudas de inglés y haz caso a la pizarra, sirve a los guiris en un chiringuito de Torre del Mar y ayuda a Mario a atrapar los antojos de Paula.' },
+  jamon: { name: 'Loncha a loncha', icon: '🍖', C: Jamon, unit: 'pts', partes: ['🔪 El primer plato', '🦴 Cerca del hueso', '🍽️ El jamonero cojo'], how: 'Corta jamón siguiendo la línea con el cuchillo: cuanto más cerca, más fina sale la loncha. Luego arrastra cada una a su hueco del plato. Rodea el hueso y dale un manotazo a quien venga a picar. 3 partes, 3 min.' },
 }
 
 // Juegos cedidos por los alumnos de Miguel (se cargan en un iframe desde /alumnos)
