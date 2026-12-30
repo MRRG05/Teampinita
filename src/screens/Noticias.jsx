@@ -225,7 +225,7 @@ function Grafico({ p, n, me, don, pausa }) {
       return <div className="nt-copa"><div className="nt-rayos" /><Muneco name={p.who} mood="happy" /><img className="nt-trofeo" src={COPA()} alt="" /><div className="nt-marca">{lado(p.who, p.goles?.[0])}{lado(p.otro, p.goles?.[1])}</div></div> }
     case 'liga': return <div className="nt-dos">{[p.liga && ['🏆', 'Gana la liga', p.liga], p.pichi && ['⚽', `${num(p.pichi.n)} ${p.pichi.n === 1 ? 'gol' : 'goles'}`, p.pichi.who]].filter(Boolean).map(([i, t, x]) => <div key={t}><Muneco name={x} mood="happy" /><b>{corto(x)}</b><span>{i} {t}</span></div>)}</div>
     case 'sofa': return <div className="nt-sofa"><img src={SOFA()} alt="" /><p>Zzz…</p></div>
-    case 'novedades': return <div className="nt-nov">{p.cosas.map((x) => <div key={x.k}><span aria-hidden="true">{x.img(me)}</span><p><b>{x.t}</b><small>{x.s(false)}</small></p></div>)}</div>
+    case 'novedades': return <div className="nt-nov">{p.cosas.map((x) => <div key={x.k}><span aria-hidden="true">{x.img(me)}</span><p><b>{x.nombre || x.t}</b><small>{x.s(false)}</small></p></div>)}</div>
     default: return null
   }
 }

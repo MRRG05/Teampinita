@@ -17,6 +17,9 @@ const APOSTO = { gana: (a) => `${a} ganaba la jornada`, podio: (a) => `${a} sub�
 // Una frase que se dice en voz alta: { clip, txt, don }
 const di = (k, name) => (name ? { clip: `${k}-${faceKey(name)}`, txt: CON_NOMBRE[k].replaceAll('{N}', corto(name)) } : { clip: k, txt: SUELTAS[k] || DON[k], don: k in DON })
 
+// Los comodines que entraron con esa jornada, sumados por persona: cada cual puede gastar dos
+const conComodin = (b, day) => Object.values(comodinesDe(b, day).reduce((a, x) => ({ ...a, [x.name]: { name: x.name, points: (a[x.name]?.points || 0) + x.points } }), {})).sort((x, y) => y.points - x.points)
+
 // Cómo estaba la liga al cerrar esa jornada y cómo estaba la víspera
 function tabla(b, dia) {
   let l = b.ranking; const i = b.days.findIndex((d) => d.day === dia)
@@ -50,7 +53,7 @@ export function guion(n, b, novedades = []) {
       const otra = quieta ? di('quieta') : entra ? di('regalo', entra.name) : sube ? di(var_('sube', 2), sube.name) : baja ? di(var_('baja', 2), baja.name) : null
       const mueve = [sube && `${corto(sube.name)} sube ${sube.antes - sube.place}`, baja && `${corto(baja.name)} baja ${baja.place - baja.antes}`].filter(Boolean)
       plano('juegos', 'tabla', [cambia ? di('nuevo', top.name) : di(var_('lider', 2), top.name), otra].filter(Boolean), cambia ? `${corto(top.name)} le quita el liderato a ${corto(era?.name || l[1].name)}` : `${corto(top.name)} lidera con ${num(top.total)} puntos`,
-        mueve.length ? `${mueve.join(' · ')}` : quieta ? 'Nadie cambia de puesto' : l[1] ? `Le saca ${num(top.total - l[1].total)} a ${corto(l[1].name)}` : '', { list: t.list, regalo: REGALO, comodin: comodinesDe(b, day).map((x) => ({ who: x.name, n: x.points })) })
+        mueve.length ? `${mueve.join(' · ')}` : quieta ? 'Nadie cambia de puesto' : l[1] ? `Le saca ${num(top.total - l[1].total)} a ${corto(l[1].name)}` : '', { list: t.list, regalo: REGALO, comodin: conComodin(b, day).map((x) => ({ who: x.name, n: x.points })) })
       // El pique: dos seguidos con muy poca distancia. Pesan más el liderato y el último puesto con regalo, y cada día se mira por otro lado si hay varios igual de apretados
       const piques = l.slice(0, -1).map((p, i) => ({ a: p, b: l[i + 1], i, dif: p.total - l[i + 1].total })).map((x) => ({ ...x, peso: x.dif * (x.i === 0 || x.i === REGALO - 1 ? 0.5 : 1) + (x.i > 8 ? 4 : 0) + ((x.i * 7 + k) % 5) * 0.6 })).sort((x, y) => x.peso - y.peso)
       const p = piques[0]
@@ -62,7 +65,7 @@ export function guion(n, b, novedades = []) {
     const pleno = (day.results || []).filter((r) => r.q_pts >= 2 * (day.trivia?.length || 3) && r.q_pts > 0).map((r) => corto(r.name))
     if (pleno.length) teletipo.push(`Pleno en el trivial: ${listNames(pleno)}`)
     const faltan = (day.results || []).filter((r) => !r.played && !r.played2 && !r.answered && !r.q_pts).map((r) => corto(r.name))
-    const cm = comodinesDe(b, day)
+    const cm = conComodin(b, day)
     if (cm.length) teletipo.unshift(`Con el comodín suman ${listNames(cm.map((x) => `${corto(x.name)} (+${x.points})`))}`)
     if (faltan.length) teletipo.push(`Sin noticias de ${listNames(faltan)}: jornada en blanco`)
   }
@@ -114,7 +117,7 @@ export function guion(n, b, novedades = []) {
   if (d.top) plano('deportes', 'gana', [...prim(), di('apu', de(d.top.who))], `${N(d.top.who)} gana ${num(d.top.n)} con el deporte`, `${pl(d.apuestas, 'apuesta', 'apuestas')} de ${pl(d.gente, 'persona', 'personas')}`, { who: de(d.top.who), n: d.top.n })
   if (!planos.some((p) => p.sec === 'deportes')) plano('deportes', 'sofa', [di('nodep')], 'Jornada de descanso', 'Sin competición oficial')
 
-  if (novedades.length) plano('novedades', 'novedades', [di(var_('nov', 2))], novedades.length > 1 ? `${num(novedades.length)} novedades en la app` : novedades[0].t, novedades.length > 1 ? listNames(novedades.map((x) => x.t)) : 'Ya está dentro', { cosas: novedades.slice(0, 3) })
+  if (novedades.length) plano('novedades', 'novedades', [di(var_('nov', 2))], novedades.length > 1 ? `${num(novedades.length)} novedades en la app` : novedades[0].nombre || novedades[0].t, novedades.length > 1 ? listNames(novedades.map((x) => x.nombre || x.t)) : 'Ya está dentro', { cosas: novedades.slice(0, 3) })
 
   const titulares = ['juegos', 'casino', 'deportes'].flatMap((s) => tit.filter((x) => x.sec === s).slice(-1))
   planos.unshift({ sec: 'inicio', tipo: 'cabecera', frases: [] }, { sec: 'inicio', tipo: 'titulares', frases: [di(var_('hola', 3)), ...[sumario.juegos, sumario.deportes, sumario.casino].filter(Boolean).slice(0, 2).map((x) => di(x))], titulo: 'En esta edición', sub: '', titulares })
