@@ -211,6 +211,10 @@ export function authed(s) {
     comodin: (edad) => leer('get_comodin', edad),
     comodinEmpezar: (day, slot, precio) => guardar('comodin_empezar', { ...a, p_day: day, p_slot: slot, p_precio: precio }),
     comodinAcabar: (play, score) => guardar('comodin_acabar', { ...a, p_play: play, p_score: Math.round(score) }),
+    premios: (edad) => leer('get_premios', edad), // para la tarjeta de «Hoy»: si está abierto y cuántas llevo
+    premiosVer: () => call('premios_ver', a),
+    premiosGuardar: (q, r) => guardar('premios_guardar', { ...a, p_q: q, p_r: r }),
+    premiosEntregar: () => guardar('premios_entregar', a),
     sudoku: () => call('get_sudoku', a),
     sudokuEmpezar: (day) => guardar('sudoku_empezar', { ...a, p_day: day }),
     sudokuAcabar: (day, grid) => guardar('sudoku_acabar', { ...a, p_day: day, p_grid: grid }),
@@ -224,6 +228,7 @@ export function authed(s) {
     impostorPalabra: (word, cat) => guardar('impostor_palabra', { ...a, p_word: word, p_cat: cat }),
     impostorQuitar: (word) => guardar('impostor_quitar', { ...a, p_word: word }),
     adminOverview: () => call('admin_overview', a),
+    adminPremios: () => call('admin_premios', a),
     adminCopias: () => call('admin_copias', a),
     adminSaveDay: (day) => guardar('admin_save_day', { ...a, p_day: day }),
     adminAddPlayer: (name, pin) => guardar('admin_add_player', { ...a, p_name: name, p_new_pin: pin }),
