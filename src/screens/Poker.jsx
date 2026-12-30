@@ -35,7 +35,7 @@ export default function Poker({ A, me, d, reload, mesa, onMesa }) {
   const [monto, setMonto] = useState(50)
   const [busy, setBusy] = useState(false)
   const load = useCallback(() => A.poker(0).then((t) => { setMesas(t.mesas); setSaldo(t.saldo) }).catch(() => {}), [A])
-  useEffect(() => { if (en) return; load(); const i = setInterval(() => document.visibilityState === 'visible' && load(), 4000); return () => clearInterval(i) }, [en, load])
+  useEffect(() => { if (en) return; load(); const i = setInterval(() => document.visibilityState === 'visible' && load(), 6000); return () => clearInterval(i) }, [en, load])
   const gran = mesas?.find((m) => m.tope) || mesas?.find((m) => m.cap > 8 && !m.bloqueada)
   const mia = mesas?.find((m) => m.gente.includes(me.id)), elegida = mesas?.find((m) => m.id === sit), desde = elegida?.desde || 20, max = Math.min(elegida?.hasta || 200, saldo), bet = Math.min(Math.max(monto, desde), max)
   // Si se viene del aviso de una mesa, se va derecho a ella, con las fichas ya a la vista
@@ -314,6 +314,7 @@ function cadaCuanto(t, id) {
   if (t.libre) return 350 // contra los elfos no se pregunta a nadie: las fotos ya están en el móvil
   const yo = t.seats.find((s) => s.id === id), grande = t.cap > 8
   if (!yo) return grande ? 3000 : 2200
+  if (t.stage === 'wait') return 2500 // esperando a que se siente alguien
   if (!grande) return 1300
   const sig = t.seats.filter((s) => s.status === 'in' && s.seat !== t.turn).sort((a, b) => ((a.seat - t.turn + 99) % 100) - ((b.seat - t.turn + 99) % 100))[0]
   return t.turn && sig === yo ? 1200 : 2000
