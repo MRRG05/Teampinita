@@ -21,9 +21,9 @@ function servidor(me, van) {
   const x = () => ({ on: true, fin, hasta: HASTA })
   return {
     premios: async () => ({ ...x(), hechas: Object.keys(resp).length }),
-    premiosVer: async () => ({ ...x(), pinitas: 0, gente: GENTE.filter((g) => g.id !== me.id), resp: { ...resp } }),
+    premiosVer: async () => ({ ...x(), pinitas: 100, gente: GENTE.filter((g) => g.id !== me.id), resp: { ...resp } }),
     premiosGuardar: async (q, r) => { resp[q] = r; return { hechas: Object.keys(resp).length } },
-    premiosEntregar: async () => { const nuevo = !fin; fin = true; return { nuevo, pinitas: 0 } },
+    premiosEntregar: async () => { const nuevo = !fin; fin = true; return { nuevo, pinitas: nuevo ? 100 : 0 } },
     wear: async (k, item) => { puesto[k] = item; setLooks({ [me.name]: { ...puesto } }) },
     adminPremios: async () => {
       const gente = GENTE.map((g, i) => ({ ...g, hechas: i < 9 ? TOTAL : i < 12 ? 7 * (i - 8) : 0, fin: i < 9 }))
