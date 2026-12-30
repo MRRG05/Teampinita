@@ -70,11 +70,15 @@ export default function EnDirecto({ d, me }) {
 
 // Encima de lo que se esté jugando: tu racha, tu golpe del día y, en pequeño, lo que les pasa a los demás
 const CADA = 45000 // como mucho, un miniaviso cada tanto
-const PRIMERO = 60000, ANTIGUO = 180000 // si no pasa nada nuevo, sale uno de antes al minuto de entrar y luego cada tres minutos
+const PRIMERO = 60000, ANTIGUO = 300000 // si no pasa nada nuevo, sale uno de antes al minuto de entrar y, como mucho, uno cada cinco minutos, aunque se salga y se vuelva a entrar
+const RELOJ = `pta_antes${/[?&]casino=/.test(location.search) ? '_ensayo' : ''}`
+const toca = () => { let u = 0; try { u = +localStorage.getItem(RELOJ) || 0 } catch { /* sin memoria */ } return Math.max(Date.now() + PRIMERO, Math.min(u, Date.now()) + ANTIGUO) }
+const apunta = () => { try { localStorage.setItem(RELOJ, Date.now()) } catch { /* sin memoria */ } return Date.now() + ANTIGUO }
 export function Emociones({ d, me, jugada }) {
   const [racha, setRacha] = useState(0), [pop, setPop] = useState(null), [mio, setMio] = useState(null), [fiesta, setFiesta] = useState(false), [mini, setMini] = useState(null)
-  const R = useRef(0), visto = useRef(new Set(d.vivo.ult.map((x) => x.id))), reloj = useRef(), ultimo = useRef(0), viejo = useRef(Date.now() + PRIMERO), contado = useRef([]), D = useRef(d)
+  const R = useRef(0), visto = useRef(new Set(d.vivo.ult.map((x) => x.id))), reloj = useRef(), ultimo = useRef(0), viejo = useRef(0), contado = useRef([]), D = useRef(d)
   D.current = d
+  if (!viejo.current) viejo.current = toca()
   const suelta = (x, ms) => { clearTimeout(reloj.current); setPop({ ...x, id: Date.now() }); reloj.current = setTimeout(() => setPop(null), ms) }
   useEffect(() => () => clearTimeout(reloj.current), [])
   useEffect(() => {
@@ -106,7 +110,7 @@ export function Emociones({ d, me, jugada }) {
         if (!x) return
         x = { ...x, antes: true }
       }
-      contado.current.push(x); viejo.current = Date.now() + ANTIGUO
+      contado.current.push(x); viejo.current = apunta()
       vivo.ult.forEach((y) => visto.current.add(y.id)); ultimo.current = Date.now(); setMini(x); clearTimeout(fin); fin = setTimeout(() => setMini(null), 4500)
     }, 700)
     return () => { clearInterval(t); clearTimeout(fin) }
