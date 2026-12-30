@@ -154,6 +154,8 @@ export function authed(s) {
     pokerTira: (seat, what) => guardar('poker_tira', { ...a, p_seat: seat, p_what: what }),
     pokerMarca: () => call('get_poker_marca', a),
     blackjack: (v = null) => call('get_blackjack', { ...a, p_v: v }),
+    blackjackVip: (v) => call('get_blackjack_vip', { ...a, p_v: v }), // la mesa VIP; se juega y se habla con las mismas de la normal
+    blackjackVipBet: (amount) => guardar('blackjack_vip_bet', { ...a, p_amount: amount }),
     blackjackBet: (amount) => guardar('blackjack_bet', { ...a, p_amount: amount }),
     blackjackPlay: (ronda, n, act) => guardar('blackjack_play', { ...a, p_ronda: ronda, p_n: n, p_act: act }),
     blackjackSay: (say) => guardar('blackjack_say', { ...a, p_say: say }),
