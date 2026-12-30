@@ -27,14 +27,14 @@ const Llamas = ({ nivel }) => <span className="bo-llamas" aria-hidden="true" sty
 
 // El bote de la Ruleta calentita. Va en todas las salas; dentro de la ruleta cuenta además las opciones que te quedan
 export default function Bote({ b, onIr }) {
-  const n = useSube(b.hay), nivel = nivelBote(b.hay), frio = b.hay < b.minimo
+  const n = useSube(b.hay), nivel = nivelBote(b.hay, b.minimo), frio = b.hay < b.minimo
   const Caja = onIr ? 'button' : 'div'
   return (
     <Caja className={`bo n${nivel} ${onIr ? '' : 'sala'}`} onClick={onIr}>
       {quieto() ? <Llamas nivel={nivel} /> : <Fuego nivel={nivel} />}
       <span className="bo-txt">{onIr ? <b>Ruleta calentita</b> : <Titulo text="Ruleta calentita" />}<small>{NIVELES[nivel]}</small></span>
       <span className="bo-n"><img src={PINITA} alt="" draggable={false} />{n.toLocaleString('es-ES')}</span>
-      {frio ? <span className="bo-barra"><i style={{ width: `${Math.max(4, (100 * b.hay) / b.minimo)}%` }} /><em>{b.minimo - b.hay === 1 ? 'Falta 1' : `Faltan ${b.minimo - b.hay}`} para poder ganarlo</em></span>
+      {frio ? <span className="bo-barra"><i style={{ width: `${Math.max(4, (100 * b.hay) / b.minimo)}%` }} /><em>{b.minimo - b.hay === 1 ? 'Falta 1' : `Faltan ${(b.minimo - b.hay).toLocaleString('es-ES')}`} para poder ganarlo</em></span>
         : <span className="bo-di">{onIr ? 'Puede saltar en cualquier tirada' : b.quedan ? `Puede saltar si apuestas ${b.apuesta} o más. Hoy optas con ${b.quedan === 1 ? '1 tirada' : `${b.quedan} tiradas`}` : 'Ya has gastado tus 20 opciones de hoy. Se renuevan a las 22:00'}</span>}
       {b.regalo > 0 && <span className="bo-regalo">🎁 {b.regalo} de regalo de la casa por Navidad</span>}
     </Caja>
@@ -75,7 +75,7 @@ export function Campeon({ d, me, parado }) {
 export const Reventon = ({ n, onClose }) => <Fiesta n={n} titulo="¡EL BOTE ES TUYO!" despues="La Ruleta calentita ha reventado en tu tirada" boton="¡A la saca!" onClose={onClose} />
 
 // A pantalla completa y contando
-function Fiesta({ n, titulo, cara, antes, despues, boton, onClose }) {
+export function Fiesta({ n, titulo, cara, antes, despues, boton, onClose }) {
   const [v, setV] = useState(0), listo = v >= n
   useOcupado(true)
   useAtras(true, onClose)

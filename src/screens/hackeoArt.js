@@ -1,9 +1,9 @@
 // Dibujos del hackeo (los mismos personajes que en los vídeos del malo). Todo en coordenadas de 1080 de ancho.
-const lerp = (a, b, k) => a + (b - a) * k
-const hoja = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return c }
-const parpadeo = (t, cada, o = 0) => { const u = (t + o) % cada; return u < 0.16 ? Math.abs(u - 0.08) / 0.08 : 1 }
+export const lerp = (a, b, k) => a + (b - a) * k
+export const hoja = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return c }
+export const parpadeo = (t, cada, o = 0) => { const u = (t + o) % cada; return u < 0.16 ? Math.abs(u - 0.08) / 0.08 : 1 }
 
-function brillo(g, x, y, r, rgb, a) {
+export function brillo(g, x, y, r, rgb, a) {
   const l = g.createRadialGradient(x, y, 0, x, y, r)
   l.addColorStop(0, `rgba(${rgb},${a})`); l.addColorStop(0.35, `rgba(${rgb},${a * 0.42})`); l.addColorStop(1, `rgba(${rgb},0)`)
   g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = l; g.fillRect(x - r, y - r, 2 * r, 2 * r); g.restore()
@@ -20,7 +20,7 @@ const fondo = () => hoja(360, FONDO_H / 3, (g) => {
   g.quadraticCurveTo(640, 170, 730, 290); g.quadraticCurveTo(990, 330, 970, 700); g.lineTo(990, FONDO_H); g.fill()
 })
 
-function ojos(g, x, y, s, { abre = 1, mira = 0, ira = 0, pupila = 1 }) {
+export function ojos(g, x, y, s, { abre = 1, mira = 0, ira = 0, pupila = 1 }) {
   if (abre <= 0.02) return
   g.save(); g.translate(x, y); g.scale(s, s)
   for (const d of [-1, 1]) {
@@ -34,7 +34,7 @@ function ojos(g, x, y, s, { abre = 1, mira = 0, ira = 0, pupila = 1 }) {
 }
 
 const tinta = (g, x0, y0, x1, y1, cs) => { const l = g.createLinearGradient(x0, y0, x1, y1); cs.forEach((c, i) => l.addColorStop([0, 0.6, 1][i], c)); return l }
-function becario(g, x, y, s, t, { boca = 0, susto = 0, mira = 0, cable = false }) {
+export function becario(g, x, y, s, t, { boca = 0, susto = 0, mira = 0, cable = false }) {
   const borde = 'rgba(175,203,255,.8)'
   g.save(); g.translate(x, y); g.scale(s, s); g.lineWidth = 5; g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = borde
   // cuerpo

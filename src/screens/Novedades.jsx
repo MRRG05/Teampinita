@@ -15,10 +15,15 @@ import { useAtras, useOcupado } from '../ui'
 import { LLUVIA, libre } from './AnuncioCasino'
 import { Pin } from './CasinoHoy'
 import { Sala } from './Cine'
+import { RoscoAnuncio } from './Trivial'
+import { COMODIN } from '../comodinArt'
+import { ESTATUILLA } from '../premiosArt'
 import { ESTRENO } from '../cambios'
 import { PegatinasAnuncio } from './MuroExtra'
+import JuegosAnuncio from './JuegosAnuncio'
 import './movida.css'
 
+const GpAnuncio = lazy(() => import('./GpAnuncio'))
 const GolAnuncio = lazy(() => import('./GolAnuncio'))
 export const REGALO = 50 // solo para el cartel; lo que cae lo decide el servidor (casino_estreno)
 const MAX = 3 // las que salen de una vez. Las demás se dan por vistas: son las menos importantes y siguen en su sitio
@@ -29,10 +34,23 @@ const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta
 // escena: un dibujo animado que sale en grande si es la primera de la lista. pre: la línea de encima del título
 // pronto: todavía no se ha abierto. Se cuenta como adelanto y, cuando se abra, vuelve a salir ya como noticia
 const FUTBOL = Date.parse('2026-12-26T22:15:00+01:00') // la misma hora que la clave futbol de app_config
-const NOTICIAS = [
+const CASINO_VIVO = Date.parse('2026-12-28T22:00:00+01:00') // la misma hora que la clave casino_vivo de app_config
+const ANUNCIO_COMODIN = Date.parse('2026-12-29T22:00:00+01:00') // si el comodín se abre antes, se ve en «Hoy» y en el Salón; el anuncio espera al día siguiente
+const GRAN_PREMIO = Date.parse('2026-12-30T16:15:00+01:00') // el del bote de 400
+const cuandoGP = () => (Date.now() >= GRAN_PREMIO ? 'Cada día a las 16:15' : `${Date.now() < Date.parse('2026-12-30T00:00:00+01:00') ? 'Mañana' : 'Hoy'} a las 16:15, con 400 piñitas de bote`)
+const MESA_VIP = Date.parse('2026-12-30T22:00:00+01:00') // la misma hora que la clave blackjack_vip de app_config
+const PREMIOS = Date.parse('2026-12-30T11:00:00+01:00') // la misma hora que la clave premios de app_config
+export const NOTICIAS = [
+  { k: 'premios', titular: '¡A VOTAR!', foto: ESTATUILLA, pre: (me) => `${me.name.split(' ')[0]}, te necesitamos`, boton: 'Empezar a votar', img: () => <img src={ESTATUILLA} alt="" />, t: 'Premios Team Piñita 2026', s: () => '25 preguntas sobre el grupo y sobre ti, a tu ritmo. Si las contestas todas, te llevas 100 piñitas y un marco y un título que no se venden.', desde: PREMIOS, ir: { premios: true } },
+  { k: 'mesavip', titular: 'MESA VIP', foto: crupierSrc('gafas', '', 'copa'), pre: (me) => `${me.name.split(' ')[0]}, Don Piña te espera`, boton: 'Ir a la mesa VIP', img: () => <img src={crupierSrc('gafas', '', 'copa')} alt="" />, t: 'Cada noche, de 22:00 a 00:00', s: () => 'Blackjack de 50 a 500 piñitas por ronda. El resto del día, la puerta está cerrada.', desde: MESA_VIP, ir: { sala: 'blackjack', vip: true } },
+  { k: 'granpremio', titular: 'GRAN PREMIO PIÑITA', escena: GpAnuncio, pre: (me) => `${me.name.split(' ')[0]}, arranca el coche`, img: () => <i>🏎️</i>, boton: 'Ver cómo funciona', t: 'Carreras de coches con los 14', s: () => `${cuandoGP()}. Apuesta ya a quién gana la final: quienes acierten se reparten el bote.`, desde: Date.parse('2026-12-29T22:00:00+01:00'), ir: { sala: 'carreras' } },
+  { k: 'comodin', titular: '¡TIENES UN COMODÍN!', foto: COMODIN, boton: 'Ver mi comodín', img: () => <img src={COMODIN} alt="" />, t: 'Comodín para rehacer un juego', s: () => 'Recupera un juego que no jugaste o mejora tu puntuación en otro. El primero es gratis y el segundo cuesta 1000 piñitas. Tienes hasta el 5 de enero a las 21:00.', desde: ANUNCIO_COMODIN, ir: { comodin: true } },
+  { k: 'juegos-28', titular: '¡TRES JUEGOS NUEVOS!', escena: JuegosAnuncio, img: () => <i>🎮</i>, boton: 'Empezar por el 2048', t: '2048, Sudokupiña y ajedrez', s: () => 'Toca el que quieras. El 2048 y el sudoku de cada día están en el Salón, y el ajedrez, en el casino.', desde: Date.parse('2026-12-28T22:00:00+01:00'), ir: { dosmil: true } },
+  { k: 'trivial-minuto', titular: '¡PASAPALABRA!', escena: RoscoAnuncio, img: () => <i>⏱️</i>, boton: 'Ir al trivial', t: 'El trivial, en un minuto', s: () => 'Tres preguntas ocultas y un minuto para todas. Si dudas, di pasapalabra y vuelve a ella al final.', desde: Date.parse('2026-12-28T22:00:00+01:00'), ir: { trivial: true } },
+  { k: 'vivo', titular: '¡CASINO EN DIRECTO!', foto: crupierSrc('ojos', 'normal', 'copa'), boton: 'A ver qué pasa', img: () => <img src={crupierSrc('ojos')} alt="" />, t: 'Don Piña lo cuenta todo', s: () => 'Quién gana y quién se arruina. Y hay más: doble o nada en la tragaperras y Gran Premio de coches cada día a las 16:15. Ya puedes apostar.', desde: CASINO_VIVO, ir: { sala: 'ruleta' } },
   { k: 'muro', titular: '¡MURO NUEVO!', escena: PegatinasAnuncio, img: () => <i>💬</i>, boton: 'Ir al muro', t: 'Pegatinas en el muro', s: () => 'Manda a cualquiera del grupo hecho una pegatina y contesta a cada mensaje. Y ojo al ranking: ahora se ve quién adelanta a quién.', desde: ESTRENO, ir: { muro: true } },
   { k: 'lobo', titular: '¡QUE VIENE EL LOBO!', foto: GRITOS['¡AUUUUUH!'].src, boton: 'Ir a jugar', img: () => <img src={GRITOS['¡AUUUUUH!'].src} alt="" />, t: 'El Lobo', s: () => 'Lobos, vidente, bruja y cazador. De noche devoran y de día votáis. Está en el Salón.', ir: { lobo: true } },
-  { k: 'futbol', titular: '¡HAY FÚTBOL!', escena: GolAnuncio, pre: (me) => `${me.name.split(' ')[0]}, te han convocado`, img: () => <i>⚽</i>, boton: '¡Al estadio!', t: 'Fútbol en el casino', s: () => 'Un partido cada 4 minutos, y jugáis vosotros. Apuesta a quién gana, al resultado o a quién marca.', desde: FUTBOL, ir: { sala: 'futbol' } },
+  { k: 'futbol', fin: true, titular: '¡HAY FÚTBOL!', escena: GolAnuncio, pre: (me) => `${me.name.split(' ')[0]}, te han convocado`, img: () => <i>⚽</i>, boton: '¡Al estadio!', t: 'Fútbol en el casino', s: () => 'Un partido cada 4 minutos, y jugáis vosotros. Apuesta a quién gana, al resultado o a quién marca.', desde: FUTBOL, ir: { sala: 'futbol' } },
   { k: 'tapadas', titular: 'TAPA TUS CARTAS', foto: dorsoSrc('royal'), boton: 'Ir al póker', img: () => <img src={dorsoSrc('royal')} alt="" />, t: 'Cartas tapadas en el póker', s: () => 'Si jugáis juntos, toca el ojo de tu mesa: tus cartas se ponen boca abajo y solo las ves con el dedo encima.', ir: { sala: 'poker' } },
   { k: 'manada', titular: '¡AUUUUUH!', foto: GRITOS['¡AUUUUUH!'].src, boton: 'Ir al póker', img: () => <img src={GRITOS['¡AUUUUUH!'].src} alt="" />, t: 'Aullidos en el póker', s: () => 'Aúlla y que se sume la manada, pon caras nuevas, dile algo a quien quieras y tira la chancla.', ir: { sala: 'poker' } },
   { k: 'elfos', titular: 'PÓKER CON LA L', foto: LOGOS.elfos, boton: 'Ir a la Mesa L', img: () => <img src={LOGOS.elfos} alt="" />, t: 'Mesa L (prácticas)', s: () => 'Tú contra dos elfos, barato y sin prisa. Y si estás sin piñitas, la casa te presta 20 fichas.', ir: { sala: 'poker', mesa: 'elfos' } },
@@ -46,7 +64,7 @@ const NOTICIAS = [
   { k: 'adornos', titular: 'MARCOS Y TÍTULOS NUEVOS', img: (me) => <Avatar name={me.name} emoji={me.emoji} size={42} look={{ ...lookDe(me.name), broma: null, gorro: null, marco: 'marco-dragon' }} />, t: 'Marcos y títulos nuevos', s: () => '13 marcos y 19 títulos más en la tienda, desde 30 piñitas.', ir: { sala: 'tienda', seccion: 'marco' } },
 ]
 
-const abierta = (x) => !x.desde || Date.now() >= x.desde // con hora de salida: antes de ella no se cuenta nada
+const abierta = (x) => !x.fin && (!x.desde || Date.now() >= x.desde) // con hora de salida: antes de ella no se cuenta nada. fin: ya no se anuncia (el fútbol está de vacaciones)
 
 // prueba: la clave de una noticia, para verla en un ensayo aunque no haya llegado su hora
 export default function Novedades({ d, me, pausa: ocupado, onOpen, prueba }) {
@@ -55,7 +73,7 @@ export default function Novedades({ d, me, pausa: ocupado, onOpen, prueba }) {
   const [video, setVideo] = useState(null)
   const [, setHora] = useState(0)
   useEffect(() => { // si la app está abierta cuando llega la hora, sale sin tener que volver a entrar
-    const t = NOTICIAS.filter((x) => !abierta(x)).map((x) => setTimeout(() => setHora(x.desde), Math.min(x.desde - Date.now() + 500, 2 ** 31 - 1)))
+    const t = NOTICIAS.filter((x) => !x.fin && !abierta(x)).map((x) => setTimeout(() => setHora(x.desde), Math.min(x.desde - Date.now() + 500, 2 ** 31 - 1)))
     return () => t.forEach(clearTimeout)
   }, [])
   const v = vistos(me.id), sabe = v.novedades || []
@@ -78,7 +96,7 @@ export default function Novedades({ d, me, pausa: ocupado, onOpen, prueba }) {
       <div className="an-in">
         <p className="an-pre">{jefa.pre ? jefa.pre(me) : salen.length > 1 ? 'Hay novedades' : 'Ya está aquí'}</p>
         <Titulo text={jefa.titular} />
-        {Escena && <Suspense fallback={null}><Escena d={d} me={me} /></Suspense>}
+        {Escena && <Suspense fallback={null}><Escena d={d} me={me} onIr={(ir) => cerrar({ ir })} /></Suspense>}
         {grande && <img className="nv-foto" src={jefa.foto} alt="" />}
         <div className="nv-lista">
           {salen.map((x) => (

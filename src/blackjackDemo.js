@@ -1,11 +1,13 @@
-import { MAX, MIN, suma, vale } from './blackjack'
+import { MAX, MIN, VIP, suma, vale } from './blackjack'
 
 // Mesa de blackjack de mentira para el ensayo (/?blackjack=1): las mismas reglas que supabase/065_blackjack.sql, en la memoria del móvil y con gente que juega sola.
 const rnd = (n) => Math.floor(Math.random() * n), de = (a) => a[rnd(a.length)], carta = () => rnd(52)
 const GENTE = [13, 9, 3, 6, 8, 1, 10, 14, 4, 11, 2, 7, 5]
 
-export function blackjackDemo({ ME, saldo, mover, fallo, cuantos = 7 }) {
-  const m = { v: 1, ronda: 0, estado: 'apuestas', ends: 0, banca: [], neto: -340, manos: [] }
+// vip: la mesa VIP. cierra: a qué hora cierra (ms)
+export function blackjackDemo({ ME, saldo, mover, fallo, cuantos = 7, vip = false, cierra = null }) {
+  const lim = vip ? VIP : { min: MIN, max: MAX }, puede = () => !cierra || Date.now() < cierra
+  const m = { v: 1, ronda: 0, estado: 'apuestas', ends: 0, banca: [], neto: vip ? 1250 : -340, manos: [] }
   const bots = GENTE.slice(0, cuantos).map((id, i) => ({ id, racha: [0, 3, -1, 1, 0, -4, 2][i % 7], loco: [0.3, 0.02, 0.15, 0.05][i % 4], di: 0, say: null, hoy: [-997, 120, -65, 35, -310, -185, -620][i % 7], rondas: 9 + i, mejor: [1, 4, 1, 2, 1, 2, 3][i % 7], golpe: [25, 75, 10, 37, 25, 50, 50][i % 7] }))
   const yo = { id: ME, racha: 0, say: null, di: 0, hoy: 0, rondas: 0, mejor: 0, golpe: 0 }
   let viendo = 0, avisado = false, dentro = false
@@ -66,7 +68,7 @@ export function blackjackDemo({ ME, saldo, mover, fallo, cuantos = 7 }) {
     const ya = Date.now()
     if (m.estado === 'apuestas') {
       if (!m.ends && !m.manos.length && !m.espera) m.espera = ya + 4000
-      bots.forEach((b) => { if (ya > (b.piensa || 0) && !m.manos.some((x) => x.p === b.id) && (m.manos.some((x) => x.p === ME) || (m.ends && Math.random() < 0.12) || (!m.ends && ya > m.espera && Math.random() < 0.03))) { m.manos.push({ p: b.id, n: 1, cards: [], bet: de([5, 10, 10, 25, 25, 50, 100]), est: 'apuesta', doble: false, pago: null }); if (!m.ends) m.ends = ya + 12000; b.piensa = ya + 500; if (m.manos.some((x) => x.p === ME) && m.manos.length === bots.length + 1) m.ends = Math.min(m.ends, ya + 1500); cambia() } })
+      if (puede()) bots.forEach((b) => { if (ya > (b.piensa || 0) && !m.manos.some((x) => x.p === b.id) && (m.manos.some((x) => x.p === ME) || (m.ends && Math.random() < 0.12) || (!m.ends && ya > m.espera && Math.random() < 0.03))) { m.manos.push({ p: b.id, n: 1, cards: [], bet: de(vip ? [50, 100, 100, 200, 300, 500] : [5, 10, 10, 25, 25, 50, 100]), est: 'apuesta', doble: false, pago: null }); if (!m.ends) m.ends = ya + 12000; b.piensa = ya + 500; if (m.manos.some((x) => x.p === ME) && m.manos.length === bots.length + 1) m.ends = Math.min(m.ends, ya + 1500); cambia() } })
       if (m.ends && ya > m.ends) reparte()
     } else if (m.estado === 'juego') {
       if (ya > m.ends + 1000) return banca()
@@ -77,9 +79,10 @@ export function blackjackDemo({ ME, saldo, mover, fallo, cuantos = 7 }) {
   const left = () => (m.ends ? Math.max(0, (m.ends - Date.now()) / 1000) : 0)
   const ver = (conSaldo) => {
     viendo = Date.now()
-    return structuredClone({ on: true, v: m.v, ronda: m.ronda, estado: m.estado, left: left(), neto: m.neto, banca: m.estado === 'juego' ? m.banca.slice(0, 1) : m.banca, avisable: !avisado, saldo: conSaldo ? saldo() : null, manos: m.manos, gente: [...(dentro ? [yo] : []), ...bots].map((g) => ({ id: g.id, racha: g.racha, say: Date.now() - g.di < 6000 ? g.say : null, at: g.di })) })
+    return structuredClone({ on: true, cierra: cierra && Math.max(0, (cierra - Date.now()) / 1000), v: m.v, ronda: m.ronda, estado: m.estado, left: left(), neto: m.neto, banca: m.estado === 'juego' ? m.banca.slice(0, 1) : m.banca, avisable: !avisado, saldo: conSaldo ? saldo() : null, manos: m.manos, gente: [...(dentro ? [yo] : []), ...bots].map((g) => ({ id: g.id, racha: g.racha, say: Date.now() - g.di < 6000 ? g.say : null, at: g.di })) })
   }
   return {
+    estoy: () => dentro,
     blackjack: async (v = null) => {
       if (v == null) return { on: true, estado: m.estado, neto: m.neto, gente: bots.map((b) => b.id), hoy: [yo, ...bots].filter((g) => g.rondas).sort((a, b) => b.hoy - a.hoy).map((g) => ({ id: g.id, n: g.hoy, rondas: g.rondas, mejor: g.mejor, golpe: g.golpe })) }
       if (v === -1) { dentro = false; return null }
@@ -89,7 +92,8 @@ export function blackjackDemo({ ME, saldo, mover, fallo, cuantos = 7 }) {
     },
     blackjackBet: async (n) => {
       if (m.estado !== 'apuestas') fallo('Ya se han repartido las cartas. Entras en la siguiente')
-      if (n && (n < MIN || n > MAX)) fallo('Se apuesta de 5 a 100 piñitas')
+      if (n && !puede()) fallo('La mesa VIP abre de 22:00 a 00:00')
+      if (n && (n < lim.min || n > lim.max)) fallo(`Se apuesta de ${lim.min} a ${lim.max} piñitas`)
       const antes = mias()[0]
       if (n - (antes?.bet || 0) > saldo()) fallo('No te llegan las piñitas')
       mover((antes?.bet || 0) - n)

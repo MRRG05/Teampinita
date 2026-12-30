@@ -32,11 +32,13 @@ export const fmtCuota = (n) => `x${String(n).replace('.', ',')}`
 export const TIENDA = {
   lujo: { name: 'Lujo', icon: '💎', items: { ventisca: 'Marco de ventisca', tapete: 'Tapete de póker propio', magnate: 'Magnate de la piñita', 'marco-aurora': 'Marco de aurora boreal', 't-mito': 'Leyenda de Team Piñita', alfombra: 'Alfombra roja', diamantes: 'Corona de diamantes', trono: 'Trono de oro', 'marco-dragon': 'Marco del dragón de oro' } },
   baraja: { name: 'Barajas', icon: '🃏', items: { 'baraja-elegante': 'Royal elegante', 'baraja-retro': 'Retro Casino', 'baraja-neon': 'Neón Casino', 'baraja-fiesta': 'Piñita Fiesta', 'baraja-lujosa': 'Royal lujosa', 'baraja-barroca': 'Royal barroca' } },
+  piezas: { name: 'Piezas', icon: '♟️', items: { 'piezas-navidad': 'De Navidad', 'piezas-neon': 'Tubos de neón', 'piezas-careto': 'Con tu careto', 'piezas-oro': 'Oro y obsidiana' } },
+  tablero: { name: 'Tableros', icon: '🏁', items: { 'tablero-verde': 'De torneo', 'tablero-hielo': 'Pista de hielo', 'tablero-caramelo': 'Bastón de caramelo', 'tablero-neon': 'Discoteca', 'tablero-marmol': 'Mármol y oro' } },
   gorro: { name: 'Gorros', icon: '🎩', items: { santa: 'Papá Noel', reno: 'Rodolfo', cotillon: 'Cotillón', elfo: 'Elfo currante', gafas: 'Me da igual', cordobes: 'Señorito', pina: 'Piña entera', corona: 'Corona' } },
   marco: { name: 'Marcos', icon: '⭕', items: { nieve: 'Nevada', espumillon: 'Espumillón', luces: 'Lucecitas', fuego: 'En llamas', oro: 'Oro macizo',
-    'marco-caramelo': 'Bastón de caramelo', 'marco-bolas': 'Bolas del árbol', 'marco-acebo': 'Corona de acebo', 'marco-lunares': 'De lunares', 'marco-pina': 'Hecho una piña', 'marco-palos': 'Baraja', 'marco-azulejo': 'Azulejo de Triana', 'marco-rosco': 'Rosco de Reyes', 'marco-fichas': 'Fichas de casino', 'marco-neon': 'Neón', 'marco-galaxia': 'Galaxia' } },
+    'marco-caramelo': 'Bastón de caramelo', 'marco-bolas': 'Bolas del árbol', 'marco-acebo': 'Corona de acebo', 'marco-lunares': 'De lunares', 'marco-pina': 'Hecho una piña', 'marco-palos': 'Baraja', 'marco-azulejo': 'Azulejo de Triana', 'marco-rosco': 'Rosco de Reyes', 'marco-fichas': 'Fichas de casino', 'marco-neon': 'Neón', 'marco-galaxia': 'Galaxia', 'marco-gala': 'De gala' } },
   titulo: { name: 'Títulos', icon: '🏷️', items: { polvoron: 'Come polvorones', cunado: 'Cuñado del año', siesta: 'Siesta de oro', gambas: 'Pelagambas oficial', vip: 'VIP del Mercadona', ludopata: 'Ludópata oficial', leyenda: 'Leyenda en su casa', jeque: 'Jeque de Triana', lobo: 'El lobo de Sierpes',
-    't-turron': 'Turrón del duro', 't-pijama': 'En pijama desde ayer', 't-taper': 'Se lleva el táper', 't-llegando': 'Ya estoy llegando', 't-visto': 'Lee y no contesta', 't-torrija': 'Cara de torrija', 't-bizum': 'Te hago un bizum', 't-villancico': 'Voz de villancico', 't-rebujito': 'Sangre de rebujito', 't-suerte': 'Suerte del novato', 't-farol': 'Vive de farol', 't-revancha': 'Exijo la revancha', 't-sofa': 'Medalla de sofá', 't-giralda': 'Vistas a la Giralda', 't-caseta': 'Con caseta propia', 't-gordo': 'Le tocó el Gordo', 't-nervion': 'Realeza de Nervión', 't-banca': 'La banca soy yo' } },
+    't-turron': 'Turrón del duro', 't-pijama': 'En pijama desde ayer', 't-taper': 'Se lleva el táper', 't-llegando': 'Ya estoy llegando', 't-visto': 'Lee y no contesta', 't-torrija': 'Cara de torrija', 't-bizum': 'Te hago un bizum', 't-villancico': 'Voz de villancico', 't-rebujito': 'Sangre de rebujito', 't-suerte': 'Suerte del novato', 't-farol': 'Vive de farol', 't-revancha': 'Exijo la revancha', 't-sofa': 'Medalla de sofá', 't-giralda': 'Vistas a la Giralda', 't-caseta': 'Con caseta propia', 't-gordo': 'Le tocó el Gordo', 't-nervion': 'Realeza de Nervión', 't-banca': 'La banca soy yo', 't-jurado': 'Jurado Piñita 2026' } },
   muro: { name: 'Mensajes', icon: '💬', items: { caramelo: 'Bastón de caramelo', nevada: 'Nevada', noche: 'Noche estrellada', neon: 'Neón', dorado: 'Lingote' } },
   moneda: { name: 'Monedas', icon: '🪙', items: { 'moneda-duro': 'Veinte duros', 'moneda-euro': 'El euro del carro', 'moneda-choco': 'De chocolate', 'moneda-jengibre': 'Jengibre', 'moneda-jamon': 'Loncha de jamón', 'moneda-copo': 'Copo de hielo', 'moneda-pirata': 'Doblón pirata', 'moneda-careto': 'Tu careto', 'moneda-diamante': 'Diamante' } },
   broma: { name: 'Bromas', icon: '🤡', items: { beso: 'Beso de la abuela', carbon: 'Saco de carbón', tomate: 'Tomatazo', payaso: 'Kit de payaso', rotulador: 'Rotulador en la siesta' } },
@@ -44,6 +46,8 @@ export const TIENDA = {
 // Lo de lujo va junto en su sección, pero cada cosa se lleva puesta en su sitio
 export const LUJO = { ventisca: 'marco', tapete: 'tapete', magnate: 'titulo', alfombra: 'entrada', diamantes: 'gorro', trono: 'trono', 'marco-aurora': 'marco', 't-mito': 'titulo', 'marco-dragon': 'marco' }
 export const LUCE = { ventisca: 'En tu cara, en toda la app', tapete: 'Lo ves siempre, y toda la mesa cuando repartes tú', magnate: 'Título negro y oro junto a tu nombre', 'marco-aurora': 'Se mueve alrededor de tu cara, en toda la app', 't-mito': 'Título de aurora junto a tu nombre', 'marco-dragon': 'Un dragón enroscado en tu cara, en toda la app', alfombra: 'Te anuncian al sentarte al póker y tu placa va de rojo y oro', diamantes: 'Brilla en tu cara, en toda la app', trono: 'Detrás de ti en el podio, los duelos y tu perfil' }
+// Lo que no se vende: se gana (supabase/180_premios.sql). En la tienda solo le sale a quien ya lo tiene
+export const GANADO = ['marco-gala', 't-jurado']
 export const tituloDe = (k) => TIENDA.titulo.items[k] || (LUJO[k] === 'titulo' ? TIENDA.lujo.items[k] : undefined)
 export const BROMA = { beso: 'te ha plantado los besos de la abuela', carbon: 'te ha echado un saco de carbón encima', tomate: 'te ha estampado un tomatazo', payaso: 'te ha vestido de payaso', rotulador: 'te ha pintado la cara mientras dormías' }
 
@@ -58,7 +62,8 @@ export const DEDOS = ['✊', '☝️', '✌️', '🤟', '🖖', '🖐️']
 
 // Bote de la Ruleta calentita: el servidor lo llena, decide cuándo salta y manda el mínimo; aquí solo cómo de caliente se pinta
 export const NIVELES = ['Bote frío', 'Bote calentito', 'Echando humo', 'Ardiendo', 'A punto de reventar']
-export const nivelBote = (n) => (n < 500 ? 0 : n < 750 ? 1 : n < 1000 ? 2 : n < 1500 ? 3 : 4)
+// Sube de nivel al llegar al mínimo para ganarlo, y luego a vez y media, al doble y al triple. Los mismos saltos que tp_bote_uno en la base de datos
+export const nivelBote = (n, minimo) => [1, 1.5, 2, 3].filter((x) => n >= x * minimo).length
 
 export const RUEDA = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26]
 const ROJOS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36])

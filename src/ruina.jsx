@@ -1,4 +1,5 @@
 import { Avatar } from './caras'
+import './ruina.css'
 
 // Las caras del marcador del blackjack: cuanto más se deja uno en la mesa ese día, peor le sale la cara.
 // [hasta cuánto ha perdido, cómo está]. Encima de la cara van los dibujos de cada nivel (lienzo de 100×100, ojos en 40,47 y 60,47)
