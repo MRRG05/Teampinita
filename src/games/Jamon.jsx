@@ -5,16 +5,18 @@ import { sfx, synth } from './sfx'
 import { musica } from './musica'
 import { makeFaces } from './caras'
 import { bustSrc } from './paulaArt'
+import { faceKey } from '../caras'
+import { loadSession } from '../api'
 import { bubble } from './paritorioArt'
 import { pic } from './portadaArt'
 import { BOX, X0, X1, eje, lienzo, pintaBar, pintaJamon, pintaHueso, pintaCuchillo, pintaLoncha, pintaPlato, PLATOS } from './jamonArt'
 
-// Loncha a loncha: cortar jamón y emplatarlo. 2:30 min en 3 partes de 50 s.
+// Loncha a loncha: cortar jamón y emplatarlo. 3 min en 3 partes de 1 min.
 //  1. Cortar: se coge el cuchillo por el mango y se sigue la línea. Cerca de la línea, loncha transparente; lejos, un taco. A lo loco, se rompe.
 //  2. Emplatar: se arrastra la loncha a un hueco del plato; cuanto más centrada, más puntos. Plato lleno, propina y otro plato.
 //  Partes 2 y 3: hueso en medio del corte, amigos que roban del plato (se les da un toque) y, al final, jamonero cojo y plato que gira.
 //  Puntos: hasta 100 por corte y 100 por colocarla, × racha (hasta ×1,5). Plato servido: hasta 250. Manotazo: 40.
-const FASE = 50, TIME = FASE * 3
+const FASE = 60, TIME = FASE * 3
 const FASES = [
   { name: 'El primer plato', desc: 'Sigue la línea con el cuchillo y coloca cada loncha en su hueco' },
   { name: 'Cerca del hueso', desc: 'Rodea el hueso y dale un manotazo a quien venga a picar' },
@@ -28,7 +30,13 @@ const HAMBRE = { // lo que dice cada uno al alargar la mano
   mario: '¡Requisado!', pablo: 'Una y me voy', antonio: 'Vengo de guardia…', alvarito: '¡Pa’ la caseta!', miguel: 'Es para corregir', michel: 'Esto es historia', esther: 'Servicio a bordo',
   claudia: 'Solo una, ji ji', mabel: 'Con receta médica', cristina: 'Es para un parto', andrea: 'No te vas a enterar', carmen: 'Se comparte, ¿no?', camille: 'Juste une!',
 }
-// Quién corta. Con theme.hero se cambia sin tocar nada más
+// Quién corta: no es el juego de nadie, así que cada persona se ve a sí misma. Con theme.hero ('camille' o 'alvarito') pasa a ser el juego de esa persona
+const TODOS = {
+  juego: 'Hoy cortas tú', titulo: 'Loncha a loncha',
+  intro: 'Hay un jamón entero, un cuchillo y todo el grupo mirándote con hambre. Que no falte un plato.',
+  fina: ['¡Se ve el plato!', '¡Finísima!', 'Esto es arte', '¡Menuda mano!'], gorda: ['Esto es un filete…', 'Con esta calzo la mesa', 'Vaya taco'],
+  rota: ['Esta, para mí', 'Nadie ha visto nada'], hueso: ['¡Uy, el hueso!', '¡Ahí hay hueso!'], prisa: ['Despacito…', '¡Que no es un kebab!'], robo: ['¡Al ladrón!', '¡Mi loncha!'], pega: ['¡Esa mano!', '¡Quita, bicho!'], plato: ['¡Marchando!', '¡Plato servido!', '¡El siguiente!'], fin: '¡A la mesa!',
+}
 const HEROES = {
   camille: {
     name: 'Camille', juego: 'El juego de Camille', titulo: 'Loncha a loncha',
@@ -65,11 +73,11 @@ const portada = (h) => ({
     { src: bustSrc(h, 'happy'), h: 66, x: -17, y: 24, z: 1 },
     { get src() { return pic('jamon', BOX.w, BOX.h, 2, (g) => pintaJamon(g)) }, h: 50, x: 0, y: 2, z: 2 },
   ],
-  tint: ['#ffd98a', '#a81f30'], time: '2:30 min', props: ['🔪', '🍽️', '⭐'],
+  tint: ['#ffd98a', '#a81f30'], time: '3 min', props: ['🔪', '🍽️', '⭐'],
 })
 
 export default function Jamon({ seed, theme, onFinish, onParte }) {
-  const heroKey = HEROES[theme.hero] ? theme.hero : 'camille', HERO = HEROES[heroKey]
+  const heroKey = HEROES[theme.hero] ? theme.hero : faceKey(loadSession()?.name) || PUBLICO[seed % PUBLICO.length], HERO = HEROES[theme.hero] || TODOS
   const cvRef = useRef(null), parteRef = useRef(onParte); parteRef.current = onParte
   const [started, setStarted] = useState(!!theme.directo) // directo y desde: solo en el ensayo, para entrar en una parte concreta
   const [hud, setHud] = useState({ left: TIME, score: 0, mult: 1 })
