@@ -28,12 +28,16 @@ function lector(a) {
   let cola = null
   const vivas = new Map() // función → respuesta en camino
   const vistas = new Map() // función → { v, t, dia, tanda }: lo último que llegó
+  let nJug = 0 // sube con cada jugada del casino
   let tanda = 0 // sube al guardar algo: lo que se pidió antes ya no cuenta como reciente
   const deHoy = (x) => !!x && x.dia === diaJuego(Date.now())
   // La hora del servidor que trae la respuesta avanza lo que haya pasado desde que llegó
   const saca = (x) => { const v = copia(x.v), h = Date.parse(v?.now); if (h) v.now = new Date(h + Date.now() - x.t).toISOString(); return v }
   const HOY = 'tp_hoy' // la pantalla «Hoy» también se guarda en el móvil, para que al abrir la app salga sin esperar
   const olvida = () => { tanda++; try { localStorage.removeItem(HOY) } catch { /* sin almacenamiento */ } }
+  // Una jugada del casino no cambia ni la liga ni el muro: eso sigue valiendo y no se vuelve a pedir
+  const FIJAS = ['get_today', 'get_board', 'get_live', 'get_trophy_stats', 'get_medal_stats', 'get_messages', 'get_reactions', 'get_marcas', 'get_noticias', 'get_quien', 'get_ajedrez']
+  const olvidaCasino = () => { for (const m of [vivas, vistas]) for (const k of [...m.keys()]) if (!FIJAS.includes(k)) m.delete(k) }
   const apunta = (fn, v, de) => {
     const x = { v: copia(v), t: Date.now(), dia: diaJuego(Date.now()), tanda: de }
     vistas.set(fn, x)
@@ -70,15 +74,16 @@ function lector(a) {
     const p = (q.p = new Promise((ok, ko) => { q.ok = ok; q.ko = ko }))
     cola.set(fn, q)
     vivas.set(fn, p)
-    const de = tanda
-    p.then((v) => apunta(fn, v, de), () => {})
+    const de = tanda, nj = nJug
+    p.then((v) => { if (nj === nJug || FIJAS.includes(fn)) apunta(fn, v, de) }, () => {})
     const fin = () => { if (vivas.get(fn) === p) vivas.delete(fn) }
     p.then(fin, fin)
     return p
   }
   // Al guardar algo, lo que estuviera en camino ya puede ser viejo: quien lea después pide datos nuevos
   const guardar = async (fn, args) => { vivas.clear(); olvida(); try { return await call(fn, args) } finally { vivas.clear(); olvida() } }
-  return { leer, guardar, visto, olvida }
+  const jugar = async (fn, args) => { nJug++; olvidaCasino(); try { return await call(fn, args) } finally { nJug++; olvidaCasino() } }
+  return { leer, guardar, jugar, visto, olvida }
 }
 
 const SESSION_KEY = 'tp_session'
@@ -99,7 +104,7 @@ export const api = {
 // llamadas autenticadas: añaden id + pin
 export function authed(s) {
   const a = { p_id: s.id, p_pin: s.pin }
-  const { leer, guardar, visto, olvida } = lector(a)
+  const { leer, guardar, jugar, visto, olvida } = lector(a)
   return {
     visto, olvida,
     today: (edad) => leer('get_today', edad),
@@ -128,13 +133,13 @@ export function authed(s) {
     buy: (item, target = null) => guardar('buy_item', { ...a, p_item: item, p_target: target }),
     wear: (kind, item) => guardar('wear_item', { ...a, p_kind: kind, p_item: item }),
     saveLook: (look) => guardar('save_look', { ...a, p_look: look }),
-    spin: (bets) => guardar('spin_ruleta', { ...a, p_bets: bets }),
+    spin: (bets) => jugar('spin_ruleta', { ...a, p_bets: bets }),
     reto: (game, to, stake, move) => guardar('send_reto', { ...a, p_game: game, p_to: to, p_stake: stake, p_move: move }),
     playReto: (reto, move) => guardar('play_reto', { ...a, p_reto: reto, p_move: move }),
-    traga: (stake) => guardar('play_tragaperras', { ...a, p_stake: stake }),
-    doble: (color) => guardar('play_doble', { ...a, p_color: color }),
-    rasca: () => guardar('play_rasca', a),
-    dorado: () => guardar('play_dorado', a),
+    traga: (stake) => jugar('play_tragaperras', { ...a, p_stake: stake }),
+    doble: (color) => jugar('play_doble', { ...a, p_color: color }),
+    rasca: () => jugar('play_rasca', a),
+    dorado: () => jugar('play_dorado', a),
     quien: (edad) => leer('get_quien', edad),
     playQuien: (day, vote, bet = null, stake = 0) => guardar('play_quien', { ...a, p_day: day, p_vote: vote, p_bet: bet, p_stake: stake }),
     salon: () => leer('get_salon'),
@@ -142,24 +147,24 @@ export function authed(s) {
     salonFinish: (play, score) => guardar('finish_salon', { ...a, p_play: play, p_score: Math.round(score) }),
     marcas: () => leer('get_marcas'),
     poker: (table) => call('get_poker', { ...a, p_table: table }),
-    pokerSit: (table, amount) => guardar('poker_sit', { ...a, p_table: table, p_amount: amount }),
-    pokerAct: (hand, act, to = null) => guardar('poker_act', { ...a, p_hand: hand, p_act: act, p_to: to }),
-    pokerLeave: () => guardar('poker_leave', a),
-    pokerSay: (say) => guardar('poker_say', { ...a, p_say: say }),
+    pokerSit: (table, amount) => jugar('poker_sit', { ...a, p_table: table, p_amount: amount }),
+    pokerAct: (hand, act, to = null) => jugar('poker_act', { ...a, p_hand: hand, p_act: act, p_to: to }),
+    pokerLeave: () => jugar('poker_leave', a),
+    pokerSay: (say) => jugar('poker_say', { ...a, p_say: say }),
     pokerCall: () => guardar('poker_call', a),
-    pokerVota: (si) => guardar('poker_vota', { ...a, p_si: si }),
+    pokerVota: (si) => jugar('poker_vota', { ...a, p_si: si }),
     inocente: () => guardar('casino_inocente', a), // las 99 piñitas del 28: lo que cae (0 si ya se cobraron)
     estreno: (juego) => guardar('casino_estreno', { ...a, p_juego: juego }), // regalo de la primera vez: lo que cae (0 si ya se dio)
-    elfos: (que, mano = null, n = null) => guardar('elfos', { ...a, p_que: que, p_mano: mano, p_n: n }),
-    pokerEnsena: (hand) => guardar('poker_ensena', { ...a, p_hand: hand }),
-    pokerTira: (seat, what) => guardar('poker_tira', { ...a, p_seat: seat, p_what: what }),
+    elfos: (que, mano = null, n = null) => jugar('elfos', { ...a, p_que: que, p_mano: mano, p_n: n }),
+    pokerEnsena: (hand) => jugar('poker_ensena', { ...a, p_hand: hand }),
+    pokerTira: (seat, what) => jugar('poker_tira', { ...a, p_seat: seat, p_what: what }),
     pokerMarca: () => call('get_poker_marca', a),
     blackjack: (v = null) => call('get_blackjack', { ...a, p_v: v }),
     blackjackVip: (v) => call('get_blackjack_vip', { ...a, p_v: v }), // la mesa VIP; se juega y se habla con las mismas de la normal
-    blackjackVipBet: (amount) => guardar('blackjack_vip_bet', { ...a, p_amount: amount }),
-    blackjackBet: (amount) => guardar('blackjack_bet', { ...a, p_amount: amount }),
-    blackjackPlay: (ronda, n, act) => guardar('blackjack_play', { ...a, p_ronda: ronda, p_n: n, p_act: act }),
-    blackjackSay: (say) => guardar('blackjack_say', { ...a, p_say: say }),
+    blackjackVipBet: (amount) => jugar('blackjack_vip_bet', { ...a, p_amount: amount }),
+    blackjackBet: (amount) => jugar('blackjack_bet', { ...a, p_amount: amount }),
+    blackjackPlay: (ronda, n, act) => jugar('blackjack_play', { ...a, p_ronda: ronda, p_n: n, p_act: act }),
+    blackjackSay: (say) => jugar('blackjack_say', { ...a, p_say: say }),
     blackjackCall: () => guardar('blackjack_call', a),
     carreras: () => leer('get_carreras'), futbol: () => leer('get_futbol'),
     futbolApostar: (slot, kind, x, y, stake) => guardar('futbol_apostar', { ...a, p_slot: slot, p_kind: kind, p_a: x, p_b: y, p_stake: stake }),

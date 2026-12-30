@@ -256,7 +256,7 @@ function Main() {
   const inocente = useInocente(A, me, hoy, !!me && !playing && !gala && !entrega && !hack && (!welcome || !!me.tester) && tab !== 'admin', tab)
   const robo = useRobo(A, me, !!me && !playing && !gala && !entrega && !hack && (!welcome || !!me.tester) && tab !== 'admin', tab)
   // Casino: solo aparece si está encendido en el servidor. Guarda también lo que lleva puesto cada uno
-  const [casino, loadCasino] = useCasino(A, clave)
+  const [casino, loadCasino] = useCasino(A, clave, tab === 'casino')
   const [ir, setIr] = useState(() => { const sala = new URLSearchParams(location.search).get('sala'); return sala ? { sala } : null }) // sala en la que se entra: { sala, victima }. Un aviso al móvil puede traerla en el enlace
   const [irSalon, setIrSalon] = useState(null) // lo que se abre al entrar en el Salón: { day, slot }, { impostor }, { lobo }, { dosmil } o { sudoku }
   const [pique, setPique] = useState(null) // mensaje empezado desde el ranking, para acabarlo en el muro
