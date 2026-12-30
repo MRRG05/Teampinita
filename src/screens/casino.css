@@ -175,7 +175,7 @@
 .pk-cuenta { position: absolute; right: 74px; top: 8px; z-index: 5; pointer-events: none; font: 400 58px/1 'Lilita', system-ui; color: #ff5a4a; text-shadow: 0 0 18px #ff2c2c, 0 3px 0 #4a0610; animation: pkCuenta 1s both; } @keyframes pkCuenta { 0% { transform: scale(2.2); opacity: 0; } 22% { transform: none; opacity: 1; } 100% { opacity: .25; transform: scale(.85); } }
 .pk-pie.gano { box-shadow: 0 -3px 0 #ffd45a, 0 -8px 34px rgba(255,212,90,.9); } .pk-pie.gano .pk-info > b { color: #ffe27a; animation: pkBump .6s 3; }
 @media (prefers-reduced-motion: reduce) { .pk-c, .pk-foco, .pk-sitio .av, .pk-sitio.gana .pk-cara, .pk-sitio.gana::before, .pk-pie.toca, .pk-pie.toca .pk-act .cs-go, .pk-bump, .pk-centro p.fin { animation: none !important; } .pk-foco { transition: none; } .fx-cartel, .fx-flota, .pk-tetoca { animation-name: fxQuieto; } @keyframes fxQuieto { 0%, 100% { opacity: 0; } 10%, 85% { opacity: 1; } } .pk-tetoca, .fx-flota { translate: -50% 0; } }
-.cs-tabs em.en { background: #1f9a55; }
+.cs-tabs em.en { background: #1f9a55; } .cs-tabs em.vip { right: 4%; background: #17121c; color: #ffd45a; box-shadow: 0 0 0 1.5px #ffd45a; }
 
 /* estreno del casino */
 .an { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; color: #fff; background: radial-gradient(circle at 50% 22%, #c22a48, #4a0a18 62%, #23060d); animation: dcIn .3s both; } .an > .an-in, .an > .an-pie { position: relative; width: 100%; max-width: 480px; margin: 0 auto; }

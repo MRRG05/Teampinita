@@ -93,6 +93,13 @@ function servidor(limpio, vivo) {
   const cobrarme = (n) => (n > saldo() ? fallo('No te llegan las piñitas') : n)
   const poker = mesaDemo({ ME, saldo, fallo, mover: (aparta, gana) => { yo.en_juego += aparta; yo.mesas += gana } })
   const blackjack = blackjackDemo({ ME, saldo, fallo, cuantos: +new URLSearchParams(location.search).get('gente') || 7, mover: (n) => { yo.mesas += n } })
+  // La mesa VIP: /?blackjack=vip la enseña abierta /?blackjack=anuncio, con su anuncio, y /?blackjack=1, cerrada. &cierra=40 la cierra a los 40 segundos
+  const q = new URLSearchParams(location.search), vipOn = ['vip', 'anuncio'].includes(q.get('blackjack')), cierraVip = Date.now() + (+q.get('cierra') || 5400) * 1000
+  const vip = blackjackDemo({ ME, saldo, fallo, vip: true, cierra: cierraVip, cuantos: +q.get('gente') || 4, mover: (n) => { yo.mesas += n } }), enBj = (f) => (...a) => (vip.estoy() ? vip : blackjack)[f](...a)
+  const bjTodo = {
+    blackjack: async (v = null) => { if (v === -1) vip.blackjack(-1); const r = await blackjack.blackjack(v), abierta = vipOn && Date.now() < cierraVip; if (v == null) r.vip = { on: abierta, left: abierta ? (cierraVip - Date.now()) / 1000 : 12240, estreno: !vipOn, gente: abierta ? (await vip.blackjack()).gente : [] }; return r },
+    blackjackVip: vip.blackjack, blackjackVipBet: vip.blackjackBet, blackjackBet: blackjack.blackjackBet, blackjackPlay: enBj('blackjackPlay'), blackjackSay: enBj('blackjackSay'), blackjackCall: enBj('blackjackCall'),
+  }
   // El casino vivo (/?casino=vivo): lo que va pasando en las mesas, cómo va hoy cada uno y el golpe del día.
   const ult = [[13, 'blackjack', 'mal', 300, 2], [8, 'traga', 'gana', 250, 6], [13, 'blackjack', 'racha', 5, 11], [4, 'ruleta', 'pierde', 100, 19], [10, 'blackjack', 'bien', 500, 34]].map(([who, juego, tipo, n, m]) => ({ id: 1000 - m, who, juego, tipo, n, at: hace(m) }))
   const van = { 10: 500, 8: 235, 1: 60, 6: -45, 4: -120, 13: -300 }
@@ -119,9 +126,9 @@ function servidor(limpio, vivo) {
     retos: retos.map(({ ma, ...r }) => ({ ...r, lado: ['pares', 'moneda'].includes(r.game) ? ma[0] : null, move: r.a === ME ? ma : null })), jugados,
     traga: { quedan: palancas + extra.traga, premios: premios.slice(0, 8), bonus: pronto ? null : { lleva, tope: 30 } }, ruleta: { ultimas: tiradas.slice(0, 10) }, items: PRECIO, tengo, looks, bromas: bromas.slice(0, 8),
   })
-  const estrenos = vivo ? ['traga', 'blackjack'] : [], pronto = new URLSearchParams(location.search).has('pronto') // ?casino=1&pronto=1: la tragaperras aún sin su bonus
+  const estrenos = vivo ? ['traga', 'blackjack'] : vipOn ? ['blackjack'] : [], pronto = new URLSearchParams(location.search).has('pronto') // ?casino=1&pronto=1: la tragaperras aún sin su bonus
   const A = {
-    ...poker, ...blackjack, ...ajedrez,
+    ...poker, ...bjTodo, ...ajedrez,
     casino: async () => get(),
     bingo: async () => ({ on: false }), carreras: async () => ({ on: false }), futbol: async () => ({ on: false }), ...(vivo ? anexo() : {}),
     estreno: async (juego) => { if (estrenos.includes(juego)) return 0; estrenos.push(juego); yo.mesas += 50; return 50 },
@@ -202,7 +209,7 @@ export default function CasinoDemo({ muneco = false, sala = 'apuestas', vivo = f
   const S = useMemo(() => servidor(vivo || muneco || sala !== 'apuestas', vivo), []), { A } = S
   const [me] = useState(() => { enEnsayo(); return { id: ME, name: 'Miguel', emoji: '💻' } })
   const [tab, setTab] = useState('casino')
-  const [ir, setIr] = useState(muneco ? { sala: 'tienda', editor: true } : vivo ? null : { sala })
+  const [ir, setIr] = useState(muneco ? { sala: 'tienda', editor: true } : vivo ? null : { sala, vip: new URLSearchParams(location.search).get('blackjack') === 'vip' })
   const [n, setN] = useState(0)
   const [d, load] = useCasino(A, `${tab}${n}`)
   useEffect(() => { const i = setInterval(load, 4000); return () => clearInterval(i) }, [load])
@@ -225,7 +232,7 @@ export default function CasinoDemo({ muneco = false, sala = 'apuestas', vivo = f
       </main>
       <nav className="tabs">{[['hoy', '🎮', 'Hoy'], ['casino', '🎰', 'Casino'], ['muro', '💬', 'Muro']].map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); scrollTo(0, 0) }}><span>{i}{k === 'casino' && tab !== k && casinoDot(d, me) && <i className="tab-dot" />}</span>{l}</button>)}</nav>
       {!muneco && !vivo && sala === 'apuestas' && <><AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} /><AnuncioExtras d={d} me={me} onOpen={() => setTab('casino')} /></>}
-      {!vivo && <Novedades d={d} me={me} pausa={tab !== 'hoy'} onOpen={(x) => { const salon = x.impostor || x.lobo; setIr(salon ? null : x); setTab(salon ? 'muro' : 'casino') }} />}
+      {!vivo && <Novedades d={d} me={me} prueba={new URLSearchParams(location.search).get('blackjack') === 'anuncio' ? 'mesavip' : undefined} pausa={tab !== 'hoy'} onOpen={(x) => { const salon = x.impostor || x.lobo; setIr(salon ? null : x); setTab(salon ? 'muro' : 'casino') }} />}
       <DialogHost />
     </div>
   )

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { GESTOS, MAX, MIN, REGLAS, TRUCOS, crupier, decirSuma, suma, vale } from '../blackjack'
+import { GESTOS, MAX, MIN, REGLAS, TRUCOS, VIP, crupier, decirSuma, suma, vale } from '../blackjack'
 import { Avatar } from '../caras'
 import { corto, quien } from '../casino'
 import Confeti from '../confeti'
+import { crupierSrc } from '../crupier'
 import { fanfarria } from '../fanfarria'
 import { useLook } from '../looks'
 import { useBaraja } from '../poker'
@@ -22,33 +23,52 @@ const cuantos = (n) => (n === 0 ? 'No hay nadie todavía' : n === 1 ? 'Hay 1 per
 const deLaBanca = (n) => (n === 0 ? 'La banca ni gana ni pierde' : n > 0 ? `La banca os ha ganado ${n.toLocaleString('es-ES')}` : `Le habéis ganado ${(-n).toLocaleString('es-ES')} a la banca`)
 
 // La sala: quién está y cómo va la banca. ve: lo que se supo al abrir el casino
-export default function Blackjack({ A, me, d, reload, ve }) {
+export default function Blackjack({ A, me, d, reload, ve, irVip }) {
   const [x, setX] = useState(ve)
-  const [en, setEn] = useState(false)
+  const [en, setEn] = useState(null) // en qué mesa estoy: normal | vip
   useEffect(() => {
     if (en) return
     const load = () => document.visibilityState === 'visible' && A.blackjack().then((r) => r?.on && setX(r)).catch(() => {})
     load(); const i = setInterval(load, 8000)
     return () => clearInterval(i)
   }, [A, en])
+  const vip = x.vip && <PuertaVip key="vip" v={x.vip} d={d} ver={irVip} onEntrar={() => { sfx.tap(); setEn('vip') }} />
   return (
     <>
+      {x.vip?.on && vip}
       <div className="cs-felt bj-sala">
         <div className="cs-close"><b>Mesa de blackjack</b><span>Cabéis todos</span></div>
         <div className="bj-puerta"><img src={crupier(x.neto > 0 ? 'gana' : x.neto < 0 ? 'pierde' : 'normal')} alt="" /><p><b>{deLaBanca(x.neto)}</b><small>Aquí no jugáis unos contra otros: vais todos a la vez contra ella.</small></p></div>
         {x.gente.length > 0 && <div className="pk-gente">{x.gente.map((id) => { const p = quien(d, id); return <Avatar key={id} name={p.name} emoji={p.emoji} size={36} /> })}</div>}
         <p className="cs-ask">{cuantos(x.gente.length)}{x.gente.length ? ' en la mesa' : ', pero contra la banca se puede jugar también a solas'}.</p>
-        <button className="cs-go" onClick={() => { sfx.tap(); setEn(true) }}>Ir a la mesa<small>De {MIN} a {MAX} piñitas por ronda</small></button>
+        <button className="cs-go" onClick={() => { sfx.tap(); setEn('normal') }}>Ir a la mesa<small>De {MIN} a {MAX} piñitas por ronda</small></button>
       </div>
+      {x.vip && !x.vip.on && vip}
       {x.hoy?.length > 0 && <div className="panel bj-marca"><Marcador hoy={x.hoy} d={d} me={me} /></div>}
       <div className="panel rules bj-reglas"><h3>¿Cómo se juega?</h3><Reglas /></div>
-      <Estreno A={A} me={me} juego="blackjack" nombre="el blackjack" pausa={en} reload={reload} />
-      {en && <Mesa A={A} me={me} d={d} reload={reload} onClose={() => { setEn(false); reload() }} />}
+      <Estreno A={A} me={me} juego="blackjack" nombre="el blackjack" pausa={!!en} reload={reload} />
+      {en && <Mesa A={A} me={me} d={d} reload={reload} vip={en === 'vip'} onClose={() => { setEn(null); reload() }} />}
     </>
   )
 }
 
-const Reglas = () => <>{REGLAS.map(([i, t, s]) => <div key={t} className="bj-regla"><i>{i}</i><span><b>{t}</b><small>{s}</small></span></div>)}<h4>Para no palmar tan rápido</h4><ul>{TRUCOS.map((t) => <li key={t}>{t}</li>)}</ul></>
+// La puerta de la mesa VIP. Se ve siempre, para que se sepa a qué hora abre; solo se pasa de 22:00 a 00:00
+const dentroDe = (s) => (s < 3600 ? `${Math.max(1, Math.ceil(s / 60))} min` : `${Math.floor(s / 3600)} h${Math.floor((s % 3600) / 60) ? ` y ${Math.floor((s % 3600) / 60)} min` : ''}`)
+function PuertaVip({ v, d, ver, onEntrar }) {
+  const caja = useRef(null)
+  useEffect(() => { if (ver) setTimeout(() => caja.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500) }, [])
+  return (
+    <div ref={caja} className={`cs-felt bj-vip ${v.on ? 'abierta' : ''}`}>
+      <div className="cs-close"><b>Mesa VIP</b><span>De 22:00 a 00:00</span></div>
+      <div className="bj-puerta"><img src={v.on ? crupierSrc('gafas', '', 'copa') : crupierSrc('guino', '', 'reloj')} alt="" /><p><b>{v.on ? 'Tu mesa está lista' : 'Aún no. Me estoy peinando'}</b><small>Blackjack de {VIP.min} a {VIP.max} piñitas por ronda. Reparto yo, Don Piña.</small></p></div>
+      {v.gente.length > 0 && <div className="pk-gente">{v.gente.map((id) => { const p = quien(d, id); return <Avatar key={id} name={p.name} emoji={p.emoji} size={36} /> })}</div>}
+      {!v.on && <div className="bj-cordon" aria-hidden="true"><i /><svg viewBox="0 0 300 40" preserveAspectRatio="none"><path d="M4 6Q150 58 296 6" /></svg><i /></div>}
+      <button className="cs-go" disabled={!v.on} onClick={onEntrar}>{v.on ? 'Entrar en la mesa VIP' : v.estreno ? 'Se estrena a las 22:00' : 'Abre a las 22:00'}<small>{v.on ? (v.left ? `Cierra en ${dentroDe(v.left)}` : 'Abierta') : v.left < 86400 ? `Faltan ${dentroDe(v.left)}` : 'Todavía faltan días'}</small></button>
+    </div>
+  )
+}
+
+const Reglas = ({ vip }) => <>{(vip ? [['🎩', `En la mesa VIP se apuesta de ${VIP.min} a ${VIP.max}.`, 'Abre cada noche de 22:00 a 00:00. La ronda que esté en marcha al cerrar se acaba y se cobra.'], ...REGLAS] : REGLAS).map(([i, t, s]) => <div key={t} className="bj-regla"><i>{i}</i><span><b>{t}</b><small>{s}</small></span></div>)}<h4>Para no palmar tan rápido</h4><ul>{TRUCOS.map((t) => <li key={t}>{t}</li>)}</ul></>
 
 // Quién le saca más a la banca hoy. Se pide solo al mirarlo; el día va de seis a seis de la mañana
 const firma = (n) => (n > 0 ? `+${n.toLocaleString('es-ES')}` : n < 0 ? `−${(-n).toLocaleString('es-ES')}` : '0')
@@ -72,7 +92,7 @@ function useMesa(A) {
   const pon = useCallback((x) => {
     if (!vivo.current || !x) return
     const a = T.current, ends = Date.now() + x.left * 1000, fin = a && a.estado === (x.estado || a.estado) && a.ronda === (x.ronda ?? a.ronda) && Math.abs(a.fin - ends) < 900 ? a.fin : ends // que el reloj no baile por unas décimas
-    if (x.manos) { if (a && x.v < a.v) return; mudo.current = Date.now(); T.current = { ...x, fin } } else if (a && x.v === a.v && fin !== a.fin) T.current = { ...a, left: x.left, fin }
+    if (x.manos) { if (a && x.v < a.v) return; mudo.current = Date.now(); T.current = { ...x, fin, cierre: x.cierra == null ? null : Date.now() + x.cierra * 1000 } } else if (a && x.v === a.v && fin !== a.fin) T.current = { ...a, left: x.left, fin }
     else return
     setT(T.current)
   }, [])
@@ -96,11 +116,17 @@ function useMesa(A) {
   return { t, mal, pon, pull }
 }
 
-function Mesa({ A, me, d, reload, onClose }) {
+// Lo que dice Don Piña en la mesa VIP
+const DON = { apuestas: 'Barajadas, no agitadas', otro: '¿Nadie más? Qué lástima', miedo: 'Una carta con mucha clase', fea: 'No es sudor. Es almíbar', juego: 'Tómate tu tiempo. Yo cobro igual', destapo: 'Y ahora, el smoking…', pasa: 'Me he pasado. Que nadie lo cuente', bj: 'Blackjack. Piña, Don Piña', todo: (n) => `${n}. La casa os lo agradece` }
+const CARA_VIP = { normal: ['gafas', '', 'copa'], gana: ['risa', '', 'palmas'], pierde: ['pena', '', 'panuelo'] }
+
+function Mesa({ A: api, me, d, reload, vip, onClose }) {
+  const A = useMemo(() => (vip ? { ...api, sala: api.blackjack, blackjack: api.blackjackVip, blackjackBet: api.blackjackVipBet } : { ...api, sala: api.blackjack }), [api, vip])
+  const lim = vip ? VIP : { min: MIN, max: MAX }, gorda = vip ? 300 : 50 // desde cuánto se celebra a lo grande
   const baraja = useBaraja(useLook(me.name)?.baraja)
   const { t, mal, pon, pull } = useMesa(A)
   const [saldo, setSaldo] = useState(d.yo.saldo) // sin contar lo que se está cobrando hasta que se destapa la banca
-  const [monto, setMonto] = useState(10)
+  const [monto, setMonto] = useState(vip ? VIP.min : 10)
   const [cambio, setCambio] = useState(false) // cambiando una apuesta ya puesta
   const [ve, setVe] = useState({ ronda: 0, n: 1, fin: false }) // hasta dónde se ha destapado la banca
   const [abre, setAbre] = useState(null) // gestos | ayuda | la lista del marcador
@@ -114,6 +140,9 @@ function Mesa({ A, me, d, reload, onClose }) {
   const mias = t?.manos.filter((x) => x.p === me.id) || [], otros = useMemo(() => { if (!t) return []; const ids = [...new Set([...t.manos.map((x) => x.p), ...t.gente.map((g) => g.id)])].filter((x) => x !== me.id); return ids.sort((a, b) => a - b).map((id) => ({ id, g: t.gente.find((g) => g.id === id) || {}, manos: t.manos.filter((x) => x.p === id) })) }, [t, me.id])
   const activa = juego ? mias.find((x) => x.est === 'juega') : null, puesto = mias.reduce((a, x) => a + x.bet, 0), pago = mias.reduce((a, x) => a + (x.pago || 0), 0), neto = pago - puesto
   const yo = t?.gente.find((g) => g.id === me.id), apostando = t?.estado === 'apuestas'
+  // La VIP cierra a su hora: quien ya haya apostado acaba su ronda
+  const [cerrada, setCerrada] = useState(false), cierre = t?.cierra == null ? null : t.cierre
+  useEffect(() => { if (cierre == null) return setCerrada(false); const mira = () => setCerrada(Date.now() >= cierre); mira(); const i = setInterval(mira, 1000); return () => clearInterval(i) }, [cierre == null, Math.round((cierre || 0) / 5000)])
   // Jugando, la pantalla no se apaga ni salta nada encima. Se suelta tras tres minutos sin apostar, y no en cada ronda: al soltarla, la app entera se pone al día
   const [metido, setMetido] = useState(false)
   useEffect(() => { if (mias.length) { setMetido(true); return } const i = setTimeout(() => setMetido(false), 180000); return () => clearTimeout(i) }, [mias.length > 0])
@@ -170,7 +199,7 @@ function Mesa({ A, me, d, reload, onClose }) {
     // Después se canta la racha más larga de la mesa: a las tres, y desde la quinta, todas
     const canta = (g) => t.manos.some((x) => x.p === g.id && x.pago !== x.bet) && (Math.abs(g.racha) === 3 || Math.abs(g.racha) >= 5), racha = t.gente.filter(canta).sort((x, y) => y.racha - x.racha), r = racha[0]?.racha > 0 ? racha[0] : racha.at(-1)
     const luego = r && setTimeout(() => { const n = Math.abs(r.racha), mia = r.id === me.id; fx.cartel(r.racha > 0 ? `🔥 ${mia ? '¡Llevas' : `¡${N(r.id)} lleva`} ${n} seguidas!` : `🧊 ${mia ? 'Llevas' : `${N(r.id)} lleva`} ${n} perdidas`, r.racha > 0 ? 'bj-fuego' : 'bj-hielo', 1900) }, 2100)
-    if (neto > 0) fanfarria.tachan(neto >= 50 || bjMio); else if (neto < 0) sfx.bad()
+    if (neto > 0) fanfarria.tachan(neto >= gorda || bjMio); else if (neto < 0) sfx.bad()
     return () => clearTimeout(luego)
   }, [fin])
 
@@ -183,27 +212,27 @@ function Mesa({ A, me, d, reload, onClose }) {
     if (activa && !(await ask('Tienes una mano a medias. Si te vas, te plantas con lo que llevas y cobras igual si ganas.', { ok: 'Irme', cancel: 'Seguir' }))) return
     onClose()
   }
-  const max = Math.min(MAX, saldo + (apostando ? puesto : 0)), bet = Math.min(monto, max), llega = activa && saldo >= activa.bet
+  const max = Math.min(lim.max, saldo + (apostando ? puesto : 0)), bet = Math.min(monto, max), llega = activa && saldo >= activa.bet
   const primeras = activa && mias.length === 1 && activa.cards.length === 2, separa = primeras && vale(activa.cards[0]) === vale(activa.cards[1])
   const faltan = juego ? [...new Set(t.manos.filter((x) => x.est === 'juega').map((x) => x.p))].filter((x) => x !== me.id) : []
   const sb = suma(t.banca.slice(0, vistas)), orden = [...new Set(t.manos.map((x) => x.p))], pasoR = orden.length > 7 ? 0.05 : 0.09
   // Al repartir, una carta para cada uno, luego la banca y otra vuelta. Las que se piden después llegan sin esperar
   const cae = (p, i) => (i < 2 ? (i * (orden.length + 1) + (p == null ? orden.length : orden.indexOf(p))) * pasoR : 0)
   const cobran = new Set(t.manos.filter((x) => x.pago > x.bet).map((x) => x.p)).size
-  const dice = apostando ? (t.manos.length ? '¿Alguien más?' : '¡Hagan juego!')
-    : juego ? (sb >= 10 ? '¿Miedo? Yo no' : sb <= 6 ? 'Uy, qué carta más fea' : 'A ver qué hacéis')
-      : !fin ? (vistas < 2 ? 'Destapo…' : sb < 17 ? `Llevo ${sb}. ¡Otra!` : `Llevo ${sb}`)
-        : sb > 21 ? (cobran ? '¡Me he pasado!' : 'Me paso, pero ya da igual') : sb === 21 && nb === 2 ? 'Blackjack. Lo siento, familia' : !t.manos.some((x) => x.est === 'planta') && !cobran ? 'Os habéis pasado solitos' : cobran === 0 ? `${sb}. Todo para mí` : `Me planto con ${sb}`
+  const dice = apostando ? (cerrada && !t.manos.length ? 'Se cierra la mesa. Mañana, más' : t.manos.length ? (vip ? DON.otro : '¿Alguien más?') : vip ? DON.apuestas : '¡Hagan juego!')
+    : juego ? (sb >= 10 ? (vip ? DON.miedo : '¿Miedo? Yo no') : sb <= 6 ? (vip ? DON.fea : 'Uy, qué carta más fea') : vip ? DON.juego : 'A ver qué hacéis')
+      : !fin ? (vistas < 2 ? (vip ? DON.destapo : 'Destapo…') : sb < 17 ? `Llevo ${sb}. ¡Otra!` : `Llevo ${sb}`)
+        : sb > 21 ? (cobran ? (vip ? DON.pasa : '¡Me he pasado!') : 'Me paso, pero ya da igual') : sb === 21 && nb === 2 ? (vip ? DON.bj : 'Blackjack. Lo siento, familia') : !t.manos.some((x) => x.est === 'planta') && !cobran ? 'Os habéis pasado solitos' : cobran === 0 ? (vip ? DON.todo(sb) : `${sb}. Todo para mí`) : `Me planto con ${sb}`
   const cara = !fin ? 'normal' : sb > 21 || t.manos.reduce((a, x) => a + x.pago - x.bet, 0) > 0 ? 'pierde' : 'gana'
-  const espera = banca ? (fin ? 'Otra ronda en unos segundos' : 'Juega la banca') : juego ? (faltan.length ? `${faltan.length > 3 ? `Faltan ${faltan.length} por jugar` : `${faltan.length > 1 ? 'Faltan' : 'Falta'} ${lista(faltan.map(N))}`}` : 'Juega la banca') : ''
+  const espera = banca ? (fin ? (cerrada ? 'Era la última ronda de hoy' : 'Otra ronda en unos segundos') : 'Juega la banca') : juego ? (faltan.length ? `${faltan.length > 3 ? `Faltan ${faltan.length} por jugar` : `${faltan.length > 1 ? 'Faltan' : 'Falta'} ${lista(faltan.map(N))}`}` : 'Juega la banca') : ''
 
   return (
-    <Baraja.Provider value={baraja}><div className="pk-show bj" role="dialog" aria-modal="true">
-      <div className="pk-top"><button onClick={salir}>Salir</button><span><b>Mesa de blackjack</b><small>{mal > 2 ? 'Sin conexión, reintentando…' : deLaBanca(banca && !fin ? t.neto + t.manos.reduce((a, x) => a + x.pago - x.bet, 0) : t.neto)}</small></span><BotonBaraja A={A} me={me} d={d} reload={reload} mesa="royal" /><button aria-label="Cómo se juega" onClick={() => setAbre('ayuda')}>?</button></div>
+    <Baraja.Provider value={baraja}><div className={`pk-show bj ${vip ? 'vip' : ''}`} role="dialog" aria-modal="true">
+      <div className="pk-top"><button onClick={salir}>Salir</button><span><b>{vip ? 'Mesa VIP' : 'Mesa de blackjack'}</b><small>{mal > 2 ? 'Sin conexión, reintentando…' : deLaBanca(banca && !fin ? t.neto + t.manos.reduce((a, x) => a + x.pago - x.bet, 0) : t.neto)}</small></span><BotonBaraja A={A} me={me} d={d} reload={reload} mesa="royal" /><button aria-label="Cómo se juega" onClick={() => setAbre('ayuda')}>?</button></div>
       <div ref={tapete} className={`bj-tapete n${otros.length > 8 ? 13 : otros.length > 4 ? 8 : 4}`}>
-        <div className="bj-fieltro"><svg viewBox="0 0 400 120" aria-hidden="true"><path id="bjarco" d="M18 12Q200 128 382 12" fill="none" /><text><textPath href="#bjarco" startOffset="50%" textAnchor="middle">EL BLACKJACK PAGA 2 A 1</textPath></text></svg></div>
+        <div className="bj-fieltro"><svg viewBox="0 0 400 120" aria-hidden="true"><path id="bjarco" d="M18 12Q200 128 382 12" fill="none" /><text><textPath href="#bjarco" startOffset="50%" textAnchor="middle">{vip ? 'MESA VIP · DE 50 A 500' : 'EL BLACKJACK PAGA 2 A 1'}</textPath></text></svg></div>
         <div className="bj-banca">
-          <img className={`bj-crupier ${cara} ${juego || apostando ? '' : 'curra'}`} src={crupier(cara)} alt="" />
+          <img className={`bj-crupier ${cara} ${juego || apostando ? '' : 'curra'}`} src={vip ? crupierSrc(...CARA_VIP[cara]) : crupier(cara)} alt="" />
           <p key={dice} className="bj-dice" aria-live="polite">{dice}</p>
           {nb > 0 && <div className={`bj-cartas ${fin && sb > 21 ? 'rota' : ''}`} style={{ '--n': Math.max(2, vistas) }}>
             {t.banca.slice(0, vistas).map((c, i) => <Carta key={`${ronda}-${i}${i === 1 ? 'v' : ''}`} c={c} cls={i === 1 ? 'gira' : 'baja'} style={{ animationDelay: `${i ? 0 : cae(null, 0)}s` }} />)}
@@ -223,7 +252,7 @@ function Mesa({ A, me, d, reload, onClose }) {
         <div className="bj-yo">
           <span className="bj-saldo"><small>Tienes</small><Pin n={saldo} />{yo?.racha >= 3 && <em>🔥 {yo.racha} seguidas</em>}{yo?.racha <= -3 && <em className="mal">🧊 {-yo.racha} perdidas</em>}</span>
           {t.avisable && otros.length < 3 && !activa && <button className="bj-llama" disabled={busy} onClick={async () => { try { await A.blackjackCall(); notify('Avisado. Le ha llegado al móvil a quien tenga los avisos puestos.') } catch (e) { notify(e.message) } pull() }}>📣 Avisar al grupo</button>}
-          <button className="pk-hablar" aria-label="Marcador de hoy" onClick={() => { sfx.tap(); A.blackjack().then((x) => setAbre(x?.hoy?.length ? x.hoy : [])).catch((e) => notify(e.message)) }}>🏆</button>
+          <button className="pk-hablar" aria-label="Marcador de hoy" onClick={() => { sfx.tap(); A.sala().then((x) => setAbre(x?.hoy?.length ? x.hoy : [])).catch((e) => notify(e.message)) }}>🏆</button>
           <button className="pk-hablar" aria-label="Decir algo" onClick={() => setAbre(abre === 'gestos' ? null : 'gestos')}>💬</button>
         </div>
         {yo?.say && <div key={yo.at} className="bj-bocadillo mio">{yo.say}</div>}
@@ -233,9 +262,9 @@ function Mesa({ A, me, d, reload, onClose }) {
 
         {apostando ? (mias.length && !cambio ? (
           <div className="bj-puesta"><p>Van <Pin n={puesto} /></p><div className="pk-act"><button className="cs-go alt" disabled={busy} onClick={() => { sfx.tap(); setMonto(puesto); setCambio(true) }}>Cambiar</button><button className="cs-go no" disabled={busy} onClick={() => apuesta(0)}>Quitar</button></div></div>
-        ) : max < MIN ? <p className="pk-aviso">Te has quedado sin piñitas para apostar. Rasca un boleto o espera a la paga de mañana.</p> : <>
-          <Fichas value={bet} onChange={setMonto} max={max} todo={max < MAX} />
-          <button className="cs-go" disabled={busy || bet < MIN} onClick={() => apuesta(bet)}>Apostar {bet}</button>
+        ) : cerrada && !mias.length ? <div className="bj-cierre"><p className="pk-aviso">La mesa VIP ha cerrado. Vuelve a abrir a las 22:00.</p><button className="cs-go" onClick={onClose}>Salir</button></div> : max < lim.min ? <p className="pk-aviso">{vip ? `Aquí se apuesta desde ${lim.min} piñitas y no te llegan. Puedes quedarte a mirar.` : <>Te has quedado sin piñitas para apostar. Rasca un boleto o espera a la paga de mañana.</>}</p> : <>
+          <Fichas value={bet} onChange={setMonto} max={max} todo={max < lim.max} opts={vip ? VIP.fichas : undefined} />
+          <button className="cs-go" disabled={busy || bet < lim.min} onClick={() => apuesta(bet)}>Apostar {bet}</button>
         </>) : activa ? <div className="bj-botones">
           <div className="pk-act">
             <button className="cs-go" disabled={busy} onClick={() => juega('otra')}>¡Otra!</button>
@@ -245,11 +274,11 @@ function Mesa({ A, me, d, reload, onClose }) {
             <button className="cs-go alt" disabled={busy || !llega} onClick={() => juega('doblo')}>Doblar<small>{llega ? `Pones ${activa.bet} más` : 'No te llega'}</small></button>
             {separa && <button className="cs-go alt" disabled={busy || !llega} onClick={() => juega('separo')}>Separar<small>{llega ? `Pones ${activa.bet} más` : 'No te llega'}</small></button>}
           </div>}
-        </div> : <p className={`pk-aviso ${fin && mias.length ? 'bj-neto' : ''} ${neto > 0 ? 'up' : neto ? '' : 'cero'}`}>{fin && mias.length ? <><b>{neto > 0 ? `¡Ganas ${neto}!` : neto === 0 ? 'Empate: recuperas lo tuyo' : `Pierdes ${-neto}`}</b><small>{espera}</small></> : mias.length ? espera : <>{espera}{espera && '. '}Entras en la siguiente ronda.</>}</p>}
+        </div> : <p className={`pk-aviso ${fin && mias.length ? 'bj-neto' : ''} ${neto > 0 ? 'up' : neto ? '' : 'cero'}`}>{fin && mias.length ? <><b>{neto > 0 ? `¡Ganas ${neto}!` : neto === 0 ? 'Empate: recuperas lo tuyo' : `Pierdes ${-neto}`}</b><small>{espera}</small></> : mias.length ? espera : <>{espera}{espera && '. '}{cerrada ? '' : 'Entras en la siguiente ronda.'}</>}</p>}
       </div>
-      {abre === 'ayuda' && <div className="modal-bg" onClick={() => setAbre(null)}><div className="modal pk-ayuda bj-reglas"><h3>¿Cómo se juega?</h3><Reglas /><button className="btn primary big">Vale</button></div></div>}
+      {abre === 'ayuda' && <div className="modal-bg" onClick={() => setAbre(null)}><div className="modal pk-ayuda bj-reglas"><h3>¿Cómo se juega?</h3><Reglas vip={vip} /><button className="btn primary big">Vale</button></div></div>}
       {Array.isArray(abre) && <div className="modal-bg" onClick={() => setAbre(null)}><div className="modal pk-ayuda bj-marca">{abre.length ? <Marcador hoy={abre} d={d} me={me} /> : <><h3>El marcador de hoy</h3><p>Todavía no ha jugado nadie. La primera ronda lo estrena.</p></>}<button className="btn primary big">Vale</button></div></div>}
-      {fin && neto > 0 && <Confeti power={bjMio || neto >= 50 || cobran > 2 && cobran === orden.length ? 170 : 60} y={0.6} />}
+      {fin && neto > 0 && <Confeti power={bjMio || neto >= gorda || cobran > 2 && cobran === orden.length ? 170 : 60} y={0.6} />}
     </div></Baraja.Provider>
   )
 }

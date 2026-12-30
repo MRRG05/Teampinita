@@ -47,7 +47,12 @@ export default function Casino({ A: servidor, me, d, reload, ir }) {
   const [mas, setMas] = useState(!!ir?.mas) // cómo conseguir más rascas y tiradas
   // La mesa de blackjack solo sale si está abierta. Se pregunta una vez al entrar
   const [bj, setBj] = useState(null)
-  useEffect(() => { let vivo = true; A.blackjack?.().then((x) => vivo && x?.on && setBj(x)).catch(() => {}); return () => { vivo = false } }, [A])
+  useEffect(() => {
+    let vivo = true, t = 0
+    // y otra vez cuando abra o cierre la mesa VIP, para encender o apagar su letrero
+    const pregunta = () => A.blackjack?.().then((x) => { if (!vivo || !x?.on) return; setBj(x); if (x.vip?.left) t = setTimeout(pregunta, Math.min(x.vip.left + 2, 86400) * 1000) }).catch(() => {})
+    pregunta(); return () => { vivo = false; clearTimeout(t) }
+  }, [A])
   // El bingo solo aparece si está abierto. Se pregunta una vez al entrar y, si hay partida, se va derecho a ella
   const [bingo, setBingo] = useState(null)
   const [sombras, setSombras] = useState([]) // los que siguen cerrados: salen en silueta (Misterio.jsx)
@@ -128,7 +133,7 @@ export default function Casino({ A: servidor, me, d, reload, ir }) {
       {d.vivo && <EnDirecto d={quieto.current} me={me} />}
       {d.vivo && <Emociones d={d} me={me} jugada={jugada} />}
       {mas && d.extra && <Ganar d={d} onClose={() => setMas(false)} />}
-      <div ref={menu} className={`tr-tabs cs-tabs ${salas.length === 9 ? 'dos tres' : salas.length > 6 || sombras.length ? 'dos' : ''} ${d.vivo ? 'vivos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={`k-${k} ${sala === k ? 'on' : ''} ${vaca(k) ? 'vaca' : ''} ${k === 'ruleta' && d.bote?.hay >= d.bote?.minimo ? 'hot' : ''}`} aria-pressed={sala === k} onClick={() => (vaca(k) ? despierta(k) : entra(k))}><i>{i}</i>{l}{vaca(k) && <small>De vacaciones</small>}{k === 'ruleta' && d.bote?.hay >= d.bote?.minimo && <em className="bo-hot">🔥</em>}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'bingo' && hayBingo(bingo) && <em className="nueva">Ya</em>}{k === 'carreras' && !vistos(me.id)[gp ? 'granpremio' : 'carreras'] && <em className="nueva">Nueva</em>}{k === 'futbol' && futbol && !vistos(me.id).futbol && <em className="nueva">Nuevo</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'ajedrez' && (aj > 0 ? <em>{aj}</em> : !vistos(me.id).ajedrez && <em className="nueva">Nuevo</em>)}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}{k === 'blackjack' && (!vistos(me.id).blackjack ? <em className="nueva">Nueva</em> : bj.gente.length > 0 && <em className="en">{bj.gente.length}</em>)}</button>)}<Misterio ks={['carreras'].filter((k) => sombras.includes(k) && !(gp && k === 'carreras'))} /></div>
+      <div ref={menu} className={`tr-tabs cs-tabs ${salas.length === 9 ? 'dos tres' : salas.length > 6 || sombras.length ? 'dos' : ''} ${d.vivo ? 'vivos' : ''}`}>{salas.map(([k, i, l]) => <button key={k} className={`k-${k} ${sala === k ? 'on' : ''} ${vaca(k) ? 'vaca' : ''} ${k === 'ruleta' && d.bote?.hay >= d.bote?.minimo ? 'hot' : ''}`} aria-pressed={sala === k} onClick={() => (vaca(k) ? despierta(k) : entra(k))}><i>{i}</i>{l}{vaca(k) && <small>De vacaciones</small>}{k === 'ruleta' && d.bote?.hay >= d.bote?.minimo && <em className="bo-hot">🔥</em>}{k === 'traga' && !vistos(me.id).traga && <em className="nueva">Nueva</em>}{k === 'bingo' && hayBingo(bingo) && <em className="nueva">Ya</em>}{k === 'carreras' && !vistos(me.id)[gp ? 'granpremio' : 'carreras'] && <em className="nueva">Nueva</em>}{k === 'futbol' && futbol && !vistos(me.id).futbol && <em className="nueva">Nuevo</em>}{k === 'retos' && retos > 0 && <em>{retos}</em>}{k === 'ajedrez' && (aj > 0 ? <em>{aj}</em> : !vistos(me.id).ajedrez && <em className="nueva">Nuevo</em>)}{k === 'poker' && d.poker.length > 0 && <em className="en">{d.poker.length}</em>}{k === 'blackjack' && (bj.vip?.on ? <em className="vip">VIP</em> : !vistos(me.id).blackjack ? <em className="nueva">Nueva</em> : bj.gente.length > 0 && <em className="en">{bj.gente.length}</em>)}</button>)}<Misterio ks={['carreras'].filter((k) => sombras.includes(k) && !(gp && k === 'carreras'))} /></div>
       {cartel && <Vacaciones k={cartel} onClose={() => setCartel(null)} />}
       {sala === 'apuestas' && avisos}
       {sala === 'apuestas' && <Apuestas {...P} />}
@@ -140,7 +145,7 @@ export default function Casino({ A: servidor, me, d, reload, ir }) {
       {sala === 'traga' && d.traga && <Tragaperras {...P} />}
       {sala === 'ruleta' && <Ruleta {...P} />}
       {sala === 'poker' && d.poker && <Suspense fallback={<div className="cs-felt"><p className="cs-ask">Abriendo las mesas…</p></div>}><Poker {...P} mesa={mesa} onMesa={() => setMesa(null)} /></Suspense>}
-      {sala === 'blackjack' && bj && <Suspense fallback={<div className="cs-felt"><p className="cs-ask">Abriendo la mesa…</p></div>}><Blackjack {...P} ve={bj} /></Suspense>}
+      {sala === 'blackjack' && bj && <Suspense fallback={<div className="cs-felt"><p className="cs-ask">Abriendo la mesa…</p></div>}><Blackjack {...P} ve={bj} irVip={!!ir?.vip} /></Suspense>}
       {sala === 'ajedrez' && !d.ajedrez && <div className="cs-felt"><p className="cs-ask">Colocando las piezas…</p></div>}
       {sala === 'ajedrez' && d.ajedrez && <Suspense fallback={<div className="cs-felt"><p className="cs-ask">Colocando las piezas…</p></div>}><Ajedrez {...P} /></Suspense>}
       {sala === 'retos' && <Retos {...P} />}
