@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { crupier } from '../blackjack'
 import { Avatar, Muneco } from '../caras'
-import { avisadoHoy, marcarAviso, vistos } from '../casino'
+import { ANYO_DESDE, ANYO_HASTA, avisadoHoy, marcarAviso, vistos } from '../casino'
 import { crupierSrc } from '../crupier'
 import { fanfarria } from '../fanfarria'
 import { LOGOS } from '../logos'
@@ -16,6 +16,7 @@ import { LLUVIA, libre } from './AnuncioCasino'
 import { Pin } from './CasinoHoy'
 import { Sala } from './Cine'
 import { RoscoAnuncio } from './Trivial'
+import { CARTEL } from '../anyoArt'
 import { COMODIN } from '../comodinArt'
 import { ESTATUILLA } from '../premiosArt'
 import { ESTRENO } from '../cambios'
@@ -43,6 +44,7 @@ const PREMIOS = Date.parse('2026-12-30T11:00:00+01:00') // la misma hora que la 
 export const NOTICIAS = [
   { k: 'premios', titular: '¡A VOTAR!', foto: ESTATUILLA, pre: (me) => `${me.name.split(' ')[0]}, te necesitamos`, boton: 'Empezar a votar', img: () => <img src={ESTATUILLA} alt="" />, t: 'Premios Team Piñita 2026', s: () => '25 preguntas sobre el grupo y sobre ti, a tu ritmo. Si las contestas todas, te llevas 100 piñitas y un marco y un título que no se venden.', desde: PREMIOS, ir: { premios: true } },
   { k: 'mesavip', titular: 'MESA VIP', foto: crupierSrc('gafas', '', 'copa'), pre: (me) => `${me.name.split(' ')[0]}, Don Piña te espera`, boton: 'Ir a la mesa VIP', img: () => <img src={crupierSrc('gafas', '', 'copa')} alt="" />, t: 'Cada noche, de 22:00 a 00:00', s: () => 'Blackjack de 50 a 500 piñitas por ronda. El resto del día, la puerta está cerrada.', desde: MESA_VIP, ir: { sala: 'blackjack', vip: true } },
+  { k: 'anyo', hasta: ANYO_HASTA, titular: '¡COLECCIÓN 2027!', foto: CARTEL, pre: (me) => `${me.name.split(' ')[0]}, vístete de Nochevieja`, boton: 'Ver la colección', img: () => <img src={CARTEL} alt="" />, t: 'Colección 2027 en la tienda', s: () => 'Gorros, marcos, trajes, títulos y una baraja de Nochevieja, desde 40 piñitas. Solo hasta el 6 de enero.', desde: ANYO_DESDE, ir: { sala: 'tienda', seccion: 'anyo' } },
   { k: 'granpremio', titular: 'GRAN PREMIO PIÑITA', escena: GpAnuncio, pre: (me) => `${me.name.split(' ')[0]}, arranca el coche`, img: () => <i>🏎️</i>, boton: 'Ver cómo funciona', t: 'Carreras de coches con los 14', s: () => `${cuandoGP()}. Apuesta ya a quién gana la final: quienes acierten se reparten el bote.`, desde: Date.parse('2026-12-29T22:00:00+01:00'), ir: { sala: 'carreras' } },
   { k: 'comodin', titular: '¡TIENES UN COMODÍN!', foto: COMODIN, boton: 'Ver mi comodín', img: () => <img src={COMODIN} alt="" />, t: 'Comodín para rehacer un juego', s: () => 'Recupera un juego que no jugaste o mejora tu puntuación en otro. El primero es gratis y el segundo cuesta 1000 piñitas. Tienes hasta el 5 de enero a las 21:00.', desde: ANUNCIO_COMODIN, ir: { comodin: true } },
   { k: 'juegos-28', titular: '¡TRES JUEGOS NUEVOS!', escena: JuegosAnuncio, img: () => <i>🎮</i>, boton: 'Empezar por el 2048', t: '2048, Sudokupiña y ajedrez', s: () => 'Toca el que quieras. El 2048 y el sudoku de cada día están en el Salón, y el ajedrez, en el casino.', desde: Date.parse('2026-12-28T22:00:00+01:00'), ir: { dosmil: true } },
@@ -64,7 +66,7 @@ export const NOTICIAS = [
   { k: 'adornos', titular: 'MARCOS Y TÍTULOS NUEVOS', img: (me) => <Avatar name={me.name} emoji={me.emoji} size={42} look={{ ...lookDe(me.name), broma: null, gorro: null, marco: 'marco-dragon' }} />, t: 'Marcos y títulos nuevos', s: () => '13 marcos y 19 títulos más en la tienda, desde 30 piñitas.', ir: { sala: 'tienda', seccion: 'marco' } },
 ]
 
-const abierta = (x) => !x.fin && (!x.desde || Date.now() >= x.desde) // con hora de salida: antes de ella no se cuenta nada. fin: ya no se anuncia (el fútbol está de vacaciones)
+const abierta = (x) => !x.fin && (!x.hasta || Date.now() < x.hasta) && (!x.desde || Date.now() >= x.desde) // con hora de salida: antes de ella no se cuenta nada. fin: ya no se anuncia (el fútbol está de vacaciones)
 
 // prueba: la clave de una noticia, para verla en un ensayo aunque no haya llegado su hora
 export default function Novedades({ d, me, pausa: ocupado, onOpen, prueba }) {
