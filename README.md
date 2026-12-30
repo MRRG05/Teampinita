@@ -78,6 +78,9 @@ En el casino (`supabase/115_ajedrez.sql`, `src/ajedrez.js`, `src/screens/Ajedrez
 - **Piezas y tableros:** artículos de la tienda de tipo `piezas` y `tablero` (`src/ajedrezArt.js`, `src/screens/Piezas.jsx`). Las piezas de cada cual las ven los dos; el tablero, solo su dueño.
 - **Ensayo:** `/?ajedrez=1`, sin guardar nada (`src/ajedrezDemo.js`). Repite las reglas del SQL: si se cambia una, cambiar la otra.
 
+## Premios Team Piñita 2026
+Votaciones y preguntas para el grupo (`supabase/180_premios.sql`, `src/premios.js`, `src/screens/Premios.jsx`), con tarjeta en «Hoy». Son 25 y hay que contestarlas todas para llevarse un marco y un título que no se venden. No da puntos ni toca el ranking o el muro. Se abre a la hora de la clave `premios` de `app_config` y se cierra a la de `premios_fin`; antes solo lo ve «Modo pruebas». Las respuestas las lee solo el admin, en Admin (`src/screens/PremiosAdmin.jsx`), y ahí se copian o se descargan. Lo que pide cada pregunta está en `src/premios.js` y en `tp_premios_forma`: si se cambia, en los dos sitios. Ensayo sin guardar nada: `/?premios=1`.
+
 ## Sudokupiña
 Un sudoku al día en el Salón (`supabase/110_sudoku.sql`, `src/sudoku.js`, `src/screens/Sudoku.jsx`), de 22:00 a 22:00. Gana quien antes lo resuelve. No cuenta para la liga: tiene ranking del día, medallero general y piñitas (30 por acabarlo; 50, 30 y 20 al podio, que se pagan solas media hora después del cierre). El reloj es del servidor, empieza al abrirlo y no se para. Es el mismo para todos, pero a cada persona le salen los números cambiados (`su_clave`), para que no sirva copiar. Solo aparece si existe la clave `sudoku` en `app_config` (cuándo se abre). Los sudokus van en la tabla `sudokus`, no en el repo: se fabrican con `node scripts/sudokus.mjs <primer día> <cuántos>` y se cargan a mano; un día sin sudoku sale como «Hoy no hay sudoku». Ensayo sin guardar nada: `/?sudoku=1`.
 

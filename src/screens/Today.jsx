@@ -8,6 +8,7 @@ import { TrofeosHoy } from './Trofeos'
 import { CasinoHoy } from './CasinoHoy'
 import { NoticiasHoy } from './NoticiasHoy'
 import EntradaComodin from './EntradaComodin'
+import EntradaPremios from './EntradaPremios'
 import { HypeHour } from './Hype'
 import { TrivialJuego, TrivialPanel } from './Trivial'
 import { FraseCard, useFrase } from './Frase'
@@ -17,7 +18,7 @@ import { RoboHoy } from '../robo'
 import { InstallBanner } from '../install'
 import { enablePush, pushSupported, isIOS, isStandalone } from '../push'
 
-export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack, casino, goCasino, goRanking, goComodin, robo }) {
+export default function Today({ A, me, ready: open = true, galaFor, goWall, onDay, trofeos, goTrophies, onHack, casino, goCasino, goRanking, goComodin, goPremios, robo }) {
   const [data, setData] = useState(() => A.visto('get_today')) // lo último que se vio hoy, mientras llega lo de ahora
   // La portada espera a saber si antes toca la gala de ESTE día (App va un paso por detrás cuando entra el día nuevo)
   const dayKey = data?.today?.day || (data?.season_over ? 'final' : null)
@@ -191,6 +192,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     </div>
   )
 
+  const premios = goPremios && <EntradaPremios A={A} onOpen={goPremios} />
   const noticias = <NoticiasHoy A={A} me={me} goWall={goWall} />
   const fraseCard = <FraseCard A={A} me={me} data={frase} reload={loadFrase} now={now} />
 
@@ -202,6 +204,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
         {countdown}
         <HypeHour day={t.day} next={tease?.next} now={now} until={new Date(t.reveal_at).getTime()} goRanking={goRanking} parar={!!launch} frase={fraseCard}>
           {tease?.next && !me.tester && <Apuesta A={A} next={tease.next} people={data.status} goWall={goWall} />}
+          {premios}
           {noticias}
           <RoboHoy r={robo} />
           {extras}
@@ -213,6 +216,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
 
   const resto = (
     <>
+      {premios}
       {noticias}
       <RoboHoy r={robo} />
       {extras}

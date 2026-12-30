@@ -38,6 +38,8 @@ const traeCasino = () => import('./screens/Casino')
 const Casino = perezoso(traeCasino)
 const Comodin = perezoso(() => import('./screens/Comodin'))
 const ComodinDemo = lazy(() => import('./screens/ComodinDemo')) // ensayo con datos inventados: /?comodin=1
+const Premios = perezoso(() => import('./screens/Premios'))
+const PremiosDemo = lazy(() => import('./screens/PremiosDemo')) // ensayo de los Premios Team Piñita: /?premios=1
 const CasinoDemo = lazy(() => import('./screens/CasinoDemo')) // ensayo con datos inventados: /?casino=1 (o /?muneco=1, directo al editor del muñeco, y /?blackjack=1, /?poker=1 o /?ajedrez=1, a esas mesas)
 const FutbolDemo = lazy(() => import('./screens/FutbolDemo')) // ensayo con datos inventados: /?futbol=1
 const GranPremioDemo = lazy(() => import('./screens/GranPremioDemo')) // ensayo del Gran Premio diario: /?carreras=gp
@@ -167,6 +169,7 @@ export default function App() {
   if (q.get('2048')) return <Suspense fallback={<div className="loading">Cargando…</div>}><DosmilDemo anuncio={q.get('2048') === 'anuncio'} /></Suspense>
   if (q.get('sudoku')) return <Suspense fallback={<div className="loading">Cargando…</div>}><SudokuDemo yo={q.get('yo')} /></Suspense>
   if (q.get('comodin')) return <Suspense fallback={<div className="loading">Cargando…</div>}><ComodinDemo /></Suspense>
+  if (q.get('premios')) return <Suspense fallback={<div className="loading">Cargando…</div>}><PremiosDemo yo={q.get('yo')} /></Suspense>
   if (q.get('frase')) return <><FraseDemo /><DialogHost /></>
   if (q.get('muneco')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo muneco /></Suspense>
   if (q.get('poker')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="poker" /></Suspense>
@@ -226,9 +229,9 @@ function Main() {
   }, [A, day, playing, welcome])
   const [entrega, setEntrega] = useState(null) // trofeos nuevos que se están abriendo
   // Con la app abierta se vuelve a mirar al volver a ella, al cambiar de pestaña y cuando ya no puede entrar ninguna partida.
-  // Nunca durante una partida ni en el muro, para no cortar a quien está escribiendo.
+  // Nunca durante una partida, ni en el muro o los premios, para no cortar a quien está escribiendo.
   useEffect(() => {
-    if (!A || !day || galaFor !== day || gala || entrega || playing || tab === 'muro') return
+    if (!A || !day || galaFor !== day || gala || entrega || playing || tab === 'muro' || tab === 'premios') return
     let alive = true
     const check = (e, edad = 60000) => { if (document.visibilityState === 'visible') A.board(edad).then(b => { if (alive) showGala(b, true) }).catch(() => {}) }
     check()
@@ -290,13 +293,14 @@ function Main() {
       </header>
       <main key={tab}>
         <FranjaInocente i={inocente} tab={tab} />
-        {tab !== 'muro' && <AvisoTrofeos list={nuevo} onOpen={() => setEntrega(nuevo)} />}
+        {tab !== 'muro' && tab !== 'premios' && <AvisoTrofeos list={nuevo} onOpen={() => setEntrega(nuevo)} />}
         {(tab === 'hoy' || tab === 'salon') && <EntradaZonas A={A} me={me} />}
-        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={cambiaDia} trofeos={trofeos} goTrophies={() => setTab('yo')} onHack={setHack} robo={robo} casino={casino} goCasino={() => goCasino(null)} goRanking={() => setTab('ranking')} goComodin={() => setTab('comodin')} />}
+        {tab === 'hoy' && <Today A={A} me={me} ready={(!welcome || !!me.tester) && !gala} galaFor={galaFor} goWall={() => setTab('muro')} onDay={cambiaDia} trofeos={trofeos} goTrophies={() => setTab('yo')} onHack={setHack} robo={robo} casino={casino} goCasino={() => goCasino(null)} goRanking={() => setTab('ranking')} goComodin={() => setTab('comodin')} goPremios={() => setTab('premios')} />}
         {tab !== 'casino' && <AvisoBroma d={casino} me={me} onOpen={goCasino} />}
         {tab === 'ranking' && <Ranking A={A} me={me} onGala={(b) => showGala(b, false)} trofeos={trofeos} pausa={!!gala || !!entrega || !!hack || (welcome && !me.tester)} goWall={(t) => { setPique(t); setTab('muro') }} />}
         {tab === 'salon' && <Arcade A={A} me={me} reloadCasino={loadCasino} ir={irSalon} onIr={() => setIrSalon(null)} goComodin={() => setTab('comodin')} />}
         {tab === 'comodin' && <Suspense fallback={<div className="loading">Cargando…</div>}><Comodin A={A} me={me} reloadCasino={loadCasino} onClose={() => setTab('hoy')} goSalon={() => setTab('salon')} /></Suspense>}
+        {tab === 'premios' && <Suspense fallback={<div className="loading">Cargando…</div>}><Premios A={A} me={me} onWear={loadCasino} onClose={() => setTab('hoy')} /></Suspense>}
         {tab === 'casino' && (casino ? <Suspense fallback={<div className="loading">Cargando…</div>}><Casino A={A} me={me} d={casino} reload={loadCasino} ir={ir} /></Suspense> : <div className="loading">Cargando…</div>)}
         {tab === 'historico' && <History A={A} me={me} onPlay={(g) => { setIrSalon(g); setTab('salon') }} />}
         {tab === 'muro' && <Wall A={A} me={me} casino={casino} trofeos={trofeos} pique={pique} onPique={() => setPique(null)} goRanking={() => setTab('ranking')} />}
@@ -313,7 +317,7 @@ function Main() {
       {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
       <AnuncioCasino d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
       <AnuncioExtras d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
-      <Suspense fallback={null}><Novedades d={casino} me={me} pausa={tab !== 'hoy' || playing || !!gala || !!entrega || !!hack || (welcome && !me.tester)} onOpen={(ir) => { if (ir.trivial) return setTimeout(() => document.getElementById('trivial')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500); if (ir.muro) return setTab('muro'); if (ir.comodin) return setTab('comodin'); if (!['impostor', 'lobo', 'dosmil', 'sudoku'].some((k) => ir[k])) return goCasino(ir); setIrSalon(ir); setTab('salon') }} /></Suspense>
+      <Suspense fallback={null}><Novedades d={casino} me={me} pausa={tab !== 'hoy' || playing || !!gala || !!entrega || !!hack || (welcome && !me.tester)} onOpen={(ir) => { if (ir.trivial) return setTimeout(() => document.getElementById('trivial')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500); if (ir.muro) return setTab('muro'); if (ir.comodin) return setTab('comodin'); if (ir.premios) return setTab('premios'); if (!['impostor', 'lobo', 'dosmil', 'sudoku'].some((k) => ir[k])) return goCasino(ir); setIrSalon(ir); setTab('salon') }} /></Suspense>
       <DialogHost />
       {hack && !playing && <Hackeo {...hack} me={me} onClose={() => setHack(null)} />}
       {!playing && <PegadoInocente i={inocente} tab={tab} />}
