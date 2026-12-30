@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Avatar, Muneco, faceKey } from '../caras'
-import { marcar, vistos } from '../casino'
+import { enVenta, marcar, vistos } from '../casino'
 import { sfx } from '../games/sfx'
-import { APARTADOS, HUECOS, deSerie, esLujo, llevaComp, muestra, munecoSrc, piezaDe } from '../muneco'
+import { APARTADOS, HUECOS, deSerie, esAnyo, esLujo, llevaComp, muestra, munecoSrc, piezaDe } from '../muneco'
 import { ask, notify, useOcupado } from '../ui'
 import { Pin } from './CasinoHoy'
 import './editor.css'
@@ -52,7 +52,7 @@ export default function Editor({ A, me, d, reload, onClose, inicio = 'pelo' }) {
     let queda = d.yo.saldo; const out = {}
     for (const h of Object.keys(HUECOS).sort(() => Math.random() - 0.5)) {
       if (Math.random() < (h === 'piel' || h === 'barba' ? 0.8 : 0.35) || (h === 'compcol' && !llevaComp(key, out))) continue
-      const o = opciones(key, h).filter((id) => !cerrada(id)).filter((id) => d.tengo.includes(id) || (d.items[id] <= queda && !esLujo(id))), id = o[Math.floor(Math.random() * o.length)]
+      const o = opciones(key, h).filter((id) => !cerrada(id)).filter((id) => d.tengo.includes(id) || (d.items[id] <= queda && !esLujo(id) && !esAnyo(id))), id = o[Math.floor(Math.random() * o.length)]
       if (id) { out[h] = id; if (!d.tengo.includes(id)) queda -= d.items[id] }
     }
     sfx.star(); setDraft(out)
@@ -76,14 +76,15 @@ export default function Editor({ A, me, d, reload, onClose, inicio = 'pelo' }) {
       </div>
       <div className="ed-tabs">{APARTADOS.map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} aria-pressed={tab === k} onClick={() => setTab(k)}><i>{i}</i>{l}</button>)}</div>
       <div className="ed-lista" key={tab}>
-        {(tab !== 'ropa' ? APARTADOS.find(([k]) => k === tab)[3] : inicio === 'ropa' ? ['lujo', 'ropacol', 'ropa'] : ['ropacol', 'ropa', 'lujo']).map((s) => {
-          const lujo = s === 'lujo', h = lujo ? 'ropa' : s
+        {(tab !== 'ropa' ? APARTADOS.find(([k]) => k === tab)[3] : inicio === 'ropa' ? ['lujo', 'anyo', 'ropacol', 'ropa'] : ['anyo', 'ropacol', 'ropa', 'lujo']).map((s) => {
+          const lujo = s === 'lujo', anyo = s === 'anyo', h = lujo || anyo ? 'ropa' : s
           if (h === 'compcol' && !llevaComp(key, draft)) return null
-          const todas = opciones(key, h).filter((id) => esLujo(id) === lujo), op = [...(lujo ? [] : [null]), ...todas.filter((id) => !cerrada(id)), ...todas.filter(cerrada)], S = HUECOS[h], cerca = h === 'ojos' || h === 'gafas'
+          const todas = opciones(key, h).filter((id) => esLujo(id) === lujo && esAnyo(id) === anyo && (!anyo || (d.items[id] != null && (enVenta(id) || d.tengo.includes(id))))), op = [...(lujo || anyo ? [] : [null]), ...todas.filter((id) => !cerrada(id)), ...todas.filter(cerrada)], S = HUECOS[h], cerca = h === 'ojos' || h === 'gafas'
+          if (anyo && !todas.length) return null
           return (
             <section key={s}>
-              <h3>{lujo ? '💎 Atuendos de lujo' : S.name}</h3>
-              <div className={S.color ? 'ed-cols' : `ed-piezas ${lujo ? 'lujo' : ''}`}>
+              <h3>{lujo ? '💎 Atuendos de lujo' : anyo ? '🎆 Colección 2027' : S.name}</h3>
+              <div className={S.color ? 'ed-cols' : `ed-piezas ${lujo || anyo ? 'lujo' : ''}`}>
                 {op.map((id) => {
                   if (cerrada(id)) return <button key={id} className="cerrada" disabled aria-label="Bloqueado, próximamente">{S.color ? <i>🔒</i> : <><img src={munecoSrc(key, 'happy', { ...draft, [h]: id }, cerca)} alt="" draggable={false} /><i>🔒</i><b>???</b></>}<em>Pronto</em></button>
                   const on = (draft[h] || null) === id, has = !id || d.tengo.includes(id), p = piezaDe(id), name = p?.name || 'El de siempre'
