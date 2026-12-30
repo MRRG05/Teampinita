@@ -168,7 +168,7 @@ const Chuleta = ({ gran, vota }) => (
       <p>Antes de que te toque puedes dejar tu jugada hecha. Vale solo para ese turno, y se borra si alguien sube o sale otra carta.</p>
       <p>Si estás aprendiendo, empieza por la Mesa L: no hay reloj y te dice qué haría un buen jugador.</p>
       {gran && <p>En la {gran.name} son {gran.secs} segundos por turno y te levantas a la tercera.{gran.tope && ` Las ciegas empiezan bajas y van subiendo mientras se juega, hasta ${gran.tope[0]} y ${gran.tope[1]}.`}</p>}
-      {vota && <p>Cada {vota} manos, la mesa vota si sube la ciega. Hace falta más de la mitad, y puede subir dos veces como mucho.</p>}
+      {vota && <p>Cada {vota > 1 ? `${vota} manos` : 'mano'}, la mesa vota si sube la ciega. Hace falta más de la mitad, y puede subir dos veces como mucho.</p>}
       <p>Al acabar una mano puedes enseñar tus cartas, por si has colado un farol.</p>
       <p>Con 💬 puedes hablar, poner caras y pegar gritos: si alguien aúlla, súmate a la manada. Y si tocas a alguien de la mesa, le puedes tirar algo o decirle algo.</p>
     </div>
