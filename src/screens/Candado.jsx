@@ -18,7 +18,7 @@ const PISTAS = {
   leo: 'Es muy pequeño, pero ya manda más que un capitán.',
   jefe: 'Este examen no se aprueba copiando.',
   portero: 'Alguien nos ha echado a todos. Sin querer. Dice.',
-  embolio: 'Alguien quiere quedarse con los regalos del podio…',
+  embolio: 'Alguien quiere quedarse con los regalos del podio…', malo: 'Dos ojos rojos, una capucha… y los regalos del podio.',
   racha: 'Todos los días. Sin fallar ni uno.',
   mabel: 'Shhh… que hay alguien durmiendo y son las tantas.',
   arbol: 'Hace falta mucho arte para que esto no se caiga.', uvas: 'Doce oportunidades. Una detrás de otra.',
