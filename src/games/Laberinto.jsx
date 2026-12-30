@@ -23,7 +23,7 @@ const DICEN = {
 }
 const PELEAS = [['Pa amb tomàquet!', '¡Salmorejo!'], ['Calçots!', '¡Espetos!'], ['Sardana!', '¡Sevillanas!'], ['Cava!', '¡Manzanilla!'], ['La Mercè!', '¡La Feria!'], ['Escudella!', '¡Puchero!']]
 const ANDREA = {
-  pillada: ['¡Que yo solo iba a por un café!', '¡Si soy de los dos sitios!', '¡Ay, qué susto!', 'Esto con anestesia no pasa'], jeringa: ['Cuenta hasta diez…', '¡A dormir todo el mundo!', '¡Dulces sueños!'],
+  pillada: ['¡Que yo solo iba a por un café!', '¡Que soy andaluza, hombre!', '¡Ay, qué susto!', 'Esto con anestesia no pasa'], jeringa: ['Cuenta hasta diez…', '¡A dormir todo el mundo!', '¡Dulces sueños!'],
   caca: '¡Puaj! ¡El caganer!', rebujito: '¡Que resbala!', paz: ['¡A comer juntos!', '¡Los dos están buenísimos!', '¡Venga, un abrazo!', '¡Todos a la mesa!'],
 }
 const azar = (a) => a[Math.floor(Math.random() * a.length)]
