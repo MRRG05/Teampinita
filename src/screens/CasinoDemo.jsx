@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '../caras'
-import { LUJO, TIRADAS, GRATIS, RODILLO, RODILLO_B, TIENDA, acierta, cobra, corto, cuotaDuelo, enEnsayo, paga, premioTraga } from '../casino'
+import { ANYO, LUJO, TIRADAS, GRATIS, RODILLO, RODILLO_B, TIENDA, acierta, cobra, corto, cuotaDuelo, abreAnyo, enEnsayo, paga, premioTraga } from '../casino'
 import { ajedrezDemo } from '../ajedrezDemo'
 import { blackjackDemo } from '../blackjackDemo'
 import { servidorCarreras } from '../carrerasDemo'
@@ -15,6 +15,7 @@ import tableros from '../../supabase/115_ajedrez.sql?raw'
 import atuendos from '../../supabase/067_atuendos_lujo.sql?raw'
 import monedas from '../../supabase/028_monedas.sql?raw'
 import lujo from '../../supabase/035_lujo.sql?raw'
+import anyo from '../../supabase/190_anyo.sql?raw'
 import AnuncioCasino from './AnuncioCasino'
 import AnuncioExtras from './AnuncioExtras'
 import Novedades from './Novedades'
@@ -26,7 +27,7 @@ import Wall from './Wall'
 const NAMES = ['Alvarito', 'Andrea Zapico', 'Antonio', 'Camille', 'Carmen', 'Claudia', 'Cristi', 'Esther', 'Mabel', 'Mario', 'Michel', 'Miguel', 'Pablo', 'Paula']
 const ICONS = ['⚡', '💉', '🚒', '🥐', '🏖️', '📣', '👶', '✈️', '💊', '🪖', '📜', '💻', '🧠', '🍎']
 const PRECIO = { santa: 50, reno: 50, cotillon: 60, elfo: 80, gafas: 100, cordobes: 130, pina: 200, corona: 400, nieve: 40, espumillon: 70, luces: 110, fuego: 180, oro: 300, polvoron: 30, cunado: 40, siesta: 40, gambas: 50, vip: 60, ludopata: 70, leyenda: 80, jeque: 150, lobo: 250, caramelo: 60, nevada: 60, noche: 100, neon: 140, dorado: 250, beso: 15, carbon: 25, tomate: 25, payaso: 30, rotulador: 40, limpiar: 10 }
-for (const [, id, precio] of (munecos + barajas + tableros + rasgos + atuendos + adornos + monedas + lujo).matchAll(/\('([a-z]+(?:-[a-z]+)?)','[a-z]+',(\d+)\)/g)) PRECIO[id] = +precio // las piezas del muñeco y las monedas, con los precios de verdad
+for (const [, id, precio] of (munecos + barajas + tableros + rasgos + atuendos + adornos + monedas + lujo + anyo).matchAll(/\('([a-z]+(?:-[a-z]+)?)','[a-z]+',(\d+)\)/g)) PRECIO[id] = +precio // las piezas del muñeco y las monedas, con los precios de verdad
 const ME = 12, dia = (i) => new Date(Date.UTC(2026, 11, 23 + i)).toISOString().slice(0, 10)
 const rnd = (n) => Math.floor(Math.random() * n), de = (a) => a[rnd(a.length)], hace = (m) => new Date(Date.now() - m * 60000).toISOString(), en = (h) => new Date(Date.now() + h * 3600000).toISOString()
 const medianoche = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return new Date(d - Date.now() < 600000 ? +d + 86400000 : +d).toISOString() }
@@ -100,8 +101,8 @@ function servidor(limpio, vivo) {
     blackjack: async (v = null) => { if (v === -1) vip.blackjack(-1); const r = await blackjack.blackjack(v), abierta = vipOn && Date.now() < cierraVip; if (v == null) r.vip = { on: abierta, left: abierta ? (cierraVip - Date.now()) / 1000 : 12240, estreno: !vipOn, gente: abierta ? (await vip.blackjack()).gente : [] }; return r },
     blackjackVip: vip.blackjack, blackjackVipBet: vip.blackjackBet, blackjackBet: blackjack.blackjackBet, blackjackPlay: enBj('blackjackPlay'), blackjackSay: enBj('blackjackSay'), blackjackCall: enBj('blackjackCall'),
   }
-  // El casino vivo (/?casino=vivo): lo que va pasando en las mesas, cómo va hoy cada uno y el golpe del día.
-  const ult = [[13, 'blackjack', 'mal', 300, 2], [8, 'traga', 'gana', 250, 6], [13, 'blackjack', 'racha', 5, 11], [4, 'ruleta', 'pierde', 100, 19], [10, 'blackjack', 'bien', 500, 34]].map(([who, juego, tipo, n, m]) => ({ id: 1000 - m, who, juego, tipo, n, at: hace(m) }))
+  // El casino vivo (/?casino=vivo, y con &calma=1 no pasa nada nuevo, para ver los avisos de antes): lo que va pasando en las mesas, cómo va hoy cada uno y el golpe del día.
+  const ult = [[13, 'blackjack', 'mal', 300, 2], [8, 'traga', 'gana', 250, 6], [13, 'blackjack', 'racha', 5, 11], [4, 'ruleta', 'pierde', 100, 19], [10, 'blackjack', 'bien', 500, 34], [9, 'ruleta', 'pierde', 200, 95], [3, 'traga', 'racha', 4, 150], [12, 'ruleta', 'gana', 340, 210], [13, 'ruleta', 'pierde', 500, 260], [6, 'blackjack', 'mal', 300, 330], [1, 'ruleta', 'bote', 1240, 400]].map(([who, juego, tipo, n, m]) => ({ id: 1000 - m, who, juego, tipo, n, at: hace(m) }))
   const van = { 10: 500, 8: 235, 1: 60, 6: -45, 4: -120, 13: -300 }
   let golpe = { who: 8, juego: 'traga', n: 250, at: hace(6), antes: 13 }, idv = 1000, mano = null
   const pasa = (who, juego, n, tipo = 'gana') => {
@@ -109,11 +110,11 @@ function servidor(limpio, vivo) {
     let g = null
     if (['gana', 'bote'].includes(tipo) && n > golpe.n) { g = { antes: golpe.who === who ? null : golpe.who }; golpe = { who, juego, n, at: x.at, antes: g.antes } }
     if (!['racha', 'mal', 'bien'].includes(tipo)) van[who] = (van[who] || 0) + n
-    if (Math.abs(n) >= 100 || tipo === 'racha') { ult.unshift(x); ult.length = Math.min(ult.length, 12) }
+    if (Math.abs(n) >= 100 || tipo === 'racha') { ult.unshift(x); ult.length = Math.min(ult.length, 40) }
     return g
   }
   const pasaba = [[13, 'blackjack', -200, 'pierde'], [10, 'blackjack', 340], [13, 'blackjack', -500, 'mal'], [1, 'traga', 4, 'racha'], [3, 'ruleta', 175], [6, 'blackjack', -150, 'pierde'], [13, 'traga', 490], [9, 'ruleta', 895, 'bote']]
-  if (vivo) setInterval(() => { const x = pasaba.shift(); if (x) { pasa(...x); pasaba.push(x) } }, 16000)
+  if (vivo && !new URLSearchParams(location.search).has('calma')) setInterval(() => { const x = pasaba.shift(); if (x) { pasa(...x); pasaba.push(x) } }, 16000)
   // Las carreras, con su servidor de mentira. El fútbol y el bingo están de vacaciones, como en la app. Lo que se gana o se pierde ahí pasa al saldo de aquí
   const otro = (S) => { let prev = S.saldo(); const cuadra = () => { yo.mesas += S.saldo() - prev; prev = S.saldo() }; return (f) => async (...a) => { const r = await f(...a); cuadra(); return r?.saldo != null ? { ...r, saldo: saldo() } : r } }
   const anexo = () => Object.assign({}, ...[servidorCarreras({ gente, ME })].map((S) => { const pon = otro(S); return Object.fromEntries(Object.entries(S.A).map(([k, f]) => [k, pon(f)])) }))
@@ -163,7 +164,7 @@ function servidor(limpio, vivo) {
       cobrarme(PRECIO[item]); yo.gastado += PRECIO[item]
       if (item === 'limpiar') return void (looks.Miguel = { ...looks.Miguel, broma: null })
       if (target) { const n = NAMES[target - 1]; bromas.unshift({ id: ++id, de: ME, a: target, item, at: new Date().toISOString() }); looks[n] = { ...looks[n], broma: { id, item, de: 'Miguel', hasta: en(24) } }; return }
-      tengo.push(item); A.wear(LUJO[item] || Object.keys(TIENDA).find((k) => TIENDA[k].items[item]), item)
+      tengo.push(item); A.wear(LUJO[item] || ANYO[item] || Object.keys(TIENDA).find((k) => TIENDA[k].items[item]), item)
     },
     wear: async (kind, item) => { looks.Miguel = { ...looks.Miguel, [kind]: item } },
     saveLook: async (look) => {
@@ -205,11 +206,11 @@ function servidor(limpio, vivo) {
   return { A, noche, hoy: () => dia(hoy) }
 }
 
-export default function CasinoDemo({ muneco = false, sala = 'apuestas', vivo = false }) {
-  const S = useMemo(() => servidor(vivo || muneco || sala !== 'apuestas', vivo), []), { A } = S
-  const [me] = useState(() => { enEnsayo(); return { id: ME, name: 'Miguel', emoji: '💻' } })
+export default function CasinoDemo({ muneco = false, sala = 'apuestas', vivo = false, anyo = false }) {
+  const S = useMemo(() => servidor(vivo || muneco || anyo || sala !== 'apuestas', vivo), []), { A } = S
+  const [me] = useState(() => { enEnsayo(); abreAnyo(); return { id: ME, name: 'Miguel', emoji: '💻' } })
   const [tab, setTab] = useState('casino')
-  const [ir, setIr] = useState(muneco ? { sala: 'tienda', editor: true } : vivo ? null : { sala, vip: new URLSearchParams(location.search).get('blackjack') === 'vip' })
+  const [ir, setIr] = useState(anyo ? { sala: 'tienda', seccion: 'anyo' } : muneco ? { sala: 'tienda', editor: true } : vivo ? null : { sala, vip: new URLSearchParams(location.search).get('blackjack') === 'vip' })
   const [n, setN] = useState(0)
   const [d, load] = useCasino(A, `${tab}${n}`)
   useEffect(() => { const i = setInterval(load, 4000); return () => clearInterval(i) }, [load])
@@ -231,8 +232,8 @@ export default function CasinoDemo({ muneco = false, sala = 'apuestas', vivo = f
         </>}
       </main>
       <nav className="tabs">{[['hoy', '🎮', 'Hoy'], ['casino', '🎰', 'Casino'], ['muro', '💬', 'Muro']].map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); scrollTo(0, 0) }}><span>{i}{k === 'casino' && tab !== k && casinoDot(d, me) && <i className="tab-dot" />}</span>{l}</button>)}</nav>
-      {!muneco && !vivo && sala === 'apuestas' && <><AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} /><AnuncioExtras d={d} me={me} onOpen={() => setTab('casino')} /></>}
-      {!vivo && <Novedades d={d} me={me} prueba={new URLSearchParams(location.search).get('blackjack') === 'anuncio' ? 'mesavip' : undefined} pausa={tab !== 'hoy'} onOpen={(x) => { const salon = x.impostor || x.lobo; setIr(salon ? null : x); setTab(salon ? 'muro' : 'casino') }} />}
+      {!muneco && !vivo && !anyo && sala === 'apuestas' && <><AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} /><AnuncioExtras d={d} me={me} onOpen={() => setTab('casino')} /></>}
+      {!vivo && <Novedades d={d} me={me} prueba={new URLSearchParams(location.search).get('blackjack') === 'anuncio' ? 'mesavip' : anyo === 'anuncio' ? 'anyo' : undefined} pausa={tab !== 'hoy'} onOpen={(x) => { const salon = x.impostor || x.lobo; setIr(salon ? null : x); setTab(salon ? 'muro' : 'casino') }} />}
       <DialogHost />
     </div>
   )

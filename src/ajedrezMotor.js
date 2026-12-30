@@ -215,20 +215,39 @@ class Cabeza {
   }
 }
 
-// Qué mueve la máquina. nivel: { nodos, prof, ruido, despiste }. La semilla hace que, ante la misma partida, conteste siempre lo mismo
-export function elige(pos, { nodos = 1e9, prof = 40, ruido = 0, despiste = 0 }, semilla = 1) {
+// Lo que cree que vale una jugada ya hecha quien no se fija en todo: no cuenta con las respuestas de las piezas del otro que no ha visto
+function sinVer(c, prof, tapadas) {
+  const p = c.p, jaque = p.pila.at(-1).da, calla = prof < 2 && !jaque // sin mirar más allá, solo le preocupa que le coman algo
+  let v = calla ? p.valora() : -MATE * 2, hay = false
+  for (const x of c.ordena(p.genera(calla), 0, 1)) {
+    if (tapadas.has(x & 127) || !p.haz(x)) continue
+    hay = true
+    const w = p.corona() ? MATE : -c.mira(prof - 2, -MATE * 2, -v, 2)
+    p.deshaz()
+    if (w > v) v = w
+  }
+  return hay || calla ? -v : p.validas().length ? -p.valora() : jaque ? MATE : 0
+}
+
+// Qué mueve la máquina. nivel: { nodos, prof, ruido, despiste, ciego }. La semilla hace que, ante la misma partida, conteste siempre lo mismo.
+// ciego: probabilidad de no ver cada pieza del otro en esta jugada (ni lo que amenaza ni que se la puede comer), que es como falla quien empieza
+export function elige(pos, { nodos = 1e9, prof = 40, ruido = 0, despiste = 0, ciego = 0 }, semilla = 1) {
   const L = pos.validas(), r = azar(semilla), n = pos.pila.length
   if (L.length < 2) return L.length ? pos.escribe(L[0]) : null
   for (const m of L) { pos.haz(m); const ya = pos.corona(); pos.deshaz(); if (ya) return pos.escribe(m) }
   if (r() < despiste) return pos.escribe(L[Math.floor(r() * L.length)])
   // Las flojas puntúan mal a ojo. Las fuertes solo dudan un poco al abrir, para no jugar siempre lo mismo
-  const abre = !ruido && n < 8, cam = abre ? 22 : ruido
-  if (cam) {
-    const c = new Cabeza(pos, 4e5), dep = abre ? Math.min(prof, 3) : prof, campana = () => (r() + r() + r() + r() - 2) * 1.73
+  const abre = !ruido && !ciego && n < 8, cam = abre ? 22 : ruido
+  if (cam || ciego) {
+    const c = new Cabeza(pos, ciego ? 3e4 : 4e5), dep = abre ? Math.min(prof, 3) : prof, campana = () => (r() + r() + r() + r() - 2) * 1.73
     let top = -1e9, mejor = L[0]
+    const tapadas = new Set()
+    if (ciego) for (let q = 0; q < 128; q++) if (!(q & 0x88) && pos.b[q] && pos.b[q] >> 3 !== pos.t && r() < ciego) tapadas.add(q)
     for (const m of L) {
+      if (tapadas.has((m >> 7) & 127)) continue
       pos.haz(m); let v; const nn = pos.pila.length
-      try { v = -c.mira(dep - 1, -MATE * 2, MATE * 2, 1) } catch (e) { if (!(e instanceof Alto)) throw e; while (pos.pila.length > nn) pos.deshaz(); v = -pos.valora() }
+      if (ciego) c.n = 0
+      try { v = ciego ? sinVer(c, prof, tapadas) : -c.mira(dep - 1, -MATE * 2, MATE * 2, 1) } catch (e) { if (!(e instanceof Alto)) throw e; while (pos.pila.length > nn) pos.deshaz(); v = -pos.valora() }
       pos.deshaz(); v += campana() * cam
       if (v > top) { top = v; mejor = m }
     }
