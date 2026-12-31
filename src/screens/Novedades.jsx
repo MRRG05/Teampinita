@@ -38,7 +38,7 @@ const cuandoImpostor = () => { const falta = IMPOSTOR - Date.now(); return falta
 const FUTBOL = Date.parse('2026-12-26T22:15:00+01:00') // la misma hora que la clave futbol de app_config
 const CASINO_VIVO = Date.parse('2026-12-28T22:00:00+01:00') // la misma hora que la clave casino_vivo de app_config
 const ANUNCIO_COMODIN = Date.parse('2026-12-29T22:00:00+01:00') // si el comodín se abre antes, se ve en «Hoy» y en el Salón; el anuncio espera al día siguiente
-const COMODIN_MAS = Date.parse('2027-01-01T22:00:00+01:00') // la misma hora que la clave comodin_mas de app_config
+const COMODIN_MAS = Date.parse('2027-01-01T00:30:00+01:00') // la misma hora que la clave comodin_mas de app_config
 const GRAN_PREMIO = Date.parse('2026-12-30T16:15:00+01:00') // el del bote de 400
 const cuandoGP = () => (Date.now() >= GRAN_PREMIO ? 'Cada día a las 16:15' : `${Date.now() < Date.parse('2026-12-30T00:00:00+01:00') ? 'Mañana' : 'Hoy'} a las 16:15, con 400 piñitas de bote`)
 const MESA_VIP = Date.parse('2026-12-30T22:00:00+01:00') // la misma hora que la clave blackjack_vip de app_config
@@ -46,7 +46,7 @@ const PREMIOS = Date.parse('2026-12-30T11:00:00+01:00') // la misma hora que la 
 const PINABALL = Date.parse('2026-12-31T20:00:00+01:00') // la misma hora que la clave pinball de app_config
 // nombre: cómo se llama en PiñaNews, si «t» no se entiende sin el titular delante
 export const NOTICIAS = [
-  { k: 'comodin-mas', hasta: Date.parse('2027-01-05T21:00:00+01:00'), titular: '¡MÁS COMODINES!', foto: COMODIN, pre: (me) => `${me.name.split(' ')[0]}, a rehacer juegos`, boton: 'Ver mis comodines', img: () => <img src={COMODIN} alt="" />, t: 'Ahora, hasta cuatro por persona', nombre: 'Hasta cuatro comodines por persona', s: () => 'El primero es gratis y los demás cuestan 1000, 2000 y 2500 piñitas. Tienes hasta el 5 de enero a las 21:00.', desde: COMODIN_MAS, ir: { comodin: true } },
+  { k: 'comodin-mas', mini: true, img: () => <img src={COMODIN} alt="" />, t: 'Hasta cuatro comodines por persona', s: () => 'El tercero cuesta 2000 piñitas y el cuarto, 2500. Hasta el 5 de enero a las 21:00.', desde: COMODIN_MAS },
   { k: 'especial-nochevieja', hasta: Date.parse('2027-01-02T22:00:00+01:00'), titular: 'LA HORA DE ???', foto: '/serie/nochevieja.jpg', pre: () => 'Especial de Nochevieja', boton: 'Ver el especial', img: () => <img src="/serie/nochevieja.jpg" alt="" />, t: 'Vídeo especial del malo', nombre: 'La hora de ???, el especial de Nochevieja', s: () => '??? se cuela en la tele en plena Nochevieja. Cuatro minutos, con sonido.', video: NOCHEVIEJA, desde: NOCHEVIEJA.desde },
   { k: 'pinaball', hasta: Date.parse('2027-01-04T22:00:00+01:00'), titular: '¡PIÑABALL!', foto: '/casino/pinaball.jpg', pre: (me) => `${me.name.split(' ')[0]}, el regalo de fin de año`, boton: 'Echar una partida', img: () => <img src="/casino/pinaball.jpg" alt="" />, t: 'Pinball en el casino', nombre: 'Piñaball, el pinball del casino', s: () => 'Dos pisos, tres bolas y vuestras caras por toda la mesa. Apuesta 10, 20 o 50 piñitas: cuantos más puntos hagas, más cobras.', desde: PINABALL, ir: { sala: 'pinball' } },
   { k: 'ganar-mas', hasta: Date.parse('2027-01-05T22:00:00+01:00'), titular: 'AHORA SE GANA MÁS', foto: simboloSrc('estrella'), pre: (me) => `${me.name.split(' ')[0]}, sale a cuenta jugar`, boton: 'Ir a la tragaperras', img: () => <img src={simboloSrc('estrella')} alt="" />, t: 'Más piñitas por jugar', s: () => 'Cada juego del día da 50 piñitas en vez de 10, ganes o pierdas. Y la tragaperras paga más con dos estrellas o dos campanas.', desde: NOCHEVIEJA.desde, ir: { sala: 'traga' } }, // con el especial y no antes: solo sale un anuncio al día, y el primero es ese
@@ -76,7 +76,7 @@ export const NOTICIAS = [
   { k: 'adornos', titular: 'MARCOS Y TÍTULOS NUEVOS', img: (me) => <Avatar name={me.name} emoji={me.emoji} size={42} look={{ ...lookDe(me.name), broma: null, gorro: null, marco: 'marco-dragon' }} />, t: 'Marcos y títulos nuevos', s: () => '13 marcos y 19 títulos más en la tienda, desde 30 piñitas.', ir: { sala: 'tienda', seccion: 'marco' } },
 ]
 
-const abierta = (x) => !x.fin && (!x.hasta || Date.now() < x.hasta) && (!x.desde || Date.now() >= x.desde) // con hora de salida: antes de ella no se cuenta nada. fin: ya no se anuncia (el fútbol está de vacaciones)
+const abierta = (x) => !x.fin && !x.mini && (!x.hasta || Date.now() < x.hasta) && (!x.desde || Date.now() >= x.desde) // con hora de salida: antes de ella no se cuenta nada. fin: ya no se anuncia (el fútbol está de vacaciones). mini: solo se cuenta en PiñaNews, porque tiene su propio aviso en «Hoy»
 
 // prueba: la clave de una noticia, para verla en un ensayo aunque no haya llegado su hora
 export default function Novedades({ d, me, pausa: ocupado, onOpen, prueba }) {
@@ -85,7 +85,7 @@ export default function Novedades({ d, me, pausa: ocupado, onOpen, prueba }) {
   const [video, setVideo] = useState(null)
   const [, setHora] = useState(0)
   useEffect(() => { // si la app está abierta cuando llega la hora, sale sin tener que volver a entrar
-    const t = NOTICIAS.filter((x) => !x.fin && !abierta(x)).map((x) => setTimeout(() => setHora(x.desde), Math.min(x.desde - Date.now() + 500, 2 ** 31 - 1)))
+    const t = NOTICIAS.filter((x) => !x.fin && !x.mini && !abierta(x)).map((x) => setTimeout(() => setHora(x.desde), Math.min(x.desde - Date.now() + 500, 2 ** 31 - 1)))
     return () => t.forEach(clearTimeout)
   }, [])
   const v = vistos(me.id), sabe = v.novedades || []

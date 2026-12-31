@@ -3,8 +3,7 @@ import { Avatar } from '../caras'
 import { servidorComodin } from '../comodinDemo'
 import { DialogHost, notify, usePlayingNow } from '../ui'
 import Comodin from './Comodin'
-import EntradaComodin from './EntradaComodin'
-import Novedades from './Novedades'
+import EntradaComodin, { AvisoComodin, olvidaAviso } from './EntradaComodin'
 import './casino.css'
 
 // Ensayo del comodín con marcas inventadas y sin guardar nada: /?comodin=1. Los juegos son los de verdad
@@ -12,7 +11,7 @@ const ME = { id: 'ensayo', name: 'Miguel', emoji: '🎄' }
 const CASOS = [['falta', 'Me falta un juego', { falta: true, saldo: 6200 }], ['todo', 'Lo he jugado todo', { falta: false, saldo: 6200 }], ['pobre', 'No me llegan las piñitas', { falta: false, saldo: 380 }]]
 
 export default function ComodinDemo() {
-  const [caso, setCaso] = useState('falta'), [n, setN] = useState(0), [dentro, setDentro] = useState(true), [anuncio, setAnuncio] = useState(false)
+  const [caso, setCaso] = useState('falta'), [n, setN] = useState(0), [dentro, setDentro] = useState(true)
   const A = useMemo(() => servidorComodin(CASOS.find(([k]) => k === caso)[2]), [caso, n])
   const [vez, setVez] = useState(0), jugando = usePlayingNow()
   const pon = (k) => { setCaso(k); setN((x) => x + 1); setDentro(true) }
@@ -28,13 +27,12 @@ export default function ComodinDemo() {
         {!jugando && <div className="panel">
           <h3>¿Qué quieres probar?</h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>{CASOS.map(([k, t]) => <button key={k} className={`btn opt ${caso === k ? 'chosen' : ''}`} style={{ margin: 0, padding: '10px 6px', textAlign: 'center', fontSize: 14, lineHeight: 1.2 }} aria-pressed={caso === k} onClick={() => pon(k)}>{t}</button>)}</div>
-          <div className="row" style={{ marginTop: 10 }}><button className="btn small" onClick={gala}>🎬 Pasar la gala</button><button className="btn small" onClick={() => setAnuncio(true)}>📣 Ver el anuncio</button></div>
+          <div className="row" style={{ marginTop: 10 }}><button className="btn small" onClick={gala}>🎬 Pasar la gala</button><button className="btn small" onClick={() => { olvidaAviso(); setDentro(false); setVez((x) => x + 1) }}>📣 Ver el mini anuncio</button></div>
           <p className="hint">Los puestos son inventados y no se guarda nada. Dentro de un juego, «Acabar ya» lo termina con una marca buena.</p>
         </div>}
         {dentro ? <Comodin key={`${caso}${n}${vez}`} A={A} me={ME} onClose={() => setDentro(false)} goSalon={() => setDentro(false)} />
-          : <><EntradaComodin key={vez} A={A} onOpen={() => setDentro(true)} /><p style={{ color: '#fff', textAlign: 'center' }}>Este cartel saldría en el Salón y, más pequeño, en «Hoy».</p></>}
+          : <><AvisoComodin key={`a${vez}`} A={A} onOpen={() => setDentro(true)} /><EntradaComodin key={vez} A={A} onOpen={() => setDentro(true)} /><p style={{ color: '#fff', textAlign: 'center' }}>El mini anuncio saldría en «Hoy», y el otro cartel, en el Salón.</p></>}
       </main>
-      {anuncio && <Novedades d={{}} me={ME} prueba="comodin-mas" onOpen={() => setAnuncio(false)} />}
       <DialogHost />
     </div>
   )

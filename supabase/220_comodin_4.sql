@@ -1,5 +1,5 @@
 -- Hasta cuatro comodines por persona (Miguel, 31-dic): el tercero, a 2000 piñitas, y el cuarto, a 2500. El resto de las reglas no cambia.
--- No toca los comodines ya jugados ni el ranking. No se ofrecen hasta la hora de la clave 'comodin_mas' de app_config: '2027-01-01 22:00+01'.
+-- No toca los comodines ya jugados ni el ranking. No se ofrecen hasta la hora de la clave 'comodin_mas' de app_config: '2027-01-01 00:30+01'.
 set local lock_timeout = '3s';
 
 alter table comodines drop constraint if exists comodines_n_check, add constraint comodines_n_check check (n between 1 and 4);
