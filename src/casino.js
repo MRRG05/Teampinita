@@ -6,7 +6,7 @@ const veces = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
 export const boletos = (x) => (x.what === 'dorado' ? 'un rasca dorado' : x.what === 'traga' ? veces(x.n, 'tirada', 'tiradas') : veces(x.n, 'rasca', 'rascas'))
 export const PORQUE = { juego: 'por jugar a los juegos del día', trivial: 'por tus aciertos en el trivial', marca: 'por batir tu marca en el Salón', racha: 'por tu racha de días jugando', podio: 'por quedar en el podio', rescate: 'porque te has quedado a dos velas' }
 export const GANAR = [
-  { k: 'juego', icon: '🎮', da: '1 rasca y 5 tiradas', por: 'por cada juego del día que juegues', va: (e) => (e.dejuegos ? `Hoy llevas ${e.juegos} de ${e.dejuegos}` : null) },
+  { k: 'juego', icon: '🎮', da: Date.now() < Date.parse('2026-12-31T22:00:00+01:00') ? '1 rasca y 5 tiradas' : '50 piñitas, 1 rasca y 5 tiradas', por: 'por cada juego del día que juegues', va: (e) => (e.dejuegos ? `Hoy llevas ${e.juegos} de ${e.dejuegos}` : null) },
   { k: 'marca', icon: '🕹️', da: '1 rasca', por: 'cada vez que batas tu marca en un juego del Salón', va: (e) => `Hoy llevas ${e.marcas} de 3` },
   { k: 'trivial', icon: '🧠', da: '1 rasca', por: 'por cada acierto en el trivial, cuando salen los resultados' },
   { k: 'racha', icon: '🔥', da: '10 tiradas y un rasca dorado', por: 'si juegas todos los juegos 3 días seguidos, y el dorado a los 5', va: (e) => `Llevas ${veces(e.racha, 'día', 'días')}` },
@@ -85,6 +85,9 @@ export const paga = (k) => (/^\d+$/.test(k) ? 36 : k[0] === 'd' ? 3 : 2)
 
 // Tragaperras: [símbolo, cuántas veces se cobra lo apostado con tres iguales, con dos, cuántas casillas ocupa en cada rodillo de 20]
 export const TRAGA = [['pina', 50, 5, 2], ['cara', 20, 3, 3], ['estrella', 12, 2, 4], ['regalo', 10, 2, 4], ['campana', 8, 1, 4], ['carbon', 0, 0, 3]]
+// Desde el 31-dic a las 22:00, dos estrellas y dos campanas pagan una vez más (201_ganar_mas.sql)
+export const GANAR_MAS = Date.parse('2026-12-31T22:00:00+01:00')
+export const tragaPremios = () => (Date.now() < GANAR_MAS ? TRAGA : TRAGA.map(([k, tres, dos, n]) => [k, tres, dos + (k === 'estrella' || k === 'campana'), n]))
 export const TIRADAS = 25 // al día; el tope de verdad lo pone tp_traga en la base de datos
 export const RODILLO = TRAGA.flatMap(([k, , , n]) => Array(n).fill(k))
 // Con la ronda bonus encendida: tres BONUS abren la ronda y dos devuelven lo puesto (mismas cuentas que play_tragaperras)
@@ -92,7 +95,7 @@ export const RODILLO_B = [['pina', 2], ['cara', 2], ['estrella', 3], ['regalo', 
 export const GRATIS = 6
 // La misma cuenta que tp_traga_paga en la base de datos: { veces, k: el símbolo que paga, n: cuántos hay }
 export function premioTraga(r) {
-  const k = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : null, n = r.filter((x) => x === k).length, t = k === 'bonus' ? [k, 0, 1] : TRAGA.find((x) => x[0] === k)
+  const k = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : null, n = r.filter((x) => x === k).length, t = k === 'bonus' ? [k, 0, 1] : tragaPremios().find((x) => x[0] === k)
   return { veces: t ? t[n === 3 ? 1 : 2] : 0, k, n }
 }
 

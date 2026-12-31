@@ -233,7 +233,7 @@ export default function CasinoDemo({ muneco = false, sala = 'apuestas', vivo = f
       </main>
       <nav className="tabs">{[['hoy', '🎮', 'Hoy'], ['casino', '🎰', 'Casino'], ['muro', '💬', 'Muro']].map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); scrollTo(0, 0) }}><span>{i}{k === 'casino' && tab !== k && casinoDot(d, me) && <i className="tab-dot" />}</span>{l}</button>)}</nav>
       {!muneco && !vivo && !anyo && sala === 'apuestas' && <><AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} /><AnuncioExtras d={d} me={me} onOpen={() => setTab('casino')} /></>}
-      {!vivo && <Novedades d={d} me={me} prueba={new URLSearchParams(location.search).get('blackjack') === 'anuncio' ? 'mesavip' : new URLSearchParams(location.search).get('poker') === 'anuncio' ? 'votar-ciega' : anyo === 'anuncio' ? 'anyo' : undefined} pausa={tab !== 'hoy'} onOpen={(x) => { const salon = x.impostor || x.lobo; setIr(salon ? null : x); setTab(salon ? 'muro' : 'casino') }} />}
+      {!vivo && <Novedades d={d} me={me} prueba={new URLSearchParams(location.search).get('novedad') || (new URLSearchParams(location.search).get('blackjack') === 'anuncio' ? 'mesavip' : new URLSearchParams(location.search).get('poker') === 'anuncio' ? 'votar-ciega' : anyo === 'anuncio' ? 'anyo' : undefined)} pausa={tab !== 'hoy'} onOpen={(x) => { const salon = x.impostor || x.lobo; setIr(salon ? null : x); setTab(salon ? 'muro' : 'casino') }} />}
       <DialogHost />
     </div>
   )
