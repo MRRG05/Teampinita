@@ -203,6 +203,7 @@ export function authed(s) {
     loboVoto: (game, ronda, quien) => guardar('lobo_voto', { ...a, p_game: game, p_ronda: ronda, p_a: quien }),
     loboMando: (game, que, v, arg = null) => guardar('lobo_mando', { ...a, p_game: game, p_que: que, p_v: v, p_arg: arg }),
     ajedrez: (edad) => leer('get_ajedrez', edad),
+    meritos: () => call('get_meritos', a),
     ajedrezVer: (game, v = null) => call('ajedrez_ver', { ...a, p_game: game, p_v: v }),
     ajedrezRetar: (to, stake, ritmo, modo) => guardar('ajedrez_retar', { ...a, p_to: to, p_stake: stake, p_ritmo: ritmo, p_modo: modo }),
     ajedrezMaquina: (nivel, ritmo, modo, color) => guardar('ajedrez_maquina', { ...a, p_nivel: nivel, p_ritmo: ritmo, p_modo: modo, p_color: color }),

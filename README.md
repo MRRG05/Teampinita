@@ -38,6 +38,8 @@ Todos los vídeos ya estrenados se guardan en el Salón, en el cine (`src/screen
 ## Casino Piñita
 Apuestas, ruleta, retos y tienda con piñitas, monedas de mentira que no dan puntos ni ventaja en la liga (`supabase/017_casino.sql`, `src/casino.js`, `src/screens/Casino.jsx`). Solo aparece si existe la clave `casino` en `app_config` (primer día por el que se puede apostar). Ensayo sin guardar nada: `/?casino=1`.
 
+Premios por méritos (`supabase/210_meritos.sql`, `MERITOS` en `src/casino.js`, dibujos en `src/meritosArt.js`): no se venden; la tienda los enseña en «Se ganan», con quién va delante, y se entregan solos tras la gala final. Ensayo: `/?meritos=1`, y la entrega con `/?meritos=campeon,ruina` o `/?meritos=todos`.
+
 Volver a jugar en el Salón a juegos de días ya cerrados da piñitas (`supabase/021_salon.sql`, `033_salon_300.sql`): 30 por partida y 300 al día como mucho. Se guarda en `salon_plays`, aparte de `attempts`, así que no toca la liga.
 
 Ranking de cada juego (`supabase/031_marcas.sql`, `src/screens/Marcas.jsx`): en Histórico › Por juego sale la mejor marca de cada uno en los juegos ya cerrados, juntando `attempts` y `salon_plays`. Las partidas del Salón se guardan siempre, aunque ya se tenga el tope de piñitas. No da puntos.

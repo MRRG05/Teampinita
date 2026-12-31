@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '../caras'
-import { ANYO, LUJO, TIRADAS, GRATIS, RODILLO, RODILLO_B, TIENDA, acierta, cobra, corto, cuotaDuelo, abreAnyo, enEnsayo, paga, premioTraga } from '../casino'
+import { ANYO, LUJO, MERITOS, piezasDe, TIRADAS, GRATIS, RODILLO, RODILLO_B, TIENDA, acierta, cobra, corto, cuotaDuelo, abreAnyo, enEnsayo, paga, premioTraga } from '../casino'
 import { ajedrezDemo } from '../ajedrezDemo'
 import { blackjackDemo } from '../blackjackDemo'
 import { servidorCarreras } from '../carrerasDemo'
@@ -16,10 +16,12 @@ import atuendos from '../../supabase/067_atuendos_lujo.sql?raw'
 import monedas from '../../supabase/028_monedas.sql?raw'
 import lujo from '../../supabase/035_lujo.sql?raw'
 import anyo from '../../supabase/190_anyo.sql?raw'
+import meritos from '../../supabase/210_meritos.sql?raw'
 import AnuncioCasino from './AnuncioCasino'
 import AnuncioExtras from './AnuncioExtras'
 import Novedades from './Novedades'
 import Casino from './Casino'
+import { MeritoGanado } from './Meritos'
 import { AvisoBroma, CasinoHoy, casinoDot, useCasino } from './CasinoHoy'
 import Wall from './Wall'
 
@@ -27,14 +29,14 @@ import Wall from './Wall'
 const NAMES = ['Alvarito', 'Andrea Zapico', 'Antonio', 'Camille', 'Carmen', 'Claudia', 'Cristi', 'Esther', 'Mabel', 'Mario', 'Michel', 'Miguel', 'Pablo', 'Paula']
 const ICONS = ['⚡', '💉', '🚒', '🥐', '🏖️', '📣', '👶', '✈️', '💊', '🪖', '📜', '💻', '🧠', '🍎']
 const PRECIO = { santa: 50, reno: 50, cotillon: 60, elfo: 80, gafas: 100, cordobes: 130, pina: 200, corona: 400, nieve: 40, espumillon: 70, luces: 110, fuego: 180, oro: 300, polvoron: 30, cunado: 40, siesta: 40, gambas: 50, vip: 60, ludopata: 70, leyenda: 80, jeque: 150, lobo: 250, caramelo: 60, nevada: 60, noche: 100, neon: 140, dorado: 250, beso: 15, carbon: 25, tomate: 25, payaso: 30, rotulador: 40, limpiar: 10 }
-for (const [, id, precio] of (munecos + barajas + tableros + rasgos + atuendos + adornos + monedas + lujo + anyo).matchAll(/\('([a-z]+(?:-[a-z]+)?)','[a-z]+',(\d+)\)/g)) PRECIO[id] = +precio // las piezas del muñeco y las monedas, con los precios de verdad
+for (const [, id, precio] of (munecos + barajas + tableros + rasgos + atuendos + adornos + monedas + lujo + anyo + meritos).matchAll(/\('([a-z]+(?:-[a-z]+)?)','[a-z]+',(\d+)\)/g)) PRECIO[id] = +precio // las piezas del muñeco y las monedas, con los precios de verdad
 const ME = 12, dia = (i) => new Date(Date.UTC(2026, 11, 23 + i)).toISOString().slice(0, 10)
 const rnd = (n) => Math.floor(Math.random() * n), de = (a) => a[rnd(a.length)], hace = (m) => new Date(Date.now() - m * 60000).toISOString(), en = (h) => new Date(Date.now() + h * 3600000).toISOString()
 const medianoche = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return new Date(d - Date.now() < 600000 ? +d + 86400000 : +d).toISOString() }
 const fallo = (t) => { throw new Error(t) }
 const red1 = (x) => Math.round(x * 10) / 10
 
-function servidor(limpio, vivo) {
+function servidor(limpio, vivo, ganados = []) {
   let id = 100, hoy = 1
   const skill = NAMES.map((_, i) => 18 + ((i * 7) % 13) * 2.6), w = skill.map((x) => x ** 1.5), W = w.reduce((a, x) => a + x, 0), I = w.reduce((a, x) => a + 1 / x, 0), cap = (x, m) => red1(Math.min(m, Math.max(1.2, x)))
   const gente = NAMES.map((name, i) => { const p = w[i] / W; return { id: i + 1, name, emoji: ICONS[i], w: w[i], gana: cap(0.9 / p, 25), podio: cap(0.9 / (1 - (1 - p) ** 3), 12), ultimo: cap(0.9 / (1 / w[i] / I), 25), olvida: cap(0.9 / ((1 + (i % 4 === 1)) / 7), 15) } })
@@ -43,7 +45,7 @@ function servidor(limpio, vivo) {
   const otros = Object.fromEntries(gente.map((p) => [p.id, { total: 120 + rnd(260), net: rnd(160) - 80 }]))
   const looks = { Pablo: { pelo: 'pelo-verde', corte: 'corte-cresta', titulo: 'siesta', muro: 'neon', broma: { id: 1, item: 'tomate', de: 'Antonio', hasta: en(20) } }, Mabel: { gorro: 'diamantes', marco: 'ventisca', titulo: 'magnate', muro: 'dorado', tapete: 'tapete', entrada: 'alfombra', trono: 'trono' }, Claudia: { pelo: 'pelo-rosa', corte: 'corte-princesa', marco: 'luces', muro: 'caramelo' }, Antonio: { titulo: 'lobo', marco: 'fuego', muro: 'noche', compcol: 'compcol-oro' }, Esther: { gorro: 'reno', marco: 'nieve', muro: 'nevada' }, Mario: { gorro: 'gafas', titulo: 'cunado' }, Miguel: { broma: { id: 2, item: 'rotulador', de: 'Pablo', hasta: en(22) } } }
   if (limpio) delete looks.Miguel // sin la broma de Pablo tapando la cara
-  const tengo = []
+  const tengo = ganados.flatMap(piezasDe)
   const bromas = [{ id: 2, de: 13, a: ME, item: 'rotulador', at: hace(90) }, { id: 1, de: 3, a: 13, item: 'tomate', at: hace(200) }]
   const azar = (who, day) => { const kind = de(['gana', 'gana', 'podio', 'podio', 'duelo', 'ultimo', 'olvida']), t = de(gente.filter((p) => p.id !== who)), r = de(gente.filter((p) => p !== t && p.id !== who)); return { id: ++id, day, who, kind, target: t.id, rival: kind === 'duelo' ? r.id : null, stake: de([5, 10, 10, 20, 25, 50]), odds: kind === 'duelo' ? cuotaDuelo(t, r) : t[kind], payout: null } }
   const mesaDe = (day) => gente.filter((p) => p.id !== ME && Math.random() < 0.6).map((p) => azar(p.id, day))
@@ -183,6 +185,12 @@ function servidor(limpio, vivo) {
     reto: async (game, to, stake, move) => { cobrarme(stake); yo.en_juego += stake; const r = quedo({ id: ++id, a: ME, b: to, game, stake, ma: move }); retos.unshift(r); contesta(r) },
     playReto: async (rid, move) => { const r = retos.find((x) => x.id === rid); cobrarme(r.stake); r.b = ME; return structuredClone(resolver(r, move)) },
     dropReto: async (rid) => { const r = retos.find((x) => x.id === rid); if (!r) fallo('Ese reto ya no está'); if (r.a === ME) yo.en_juego -= r.stake; retos = retos.filter((x) => x !== r) },
+    // Marcas inventadas, para ver la vitrina. Con ganados, como quedaría después de la entrega
+    meritos: async () => {
+      const top = (...ids) => ({ top: ids.map(([id, n]) => ({ id, n })) })
+      if (ganados.length) return { cerrado: true, m: Object.fromEntries([['campeon', [2]], ['plata', [9]], ['bronce', [5]], ['pleno', [2, 3, 5, 6, 9, 10, 11]], ['poker', [1]], ['bj', [6]], ['ruleta', [10]], ['oraculo', [4]], ['salon', [14]], ['ruina', [13]]].map(([k, ids]) => [k, top(...(ganados.includes(k) ? (k === 'pleno' ? [...ids, ME] : [ME]) : ids).map((i) => [i, 0]))])) }
+      return { cerrado: false, m: { pleno: { yo: 16, de: 16, puede: true }, poker: { ...top([1, 640]), yo: -85 }, bj: { ...top([6, 310]), yo: 120 }, ruleta: { ...top([10, 1450]), yo: -60 }, oraculo: { ...top([4, 505]), yo: null }, salon: { ...top([14, 38]), yo: 12 }, ruina: { ...top([13, -1230]), yo: -25 } } }
+    },
     visto: () => null, frase: async () => null, pollVotes: async () => [], votePoll: async () => {}, messages: async () => msgs.slice(), reactions: async () => [], react: async () => {},
     post: async (body) => { msgs.push({ id: msgs.length + 1, name: 'Miguel', emoji: '💻', body, mine: true, created_at: new Date().toISOString() }) },
   }
@@ -206,11 +214,12 @@ function servidor(limpio, vivo) {
   return { A, noche, hoy: () => dia(hoy) }
 }
 
-export default function CasinoDemo({ muneco = false, sala = 'apuestas', vivo = false, anyo = false }) {
-  const S = useMemo(() => servidor(vivo || muneco || anyo || sala !== 'apuestas', vivo), []), { A } = S
+export default function CasinoDemo({ muneco = false, sala = 'apuestas', vivo = false, anyo = false, merito = false }) {
+  const ganados = useMemo(() => (merito && merito !== '1' ? (merito === 'todos' ? Object.keys(MERITOS) : merito.split(',')).filter((k) => MERITOS[k]) : []), [])
+  const S = useMemo(() => servidor(vivo || muneco || anyo || sala !== 'apuestas', vivo, ganados), []), { A } = S
   const [me] = useState(() => { enEnsayo(); abreAnyo(); return { id: ME, name: 'Miguel', emoji: '💻' } })
   const [tab, setTab] = useState('casino')
-  const [ir, setIr] = useState(anyo ? { sala: 'tienda', seccion: 'anyo' } : muneco ? { sala: 'tienda', editor: true } : vivo ? null : { sala, vip: new URLSearchParams(location.search).get('blackjack') === 'vip' })
+  const [ir, setIr] = useState(merito ? { sala: 'tienda', seccion: 'merito' } : anyo ? { sala: 'tienda', seccion: 'anyo' } : muneco ? { sala: 'tienda', editor: true } : vivo ? null : { sala, vip: new URLSearchParams(location.search).get('blackjack') === 'vip' })
   const [n, setN] = useState(0)
   const [d, load] = useCasino(A, `${tab}${n}`)
   useEffect(() => { const i = setInterval(load, 4000); return () => clearInterval(i) }, [load])
@@ -233,7 +242,8 @@ export default function CasinoDemo({ muneco = false, sala = 'apuestas', vivo = f
       </main>
       <nav className="tabs">{[['hoy', '🎮', 'Hoy'], ['casino', '🎰', 'Casino'], ['muro', '💬', 'Muro']].map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); scrollTo(0, 0) }}><span>{i}{k === 'casino' && tab !== k && casinoDot(d, me) && <i className="tab-dot" />}</span>{l}</button>)}</nav>
       {!muneco && !vivo && !anyo && sala === 'apuestas' && <><AnuncioCasino d={d} me={me} onOpen={() => setTab('casino')} /><AnuncioExtras d={d} me={me} onOpen={() => setTab('casino')} /></>}
-      {!vivo && <Novedades d={d} me={me} prueba={new URLSearchParams(location.search).get('novedad') || (new URLSearchParams(location.search).get('blackjack') === 'anuncio' ? 'mesavip' : new URLSearchParams(location.search).get('poker') === 'anuncio' ? 'votar-ciega' : anyo === 'anuncio' ? 'anyo' : undefined)} pausa={tab !== 'hoy'} onOpen={(x) => { const salon = x.impostor || x.lobo; setIr(salon ? null : x); setTab(salon ? 'muro' : 'casino') }} />}
+      {ganados.length > 0 && d && <MeritoGanado A={A} d={d} me={me} reload={load} prueba={ganados} />}
+      {!vivo && !merito && <Novedades d={d} me={me} prueba={new URLSearchParams(location.search).get('novedad') || (new URLSearchParams(location.search).get('blackjack') === 'anuncio' ? 'mesavip' : new URLSearchParams(location.search).get('poker') === 'anuncio' ? 'votar-ciega' : anyo === 'anuncio' ? 'anyo' : undefined)} pausa={tab !== 'hoy'} onOpen={(x) => { const salon = x.impostor || x.lobo; setIr(salon ? null : x); setTab(salon ? 'muro' : 'casino') }} />}
       <DialogHost />
     </div>
   )

@@ -1,7 +1,7 @@
 import { bromaDe, lookDe, useLook } from './looks'
 import { cambiado, munecoSrc } from './muneco'
 import { bromaSrc, gorroSrc, marcoSrc, tronoSrc } from './tiendaArt'
-import { ANYO, tituloDe } from './casino'
+import { ANYO, GANADO, tituloDe } from './casino'
 
 // Los muñecos del grupo en la app (los dibuja scripts/caras.mjs a partir de los de los juegos)
 const FILES = import.meta.glob('./assets/caras/*.svg', { eager: true, query: '?url', import: 'default' })
@@ -52,4 +52,4 @@ export function Muneco({ name, mood = 'happy', className = '', look }) {
 export function Mote({ name }) {
   return <Titulo k={useLook(name)?.titulo} />
 }
-export const Titulo = ({ k }) => (tituloDe(k) ? <small className={`mote ${k === 'magnate' ? 'lujo' : k === 't-mito' ? 'lujo mito' : ANYO[k] ? 'anyo' : ''}`}>{tituloDe(k)}</small> : null)
+export const Titulo = ({ k }) => (tituloDe(k) ? <small className={`mote ${k === 'magnate' ? 'lujo' : k === 't-mito' ? 'lujo mito' : k === 't-ruina' ? 'merito ruina' : k !== 't-jurado' && GANADO.includes(k) ? 'merito' : ANYO[k] ? 'anyo' : ''}`}>{tituloDe(k)}</small> : null)

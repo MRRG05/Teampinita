@@ -210,7 +210,15 @@ const ANYO = {
     i: () => P('M0 60 H120 V120 H0Z', '#4f7a14', 'opacity=".55"'),
     e: (t) => N(4, (f) => N([5, 6, 7, 8][f], (i) => { const n = [5, 6, 7, 8][f], x = 60 + (i - (n - 1) / 2) * 11.200, y = 79 + f * 9.300; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7.200" fill="${t.f}" stroke="${oscuro(t.c, 0.45)}" stroke-width="1.400"/><ellipse cx="${(x - 2.300).toFixed(1)}" cy="${(y - 2.900).toFixed(1)}" rx="2.200" ry="1.300" transform="rotate(-35 ${(x - 2.300).toFixed(1)} ${(y - 2.900).toFixed(1)})" fill="#fff" opacity=".85"/>` })) + P('M60 73 Q48 66 38 71 Q41 74 39 79 Q46 77 49 82 Q56 80 60 73Z M60 73 Q72 66 82 71 Q79 74 81 79 Q74 77 71 82 Q64 80 60 73Z', '#3fa653', 'stroke="#1b5c2b" stroke-width="1.400" stroke-linejoin="round"') + L('M58 73 Q50 71 43 74 M62 73 Q70 71 77 74', '#1b5c2b', 1) },
 }
-Object.assign(ROPA, LUJOSA, ANYO)
+// ---------- por méritos: no se vende, se gana (src/casino.js, MERITOS) ----------
+const GANADA = {
+  // Arruinado del todo: un barril con tirantes, su cartel de «se traspasa» y una polilla
+  barril: { n: 'Barril de la ruina', c: '#b5763a', b: () => '', i: () => P('M0 60 H120 V120 H0Z', '#f1c9a5') ,
+    e: (t) => L('M42 72 L37 90 M78 72 L83 90', '#6b3f1a', 5) + L('M42 72 L37 90 M78 72 L83 90', '#c98a4c', 2.6) + P('M22 87 Q60 80 98 87 Q103 100 101 113 H19 Q17 100 22 87Z', t.f, 'stroke="#4f2a0c" stroke-width="2"') + P('M22 87 Q60 80 98 87 Q60 95 22 87Z', oscuro(t.c, 0.55)) + L('M36 91 Q33 102 34 113 M50 93 Q48 103 49 113 M70 93 Q72 103 71 113 M84 91 Q87 102 86 113', oscuro(t.c, 0.42), 1.5) + L('M20.500 95 Q60 104 99.500 95', '#4d5666', 5) + L('M20.500 95 Q60 104 99.500 95', '#a9b4c4', 2.6)
+      + `<g transform="rotate(-5 60 104)"><rect x="37" y="97.500" width="46" height="13" rx="1.500" fill="#fffdf0" stroke="#4f2a0c" stroke-width="1.200"/><text x="60" y="106.500" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="6" fill="#b1122f">SE TRASPASA</text></g>`
+      + '<style>@keyframes v{0%,100%{transform:translate(0,0)}25%{transform:translate(5px,-6px)}50%{transform:translate(-2px,-11px)}75%{transform:translate(-6px,-4px)}}@keyframes w{50%{transform:scaleX(.35)}}.v{animation:v 3.6s ease-in-out infinite}.w{animation:w .22s linear infinite;transform-box:fill-box;transform-origin:center}@media(prefers-reduced-motion:reduce){.v,.w{animation:none}}</style><g class="v"><g class="w"><path d="M97 74 Q90 66 89 73 Q90 79 97 76 Q104 79 105 73 Q104 66 97 74Z" fill="#cdbfa6" stroke="#6b5a40" stroke-width="1"/></g><path d="M97 71 V79" stroke="#5a4a32" stroke-width="2" stroke-linecap="round"/></g>' },
+}
+Object.assign(ROPA, LUJOSA, ANYO, GANADA)
 
 // ---------- cada uno, de serie ----------
 const GENTE = {
@@ -247,6 +255,7 @@ export const cambiado = (look) => !!look && Object.keys(HUECOS).some((h) => look
 // Lo que lleva alguien de serie en un hueco: quitárselo ('nada') solo tiene sentido si lleva algo
 export const deSerie = (key, hueco) => GENTE[key]?.[hueco]
 export const esLujo = (id) => !!id && id.startsWith('ropa-') && id.slice(5) in LUJOSA
+export const esGanada = (id) => !!id && id.startsWith('ropa-') && id.slice(5) in GANADA
 export const esAnyo = (id) => !!id && id.startsWith('ropa-') && id.slice(5) in ANYO
 export const llevaComp = (key, look) => { const k = piezaDe(look?.comp)?.k || GENTE[key]?.comp; return !!k && k !== 'nada' }
 
