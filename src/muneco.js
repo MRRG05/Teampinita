@@ -250,6 +250,9 @@ export const esLujo = (id) => !!id && id.startsWith('ropa-') && id.slice(5) in L
 export const esAnyo = (id) => !!id && id.startsWith('ropa-') && id.slice(5) in ANYO
 export const llevaComp = (key, look) => { const k = piezaDe(look?.comp)?.k || GENTE[key]?.comp; return !!k && k !== 'nada' }
 
+// Las piezas sueltas, para los juegos que dibujan a su propia gente con ellas (games/porteroGente.js)
+export const PIEZAS = { CORTE, COMP, GAFAS, BARBA, PIEL, ROPA }
+
 const cache = new Map()
 // cerca: solo la cara, para que en las miniaturas se distingan los ojos y las gafas
 export function munecoSrc(key, mood, look, cerca = false) {
