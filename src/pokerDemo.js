@@ -13,7 +13,7 @@ const TODOS = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, seat: i + 1, lo
 // La sala: la Gran Mesa con los otros 13 ya sentados y las ciegas subiendo cada minuto, la Jamón igual, la Turrón con cuatro, la Mazapán vacía y la Marisco bloqueada
 // /?poker=votar enseña la propuesta de votar la ciega (196_votar_ciega.sql), en cada mano en vez de cada diez
 export function mesaDemo(x) {
-  const VOTA = new URLSearchParams(location.search).get('poker') === 'votar' && 1
+  const VOTA = { votar: 1, anuncio: 10 }[new URLSearchParams(location.search).get('poker')]
   const una = (id, name, cap, secs, bots, mas) => unaMesa({ ...x, id, name, cap, secs, BOTS: bots, sb: 1, bb: 2, desde: 20, hasta: 200, ...mas })
   const mesas = [una(3, 'Gran Mesa Piñita', 14, 20, TODOS.filter((b) => b.id !== x.ME), { escalones: [[1, 2, 200], [2, 4, 300], [3, 6, 400], [5, 10, 500], [10, 20, 600]], cada: 60 }), una(1, 'Mesa Turrón', 8, 30, CUATRO, VOTA && { vota: VOTA, escalones: [[1, 2, 200], [2, 4, 300], [4, 8, 400]] }), una(2, 'Mesa Mazapán', 8, 30, []), una(4, 'Mesa Jamón Ibérico', 14, 20, TODOS.filter((b) => b.id !== x.ME), { sb: 2, bb: 5, desde: 50, hasta: 400, ...(VOTA ? { vota: VOTA, escalones: [[2, 5, 400], [5, 10, 500], [10, 20, 600]] } : { escalones: [[2, 5, 400], [3, 6, 400], [5, 10, 500], [10, 20, 600]], cada: 60 }) }), una(5, 'Gran Mesa Marisco', 14, 20, [], { sb: 5, bb: 10, desde: 100, hasta: 500, bloqueada: true })]
   // La de practicar, solo mía. Aquí los elfos son dos más de los que juegan solos; en la app los lleva el servidor (supabase/085_elfos.sql)

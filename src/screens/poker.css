@@ -89,3 +89,4 @@ button.pk-consejo.no { width: auto; min-height: 40px; margin: 0 auto 10px; paddi
 .pk-lado { flex: none; display: grid; gap: 4px; } .pk-lado .pk-hablar { display: grid; place-items: center; height: 40px; color: #fff; border-radius: 20px; } .pk-lado .pk-hablar.on { background: #ffd45a; color: #4a2607; }
 .pk-consejo.tapado { position: relative; } .pk-consejo.tapado p { visibility: hidden; } .pk-consejo.tapado::after { content: 'Consejo tapado con tus cartas'; position: absolute; left: 44px; top: 50%; translate: 0 -50%; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .pk-mia > span, .pk-mia.tapada > span { transition: none; } .pk-sumate, .pk-votar { animation: none; } .pk-fx .fx-grito { animation-name: fxQuieto; } }
+.pk-mesa small.pk-seVota { display: block; margin-top: 5px; color: #ffe9a8; font-weight: 700; }
