@@ -3,8 +3,8 @@ import { makeRng } from './rng'
 import { Ready, HUD, Scene, Summary, Burst } from './common'
 import { sfx, audioCtx, isMusicOff } from './sfx'
 import { genteSrc, fotoSrc, parpadoSrc, bocaSrc, pegaSrc } from './porteroGente'
-import { botaSrc, bolaNieveSrc, cafeSrc, calleSrc, ceniceroSrc, cerasSrc, clubSrc, cordonSrc, fachadaSrc, garabatoSrc, guirnaldaSrc, hologramaSrc, lacreSrc, papel, selloSrc, timbreSrc, tintaSrc } from './porteroEscena'
-import { AUDIO_CORTO, AUDIO_LARGO, BAD, BIZUM_NO, BIZUM_SI, CHAINS, COSQUILLAS, DENTRO, DOS_MIL_26, EXCUSAS, EXES, EX_CHAT, FAKE_SIGNERS, FUERA, GOOD, GUESTS, IMPOSTOR_NO, JOBS, LENTO, LEO, MEMBERS, PABLO, PHASES, RULES, STICKERS, STRANGERS, TIMBRE, TOCAR_PABLO, miembro } from './porteroDatos'
+import { botaSrc, bolaNieveSrc, cafeSrc, calleSrc, ceniceroSrc, cerasSrc, clubSrc, cordonSrc, fachadaSrc, guirnaldaSrc, hologramaSrc, lacreSrc, papel, selloSrc, timbreSrc, tintaSrc } from './porteroEscena'
+import { AUDIO_CORTO, AUDIO_LARGO, BAD, BIZUM_NO, BIZUM_SI, CHAINS, COLADOS, COSQUILLAS, DENTRO, DOS_MIL_26, EXCUSAS, FAKE_SIGNERS, FUERA, GOOD, GUESTS, IMPOSTOR_NO, JOBS, LENTO, LEO, MEMBERS, PABLO, PHASES, RULES, STICKERS, STRANGERS, TIMBRE, TOCAR_PABLO, VISITAS, VISITA_CHAT, miembro } from './porteroDatos'
 import { NOCHE_DE_PAZ } from './sound'
 import './portero.css'
 
@@ -13,14 +13,13 @@ import './portero.css'
 // Revisa los papeles de cada uno y decide quién entra (y, al final, quién sale). Las normas cambian en cada turno.
 // 3 turnos de 75/85/90 s (el reloj se para mientras se corrige y con el libro de normas abierto):
 //  1) Todos fuera: solo vuelven los del grupo, con el carné en vigor, bien escrito y con su foto.
-//  2) Los que se fueron: la seña del carné debe cuadrar con el censo; los invitados traen invitación de un miembro
-//     y los que ya no estaban en el grupo, permiso de reingreso con el sello de Pablo.
+//  2) Visitas raras: la seña del carné debe cuadrar con el censo; los invitados traen invitación de un miembro
+//     y las visitas (la vecina, una uva, Hacienda…), permiso con el sello de Pablo.
 //  3) Limpieza: además, expedientes de miembros: fuera quien mande audios de más de 3 min, reenvíe cadenas
 //     o no haya pagado el bizum de la cena.
 // Se decide con dos sellos de verdad (APROBADO / DENEGADO) que golpean el papel.
 // Acierto +100 (+10 por racha, máx. +100). Fallo −80. Si deniegas señalando el dato malo (tocándolo), +50.
 // Quién es quién y qué dice, en porteroDatos.js; los dibujos, en porteroGente.js y porteroEscena.js.
-// theme.fuera = ['Nombre'] quita del juego a cualquiera de los que se fueron, sin publicar nada.
 const TIMES = [75, 85, 90]
 
 // ---------- utilidades ----------
@@ -89,11 +88,11 @@ function guestCase(r, g, t0, flawP) {
   if (f === 'none') { delete c.docs.inv; c.bad = ['none']; c.why = `${g.name} no trae invitación.` }
   return c
 }
-// Los que se fueron: cada uno falla a su manera (falla, en porteroDatos.js)
-function exCase(r, e, t0, mal, antes) {
-  const c = { kind: 'in', tag: 'ex', person: e, face: e.look, hi: e.hi, docs: { carne: carne(r, e, t0), perm: { name: e.corto || e.name, why: e.why, stamp: 'ok' } }, bad: [], why: '' }
+// Visitas raras: cada una falla a su manera (falla, en porteroDatos.js)
+function visitaCase(r, e, t0, mal) {
+  const c = { kind: 'in', tag: 'visita', person: e, face: e.look, hi: e.hi, docs: { carne: carne(r, e, t0), perm: { name: e.name, why: e.why, stamp: 'ok' } }, bad: [], why: '' }
   if (e.bribe) { c.docs.perm.stamp = null; c.bad = ['p.stamp']; c.bribe = e.bribe; c.why = 'El permiso no lleva el sello de Pablo… y encima intenta sobornarte.' }
-  else if (mal) e.falla(c, r, t0, antes)
+  else if (mal) e.falla(c, r, t0)
   return c
 }
 function fileCase(r, m, flawP) {
@@ -119,7 +118,7 @@ function normalCase(r, de, t0) {
   return c
 }
 
-function buildPhase(seed, ph, t0, exes) {
+function buildPhase(seed, ph, t0) {
   const r = makeRng(seed * 7 + ph * 1013 + 5)
   const out = [], mem = r.shuffle(MEMBERS), guests = r.shuffle(GUESTS), strangers = r.shuffle(STRANGERS)
   let gi = 0, si = 0, mi = 0
@@ -135,14 +134,9 @@ function buildPhase(seed, ph, t0, exes) {
     }
     return out
   }
-  // Los que se fueron tienen su sitio en la cola; entre medias, de todo
-  const sitio = {}, delTurno = exes.filter((e) => e.turno === ph)
-  let laura = null
-  for (const e of delTurno) {
-    const igual = e.k === 'andres' && laura
-    sitio[e.sitio] = exCase(r, e, t0, igual ? laura.bad.length > 0 : r.next() < 0.5, igual ? laura : null)
-    if (e.k === 'laura') laura = sitio[e.sitio]
-  }
+  // Las visitas tienen su sitio en la cola; entre medias, de todo
+  const sitio = {}
+  for (const e of VISITAS) if (e.turno === ph) sitio[e.sitio] = visitaCase(r, e, t0, r.next() < 0.5)
   if (ph === 1) sitio[2] = leoCase() // Leo llega a todo el mundo, el 3º del turno 2
   for (let i = 0; i < 26; i++) {
     if (sitio[i]) { out.push(sitio[i]); continue }
@@ -242,6 +236,7 @@ function useOfficeMusic(active, fastRef) {
 
 // ---------- piezas ----------
 const Foto = ({ look, mood = 'idle', w, className = '' }) => <img className={`gp-foto ${className}`} style={w ? { width: w } : undefined} alt="" draggable={false} src={fotoSrc(look, mood)} />
+const sorpresa = (i) => (i % 3 === 1 ? 'oops' : 'happy') // la cara de los del cameo
 const toca = (fn) => (e) => { e.preventDefault(); fn(e) }
 
 // Quien está en la ventanilla. Los gestos van uno encima de otro y solo cambia cuál se ve: así no parpadea al cambiar.
@@ -300,8 +295,8 @@ function Docs({ c, marks, onMark, t0, reveal = [] }) {
         <div className="gp-dh"><span>🏛️ MINISTERIO DE ASUNTOS PIÑITAS</span><i>Mod. 27-R</i></div>
         <div className="gp-cbody">
           <div className="gp-grid g1">
-            <Field id="p.name" label="PERMISO DE REINGRESO PARA" {...f}>{P.name}</Field>
-            <Field id="p.why" label="SALIÓ POR" {...f}>{P.why === 'garabato' ? <img className="gp-garab" src={garabatoSrc()} alt="(letra de médico)" draggable={false} /> : P.why}</Field>
+            <Field id="p.name" label="PERMISO DE ENTRADA PARA" {...f}>{P.name}</Field>
+            <Field id="p.why" label="MOTIVO DE LA VISITA" {...f}>{P.why}</Field>
           </div>
           <button className={`gp-seal ${rv('p.stamp')}`} onPointerDown={toca(() => onMark('p.stamp'))}>
             {P.stamp ? <img src={selloSrc(P.stamp)} alt="" draggable={false} /> : <span>SIN SELLO</span>}
@@ -339,10 +334,7 @@ function Docs({ c, marks, onMark, t0, reveal = [] }) {
   )
 }
 
-// Las nueve caras de los que ya no estaban
-const Caras = ({ exes, nombres }) => <div className={`gp-caras ${nombres ? 'con' : ''}`}>{exes.map((e) => <div key={e.k}><Foto look={e.look} /><b>{e.name}</b>{nombres && <small>{e.job}</small>}</div>)}</div>
-
-function RuleBook({ ph, exes, onClose }) {
+function RuleBook({ ph, onClose }) {
   return (
     <div className="gp-book" onPointerDown={onClose}>
       <div className="gp-book-in" onPointerDown={(e) => e.stopPropagation()}>
@@ -353,7 +345,6 @@ function RuleBook({ ph, exes, onClose }) {
         <div className="gp-census">
           {[PABLO, ...MEMBERS].map(m => <div key={m.name}><Foto look={m.look} w={34} /><p><b>{m.name}</b><small>{m.job}</small></p></div>)}
         </div>
-        {ph >= 1 && exes.length > 0 && <><h4>👋 Los que se fueron (necesitan permiso)</h4><Caras exes={exes} nombres /></>}
         <button className="gp-close" onPointerDown={onClose}>Volver a la ventanilla</button>
       </div>
     </div>
@@ -364,8 +355,7 @@ function RuleBook({ ph, exes, onClose }) {
 const NAME_COL = ['#d0263d', '#1f8a4c', '#2f6fe8', '#b8860b', '#9b5de5', '#e8590c', '#0b7a75', '#c2255c']
 const nameCol = (n) => NAME_COL[[...n].reduce((a, ch) => a + ch.charCodeAt(0), 0) % NAME_COL.length]
 function buildChat(log, acc, max = 19) {
-  const bloques = [], fuera = [], vuelven = log.filter(({ c, allow, ok }) => c.tag === 'ex' && allow && ok).length
-  let resumen = false
+  const bloques = [], fuera = [], visitas = log.filter(({ c, allow, ok }) => c.tag === 'visita' && allow && ok).length
   log.forEach(({ c, allow, ok }, i) => {
     const P = c.person, name = P.apodo || P.name, b = []
     const say = (who, t, extra = {}) => b.push({ who: who.name, look: who.look, t, ...extra }), sys = (t) => b.push({ sys: t })
@@ -373,10 +363,9 @@ function buildChat(log, acc, max = 19) {
     if (c.tag === 'leo') {
       pri = 5; sys('Leo se ha unido al grupo 👶💙')
       say(miembro('paula'), '¡Ya está aquí! Gracias por dejar entrar a Leo 🥹💙'); say(miembro('mario'), '¡Firmes! El soldado más pequeño del Team Piñita 🎖️👶')
-    } else if (c.tag === 'ex' && allow && (ok || c.bribe)) {
-      pri = P.k === 'matias' ? 5 : 4
-      if (P.k === 'marip') { resumen = P; return }
-      for (const [q, t] of EX_CHAT[P.k] || []) if (q === 'sys') sys(t); else say(q === 'yo' ? { name: P.corto || P.name, look: P.look } : q === 'pablo' ? PABLO : miembro(q), t)
+    } else if (c.tag === 'visita' && allow && (ok || c.bribe)) {
+      pri = 4
+      for (const [q, t, audio] of VISITA_CHAT[P.k] || []) if (q === 'sys') sys(t); else say(q === 'yo' ? { name, look: P.look } : q === 'pablo' ? PABLO : miembro(q), t, audio && { audio })
     } else if (c.kind === 'in') {
       if (c.tag === 'admin') { pri = 4; if (allow) say(PABLO, 'Gracias por el enchufe, portero 😎🚬'); else { sys('Pablo se ha quedado fuera de su propio grupo 🤣'); say(PABLO, 'Que sepáis que escribo esto desde la calle 🚬') } }
       else if (allow && ok) say(P, c.tag === 'guest' ? '¡Gracias por invitarme! 🎉' : P.msg)
@@ -407,9 +396,8 @@ function buildChat(log, acc, max = 19) {
     const n = [...new Set(fuera)], lista = n.length === 1 ? n[0] : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`
     msgs.push({ who: 'Pablo', look: PABLO.look, t: `Me ${n.length > 1 ? 'escriben' : 'escribe'} ${lista} por privado: que lo ${n.length > 1 ? 'tenían' : 'tenía'} todo en regla y no ${n.length > 1 ? 'les' : 'le'} has dejado entrar 🙄` })
   }
-  if (vuelven >= 5) msgs.push({ sys: 'Pablo cambió el nombre del grupo a «Team Piñita y los que vuelven»' })
+  if (visitas >= 4) msgs.push({ sys: 'Pablo cambió el nombre del grupo a «Team Piñita y media ciudad»' })
   msgs.push({ who: 'Pablo', look: PABLO.look, t: acc >= 0.9 ? 'Grupo impecable. Te nombro coadmin 🍍👑' : acc >= 0.7 ? 'Bueno… no está mal. Mañana me quedo yo en la puerta 🚬' : '¿Pero qué ha pasado aquí? Cierro el grupo y abro otro 🙈' })
-  if (resumen) msgs.push({ who: resumen.name, look: resumen.look, t: EX_CHAT.marip[0][1] })
   return msgs
 }
 
@@ -566,17 +554,14 @@ function respuesta(c, allow) {
 
 export default function Portero({ seed, theme, onFinish, onParte }) {
   const t0 = useRef(today()).current
-  const exes = useMemo(() => EXES.filter((e) => !(theme.fuera || []).includes(e.name)), [])
-  // Ensayo por partes: 0-2, los turnos; 3, el desfile de los que se fueron (sin reloj); 4, el chat del final
-  const parte = theme.directo ? theme.desde || 0 : null, desfile = parte === 3
+  const colados = useMemo(() => COLADOS.filter(([n]) => !(theme.fuera || []).includes(n)), [])
+  const parte = theme.directo ? theme.desde || 0 : null // ensayo por partes: 0-2, los turnos; 3, el chat del final
   const queues = useRef(null)
-  if (!queues.current) {
-    queues.current = [0, 1, 2].map(ph => buildPhase(seed, ph, t0, exes))
-    if (desfile) { const r = makeRng(seed + 31); let l = null; queues.current[1] = exes.map((e) => { const ig = e.k === 'andres' && l, c = exCase(r, e, t0, ig ? l.bad.length > 0 : r.next() < 0.4, ig ? l : null); if (e.k === 'laura') l = c; return c }) }
-  }
+  if (!queues.current) queues.current = [0, 1, 2].map(ph => buildPhase(seed, ph, t0))
   const [started, setStarted] = useState(parte != null)
-  const [ph, setPh] = useState(parte == null ? 0 : desfile ? 1 : Math.min(2, parte))
-  const [intro, setIntro] = useState(!desfile)
+  const [ph, setPh] = useState(Math.min(2, parte || 0))
+  const [intro, setIntro] = useState(true)
+  const [cameo, setCameo] = useState(false)
   const [idx, setIdx] = useState(0)
   const [marks, setMarks] = useState([])
   const [score, setScore] = useState(0)
@@ -607,7 +592,7 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
   const timers = useRef([])
   const desk = useRef(null), stYes = useRef(null), stNo = useRef(null)
   const later = (fn, ms) => { timers.current.push(setTimeout(fn, ms)) }
-  const S = useRef({ score: 0, inOk: 0, outOk: 0, why: 0, ko: 0, streak: 0, best: 0, seen: 0, members: 1, vuelven: 0, log: [], pablo: 'no llegó' })
+  const S = useRef({ score: 0, inOk: 0, outOk: 0, why: 0, ko: 0, streak: 0, best: 0, seen: 0, members: 1, visitas: 0, log: [], pablo: 'no llegó' })
   const enero = new Date(t0).getUTCMonth() === 0 && new Date(t0).getUTCDate() < 7, dicho = (n) => (enero && PHASES[n].anyo) || PHASES[n].say
   const comenta = (t, mood = 'idle') => setSay({ t, mood, id: Date.now() })
 
@@ -615,15 +600,18 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
   useEffect(() => {
     if (!started) return
     timers.current.forEach(clearTimeout); timers.current = []
-    setIntro(!desfile); setIdx(0); setMarks([]); setRes(null); setHit(null); setBook(false); setAlarm(null); setPegas(null)
-    alarmQ.current = desfile ? [] : [...ALARM_AT[ph]]; pegaQ.current = desfile ? [] : [...STICK_AT[ph]]
-    if (ph === 2) normal.current = normalCase(makeRng(seed + 77), S.current.negado, t0)
-    if (!desfile) comenta(dicho(ph))
-    if (parte === 4) { // el chat del final, con todos dentro
-      const r = makeRng(seed + 8), log = [{ c: leoCase(), allow: true, ok: true }, ...exes.map((e) => ({ c: exCase(r, e, t0, false), allow: true, ok: !e.bribe }))]
-      S.current.members = 14 + exes.length; setChat(buildChat(log, 0.95, 99)); return
+    setIntro(true); setCameo(false); setIdx(0); setMarks([]); setRes(null); setHit(null); setBook(false); setAlarm(null); setPegas(null)
+    alarmQ.current = [...ALARM_AT[ph]]; pegaQ.current = [...STICK_AT[ph]]
+    if (ph === 2) {
+      normal.current = normalCase(makeRng(seed + 77), S.current.negado, t0)
+      colados.forEach(([, l], i) => { const im = new Image(); im.src = genteSrc(l, sorpresa(i)); im.decode?.().catch(() => {}) }) // que el cameo salga a la primera
     }
-    if (parte !== 3) onParte?.(ph)
+    comenta(dicho(ph))
+    if (parte === 3) { // el chat del final, con todas las visitas dentro
+      const r = makeRng(seed + 8), log = [{ c: leoCase(), allow: true, ok: true }, ...VISITAS.map((e) => ({ c: visitaCase(r, e, t0, false), allow: true, ok: !e.bribe }))]
+      S.current.members = 14 + VISITAS.length; setChat(buildChat(log, 0.95, 99)); return
+    }
+    onParte?.(ph)
     if (ph > 0) sfx.level()
   }, [started, ph])
 
@@ -634,9 +622,9 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
     setRes(null); setHit(null); setBook(false); setAlarm(null); setPegas(null)
     if (s.bribed) { s.score = Math.max(0, s.score - s.bribed - 200); s.ko++; setScore(s.score) }
     setChat(buildChat(s.log, acc))
-    sfx.end()
+    sfx.end(); onParte?.(3)
   }
-  const left = useClock(PT, started && !intro && !end && !chat && !desfile, !!(res || hit || book), ph, () => { if (ph < 2) setPh(ph + 1); else alChat() })
+  const left = useClock(PT, started && !intro && !end && !chat && !cameo, !!(res || hit || book), ph, () => { if (ph < 2) setPh(ph + 1); else alChat() })
   leftRef.current = left
   const fastRef = useRef(false)
   fastRef.current = left <= 10
@@ -648,33 +636,33 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
     setEnd({
       total: s.score,
       title: acc >= 0.9 ? '¡Grupo impecable! 🍍' : acc >= 0.7 ? 'Grupo en orden ✅' : 'Esto es un descontrol 🙈',
-      rows: [['Entradas bien decididas 🚪', s.inOk], ['Expedientes bien resueltos 📁', s.outOk], ['Motivos señalados 🔍', s.why], ['Han vuelto al grupo 👋', s.vuelven], ['Alarmas y stickers 📱', (s.alarms || 0) + (s.stickers || 0)], ['Pablo sin carné 🚬', s.pablo], ...(s.leo ? [['Leo, bienvenido 👶', '+200 💙']] : []), ...(s.bribed ? [['Bizum de Juan 💸', `−${s.bribed + 200} (era falso)`]] : []), ['Fallos', s.ko], ['Mejor racha 🔥', s.best]],
+      rows: [['Entradas bien decididas 🚪', s.inOk], ['Expedientes bien resueltos 📁', s.outOk], ['Motivos señalados 🔍', s.why], ['Visitas atendidas 🎩', s.visitas], ['Alarmas y stickers 📱', (s.alarms || 0) + (s.stickers || 0)], ['Pablo sin carné 🚬', s.pablo], ...(s.leo ? [['Leo, bienvenido 👶', '+200 💙']] : []), ...(s.bribed ? [['El bizum del sobre 💸', `−${s.bribed + 200} (era falso)`]] : []), ['Fallos', s.ko], ['Mejor racha 🔥', s.best]],
     })
   }
 
   const queue = queues.current[ph]
-  const caso = (i) => (ph === 2 && i === 3 && normal.current) || (desfile && i >= queue.length ? null : queue[i % queue.length])
-  const c = pablo === 1 ? pabloCase.current : caso(idx) || queue[queue.length - 1]
+  const caso = (i) => (ph === 2 && i === 3 && normal.current) || queue[i % queue.length]
+  const c = pablo === 1 ? pabloCase.current : caso(idx)
   // Los tres siguientes esperan en la cola, detrás del cordón
-  const cola = [0, 1, 2].map((p) => ({ i: idx + p + (pablo === 1 ? 0 : 1), p })).map((x) => ({ ...x, c: caso(x.i) })).filter((x) => x.c)
+  const cola = [0, 1, 2].map((p) => ({ i: idx + p + (pablo === 1 ? 0 : 1), p })).map((x) => ({ ...x, c: caso(x.i) }))
   // ?bot=1 en la demo: expone el caso actual para pruebas automáticas
-  if (typeof window !== 'undefined' && /[?&]bot=1/.test(location.search)) window.__gp = { c, ph, idx, intro, res, next, sella: pressStamp, chat: !!chat, alarm, pegas, solveAlarm, quitaPega, end, S: S.current }
+  if (typeof window !== 'undefined' && /[?&]bot=1/.test(location.search)) window.__gp = { c, ph, idx, intro, cameo, res, next, sella: pressStamp, chat: !!chat, alarm, pegas, solveAlarm, quitaPega, end, S: S.current }
 
   const estado = useRef({}); estado.current = { res, alarm }
-  // Llega alguien: saluda con su voz y, si es de los que se fueron, Pablo comenta
+  // Llega alguien: saluda con su voz y, si es una visita, Pablo comenta
   useEffect(() => {
-    if (!started || intro || chat) return
+    if (!started || intro || chat || cameo) return
     const t1 = setTimeout(() => { voz(c.person, c.face, c.hi); setHabla(true) }, 260), t2 = setTimeout(() => setHabla(false), 1500)
     for (const g of gestos) { const i = new Image(); i.src = genteSrc(c.face, g); i.decode?.().catch(() => {}) }
-    if (c.person.pablo || c.pablo) comenta(c.pablo || c.person.pablo, c.person.k === 'matias' ? 'oops' : 'sly')
+    if (c.person.pablo || c.pablo) comenta(c.pablo || c.person.pablo, c.person.k === 'fermin' ? 'oops' : 'sly')
     if (c.tag === 'leo') {
       comenta('¡Es Leo, el recién nacido! A este no se le piden papeles: entra siempre 💙', 'happy')
       const A = audioCtx()
       if (A) { let t = A.currentTime + 0.2; for (const [f, d] of NOCHE_DE_PAZ.slice(0, 8)) { if (f) note(A, f * 2, t, Math.min(0.9, d * 0.3 + 0.2), 'sine', 0.05); t += d * 0.28 } }
     }
-    const t3 = desfile ? 0 : setTimeout(() => { if (!estado.current.res && !estado.current.alarm) comenta(LENTO[(idx + ph) % LENTO.length]) }, 11000)
+    const t3 = setTimeout(() => { if (!estado.current.res && !estado.current.alarm) comenta(LENTO[(idx + ph) % LENTO.length]) }, 11000)
     return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3) }
-  }, [idx, ph, intro, started, pablo === 1])
+  }, [idx, ph, intro, started, cameo, pablo === 1])
 
   function mark(id) {
     if (res || hit || intro || end) return
@@ -684,7 +672,6 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
 
   function next() {
     timers.current.forEach(clearTimeout); timers.current = []
-    if (desfile && idx >= queue.length - 1) { alChat(); return }
     setRes(null); setHit(null); setMarks([]); setHabla(false); setCosq(null)
     // El último en llegar es Pablo, con el carné caducado
     if (pablo === 1) setPablo(2)
@@ -692,7 +679,7 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
     if (pablo !== 1) setIdx(i => i + 1)
     // ¿Toca alarma de Pablo, o lluvia de stickers?
     const q = alarmQ.current, p = pegaQ.current, el = TIMES[ph] - leftRef.current
-    if (leftRef.current > 6 && !desfile) {
+    if (leftRef.current > 6) {
       if (q?.length && el >= q[0]) { q.shift(); fireAlarm() }
       else if (p?.length && el >= p[0]) { p.shift(); lluvia() }
     }
@@ -734,7 +721,7 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
 
   // Coger un sello: vuela a los papeles, los golpea (sonido) y se decide
   function pressStamp(allow) {
-    if (res || hit || intro || end || chat || book || alarm) return
+    if (res || hit || intro || cameo || end || chat || book || alarm) return
     const k = allow ? 'yes' : 'no', b = (allow ? stYes : stNo).current, d = desk.current
     setHit(k)
     if (b?.animate && d) {
@@ -778,14 +765,13 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
       if (!allow && marks.some(m => c.bad.includes(m))) { bonus = 50; s.score += 50; s.why++ }
       if (admin) { s.score += 300; s.pablo = 'denegado ✅' }
       if (c.tag === 'leo') { s.score += 200; s.leo = true }
-      if (c.tag === 'ex' && allow) s.vuelven++
+      if (c.tag === 'visita') s.visitas++
       if (!allow && !isOut && ['member', 'stranger', 'guest'].includes(c.tag) && !c.face.tipo) s.negado = c // volverá con gafas de broma
       later(() => sfx.good(), 120)
       setBurst({ id: Date.now(), x: allow ? 25 : 75, y: 80, text: `+${s.score - before}` })
       if (c.tag === 'leo') { comenta('¡Bienvenido al Team Piñita, Leo! 💙 El miembro más pequeño del grupo +200', 'happy'); later(() => sfx.star(), 300) }
       else if (c.bribe) comenta('Ni con dinero. ¡Así me gusta, incorruptible! 💪', 'happy')
       else if (admin) comenta('…Vale, vale. Las normas son las normas. Mañana renuevo el carné 🙄 +300', 'sad')
-      else if (c.person.k === 'matias' && allow) comenta('Vale. Pero el primero que mencione aquello, a la calle 🤝', 'sly')
       else comenta(!allow ? `✅ ${why}${bonus ? ' ¡Y con el motivo señalado! +50 🔍' : ''}` : alAzar(GOOD), 'happy')
     } else {
       s.score = Math.max(0, s.score - 80); s.ko++; s.streak = 0
@@ -804,13 +790,20 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
     // Si aciertas, sigue solo (o al tocar); si fallas, se explica y esperas a tocar (o 6 s)
     later(next, ok ? 2000 : 6500)
   }
-  const salta = () => { if (res?.ok && !hit) next() }
+  const salta = () => { if (cameo) finCameo(); else if (res?.ok && !hit) next() }
+  // El cameo: asoman los que ya no están y Pablo los echa a todos de una patada (4 s, sin reloj; se salta tocando)
+  const finCameo = () => { timers.current.forEach(clearTimeout); timers.current = []; setCameo(false); comenta(dicho(2)) }
+  function echa() {
+    setCameo(true); comenta('¿Y estos? ¡Si ya no están en el grupo! 🥾', 'angry')
+    later(patada, 1250); later(finCameo, 4300)
+    later(() => { const A = audioCtx(); if (A) try { colados.forEach((_, i) => note(A, 760 - i * 42, A.currentTime + i * 0.12, 0.07, 'triangle', 0.06)) } catch {} }, 1700)
+  }
   // Tonterías sin puntos: el timbre, la bola de nieve, Pablo y quien esté en la ventanilla contestan si los tocas
-  const quieto = () => !res && !hit && !alarm && !intro
+  const quieto = () => !res && !hit && !alarm && !intro && !cameo
   function cosquillas(e) {
     if (!quieto()) return
     e.stopPropagation(); sfx.tap()
-    const t = c.face.tipo === 'gato' ? 'Prrrrr… 😻' : c.tag === 'leo' ? '¡Ajo! 💙' : COSQUILLAS[bobadas.current++ % COSQUILLAS.length]
+    const t = c.face.tipo === 'gato' ? 'Prrrrr… 😻' : c.face.tipo === 'uva' ? '¡Que me espachurras! 🍇' : c.tag === 'leo' ? '¡Ajo! 💙' : COSQUILLAS[bobadas.current++ % COSQUILLAS.length]
     setCosq({ id: Date.now(), t }); voz(c.person, c.face, t)
   }
   function timbre(e) {
@@ -823,13 +816,13 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
   if (!started) return (
     <Ready title={theme.gameName || 'El portero del grupo'} variant="gp" music="estudio" stay={false}
       cover={{ bg: clubSrc(), heroes: [
-        { src: genteSrc(EXES.find((e) => e.k === 'claudiac').look, 'happy'), h: 62, x: -33, y: 19, z: 1 },
-        { src: genteSrc(EXES.find((e) => e.k === 'elena').look, 'idle'), h: 60, x: 34, y: 19, z: 1 },
+        { src: genteSrc(VISITAS.find((e) => e.k === 'noel').look, 'happy'), h: 62, x: -33, y: 19, z: 1 },
+        { src: genteSrc(VISITAS.find((e) => e.k === 'uva').look, 'happy'), h: 60, x: 34, y: 19, z: 1 },
         { src: genteSrc(miembro('claudia').look, 'happy'), h: 60, x: -36, y: -2, z: 2 },
         { src: genteSrc(miembro('antonio').look, 'angry'), h: 62, x: 36, y: -2, z: 2, flip: true },
         { src: genteSrc(PABLO.look, 'sly'), h: 92, z: 3 }], tint: ['#ffd98a', '#8a2440'], by: 'El juego de Pablo', time: '6 min', props: ['🚪', '📱', '🪪'] }} onGo={() => setStarted(true)}>
       <p>Pablo, el que gestiona las entradas y salidas del grupo, <b>nos ha echado a todos sin querer</b>. Ahora tú eres el portero.</p>
-      <p><b>3 turnos</b>: mira los papeles y usa el sello <b className="gp-g">APROBADO</b> o <b className="gp-r">DENEGADO</b>. Las normas cambian en cada turno, y en el segundo <b>vuelve gente que se fue</b> 👋</p>
+      <p><b>3 turnos</b>: mira los papeles y usa el sello <b className="gp-g">APROBADO</b> o <b className="gp-r">DENEGADO</b>. Las normas cambian en cada turno, y en el segundo <b>vienen visitas rarísimas</b> 🎩</p>
       <p>Acierto <b>+100</b> y extra por racha 🔥. Fallo <b>−80</b>. Si deniegas tocando antes el dato que falla, <b>+50</b>. El reloj se para mientras lees las normas 📖.</p>
     </Ready>
   )
@@ -844,8 +837,8 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
   const sale = !res ? '' : isOut ? (res.allow ? 'stay' : 'kick') : res.allow ? 'in' : 'out'
   return (
     <Scene variant="gp" className="gp">
-      <HUD left={desfile ? null : intro ? PT : left} total={PT} score={score} extra={<>
-        {streak >= 2 ? <span className="pill fire">🔥 x{streak}</span> : <span className="pill">{desfile ? `👋 ${idx + 1}/${queue.length}` : `${ph + 1}/3`}</span>}
+      <HUD left={intro || cameo ? PT : left} total={PT} score={score} extra={<>
+        {streak >= 2 ? <span className="pill fire">🔥 x{streak}</span> : <span className="pill">{ph + 1}/3</span>}
         <button className="pill gp-bookbtn" onPointerDown={(e) => { e.stopPropagation(); if (!intro && !res && !hit && !alarm) setBook(true) }}>📖</button>
       </>} />
       {intro && !chat ? (
@@ -855,27 +848,27 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
             <div className="gp-cartel"><small>TURNO {ph + 1} DE 3</small><h2>{PHASES[ph].name}</h2></div>
             <ul className="gp-rules">{RULES[ph].map((x, i) => <li key={i} className={x.isNew ? 'new' : ''}><span>{x.i}</span>{x.t}</li>)}</ul>
             {ph === 1 && <div className="gp-stamp-ex"><img src={selloSrc('ok')} width="62" height="62" alt="" /><span>El sello bueno: <b>verde, PABLO · ADMIN</b>. Cualquier otro es falso.</span></div>}
-            {ph === 1 && exes.length > 0 && <Caras exes={exes} />}
             {ph === 2 && <div className="gp-stamp-ex"><span>En los expedientes, los sellos cambian: <b className="gp-g">SE QUEDA</b> o <b className="gp-r">EXPULSADO</b> 🥾</span></div>}
             {ph > 0 && <small className="gp-tip">…y siguen valiendo las normas de antes (📖)</small>}
           </div>
-          <button className="r2-play gp-go" onClick={() => { sfx.go(); setIntro(false) }}>¡Entendido! Abrir ventanilla</button>
+          <button className="r2-play gp-go" onClick={() => { sfx.go(); setIntro(false); if (ph === 2 && colados.length) echa() }}>¡Entendido! Abrir ventanilla</button>
         </div>
       ) : (<>
         <div className={`gp-booth ${isLeo ? 'leo' : ''}`} onPointerDown={salta}>
           <img className="gp-calle" src={calleSrc()} alt="" draggable={false} />
           <i className="gp-fuego a" /><i className="gp-fuego b" /><i className="gp-fuego c" /><div className={`gp-nieve ${ventisca ? 'fuerte' : ''}`} key={'n' + ventisca} />
           <div className={`gp-puerta ${sale === 'in' ? 'abre' : ''}`}><img src={fachadaSrc()} alt="" draggable={false} /><i className="gp-hoja" /><b>DENTRO<u>{S.current.members}</u></b></div>
-          <div className="gp-cola">{cola.map((x) => <img key={x.i} className={`p${x.p}`} src={genteSrc(x.c.face, x.c.impostor ? 'sly' : x.c.face.serio ? 'angry' : 'idle')} alt="" draggable={false} />)}</div>
+          <div className="gp-cola">{!cameo && cola.map((x) => <img key={x.i} className={`p${x.p}`} src={genteSrc(x.c.face, x.c.impostor ? 'sly' : x.c.face.serio ? 'angry' : 'idle')} alt="" draggable={false} />)}</div>
           <img className="gp-cordon" src={cordonSrc()} alt="" draggable={false} />
           <img className="gp-guir" src={guirnaldaSrc()} alt="" draggable={false} />
           <div className="gp-cal"><small>HOY</small><b>{fmt(t0).slice(0, 5)}</b><i>{fmt(t0).slice(6)}</i></div>
-          {c.person.lluvia && <div className="gp-lluvia" aria-hidden />}
           {isLeo && <div className="gp-hearts" aria-hidden>{['💙', '⭐', '🍼', '💙', '✨', '💛', '💙', '⭐'].map((h, i) => <i key={i} style={{ left: `${8 + i * 12}%`, animationDelay: `${i * 0.35}s` }}>{h}</i>)}</div>}
-          <div key={ph + '-' + idx + '-' + pablo} className={`gp-who ${sale}`} onPointerDown={cosquillas}><Persona look={c.face} gestos={gestos} gesto={gesto} habla={habla} /></div>
+          {cameo && <div className="gp-colados" aria-hidden>{colados.map(([n, look], i) => <img key={n} className={i % 2 ? 'd' : ''} style={{ '--i': i, left: `${i * 7.6 - 3}%`, '--x': `${(i - 5) * 45 - 60}%`, '--r': `${(i % 2 ? -1 : 1) * (420 + i * 60)}deg` }} src={genteSrc(look, sorpresa(i))} alt="" draggable={false} />)}</div>}
+          {cameo && <><img className="gp-bota todos" src={botaSrc()} alt="" draggable={false} /><b className="gp-pum todos">¡FUERA!</b><div className="gp-hi adios">¡Holaaa! 👋</div></>}
+          {!cameo && <div key={ph + '-' + idx + '-' + pablo} className={`gp-who ${sale}`} onPointerDown={cosquillas}><Persona look={c.face} gestos={gestos} gesto={gesto} habla={habla} /></div>}
           {sale === 'kick' && <><img className="gp-bota" src={botaSrc()} alt="" draggable={false} /><b className="gp-pum">¡FUERA!</b></>}
           <div className="gp-barra"><button className="t" aria-label="Timbre" onPointerDown={timbre}><img src={timbreSrc()} alt="" draggable={false} /></button><button className="b" aria-label="Bola de nieve" onPointerDown={(e) => { e.stopPropagation(); sfx.tap(); setVentisca(Date.now()) }}><img key={ventisca} className={ventisca ? 'agita' : ''} src={bolaNieveSrc()} alt="" draggable={false} /></button><span>PORTERÍA</span></div>
-          <div key={'h' + idx + (res ? 'r' : cosq ? cosq.id : '') + pablo} className={`gp-hi ${res ? 'r' : ''}`}>{!res && <small>{claim}</small>}{res ? res.dice : cosq ? cosq.t : c.hi}</div>
+          {!cameo && <div key={'h' + idx + (res ? 'r' : cosq ? cosq.id : '') + pablo} className={`gp-hi ${res ? 'r' : ''}`}>{!res && <small>{claim}</small>}{res ? res.dice : cosq ? cosq.t : c.hi}</div>}
           {res && !res.ok && (
             <button className="gp-err" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); next() }}>
               <Foto look={c.face} mood={gesto} w={64} />
@@ -889,20 +882,21 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
         </div>
         <div ref={desk} className={`gp-desk ${res ? (res.ok ? 'ok' : 'bad') : ''}`} onPointerDown={salta}>
           <div className="gp-cosas" aria-hidden><img src={cafeSrc()} alt="" draggable={false} /><p>Comprar tabaco<br />y renovar el carné<br /><s>poner la alarma</s></p><img src={ceniceroSrc()} alt="" draggable={false} /></div>
-          <Docs key={ph + '-' + idx + '-' + pablo} c={c} marks={marks} onMark={mark} t0={t0} reveal={res ? c.bad : []} />
+          {cameo && <div className="gp-bajas">{colados.map(([n], i) => <i key={n} style={{ animationDelay: `${1.65 + i * 0.12}s` }}>Pablo eliminó a {n}</i>)}</div>}
+          {!cameo && <Docs key={ph + '-' + idx + '-' + pablo} c={c} marks={marks} onMark={mark} t0={t0} reveal={res ? c.bad : []} />}
           {res && <img className="gp-ink" key={'ink' + idx} src={tintaSrc(res.allow ? yesL : noL, isLeo ? '#2f7fd6' : res.allow ? '#138a45' : '#c81e34')} alt="" draggable={false} />}
           {toast && <div className="gp-toast" key={toast.id}>{toast.t}</div>}
           {pegas && <div className="gp-pegas">{pegas.map((p) => <button key={p.id} className={p.ya ? 'ya' : ''} style={{ left: `${p.x}%`, top: `${p.y}%`, '--r': `${p.r}deg`, '--d': `${p.d}s`, '--sx': `${(p.x - 50) * 7}px` }} onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); quitaPega(p.id) }}><img src={p.src} alt="" draggable={false} /></button>)}</div>}
         </div>
-        <div className={`gp-tray ${res || hit ? 'busy' : ''}`}>
+        <div className={`gp-tray ${res || hit || cameo ? 'busy' : ''}`}>
           <Stamp inner={stYes} kind={isLeo ? 'yes leo' : 'yes'} label={yesL} pulsado={hit === 'yes'} onUse={() => pressStamp(true)} />
           <div className="gp-pad" aria-hidden />
           <Stamp inner={stNo} kind={isLeo ? 'yes leo' : 'no'} label={noL} pulsado={hit === 'no'} onUse={() => pressStamp(false)} />
         </div>
-        {c.bribe && !res && <div className="gp-bribe" key={'bz' + idx}><span className="gp-bz">bz</span><div><small>BIZUM · ahora</small><b>{c.person.name} te ha enviado {c.bribe},00 €</b><em>«Para el portero, sin preguntas 😉»</em></div></div>}
+        {c.bribe && !res && !cameo && <div className="gp-bribe" key={'bz' + idx}><span className="gp-bz">bz</span><div><small>BIZUM · ahora</small><b>{c.person.name} te ha enviado {c.bribe},00 €</b><em>«Para el portero, sin preguntas 😉»</em></div></div>}
         {burst && <Burst key={burst.id} x={burst.x} y={burst.y} text={burst.text} />}
         {alarm && <AlarmPhone key={alarm.id} alarm={alarm} onSolve={solveAlarm} onSnooze={snoozeAlarm} />}
-        {book && <RuleBook ph={ph} exes={exes} onClose={(e) => { e?.stopPropagation?.(); setBook(false) }} />}
+        {book && <RuleBook ph={ph} onClose={(e) => { e?.stopPropagation?.(); setBook(false) }} />}
       </>)}
       {chat && !end && <GroupChat msgs={chat} members={S.current.members} onDone={finish} />}
       {end && <Summary title={end.title} rows={end.rows} total={end.total} onDone={() => onFinish(end.total)} />}

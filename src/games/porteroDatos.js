@@ -1,8 +1,7 @@
-import { maloOculto } from '../util'
-import { PARAGUAS } from './porteroGente'
+import { CROQUETAS, GUITARRA, MANCUERNA } from './porteroGente'
 
 // Quién pasa por la ventanilla de «El portero del grupo» y qué dice. Los dibujos, en porteroGente.js.
-// hi: al llegar; yay: si entra; bye: si se queda fuera. En los que se fueron, pablo es lo que suelta Pablo al verlos.
+// hi: al llegar; yay: si entra; bye: si se queda fuera; pablo: lo que suelta Pablo al ver a alguien.
 
 // ---------- el grupo ----------
 export const MEMBERS = [
@@ -75,61 +74,78 @@ export const FAKE_SIGNERS = ['Pablito', 'Jose Luis', 'El Admin', 'Tu primo', 'Pa
 // Leo, el recién nacido de Mario y Paula: visita especial que sale a todo el mundo y siempre entra
 export const LEO = { name: 'Leo', job: 'Recién nacido', look: { tipo: 'bebe' } }
 
-// ---------- los que se fueron ----------
-// Con cariño: la broma es lo que hicieron en el grupo, nunca cómo son. theme.fuera = ['Nombre'] quita a quien haga falta sin publicar nada.
-// falla(c, r, t0): lo suyo cuando los papeles vienen mal. sitio: en qué puesto de la cola de su turno llegan.
-export const EXES = [
-  { k: 'marip', name: 'MariP', job: 'Nutricionista', why: '4.312 mensajes sin leer', turno: 1, sitio: 1,
-    hi: '¿Que me echasteis? ¿Cuándo? No me ha llegado nada 📵', pablo: 'La avisé por el grupo de que la echaba. Sigue sin leerlo 🙃', yay: '¡Gracias! ¿Me hace alguien un resumen? 📵', bye: 'Da igual, no lo iba a leer 🍎',
-    look: { hair: '#7a4a2a', corte: 'semi', fem: 1, traje: 'bata', c: '#8fce5a', cruz: '#7ab83a', obj: '🍎' },
-    falla: (c) => { c.docs.perm.name = '(ponga aquí su nombre)'; c.bad = ['p.name']; c.why = 'No se ha leído ni el impreso: donde iba su nombre no puso nada.' } },
-  { k: 'laura', name: 'Laura', job: 'Estuvo un día', why: 'Duró 1 día', turno: 1, sitio: 3,
-    hi: 'Estuve un día, al principio del todo. ¿Os acordáis? 👋', pablo: 'Un día estuvo. Pero qué día 🥲', yay: '¡Ya estoy dentro! …Bueno, me tengo que ir', bye: 'Cero días. Récord nuevo 👋',
-    look: { hair: '#a8743a', corte: 'medio', fem: 1, traje: 'pegatina', c: '#ff8f5a', peg: '1 DÍA', pose: 'saluda' }, falla: sinSello },
-  { k: 'andres', name: 'Andrés', job: 'Lo mismo que Laura', why: 'Lo mismo que Laura', turno: 1, sitio: 4,
-    hi: 'Lo mismo que Laura 👋', pablo: 'Otro que duró un día. El mismo día. Estuvimos a tope', yay: 'Lo mismo que Laura 👋', bye: 'Lo mismo que Laura 👋',
-    look: { hair: '#3a2618', corte: 'corto', traje: 'pegatina', c: '#4a90d9', peg: 'IGUAL QUE LAURA', pose: 'saluda' }, falla: sinSello },
-  { k: 'juan', name: 'Juan', job: 'Millonario (dice)', why: 'Nos flexeó con el dinero y se fue', turno: 1, sitio: 6, bribe: 500,
-    hi: 'Mira, te hago un bizum de 500 € y aquí no ha pasado nada 😉', pablo: 'Ojo con la cartera. La tuya 👀', yay: 'Quédate con el cambio 😎', bye: 'Tú no sabes con quién hablas… ¿me dejas para el taxi? 💸',
-    look: { hair: '#d8b25a', corte: 'tupe', barba: 'corta', barbaC: '#c49a45', gafas: 'sol', traje: 'lentejuelas', obj: '💸', on: 48 } },
-  { k: 'claudiac', name: 'Claudia', apodo: 'Claudia, la de La Coruña', corto: 'Claudia (La Coruña)', job: 'La de La Coruña', why: 'Se mudó a La Coruña y desapareció', turno: 1, sitio: 8, lluvia: true,
-    hi: 'Perdón, que vengo de La Coruña y chispeaba un poco ☔', pablo: 'Ojo, que hay dos Claudias. Esta es la de La Coruña y sí necesita permiso', yay: '¡Qué bien, un techo! ☔', bye: 'Me vuelvo a La Coruña. Andando ☔',
-    look: { hair: '#8a5a34', corte: 'ondas', fem: 1, traje: 'chubasquero', c: '#ffc524', mesa: '🐙', mn: 46, obj: PARAGUAS },
-    falla: (c) => { const m = miembro('claudia'); c.docs.carne.look = m.look; c.docs.carne.job = m.job; c.bad = ['c.photo', 'c.job']; c.why = 'Trae el carné de la otra Claudia, la del grupo. No cuela.' } },
-  { k: 'matias', name: 'Matías', get job() { return maloOculto() ? 'Prefiere no decirlo' : 'Embolioman' }, why: 'Se picó con Pablo', turno: 1, sitio: 10,
-    hi: 'Vengo en son de paz. ¿Está Pablo? Por saberlo, eh 👀', pablo: '¿Matías? Dile que no estoy. Dile que he salido a fumar 🚬', yay: 'Vale. Pero que no se ponga a mi lado 😤', bye: 'No, si ya me iba. Me iba yo solo 😤',
-    look: { hair: '#4a2e1c', corte: 'corto', traje: 'sudadera', c: '#4a6a8a', pose: 'cruzados', serio: 1 },
-    falla: (c) => { c.docs.perm.stamp = 'propio'; c.bad = ['p.stamp']; c.why = 'Se lo ha sellado él mismo: pone MATÍAS · ADMIN.' } },
-  { k: 'elena', name: 'Elena', job: 'La del hielo', why: 'Bajó a por hielo y hasta hoy', turno: 2, sitio: 1,
-    hi: 'Ya traigo el hielo. ¿Sigue la fiesta? 🧊', pablo: 'Bajó a por hielo. Y ha vuelto con el hielo. Respeto 🧊', yay: 'Os lo dejo en el fregadero 🧊', bye: '¿Y qué hago yo con cuatro bolsas de hielo? 🧊',
-    look: { hair: '#17120f', corte: 'medio', fem: 1, sube: 1, traje: 'abrigo', c: '#2f8f8a', buf: '#f3f7fb', mesa: '🧊', mn: 50, obj: '🧊' },
-    falla: (c) => { c.docs.perm.stamp = 'mojado'; c.bad = ['p.stamp']; c.why = 'Se le ha derretido el hielo encima y el sello se ha borrado. Sin sello no se entra.' } },
-  { k: 'marga', name: 'Marga', job: 'Médica', why: 'garabato', turno: 2, sitio: 5,
-    hi: '¿Quién está malito por aquí? 🩺', pablo: 'Letra de médico. O pone que la dejes pasar, o paracetamol cada ocho horas', yay: 'Entro cinco minutos, que os conozco 🩺', bye: 'Vale. Pero luego no me mandéis fotos de granos 🩺',
-    look: { hair: '#7a4a2a', corte: 'ondas', fem: 1, sube: 1, traje: 'bata', c: '#3f8fd0', cruz: '#e0283f', fonendo: 1, obj: '📋' },
-    falla: (c) => { c.docs.perm.stamp = 'medico'; c.bad = ['p.stamp']; c.why = 'Ese sello es el del centro de salud, no el de Pablo.' } },
-  { k: 'rosa', name: 'Rosa', job: 'La del silencio', why: 'Silenció el grupo «8 horas»', turno: 2, sitio: 9,
-    hi: 'Lo silencié ocho horas y se me fue de las manos 🔕', pablo: 'Ocho horas, dijo. Y yo guardándole el sitio', yay: 'Qué escándalo tenéis aquí montado 🔕', bye: 'Pues mejor, que así descanso 🔕',
-    look: { hair: '#17120f', corte: 'rizos', fem: 1, comp: 'cascos', compC: '#ff74ae', traje: 'jersey', c: '#8a3fa0', pose: 'apoya' },
-    falla: (c, r, t0) => { c.docs.carne.exp = t0 - r.int(20, 300) * 86400000; c.bad = ['c.exp']; c.why = 'El carné le caducó mientras lo tenía silenciado.' } },
+// ---------- visitas raras: no son del grupo, pero pueden traer un permiso de Pablo ----------
+// falla(c, r, t0): lo suyo cuando los papeles vienen mal. turno y sitio: cuándo y en qué puesto de la cola llegan.
+const DIA = 86400000
+export const VISITAS = [
+  { k: 'paqui', name: 'Paqui', apodo: 'Paqui, la del quinto', job: 'Vecina del 5.º', why: 'Quejarse del ruido', turno: 1, sitio: 1,
+    hi: 'Bajaba a quejarme del ruido, pero… ¿queréis croquetas? 😇', pablo: 'Con croquetas se entra. Pero mírale el sello, que me conozco el truco', yay: 'Hala, todos a la mesa. ¡Y esa música, más alta!', bye: 'Pues llamo a la policía. Y las croquetas se vienen conmigo 😤',
+    look: { hair: '#b5533c', corte: 'bob', comp: 'aros', gafas: 'gatunas', fem: 1, traje: 'casa', c: '#d0668c', mesa: CROQUETAS },
+    falla: (c) => { c.docs.perm.stamp = 'grasa'; c.bad = ['p.stamp']; c.why = 'Una croqueta se sentó encima del sello: solo queda la mancha de aceite.' } },
+  { k: 'uva', name: 'La uva n.º 13', job: 'Uva', why: 'Sobró en las campanadas', turno: 1, sitio: 3,
+    hi: 'Soy la uva número trece. En las campanadas no me quiso nadie 🥺', pablo: 'Esto ya es pasarse. …Bueno, si trae permiso 🍇', yay: '¡Por fin! ¿A quién le toco? 🍇', bye: 'Pues acabaré en una macedonia 🍇',
+    look: { tipo: 'uva' },
+    falla: (c) => { c.docs.perm.name = 'La uva n.º 12'; c.bad = ['p.name']; c.why = 'El permiso es de la uva número doce. Esa sí se la comió alguien.' } },
+  { k: 'sobre', name: 'El del sobre', job: 'Asuntos propios', why: 'Prefiere no decirlo', turno: 1, sitio: 5, bribe: 500,
+    hi: 'Usted no me ha visto. Le hago un bizum de 500 € y aquí paz 🤫', pablo: 'Ojo con la cartera. La tuya 👀', yay: 'Aquí no ha pasado nada 🤫', bye: 'Pues devuélvame el sobre. Y el bolígrafo ✉️',
+    look: { hair: '#2a2420', corte: 'corto', extra: 'sombrero', gafas: 'sol', barba: 'bigote', traje: 'abrigo', c: '#a08457', buf: '#8a6f45', obj: '✉️', on: 44 } },
+  { k: 'yoli', name: 'Yoli', job: 'Influencer', why: 'Una colaboración', turno: 1, sitio: 7,
+    hi: 'Entro gratis y os menciono en una historia, ¿vale, amores? 🤳', pablo: 'Pregúntale si me sigue 👀', yay: '¡Familiaaa, estamos dentro! 🤳', bye: 'Pues os dejo de seguir. A los catorce 💅',
+    look: { hair: '#f0c25a', corte: 'princesa', gafas: 'corazon', fem: 1, traje: 'fiesta', c: '#ff5fa8', obj: '📸', on: 42 },
+    falla: (c) => { c.docs.perm.stamp = 'propio'; c.bad = ['p.stamp']; c.why = 'Se lo ha sellado ella misma: pone «YOLI · ADMIN».' } },
+  { k: 'izan', name: 'Izan', apodo: 'Izan, de 2.º', job: 'Alumno de Miguel', why: 'Preguntar si entra', turno: 1, sitio: 8,
+    hi: 'Profe, ¿esto entra en el examen? 🎒', pablo: 'De vacaciones y todavía preguntando. Pobre Miguel', yay: '¿Y ya están las notas? 🎒', bye: 'Pues lo pongo en la encuesta del profesorado 🎒',
+    look: { hair: '#2a1a10', corte: 'ricitos', comp: 'cascos', compC: '#3a86ff', traje: 'sudadera', c: '#ff8f3a', obj: '🎒', on: 48 },
+    falla: (c) => { c.docs.perm.stamp = 'typo'; c.bad = ['p.stamp']; c.why = 'Lo ha falsificado él, como las notas: en el sello pone «PAVLO».' } },
+  { k: 'noel', name: 'Papá Noel', job: 'Autónomo de temporada', why: 'Recoger devoluciones', turno: 1, sitio: 10,
+    hi: '¿Alguien tiene el ticket regalo? Vengo a por las devoluciones 🎅', pablo: 'Trabaja una noche al año. Mi ídolo 🚬', yay: 'Jo, jo, jo. ¿Dónde está el sofá? 🎅', bye: 'A la lista de los malos. De cabeza 🎅',
+    look: { hair: '#f6f3ec', corte: 'corto', extra: 'gorronoel', barba: 'noel', barbaC: '#ffffff', traje: 'noel', c: '#d6283b', obj: '🎁' },
+    falla: (c) => { c.docs.perm.name = 'Rodolfo (reno)'; c.bad = ['p.name']; c.why = 'El permiso está a nombre del reno, no del suyo.' } },
+  { k: 'fermin', name: 'Don Fermín', job: 'Inspector de Hacienda', why: 'Mirar unos bizums', turno: 1, sitio: 12,
+    hi: '¿Quién ha cobrado un bizum por «medio riñón»? 🧐', pablo: 'Dile que no estoy. Dile que he salido a fumar 🚬', yay: 'Sigan, sigan. Como si yo no estuviera 🧐', bye: 'Lo anoto. Con recargo 🧐',
+    look: { hair: '#5a5552', corte: 'entradas', gafas: 'metal', traje: 'tweed', c: '#56637a', obj: '🧾', on: 44 },
+    falla: (c) => { c.docs.perm.stamp = 'hacienda'; c.bad = ['p.stamp']; c.why = 'Ese sello es el de Hacienda, no el de Pablo.' } },
+  { k: 'ruben', name: 'Rubén', apodo: 'Rubén, el del gimnasio', job: 'Monitor de gimnasio', why: 'Apuntaros a todos', turno: 2, sitio: 1,
+    hi: 'Propósito de año nuevo: empezamos el lunes, ¿no? 💪', pablo: 'Yo ya hago pesas. Con el mechero 🚬', yay: '¡Cien sentadillas para celebrarlo! 💪', bye: 'En febrero no aparece ni uno, os lo digo ya 💪',
+    look: { hair: '#1f140e', corte: 'degradado', comp: 'cinta', compC: '#39d98a', barba: 'corta', traje: 'dorsal', c: '#2b2f3f', num: 'GYM', obj: MANCUERNA },
+    falla: (c) => { c.docs.perm.name = 'Matrícula gratis'; c.bad = ['p.name']; c.why = 'Eso no es un permiso: es el folleto del gimnasio.' } },
+  { k: 'pablo37', name: 'Pablo, de 2037', job: 'Viajero del tiempo', why: 'No puede decirlo', turno: 2, sitio: 5,
+    hi: 'Vengo de 2037. Sobre todo, no le des a «eliminar» 🛸', pablo: 'Ese soy yo. Qué bien me conservo 🚬', yay: 'He llegado tarde hasta viajando en el tiempo 🛸', bye: 'En 2037 tampoco me dejas entrar 🛸',
+    look: { hair: '#8d8780', corte: 'revuelto', gafas: 'tresd', barba: 'tresdias', barbaC: '#8d8780', extra: 'pinganillo', traje: 'astronauta', c: '#eef1f6', obj: '🛸' },
+    falla: (c, r, t0) => { c.docs.carne.exp = t0 - r.int(20, 300) * DIA; c.bad = ['c.exp']; c.why = 'Viene de 2037 y trae el carné caducado. Hay cosas que no cambian.' } },
+  { k: 'ramon', name: 'Ramón', apodo: 'Ramón, el tuno', job: 'Tuno desde 1998', why: 'Cantar solo una', turno: 2, sitio: 9,
+    hi: 'Una cancioncita y me voy 🎸', pablo: 'Eso dijo en la boda de mi primo. Duró tres días', yay: '🎶 Clavelitooos… 🎶', bye: '¿Y una moneda para la tuna? 🎸',
+    look: { hair: '#3a2a22', corte: 'medio', barba: 'candado', traje: 'tuno', c: '#1d1b24', obj: GUITARRA },
+    falla: (c, r) => { c.docs.carne.exp = Date.UTC(1998, r.int(0, 11), r.int(1, 28)); c.bad = ['c.exp']; c.why = 'El carné le caducó en 1998. La carrera, ahí sigue.' } },
 ]
-// Laura y Andrés: lo que le pase a ella le pasa a él (antes: el caso de Laura)
-function sinSello(c, r, t0, antes) {
-  const sello = antes ? antes.docs.perm.stamp : r.pick([null, 'typo', 'red', 'blue'])
-  c.docs.perm.stamp = sello; c.bad = ['p.stamp']; c.why = (sello ? 'Ese sello no es el de Pablo. ¡Falsificado!' : 'El permiso no lleva el sello de Pablo.') + (antes ? ' Lo mismo que Laura.' : '')
+// Lo que pasa en el chat del final si han entrado. sys: aviso del grupo; yo: la visita; el resto, la clave del miembro o Pablo. El tercer dato: es un audio
+export const VISITA_CHAT = {
+  paqui: [['yo', 'Quedan seis croquetas. Las tengo contadas 👀'], ['antonio', 'Quedan cuatro']],
+  uva: [['sys', 'Pablo se ha comido a la uva n.º 13'], ['pablo', 'Estaba ahí, sola, en el plato… 🍇']],
+  sobre: [['sys', '⚠️ Bizum de 500 € devuelto: ese señor no existe'], ['pablo', '¿Qué señor? Yo no he visto a ningún señor 🤫']],
+  yoli: [['yo', 'Familiaaa, os leo en comentarios 🤳'], ['sys', 'Yoli ha dejado de seguir a 14 personas']],
+  izan: [['yo', 'Profe, ¿están ya las notas? 🎒'], ['miguel', 'Izan. Son las doce y media de la noche 🙄']],
+  noel: [['yo', '¿Quién pidió «lo que tú quieras»? Eso no se fabrica 🎅'], ['claudia', 'JAJAJA culpable 😂']],
+  fermin: [['yo', '¿Quién ha escrito «lo del cadáver» en un bizum? 🧐'], ['sys', 'Pablo eliminó 14 mensajes']],
+  ruben: [['yo', 'Mañana a las siete en la puerta del gimnasio 💪'], ['sys', 'Visto por 14. Respuestas: 0']],
+  pablo37: [['yo', 'En 2037 seguís sin poner fecha para la cena 🛸'], ['carmen', 'Este finde, Ayamonte 💃']],
+  ramon: [['yo', '14:32', true], ['sys', 'Pablo silenció a Ramón, el tuno, para siempre']],
 }
-// Lo que pasa en el chat del final si han entrado. sys: aviso del grupo; yo: quien vuelve; el resto, la clave del miembro o Pablo
-export const EX_CHAT = {
-  marip: [['yo', '¿Alguien me hace un resumen? 🙈']],
-  laura: [['sys', 'Laura se ha unido al grupo'], ['sys', 'Laura ha salido del grupo'], ['pablo', 'Cuatro segundos. Ha batido su récord 👏']],
-  andres: [['sys', 'Andrés se ha unido al grupo'], ['yo', 'Lo mismo que Laura 👋'], ['sys', 'Andrés ha salido del grupo']],
-  juan: [['sys', '⚠️ Bizum de 500 € de Juan devuelto: fondos insuficientes'], ['yo', 'Será cosa del banco. ¿Alguien me adelanta 20 €? 💸']],
-  claudiac: [['yo', '¡Hola! Aquí sigue chispeando ☔'], ['claudia', 'JAJAJA ¿pero cuántas Claudias somos? 😂']],
-  matias: [['sys', 'Matías y Pablo están escribiendo…'], ['yo', 'Hola.'], ['pablo', 'Hola.'], ['yo', '👍'], ['pablo', '👍'], ['sys', 'Paz firmada 🤝']],
-  elena: [['yo', 'Os he dejado el hielo en el fregadero 🧊 ¿Quién ha bajado la música?']],
-  marga: [['mario', 'Marga, una cosita: me duele aquí 👉'], ['yo', 'Llevo cuarenta segundos en el grupo 🩺']],
-  rosa: [['yo', 'Qué ruido hacéis. Lo silencio un ratito 🔕'], ['sys', 'Rosa silenció el grupo durante 8 horas']],
-}
+
+// ---------- el cameo ----------
+// Al empezar la limpieza asoman un momento los que ya no están en el grupo y Pablo los echa a todos de una patada. Unos segundos y nada más.
+// theme.fuera = ['Nombre'] quita a quien haga falta sin publicar nada.
+export const COLADOS = [
+  ['Marga', { hair: '#7a4a2a', corte: 'ondas', fem: 1, sube: 1, traje: 'abrigo', c: '#3f7fc0', buf: '#f3f7fb' }],
+  ['Matías', { hair: '#4a2e1c', corte: 'corto', traje: 'sudadera', c: '#4a6a8a' }],
+  ['MariP', { hair: '#7a4a2a', corte: 'semi', fem: 1, traje: 'jersey', c: '#6fae4a' }],
+  ['Juan', { hair: '#d8b25a', corte: 'tupe', barba: 'corta', barbaC: '#c49a45', traje: 'camisa', c: '#e8eef8' }],
+  ['Elena', { hair: '#17120f', corte: 'medio', fem: 1, sube: 1, traje: 'abrigo', c: '#2f8f8a', buf: '#f0d9a0' }],
+  ['Rosa', { hair: '#17120f', corte: 'rizos', fem: 1, traje: 'jersey', c: '#8a3fa0' }],
+  ['Andrés', { hair: '#3a2618', corte: 'corto', traje: 'bufanda', c: '#b5533c' }],
+  ['Claudia (la otra)', { hair: '#8a5a34', corte: 'ondas', fem: 1, traje: 'abrigo', c: '#e0a526', buf: '#7a4a2a' }],
+  ['Laura', { hair: '#a8743a', corte: 'medio', fem: 1, traje: 'rayas', c: '#ff8f5a' }],
+]
 
 // ---------- expedientes ----------
 export const CHAINS = ['Si no reenvías esto a 10 grupos, se te caerá el pelo', 'URGENTE: WhatsApp será de pago desde mañana', 'Reenvía esta piña 🍍 y tendrás suerte en la cena', 'Mi primo que es policía dice que…', 'Pon esto en tu estado o te clonan la tarjeta', 'El que no lo reenvíe friega los platos en Reyes']
@@ -155,7 +171,7 @@ export const RULES = [
   [
     { i: '🏷️', t: 'Miembros: la SEÑA del carné cuadra con el censo.', isNew: true },
     { i: '✉️', t: 'Invitados: invitación firmada por un miembro, a su nombre, con su móvil y sin caducar.', isNew: true },
-    { i: '🔁', t: 'Los que se fueron: permiso de reingreso a su nombre y con el sello de Pablo.', isNew: true },
+    { i: '🎩', t: 'Visitas raras: permiso a su nombre y con el sello de Pablo.', isNew: true },
   ],
   [
     { i: '🎙️', t: 'Expedientes: FUERA si su último audio pasa de 3:00.', isNew: true },
@@ -165,8 +181,8 @@ export const RULES = [
 ]
 export const PHASES = [
   { name: 'Todos fuera', desc: 'Pablo ha echado a todo el grupo sin querer', say: 'Le di a «eliminar» al cambiar la foto del grupo… Tú revisa los carnés, que yo salgo a fumar 🚬', anyo: 'Feliz año. Fui a felicitaros y le di a «eliminar»… a todos. Tú revisa los carnés, que yo salgo a fumar 🚬' },
-  { name: 'Los que se fueron', desc: 'Llegan acompañantes… y gente que ya no estaba', say: 'Se ha corrido la voz y viene hasta gente que se fue. Ojo con las invitaciones y con mi sello 👀' },
-  { name: 'Limpieza del grupo', desc: 'Además, revisa los expedientes', say: 'Antes de la cena, limpieza. Los audios largos, a la calle 🎙️' },
+  { name: 'Visitas raras', desc: 'Llegan invitados y gente rarísima', say: 'Se ha corrido la voz y viene media ciudad. Ojo con las invitaciones y con mi sello 👀' },
+  { name: 'Limpieza del grupo', desc: 'Además, revisa los expedientes', say: 'Antes de la cena, limpieza. Los audios largos, a la calle 🎙️', anyo: 'Año nuevo, grupo limpio. Los audios largos, a la calle 🎙️' },
 ]
 // Tonterías que no dan puntos: tocar a quien está en la ventanilla, el timbre, la bola de nieve o a Pablo, y quedarse pensando
 export const COSQUILLAS = ['¡Eh! ¡Las manos quietas! 😳', 'Jajaja, cosquillas no 😂', '¿Me vas a cachear? 🤨', '¡Que me despeinas! 💇', 'Eso cuenta como abrazo 🤗', '¿Tengo monos en la cara? 🐒']

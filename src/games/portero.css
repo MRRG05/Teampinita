@@ -73,8 +73,6 @@
 .gp-cal b { display: block; font-size: 16px; line-height: 1.1; padding-top: 2px; }
 .gp-cal i { display: block; font-style: normal; font-size: 10px; font-weight: 800; color: #7a84a0; padding-bottom: 2px; }
 /* a Claudia, la de La Coruña, le llueve a ella sola */
-.gp-lluvia { position: absolute; left: 32%; width: 37%; top: -60px; height: 82%; z-index: 3; pointer-events: none; background-image: linear-gradient(100deg, transparent 48%, rgba(190,226,255,.9) 49% 51%, transparent 52%), linear-gradient(100deg, transparent 48%, rgba(190,226,255,.7) 49% 51%, transparent 52%); background-size: 19px 30px, 27px 30px; background-position: 0 0, 9px 14px; animation: gpLlueve .34s linear infinite; -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
-@keyframes gpLlueve { to { transform: translate(-5px, 30px); } }
 /* Leo, el recién nacido */
 .gp-booth.leo { box-shadow: 0 0 0 3px #9fd8ff, 0 0 18px rgba(127,200,255,.6); }
 .gp-hearts { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
@@ -136,7 +134,6 @@
 .gp-perm { background-color: #eaf2ff; box-shadow: inset 0 0 0 2px #6f94d8, 0 3px 0 rgba(0,0,0,.22), 0 5px 10px rgba(0,0,0,.28); }
 .gp-perm .gp-dh { color: #274a96; }
 .gp-perm .gp-f small { color: #48649c; }
-.gp-garab { display: block; height: 24px; max-width: 100%; }
 .gp-seal { flex: none; align-self: center; width: clamp(68px, 12.4vh, 100px); aspect-ratio: 1; border: 2px dashed #8aa6dc; border-radius: 12px; background: rgba(255,255,255,.8); display: flex; align-items: center; justify-content: center; position: relative; padding: 0; font: inherit; }
 .gp-seal img { width: 96%; }
 .gp-seal span { font-size: 12px; font-weight: 900; color: #7a89ac; }
@@ -176,6 +173,15 @@
 @keyframes gpInk { from { transform: translate(-50%, -50%) rotate(-10deg) scale(1.35); opacity: 0; } to { opacity: 1; } }
 .gp-toast { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: #e6f4fb; color: #24384e; font-size: 12.5px; font-weight: 800; padding: 5px 12px; border-radius: 9px; white-space: nowrap; box-shadow: 0 3px 0 rgba(0,0,0,.25); animation: gpToast 1.8s ease-out forwards; z-index: 5; pointer-events: none; }
 @keyframes gpToast { 0% { transform: translateX(-50%) scale(.6); opacity: 0; } 12%, 80% { transform: translateX(-50%); opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(6px); } }
+/* el cameo: salen volando todos a la vez */
+.gp-colados img { position: absolute; bottom: calc(var(--mo) - 7px); width: calc(var(--pe) * .62); z-index: 4; animation: gpAsoma .3s calc(var(--i) * 45ms) ease-out backwards, gpVuela .95s calc(1.42s + var(--i) * 22ms) cubic-bezier(.2,.5,.5,1) forwards; }
+.gp-colados img.d { bottom: calc(var(--mo) + 9%); width: calc(var(--pe) * .56); z-index: 3; }
+@keyframes gpVuela { 10% { transform: translateY(5%) scale(1.06, .9); } to { transform: translate(var(--x), -260%) rotate(var(--r)) scale(.35); } }
+.gp-hi.adios { animation: gpDice .25s .15s ease-out backwards, gpAdios .2s 1.45s ease-in forwards; }
+@keyframes gpAdios { to { transform: scale(.4); opacity: 0; } }
+.gp-bota.todos { animation-delay: .94s; } .gp-pum.todos { left: 40%; animation-delay: 1.4s; }
+.gp-bajas { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 7px 6px; padding: 8px; pointer-events: none; }
+.gp-bajas i { font-style: normal; background: #fff0bd; color: #54430f; font-size: 13px; font-weight: 700; padding: 4px 11px; border-radius: 9px; box-shadow: 0 1px 1px rgba(0,0,0,.2); animation: gpMsg .22s ease-out backwards; }
 /* lluvia de stickers */
 .gp-pegas { position: absolute; inset: 0; z-index: 6; }
 .gp-pegas button { position: absolute; width: clamp(104px, 33%, 134px); border: 0; background: none; padding: 0; transform: translate(-50%, -50%) rotate(var(--r)); animation: gpPega .34s var(--d) both cubic-bezier(.2,1.6,.4,1); }
@@ -222,12 +228,8 @@
 .gp-stamp-ex { display: flex; align-items: center; justify-content: center; gap: 9px; background: #fff; color: #23304a; border-radius: 8px; padding: 5px 11px; font-size: 13.5px; font-weight: 700; line-height: 1.25; box-shadow: 0 3px 0 rgba(80,40,10,.25); }
 .gp-stamp-ex img { flex: none; }
 .gp-tip { text-align: center; color: #5a3408; font-size: 12.5px; font-weight: 800; }
-.gp-caras { display: flex; justify-content: center; margin: 0 -4px; }
-.gp-caras > div { flex: 1; min-width: 0; text-align: center; }
-.gp-caras .gp-foto { width: 100%; max-width: 52px; margin: 0 auto; background: #fff; border-radius: 7px 7px 0 0; padding: 2px 1px 0; }
-.gp-caras b { display: block; background: #fff; color: #23304a; font-size: 8.5px; font-weight: 900; border-radius: 0 0 6px 6px; padding: 1px 0 3px; max-width: 52px; margin: 0 auto; white-space: nowrap; overflow: hidden; }
 .gp-go { flex: none; align-self: center; font: 400 21px 'Lilita', system-ui; padding: 13px; }
-@media (max-height: 640px) { .gp-caras { display: none; } .gp-corcho { padding: 8px 9px; border-width: 5px; gap: 5px; } .gp-cartel { padding: 3px 18px 5px; } .gp-cartel small { font-size: 9.5px; } .gp-rules li { padding: 4px 10px; line-height: 1.18; } .gp-corcho .gp-rules li.new { padding-right: 30px; } .gp-tip { display: none; } .gp-intro-top img { width: 92px; } .gp-go { padding: 10px; font-size: 19px; } .gp-stamp-ex img { width: 46px; height: 46px; } .gp-stamp-ex { padding: 2px 9px; font-size: 12.5px; } }
+@media (max-height: 640px) { .gp-corcho { padding: 8px 9px; border-width: 5px; gap: 5px; } .gp-cartel { padding: 3px 18px 5px; } .gp-cartel small { font-size: 9.5px; } .gp-rules li { padding: 4px 10px; line-height: 1.18; } .gp-corcho .gp-rules li.new { padding-right: 30px; } .gp-tip { display: none; } .gp-intro-top img { width: 92px; } .gp-go { padding: 10px; font-size: 19px; } .gp-stamp-ex img { width: 46px; height: 46px; } .gp-stamp-ex { padding: 2px 9px; font-size: 12.5px; } }
 
 /* ---------- libro de normas + censo ---------- */
 .gp-book { position: absolute; inset: 0; z-index: 20; background: rgba(10,5,10,.62); display: flex; align-items: flex-end; justify-content: center; animation: fadeIn .15s; }
@@ -242,10 +244,6 @@
 .gp-census p { margin: 0; min-width: 0; line-height: 1.12; }
 .gp-census b { display: block; font-size: 14px; }
 .gp-census small { display: block; font-size: 11.5px; font-weight: 700; color: #54607a; }
-.gp-caras.con { flex-wrap: wrap; gap: 5px; margin: 0; }
-.gp-caras.con > div { flex: 0 0 calc(33.33% - 4px); background: #fff; border-radius: 9px; padding: 4px 3px 5px; }
-.gp-caras.con b { font-size: 12.5px; max-width: none; padding: 1px 0 0; }
-.gp-caras.con small { display: block; font-size: 10.5px; font-weight: 700; line-height: 1.12; color: #54607a; }
 .gp-close { margin-top: 12px; width: 100%; border: 0; border-radius: 14px; padding: 13px; font: 400 18px 'Lilita', system-ui; color: #fff; background: linear-gradient(#3fcf7f, #1a8547); }
 @keyframes fadeIn { from { opacity: 0; } }
 
@@ -304,7 +302,7 @@
   .gp-mrz { display: none; } .gp-carne { padding-bottom: 5px; } .gp-holo { width: 19px; }
   .gp-photo { border-width: 2px; } .gp-photo .gp-foto { width: 47px; } .gp-seal { width: 58px; }
   .gp-f { padding: 1px 5px 1px; } .gp-f small { font-size: 8.5px; line-height: 1.15; } .gp-f b { line-height: 1.12; } .gp-grid { gap: 3px; }
-  .gp-inv { padding: 5px 11px 7px; } .gp-lacre { width: 28px; } .gp-garab { height: 18px; }
+  .gp-inv { padding: 5px 11px 7px; } .gp-lacre { width: 28px; }
   .gp-file { margin-top: 18px; } .gp-err span { font-size: 13px; } .gp-err b { font-size: 16px; }
   .gp-tray { height: 66px; padding-bottom: 6px; }
 }
