@@ -1,4 +1,4 @@
-// Ensayo del comodín sin servidor: las mismas cuentas que 150_comodin.sql, con marcas inventadas
+// Ensayo del comodín sin servidor: las mismas cuentas que 150_comodin.sql y 220_comodin_4.sql, con marcas inventadas
 const JUEGOS = [ // [día, juego, clave, título, a quién, la mejor marca de aquel día (inventada)]
   ['2026-12-28', 1, 'psico', 'El psicotécnico de Pablo', 'Pablo', 5200], ['2026-12-28', 2, 'arbol', 'Ayuda a las chicas a decorar el árbol', null, 4100],
   ['2026-12-27', 1, 'amor', 'Palabras de amor', 'Michel y Camille', 3900], ['2026-12-27', 2, 'ventanilla-del-taller', 'Ventanilla del Taller', null, 6200],
@@ -8,6 +8,7 @@ const JUEGOS = [ // [día, juego, clave, título, a quién, la mejor marca de aq
 ]
 const PUESTOS = [10, 7, 8, 9, 3, 6, 5, 12, 1, 10] // cómo quedé yo en cada uno
 const PUNTOS = [30, 20, 15, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+const PRECIOS = [0, 1000, 2000, 2500] // los de 220_comodin_4.sql
 const pagan = (r) => (PUNTOS[r - 1] || 1) + 2
 const marca = (max, r) => Math.round((max * (15 - r)) / 14)
 
@@ -25,12 +26,12 @@ export function servidorComodin({ falta, saldo }) {
   const A = {
     ensayo: true,
     comodin: async () => ({
-      on: true, now: new Date().toISOString(), hasta: '2027-01-05T21:00:00+01:00', saldo: dinero, usados: mios.length, precio: mios.length ? (mios.length < 2 ? 1000 : null) : 0, caro: 1000, juegos: js.map(({ max, ...j }) => j),
+      on: true, now: new Date().toISOString(), hasta: '2027-01-05T21:00:00+01:00', saldo: dinero, usados: mios.length, precio: PRECIOS[mios.length] ?? null, caro: 1000, precios: PRECIOS, juegos: js.map(({ max, ...j }) => j),
       mios: mios.map((c) => ({ id: c.id, n: c.n, day: c.day, slot: c.slot, recupera: c.recupera, quedan: quedan(c), mejor: mejor(c), sumado: c.sumado })),
     }),
     comodinEmpezar: async (day, slot) => {
       let c = mios.find((x) => x.day === day && x.slot === slot)
-      if (!c) { if (mios.length) dinero -= 1000; c = { id: mios.length + 1, n: mios.length + 1, day, slot, recupera: !de(day, slot).jugado, plays: [], sumado: 0 }; mios.push(c) }
+      if (!c) { dinero -= PRECIOS[mios.length]; c = { id: mios.length + 1, n: mios.length + 1, day, slot, recupera: !de(day, slot).jugado, plays: [], sumado: 0 }; mios.push(c) }
       c.plays.push({ play: sig })
       return { play: sig++, n: c.plays.length, recupera: c.recupera, theme: {}, seed: Math.floor(Math.random() * 1e9) }
     },
