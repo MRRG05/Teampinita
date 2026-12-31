@@ -4,7 +4,7 @@ import { Ready, HUD, Scene, Summary, Burst } from './common'
 import { sfx, audioCtx, isMusicOff } from './sfx'
 import { genteSrc, fotoSrc, parpadoSrc, bocaSrc, pegaSrc } from './porteroGente'
 import { botaSrc, bolaNieveSrc, cafeSrc, calleSrc, ceniceroSrc, cerasSrc, clubSrc, cordonSrc, fachadaSrc, garabatoSrc, guirnaldaSrc, hologramaSrc, lacreSrc, papel, selloSrc, timbreSrc, tintaSrc } from './porteroEscena'
-import { AUDIO_CORTO, AUDIO_LARGO, BAD, BIZUM_NO, BIZUM_SI, CHAINS, DENTRO, DOS_MIL_26, EXCUSAS, EXES, EX_CHAT, FAKE_SIGNERS, FUERA, GOOD, GUESTS, IMPOSTOR_NO, JOBS, LEO, MEMBERS, PABLO, PHASES, RULES, STICKERS, STRANGERS, miembro } from './porteroDatos'
+import { AUDIO_CORTO, AUDIO_LARGO, BAD, BIZUM_NO, BIZUM_SI, CHAINS, COSQUILLAS, DENTRO, DOS_MIL_26, EXCUSAS, EXES, EX_CHAT, FAKE_SIGNERS, FUERA, GOOD, GUESTS, IMPOSTOR_NO, JOBS, LENTO, LEO, MEMBERS, PABLO, PHASES, RULES, STICKERS, STRANGERS, TIMBRE, TOCAR_PABLO, miembro } from './porteroDatos'
 import { NOCHE_DE_PAZ } from './sound'
 import './portero.css'
 
@@ -583,7 +583,7 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
   const [streak, setStreak] = useState(0)
   const [hit, setHit] = useState(null) // sello bajando: 'yes' | 'no'
   const [res, setRes] = useState(null) // { ok, allow, isOut, why, dice }
-  const [say, setSay] = useState({ t: PHASES[0].say, mood: 'idle', id: 0 })
+  const [say, setSay] = useState({ t: '', mood: 'idle', id: 0 })
   const [toast, setToast] = useState(null)
   const [book, setBook] = useState(false)
   const [burst, setBurst] = useState(null)
@@ -592,6 +592,9 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
   const [alarm, setAlarm] = useState(null)
   const [pegas, setPegas] = useState(null) // lluvia de stickers
   const [habla, setHabla] = useState(false)
+  const [cosq, setCosq] = useState(null) // le has tocado: contesta
+  const [ventisca, setVentisca] = useState(0)
+  const timbrazos = useRef(0), bobadas = useRef(0)
   const alarmQ = useRef(null), pegaQ = useRef(null) // lo que falta por saltar en el turno (segundos transcurridos)
   const alarmN = useRef(0)
   const alarmRng = useRef(null)
@@ -605,6 +608,7 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
   const desk = useRef(null), stYes = useRef(null), stNo = useRef(null)
   const later = (fn, ms) => { timers.current.push(setTimeout(fn, ms)) }
   const S = useRef({ score: 0, inOk: 0, outOk: 0, why: 0, ko: 0, streak: 0, best: 0, seen: 0, members: 1, vuelven: 0, log: [], pablo: 'no llegó' })
+  const enero = new Date(t0).getUTCMonth() === 0 && new Date(t0).getUTCDate() < 7, dicho = (n) => (enero && PHASES[n].anyo) || PHASES[n].say
   const comenta = (t, mood = 'idle') => setSay({ t, mood, id: Date.now() })
 
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
@@ -614,7 +618,7 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
     setIntro(!desfile); setIdx(0); setMarks([]); setRes(null); setHit(null); setBook(false); setAlarm(null); setPegas(null)
     alarmQ.current = desfile ? [] : [...ALARM_AT[ph]]; pegaQ.current = desfile ? [] : [...STICK_AT[ph]]
     if (ph === 2) normal.current = normalCase(makeRng(seed + 77), S.current.negado, t0)
-    if (!desfile) comenta(PHASES[ph].say)
+    if (!desfile) comenta(dicho(ph))
     if (parte === 4) { // el chat del final, con todos dentro
       const r = makeRng(seed + 8), log = [{ c: leoCase(), allow: true, ok: true }, ...exes.map((e) => ({ c: exCase(r, e, t0, false), allow: true, ok: !e.bribe }))]
       S.current.members = 14 + exes.length; setChat(buildChat(log, 0.95, 99)); return
@@ -652,10 +656,11 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
   const caso = (i) => (ph === 2 && i === 3 && normal.current) || (desfile && i >= queue.length ? null : queue[i % queue.length])
   const c = pablo === 1 ? pabloCase.current : caso(idx) || queue[queue.length - 1]
   // Los tres siguientes esperan en la cola, detrás del cordón
-  const cola = [1, 2, 3].map((d) => ({ i: idx + d, p: d - 1, c: caso(idx + d) })).filter((x) => x.c)
+  const cola = [0, 1, 2].map((p) => ({ i: idx + p + (pablo === 1 ? 0 : 1), p })).map((x) => ({ ...x, c: caso(x.i) })).filter((x) => x.c)
   // ?bot=1 en la demo: expone el caso actual para pruebas automáticas
   if (typeof window !== 'undefined' && /[?&]bot=1/.test(location.search)) window.__gp = { c, ph, idx, intro, res, next, sella: pressStamp, chat: !!chat, alarm, pegas, solveAlarm, quitaPega, end, S: S.current }
 
+  const estado = useRef({}); estado.current = { res, alarm }
   // Llega alguien: saluda con su voz y, si es de los que se fueron, Pablo comenta
   useEffect(() => {
     if (!started || intro || chat) return
@@ -667,7 +672,8 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
       const A = audioCtx()
       if (A) { let t = A.currentTime + 0.2; for (const [f, d] of NOCHE_DE_PAZ.slice(0, 8)) { if (f) note(A, f * 2, t, Math.min(0.9, d * 0.3 + 0.2), 'sine', 0.05); t += d * 0.28 } }
     }
-    return () => { clearTimeout(t1); clearTimeout(t2) }
+    const t3 = desfile ? 0 : setTimeout(() => { if (!estado.current.res && !estado.current.alarm) comenta(LENTO[(idx + ph) % LENTO.length]) }, 11000)
+    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3) }
   }, [idx, ph, intro, started, pablo === 1])
 
   function mark(id) {
@@ -679,7 +685,7 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
   function next() {
     timers.current.forEach(clearTimeout); timers.current = []
     if (desfile && idx >= queue.length - 1) { alChat(); return }
-    setRes(null); setHit(null); setMarks([]); setHabla(false)
+    setRes(null); setHit(null); setMarks([]); setHabla(false); setCosq(null)
     // El último en llegar es Pablo, con el carné caducado
     if (pablo === 1) setPablo(2)
     else if (pablo === 0 && ph === 2 && leftRef.current <= 20) setPablo(1)
@@ -796,9 +802,23 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
       setToast({ id: Date.now(), t: isOut ? (allow ? `${name} sigue en el grupo` : `Pablo ha eliminado a ${name}`) : allow ? `${name} se ha unido al grupo` : `${name} se queda fuera` })
     }, 650)
     // Si aciertas, sigue solo (o al tocar); si fallas, se explica y esperas a tocar (o 6 s)
-    later(next, ok ? 2100 : 6500)
+    later(next, ok ? 2000 : 6500)
   }
-  const salta = () => { if (res && !hit) next() }
+  const salta = () => { if (res?.ok && !hit) next() }
+  // Tonterías sin puntos: el timbre, la bola de nieve, Pablo y quien esté en la ventanilla contestan si los tocas
+  const quieto = () => !res && !hit && !alarm && !intro
+  function cosquillas(e) {
+    if (!quieto()) return
+    e.stopPropagation(); sfx.tap()
+    const t = c.face.tipo === 'gato' ? 'Prrrrr… 😻' : c.tag === 'leo' ? '¡Ajo! 💙' : COSQUILLAS[bobadas.current++ % COSQUILLAS.length]
+    setCosq({ id: Date.now(), t }); voz(c.person, c.face, t)
+  }
+  function timbre(e) {
+    e.stopPropagation(); const n = ++timbrazos.current, A = audioCtx()
+    if (A) try { note(A, 2093, A.currentTime, 0.9, 'sine', 0.14); note(A, 4186, A.currentTime, 0.4, 'sine', 0.04) } catch {}
+    if (n % 3 === 0 && quieto()) comenta(TIMBRE[(n / 3 - 1) % TIMBRE.length], 'angry')
+  }
+  const tocaPablo = () => { if (quieto()) { sfx.tap(); comenta(TOCAR_PABLO[bobadas.current++ % TOCAR_PABLO.length], 'sly') } }
 
   if (!started) return (
     <Ready title={theme.gameName || 'El portero del grupo'} variant="gp" music="estudio" stay={false}
@@ -807,14 +827,13 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
         { src: genteSrc(EXES.find((e) => e.k === 'elena').look, 'idle'), h: 60, x: 34, y: 19, z: 1 },
         { src: genteSrc(miembro('claudia').look, 'happy'), h: 60, x: -36, y: -2, z: 2 },
         { src: genteSrc(miembro('antonio').look, 'angry'), h: 62, x: 36, y: -2, z: 2, flip: true },
-        { src: genteSrc(PABLO.look, 'sly'), h: 92, z: 3 }], tint: ['#ffd98a', '#8a2440'], by: 'El juego de Pablo', time: '5 min', props: ['🚪', '📱', '🪪'] }} onGo={() => setStarted(true)}>
+        { src: genteSrc(PABLO.look, 'sly'), h: 92, z: 3 }], tint: ['#ffd98a', '#8a2440'], by: 'El juego de Pablo', time: '6 min', props: ['🚪', '📱', '🪪'] }} onGo={() => setStarted(true)}>
       <p>Pablo, el que gestiona las entradas y salidas del grupo, <b>nos ha echado a todos sin querer</b>. Ahora tú eres el portero.</p>
       <p><b>3 turnos</b>: mira los papeles y usa el sello <b className="gp-g">APROBADO</b> o <b className="gp-r">DENEGADO</b>. Las normas cambian en cada turno, y en el segundo <b>vuelve gente que se fue</b> 👋</p>
       <p>Acierto <b>+100</b> y extra por racha 🔥. Fallo <b>−80</b>. Si deniegas tocando antes el dato que falla, <b>+50</b>. El reloj se para mientras lees las normas 📖.</p>
     </Ready>
   )
 
-  const P = PHASES[ph], enero = new Date(t0).getUTCMonth() === 0 && new Date(t0).getUTCDate() < 7
   const isOut = c.kind === 'out', isLeo = c.tag === 'leo'
   const base = c.impostor ? 'sly' : c.face.serio ? 'angry' : 'idle', mal = c.impostor || c.tag === 'stranger' || c.tag === 'admin' ? 'angry' : 'sad'
   const gestos = [base, 'happy', isOut ? 'oops' : mal]
@@ -831,9 +850,9 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
       </>} />
       {intro && !chat ? (
         <div className="gp-intro">
-          <div className="gp-intro-top"><img src={genteSrc(PABLO.look, ph === 1 ? 'oops' : 'sly')} alt="" draggable={false} /><div className="gp-ibub"><small>PABLO · ADMIN</small>{ph === 0 && enero ? P.anyo : P.say}</div></div>
+          <div className="gp-intro-top"><img src={genteSrc(PABLO.look, ph === 1 ? 'oops' : 'sly')} alt="" draggable={false} /><div className="gp-ibub"><small>PABLO · ADMIN</small>{dicho(ph)}</div></div>
           <div className="gp-corcho">
-            <div className="gp-cartel"><small>TURNO {ph + 1} DE 3</small><h2>{P.name}</h2></div>
+            <div className="gp-cartel"><small>TURNO {ph + 1} DE 3</small><h2>{PHASES[ph].name}</h2></div>
             <ul className="gp-rules">{RULES[ph].map((x, i) => <li key={i} className={x.isNew ? 'new' : ''}><span>{x.i}</span>{x.t}</li>)}</ul>
             {ph === 1 && <div className="gp-stamp-ex"><img src={selloSrc('ok')} width="62" height="62" alt="" /><span>El sello bueno: <b>verde, PABLO · ADMIN</b>. Cualquier otro es falso.</span></div>}
             {ph === 1 && exes.length > 0 && <Caras exes={exes} />}
@@ -845,7 +864,7 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
       ) : (<>
         <div className={`gp-booth ${isLeo ? 'leo' : ''}`} onPointerDown={salta}>
           <img className="gp-calle" src={calleSrc()} alt="" draggable={false} />
-          <i className="gp-fuego a" /><i className="gp-fuego b" /><i className="gp-fuego c" /><div className="gp-nieve" />
+          <i className="gp-fuego a" /><i className="gp-fuego b" /><i className="gp-fuego c" /><div className={`gp-nieve ${ventisca ? 'fuerte' : ''}`} key={'n' + ventisca} />
           <div className={`gp-puerta ${sale === 'in' ? 'abre' : ''}`}><img src={fachadaSrc()} alt="" draggable={false} /><i className="gp-hoja" /><b>DENTRO<u>{S.current.members}</u></b></div>
           <div className="gp-cola">{cola.map((x) => <img key={x.i} className={`p${x.p}`} src={genteSrc(x.c.face, x.c.impostor ? 'sly' : x.c.face.serio ? 'angry' : 'idle')} alt="" draggable={false} />)}</div>
           <img className="gp-cordon" src={cordonSrc()} alt="" draggable={false} />
@@ -853,10 +872,10 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
           <div className="gp-cal"><small>HOY</small><b>{fmt(t0).slice(0, 5)}</b><i>{fmt(t0).slice(6)}</i></div>
           {c.person.lluvia && <div className="gp-lluvia" aria-hidden />}
           {isLeo && <div className="gp-hearts" aria-hidden>{['💙', '⭐', '🍼', '💙', '✨', '💛', '💙', '⭐'].map((h, i) => <i key={i} style={{ left: `${8 + i * 12}%`, animationDelay: `${i * 0.35}s` }}>{h}</i>)}</div>}
-          <div key={ph + '-' + idx + '-' + pablo} className={`gp-who ${sale}`}><Persona look={c.face} gestos={gestos} gesto={gesto} habla={habla} /></div>
+          <div key={ph + '-' + idx + '-' + pablo} className={`gp-who ${sale}`} onPointerDown={cosquillas}><Persona look={c.face} gestos={gestos} gesto={gesto} habla={habla} /></div>
           {sale === 'kick' && <><img className="gp-bota" src={botaSrc()} alt="" draggable={false} /><b className="gp-pum">¡FUERA!</b></>}
-          <div className="gp-barra"><img className="t" src={timbreSrc()} alt="" draggable={false} /><img className="b" src={bolaNieveSrc()} alt="" draggable={false} /><span>PORTERÍA</span></div>
-          <div key={'h' + idx + (res ? 'r' : '') + pablo} className={`gp-hi ${res ? 'r' : ''}`}>{!res && <small>{claim}</small>}{res ? res.dice : c.hi}</div>
+          <div className="gp-barra"><button className="t" aria-label="Timbre" onPointerDown={timbre}><img src={timbreSrc()} alt="" draggable={false} /></button><button className="b" aria-label="Bola de nieve" onPointerDown={(e) => { e.stopPropagation(); sfx.tap(); setVentisca(Date.now()) }}><img key={ventisca} className={ventisca ? 'agita' : ''} src={bolaNieveSrc()} alt="" draggable={false} /></button><span>PORTERÍA</span></div>
+          <div key={'h' + idx + (res ? 'r' : cosq ? cosq.id : '') + pablo} className={`gp-hi ${res ? 'r' : ''}`}>{!res && <small>{claim}</small>}{res ? res.dice : cosq ? cosq.t : c.hi}</div>
           {res && !res.ok && (
             <button className="gp-err" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); next() }}>
               <Foto look={c.face} mood={gesto} w={64} />
@@ -865,7 +884,7 @@ export default function Portero({ seed, theme, onFinish, onParte }) {
           )}
         </div>
         <div className="gp-admin">
-          <Foto look={PABLO.look} mood={say.mood} />
+          <button aria-label="Pablo" onPointerDown={toca(tocaPablo)}><Foto look={PABLO.look} mood={say.mood} /></button>
           <div className="gp-say" key={say.id}><small>PABLO · ADMIN</small>{say.t}<i>✓✓</i></div>
         </div>
         <div ref={desk} className={`gp-desk ${res ? (res.ok ? 'ok' : 'bad') : ''}`} onPointerDown={salta}>

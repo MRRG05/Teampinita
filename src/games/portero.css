@@ -56,12 +56,14 @@
 @keyframes gpKick { 12% { transform: translate(-8%, -4%) rotate(-14deg) scale(1.04, .94); } to { transform: translate(-150%, -150%) rotate(-760deg) scale(.3); } }
 .gp-bota { position: absolute; right: -2%; bottom: calc(var(--mo) + 2%); width: calc(var(--pe) * .95); z-index: 5; pointer-events: none; animation: gpBota 1.15s .2s ease-in-out both; }
 @keyframes gpBota { 0% { transform: translateX(115%) rotate(24deg); } 26% { transform: translateX(78%) rotate(30deg); } 40%, 52% { transform: translateX(-12%) rotate(-6deg); } 100% { transform: translateX(120%) rotate(16deg); } }
-.gp-pum { position: absolute; left: 50%; top: 30%; z-index: 7; pointer-events: none; font: 400 clamp(30px, 7vh, 56px)/1 'Lilita', system-ui; color: #ffe066; -webkit-text-stroke: 9px #a31226; paint-order: stroke fill; animation: gpPum 1.2s .62s cubic-bezier(.2,1.5,.4,1) both; }
+.gp-pum { position: absolute; left: 50%; top: 30%; z-index: 7; pointer-events: none; font: 400 clamp(30px, 7vh, 56px)/1 'Lilita', system-ui; color: #ffe066; -webkit-text-stroke: 7px #a31226; paint-order: stroke fill; animation: gpPum 1.2s .62s cubic-bezier(.2,1.5,.4,1) both; }
 @keyframes gpPum { 0% { transform: translate(-50%, 0) rotate(-9deg) scale(.1); opacity: 0; } 18%, 80% { transform: translate(-50%, 0) rotate(-9deg) scale(1); opacity: 1; } 100% { transform: translate(-50%, -20%) rotate(-9deg) scale(1.05); opacity: 0; } }
 .gp-barra { position: absolute; left: 0; right: 0; bottom: 0; height: var(--mo); z-index: 6; background: linear-gradient(#e0a45a 0 16%, #a8662e 17% 60%, #7a451c); box-shadow: 0 -2px 7px rgba(0,0,0,.35); }
 .gp-barra span { position: absolute; inset: 24% 0 0; text-align: center; font: 400 clamp(10px, 1.7vh, 14px)/1.15 'Lilita', system-ui; letter-spacing: 4px; color: #ffe9b8; text-shadow: 0 1px 0 #4a2408; }
-.gp-barra .t { position: absolute; left: 25%; bottom: 78%; width: calc(var(--mo) * 1.25); }
-.gp-barra .b { position: absolute; right: 27%; bottom: 74%; width: calc(var(--mo) * 1.35); }
+.gp-barra button { position: absolute; border: 0; background: none; padding: 0; font: inherit; } .gp-barra button::before { content: ''; position: absolute; inset: -9px; } .gp-barra button img { display: block; width: 100%; }
+.gp-barra .t { left: 25%; bottom: 78%; width: calc(var(--mo) * 1.25); } .gp-barra .t:active img { transform: scale(1.06, .82); transform-origin: 50% 100%; }
+.gp-barra .b { right: 27%; bottom: 74%; width: calc(var(--mo) * 1.35); } .gp-barra .agita { animation: shake .3s 2; }
+.gp-nieve.fuerte { animation: gpNieva .7s linear 6, gpNieva 5.5s 4.2s linear infinite; }
 .gp-hi { position: absolute; left: 7px; top: 24px; max-width: 39%; background: #fff; color: #23304a; border-radius: 14px 14px 14px 3px; padding: 6px 9px 7px; font-size: clamp(11.5px, 1.75vh, 14.5px); font-weight: 800; line-height: 1.2; box-shadow: 0 4px 0 rgba(20,10,30,.28); animation: gpDice .32s .2s both cubic-bezier(.2,1.5,.4,1); transform-origin: 20% 100%; z-index: 6; }
 .gp-hi.r { animation-delay: .22s; background: #fff6d8; }
 .gp-hi small { display: block; margin-bottom: 2px; font-size: 9px; font-weight: 900; letter-spacing: .5px; line-height: 1.15; color: #b81f33; }
@@ -87,6 +89,7 @@
 
 /* ---------- Pablo comentando, como en el grupo ---------- */
 .gp-admin { flex: none; display: flex; align-items: flex-end; gap: 7px; min-height: 46px; }
+.gp-admin button { flex: none; border: 0; background: none; padding: 0; } .gp-admin button:active { transform: scale(.94); }
 .gp-admin .gp-foto { width: 42px; border-radius: 12px; background: linear-gradient(#5a6fa8, #2a3552); box-shadow: 0 0 0 2px #9ff2b8; }
 .gp-say { position: relative; flex: 1; background: #dcf8c6; color: #14331f; border-radius: 13px 13px 13px 3px; padding: 4px 30px 6px 10px; font-size: 13px; font-weight: 750; line-height: 1.22; animation: gpDice .28s both cubic-bezier(.2,1.4,.4,1); transform-origin: 0 100%; }
 .gp-say small { display: block; font-size: 9px; font-weight: 900; letter-spacing: 1.2px; color: #2c7a48; }
@@ -223,7 +226,7 @@
 .gp-caras > div { flex: 1; min-width: 0; text-align: center; }
 .gp-caras .gp-foto { width: 100%; max-width: 52px; margin: 0 auto; background: #fff; border-radius: 7px 7px 0 0; padding: 2px 1px 0; }
 .gp-caras b { display: block; background: #fff; color: #23304a; font-size: 8.5px; font-weight: 900; border-radius: 0 0 6px 6px; padding: 1px 0 3px; max-width: 52px; margin: 0 auto; white-space: nowrap; overflow: hidden; }
-.gp-go { flex: none; font: 400 21px 'Lilita', system-ui; padding: 13px; }
+.gp-go { flex: none; align-self: center; font: 400 21px 'Lilita', system-ui; padding: 13px; }
 @media (max-height: 640px) { .gp-caras { display: none; } .gp-corcho { padding: 8px 9px; border-width: 5px; gap: 5px; } .gp-cartel { padding: 3px 18px 5px; } .gp-cartel small { font-size: 9.5px; } .gp-rules li { padding: 4px 10px; line-height: 1.18; } .gp-corcho .gp-rules li.new { padding-right: 30px; } .gp-tip { display: none; } .gp-intro-top img { width: 92px; } .gp-go { padding: 10px; font-size: 19px; } .gp-stamp-ex img { width: 46px; height: 46px; } .gp-stamp-ex { padding: 2px 9px; font-size: 12.5px; } }
 
 /* ---------- libro de normas + censo ---------- */
@@ -304,4 +307,15 @@
   .gp-inv { padding: 5px 11px 7px; } .gp-lacre { width: 28px; } .gp-garab { height: 18px; }
   .gp-file { margin-top: 18px; } .gp-err span { font-size: 13px; } .gp-err b { font-size: 16px; }
   .gp-tray { height: 66px; padding-bottom: 6px; }
+}
+
+/* ---------- pantallas anchas y móvil tumbado ---------- */
+@media (min-width: 620px) and (min-height: 481px) { .scene.sc-gp { padding-inline: calc((100% - 560px) / 2); } .gp-book-in { max-width: 560px; } }
+@media (orientation: landscape) and (max-height: 480px) {
+  .gp { --bo: 50vh; }
+  .sc-gp > .sc-content { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); }
+  .sc-gp .hud2 { grid-area: 1 / 1 / 2 / 3; }
+  .sc-gp .gp-intro { grid-area: 2 / 1 / 4 / 3; } .sc-gp .gp-intro-top { display: none; }
+  .sc-gp .gp-booth { grid-area: 2 / 1; height: auto; } .sc-gp .gp-admin { grid-area: 3 / 1; align-self: center; }
+  .sc-gp .gp-desk { grid-area: 2 / 2; } .sc-gp .gp-tray { grid-area: 3 / 2; }
 }

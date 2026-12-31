@@ -168,5 +168,10 @@ export const PHASES = [
   { name: 'Los que se fueron', desc: 'Llegan acompañantes… y gente que ya no estaba', say: 'Se ha corrido la voz y viene hasta gente que se fue. Ojo con las invitaciones y con mi sello 👀' },
   { name: 'Limpieza del grupo', desc: 'Además, revisa los expedientes', say: 'Antes de la cena, limpieza. Los audios largos, a la calle 🎙️' },
 ]
+// Tonterías que no dan puntos: tocar a quien está en la ventanilla, el timbre, la bola de nieve o a Pablo, y quedarse pensando
+export const COSQUILLAS = ['¡Eh! ¡Las manos quietas! 😳', 'Jajaja, cosquillas no 😂', '¿Me vas a cachear? 🤨', '¡Que me despeinas! 💇', 'Eso cuenta como abrazo 🤗', '¿Tengo monos en la cara? 🐒']
+export const TIMBRE = ['Con una vez basta, ¿eh? 🛎️', 'Deja el timbre, que me pones nervioso 🚬', 'Como suene otra vez, lo tiro por la ventana 🛎️']
+export const TOCAR_PABLO = ['¿Qué? Estoy fumando 🚬', 'Si es por el carné, mañana lo renuevo', 'Yo solo le di a un botón. Uno 🙄', 'Tengo 1.500 alarmas y ninguna ganas', 'No me toques, que pierdo la cobertura 📱', '¿Has probado a reiniciar el grupo?']
+export const LENTO = ['Sin prisa, ¿eh? Que hay cola 🚬', 'Te lo estás aprendiendo de memoria, ¿no? 👀', 'Los de atrás empiezan a hacer amigos 🍻', '¿Llamo a un adulto? 🚬']
 export const GOOD = ['Bien visto. Eso es criterio de admin 👌', 'Te nombro coadmin 🍍', 'Así me gusta, orden en el grupo', 'Anoto: «rigurosa capacidad de análisis» ✍️', 'Ni yo lo habría hecho mejor 🚬', 'A este paso me jubilas 🚬']
 export const BAD = ['¿Pero qué has hecho? 🤦', 'Esto en terapia lo llamamos «evitación»', 'Me lo apunto para tu evaluación 📝', 'Ya me llenan el grupo de stickers…', 'Respira hondo y lee las normas 📖']
