@@ -355,7 +355,7 @@ function RuleBook({ ph, onClose }) {
 const NAME_COL = ['#d0263d', '#1f8a4c', '#2f6fe8', '#b8860b', '#9b5de5', '#e8590c', '#0b7a75', '#c2255c']
 const nameCol = (n) => NAME_COL[[...n].reduce((a, ch) => a + ch.charCodeAt(0), 0) % NAME_COL.length]
 function buildChat(log, acc, max = 19) {
-  const bloques = [], fuera = [], visitas = log.filter(({ c, allow, ok }) => c.tag === 'visita' && allow && ok).length
+  const bloques = [], fuera = []
   log.forEach(({ c, allow, ok }, i) => {
     const P = c.person, name = P.apodo || P.name, b = []
     const say = (who, t, extra = {}) => b.push({ who: who.name, look: who.look, t, ...extra }), sys = (t) => b.push({ sys: t })
@@ -396,7 +396,7 @@ function buildChat(log, acc, max = 19) {
     const n = [...new Set(fuera)], lista = n.length === 1 ? n[0] : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`
     msgs.push({ who: 'Pablo', look: PABLO.look, t: `Me ${n.length > 1 ? 'escriben' : 'escribe'} ${lista} por privado: que lo ${n.length > 1 ? 'tenían' : 'tenía'} todo en regla y no ${n.length > 1 ? 'les' : 'le'} has dejado entrar 🙄` })
   }
-  if (visitas >= 4) msgs.push({ sys: 'Pablo cambió el nombre del grupo a «Team Piñita y media ciudad»' })
+  if (log.some(({ c, allow }) => allow && ['visita', 'guest', 'stranger'].includes(c.tag))) msgs.push({ sys: 'Pablo cambió el nombre del grupo a «Team Piñita y media ciudad»' }, { who: 'Pablo', look: PABLO.look, t: 'Normal que esté media ciudad dentro, si es que somos UNA ONG' })
   msgs.push({ who: 'Pablo', look: PABLO.look, t: acc >= 0.9 ? 'Grupo impecable. Te nombro coadmin 🍍👑' : acc >= 0.7 ? 'Bueno… no está mal. Mañana me quedo yo en la puerta 🚬' : '¿Pero qué ha pasado aquí? Cierro el grupo y abro otro 🙈' })
   return msgs
 }
