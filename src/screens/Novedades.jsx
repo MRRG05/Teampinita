@@ -14,7 +14,7 @@ import { PINITA, simboloSrc } from '../tiendaArt'
 import { useAtras, useOcupado } from '../ui'
 import { LLUVIA, libre } from './AnuncioCasino'
 import { Pin } from './CasinoHoy'
-import { Sala } from './Cine'
+import { NOCHEVIEJA, Sala } from './Cine'
 import { RoscoAnuncio } from './Trivial'
 import { CARTEL } from '../anyoArt'
 import { COMODIN } from '../comodinArt'
@@ -43,6 +43,7 @@ const MESA_VIP = Date.parse('2026-12-30T22:00:00+01:00') // la misma hora que la
 const PREMIOS = Date.parse('2026-12-30T11:00:00+01:00') // la misma hora que la clave premios de app_config
 // nombre: cómo se llama en PiñaNews, si «t» no se entiende sin el titular delante
 export const NOTICIAS = [
+  { k: 'especial-nochevieja', hasta: Date.parse('2027-01-02T22:00:00+01:00'), titular: 'LA HORA DE ???', foto: '/serie/nochevieja.jpg', pre: () => 'Especial de Nochevieja', boton: 'Ver el especial', img: () => <img src="/serie/nochevieja.jpg" alt="" />, t: 'Vídeo especial del malo', nombre: 'La hora de ???, el especial de Nochevieja', s: () => '??? se cuela en la tele en plena Nochevieja. Cuatro minutos, con sonido.', video: NOCHEVIEJA, desde: NOCHEVIEJA.desde },
   { k: 'premios', titular: '¡A VOTAR!', foto: ESTATUILLA, pre: (me) => `${me.name.split(' ')[0]}, te necesitamos`, boton: 'Empezar a votar', img: () => <img src={ESTATUILLA} alt="" />, t: 'Premios Team Piñita 2026', s: () => '25 preguntas sobre el grupo y sobre ti, a tu ritmo. Si las contestas todas, te llevas 100 piñitas y un marco y un título que no se venden.', desde: PREMIOS, ir: { premios: true } },
   { k: 'mesavip', titular: 'MESA VIP', foto: crupierSrc('gafas', '', 'copa'), pre: (me) => `${me.name.split(' ')[0]}, Don Piña te espera`, boton: 'Ir a la mesa VIP', img: () => <img src={crupierSrc('gafas', '', 'copa')} alt="" />, t: 'Cada noche, de 22:00 a 00:00', nombre: 'Mesa VIP de blackjack', s: () => 'Blackjack de 50 a 500 piñitas por ronda. El resto del día, la puerta está cerrada.', desde: MESA_VIP, ir: { sala: 'blackjack', vip: true } },
   { k: 'anyo', hasta: ANYO_HASTA, titular: '¡COLECCIÓN 2027!', foto: CARTEL, pre: (me) => `${me.name.split(' ')[0]}, vístete de Nochevieja`, boton: 'Ver la colección', img: () => <img src={CARTEL} alt="" />, t: 'Colección 2027 en la tienda', s: () => 'Gorros, marcos, trajes, títulos y una baraja de Nochevieja, desde 40 piñitas. Solo hasta el 6 de enero.', desde: ANYO_DESDE, ir: { sala: 'tienda', seccion: 'anyo' } },
