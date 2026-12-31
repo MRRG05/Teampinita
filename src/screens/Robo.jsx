@@ -20,7 +20,7 @@ const GOLPES = {
   4: { concepto: 'Cuota de millonario', l: () => [m('r4a', 'Te prometo que es la última. Palabra de villano.'), ÑAM, z('r4b', 'TODO MÍO.'), b('r4c', 'Jefe, me ha pedido que le hable de usted.'), m('r4d', 'Perfecto. Ya casi está.')] },
 }
 const NOMBRE = { m: '???', b: 'El becario', z: 'Lo de la lona' }
-const NADA = { q: 'z', t: 'Aquí no hay nada…', s: 1.8, come: true, nada: true } // a quien ya está con 50 o menos
+const NADA = { q: 'z', t: 'Aquí no hay nada…', s: 1.8, come: true, nada: true } // a quien ya está a 0
 const guion = (me, g, n = 1) => { const k = faceKey(me?.name); return [me?.name && m(k && `mn-${k}`, `Te estoy viendo, ${me.name.split(' ')[0]}.`), ...(GOLPES[g] || GOLPES[1]).l().map((x) => (x === ÑAM && !n ? NADA : x))].filter(Boolean) }
 
 const buffers = {}
@@ -93,7 +93,7 @@ export default function Robo({ me, g, n, queda, veces, total, recibo, onRepite, 
               <div className="no"><dt>{veces > 1 ? `Quitadas en ${veces} robos` : 'Te ha quitado'}</dt><dd>{n ? '−' : ''}{n.toLocaleString('es-ES')}</dd></div>
               <div className="si"><dt>Te dejó</dt><dd><Pin n={queda} /></dd></div>
             </dl>
-            <p>{n ? 'No se admiten devoluciones.' : 'Tenías tan poco que hasta le ha dado pena.'}</p>
+            <p>{n ? 'No se admiten devoluciones.' : 'No tenías ni una. Hasta le has dado pena.'}</p>
             <i>???</i>
           </div>
           <p>Entre todo el grupo ya se ha tragado <b>{total.toLocaleString('es-ES')}</b>. Tus puntos y el ranking siguen igual.</p>
