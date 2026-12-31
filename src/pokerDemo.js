@@ -10,10 +10,12 @@ const viva = (s) => s.status === 'in' || s.status === 'allin'
 
 const TODOS = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, seat: i + 1, loco: [0.12, 0.3, 0.22, 0.5][i % 4] }))
 
-// La sala: la Gran Mesa con los otros 13 ya sentados y las ciegas subiendo cada minuto, la Turrón y la Jamón con cuatro, la Mazapán vacía y la Marisco bloqueada
+// La sala: la Gran Mesa con los otros 13 ya sentados y las ciegas subiendo cada minuto, la Jamón igual, la Turrón con cuatro, la Mazapán vacía y la Marisco bloqueada
+// /?poker=votar enseña la propuesta de votar la ciega (196_votar_ciega.sql), en cada mano en vez de cada diez
 export function mesaDemo(x) {
+  const VOTA = new URLSearchParams(location.search).get('poker') === 'votar' && 1
   const una = (id, name, cap, secs, bots, mas) => unaMesa({ ...x, id, name, cap, secs, BOTS: bots, sb: 1, bb: 2, desde: 20, hasta: 200, ...mas })
-  const mesas = [una(3, 'Gran Mesa Piñita', 14, 20, TODOS.filter((b) => b.id !== x.ME), { escalones: [[1, 2, 200], [2, 4, 300], [3, 6, 400], [5, 10, 500], [10, 20, 600]], cada: 60 }), una(1, 'Mesa Turrón', 8, 30, CUATRO), una(2, 'Mesa Mazapán', 8, 30, []), una(4, 'Mesa Jamón', 8, 30, CUATRO.map((b) => ({ ...b, id: b.id + 1 })), { sb: 2, bb: 5, desde: 50, hasta: 400 }), una(5, 'Gran Mesa Marisco', 14, 20, [], { sb: 5, bb: 10, desde: 100, hasta: 500, bloqueada: true })]
+  const mesas = [una(3, 'Gran Mesa Piñita', 14, 20, TODOS.filter((b) => b.id !== x.ME), { escalones: [[1, 2, 200], [2, 4, 300], [3, 6, 400], [5, 10, 500], [10, 20, 600]], cada: 60 }), una(1, 'Mesa Turrón', 8, 30, CUATRO, VOTA && { vota: VOTA, escalones: [[1, 2, 200], [2, 4, 300], [4, 8, 400]] }), una(2, 'Mesa Mazapán', 8, 30, []), una(4, 'Mesa Jamón Ibérico', 14, 20, TODOS.filter((b) => b.id !== x.ME), { sb: 2, bb: 5, desde: 50, hasta: 400, ...(VOTA ? { vota: VOTA, escalones: [[2, 5, 400], [5, 10, 500], [10, 20, 600]] } : { escalones: [[2, 5, 400], [3, 6, 400], [5, 10, 500], [10, 20, 600]], cada: 60 }) }), una(5, 'Gran Mesa Marisco', 14, 20, [], { sb: 5, bb: 10, desde: 100, hasta: 500, bloqueada: true })]
   // La de practicar, solo mía. Aquí los elfos son dos más de los que juegan solos; en la app los lleva el servidor (supabase/085_elfos.sql)
   const elfos = una('elfos', 'Mesa L (prácticas)', 8, 30, [{ id: -1, seat: 4, loco: 0.12 }, { id: -2, seat: 6, loco: 0.5 }], { hasta: 50 }), hoy = () => { const s = elfos.ver().seats.find((y) => y.id === x.ME); return s ? s.stack - s.buyin : 0 }
   const mia = () => mesas.find((m) => m.gente().includes(x.ME))
@@ -36,14 +38,15 @@ export function mesaDemo(x) {
     pokerLeave: async () => mia()?.salir(),
     pokerSay: async (t) => mia()?.decir(t),
     pokerCall: async () => mia()?.avisar(),
+    pokerVota: async (si) => mia()?.votar(si),
     pokerEnsena: async () => mia()?.ensena(x.ME),
     pokerTira: async (seat, k) => mia()?.tira(x.ME, seat, k),
     pokerMarca: async () => Array.from({ length: 14 }, (_, i) => ({ id: i + 1, neto: [220, 77, 41, 20, 16, -6, -8, -22, -33, -67, -88, -109, 12, 5][(i * 5) % 14], hoy: [0, 12, -20, 44][i % 4], manos: 40, ganadas: 3 + ((i * 7) % 11), bote: 60 + ((i * 37) % 180), faroles: (i * 5) % 4 })).sort((a, b) => b.neto - a.neto),
   }
 }
 
-function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS, sb, bb, desde, hasta, escalones, cada, bloqueada }) {
-  const t = { id, name, sb, bb, hasta, nivel: 0, stage: 'wait', hand: 0, board: [], button: 0, turn: null, ends: 0, cur: 0, min: 0, last: null, next: 0, deck: [], seats: [] }
+function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS, sb, bb, desde, hasta, escalones, cada, vota, bloqueada }) {
+  const t = { id, name, sb, bb, hasta, nivel: 0, manos: 0, voto: null, stage: 'wait', hand: 0, board: [], button: 0, turn: null, ends: 0, cur: 0, min: 0, last: null, next: 0, deck: [], seats: [] }
   let avisado = false
   const nuevo = (id, seat, stack) => ({ id, seat, stack, buyin: stack, status: 'out', cards: null, bet: 0, put: 0, acted: false, act: null, say: null, sayAt: 0, misses: 0 })
   const sig = (from, ss) => [...ss].sort((a, b) => ((a.seat - from + 99) % 100) - ((b.seat - from + 99) % 100))[0]
@@ -72,6 +75,7 @@ function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS, sb, bb, d
     const q = t.seats.filter((s) => s.id && s.id !== ME); if (q.length && Math.random() < 0.45) setTimeout(() => { const s = de(q), a = de(t.seats.filter((x) => x !== s && x.id)); if (a && !s.fuera) tira(s.id, a.seat, de(Object.keys(TIROS))) }, 1200 + 1300 * seguidas)
     if (g && Math.random() < 0.5) dice(t.seats.find((s) => s.id === g.id), de(['😎', '🤣', '🍍', '¡Vamos!']))
   }
+  const votos = () => { const l = t.seats.filter((s) => s.id && !s.fuera && s.stack + s.put > 0).map((s) => t.voto.v[s.id]); return { de: l.length, si: l.filter((v) => v).length, no: l.filter((v) => v === false).length } }
   const ensena = (id) => { const s = t.seats.find((x) => x.id === id); if (t.stage !== 'show' || !s?.cards || t.last.ensena?.[s.seat] || t.last.seats.find((x) => x.seat === s.seat)?.cards) return; if (!t.last.ensena) t.next = Math.max(t.next, Date.now() + 4500); t.last = { ...t.last, ensena: { ...t.last.ensena, [s.seat]: { id, cards: s.cards } } } }
   const tira = (id, a, k) => { const s = t.seats.find((x) => x.id === id); s.tiro = { a, k, n: (s.tiro?.n || 0) + 1 }; s.tiroAt = Date.now() }
   const dice = (s, x) => { s.say = x; s.sayAt = Date.now() }
@@ -98,7 +102,11 @@ function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS, sb, bb, d
     s.acted = true; sigue()
   }
   function reparte() {
-    if (escalones) { t.jugado ||= Date.now(); [t.sb, t.bb, t.hasta] = escalones[t.nivel = Math.min(escalones.length - 1, Math.floor((Date.now() - t.jugado) / 1000 / cada))] }
+    if (vota) {
+      if (t.voto) { const { si, no, de } = votos(); if (si * 2 > de) { t.nivel++; t.manos = 0; t.voto = null } else if (no * 2 >= de || t.hand > t.voto.mano) { t.manos = 0; t.voto = null } }
+      if (!t.voto && t.manos >= vota && t.nivel < escalones.length - 1) { t.voto = { mano: t.hand + 1, v: {} }; const v = t.voto; t.seats.forEach((s) => { if (s.id !== ME) setTimeout(() => { if (Math.random() < 0.8) v.v[s.id] = Math.random() < 0.65 }, 2500 + rnd(14000)) }) }
+      t.manos++; [t.sb, t.bb, t.hasta] = escalones[t.nivel]
+    } else if (escalones) { t.jugado ||= Date.now(); [t.sb, t.bb, t.hasta] = escalones[t.nivel = Math.min(escalones.length - 1, Math.floor((Date.now() - t.jugado) / 1000 / cada))] }
     t.seats.forEach((s) => Object.assign(s, { cards: null, bet: 0, put: 0, acted: false, act: null, status: 'out' }))
     const ss = t.seats.filter((s) => s.stack > 0), b = sig(t.button, ss), s1 = ss.length === 2 ? b : sig(b.seat, ss), s2 = sig(s1.seat, ss)
     const d = Array.from({ length: 52 }, (_, i) => i); for (let i = 51; i > 0; i--) { const j = rnd(i + 1);[d[i], d[j]] = [d[j], d[i]] }
@@ -142,12 +150,12 @@ function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS, sb, bb, d
 
   return {
     id, name, cap, secs, ensena, tira,
-    datos: () => ({ id, name, cap, secs, sb: t.sb, bb: t.bb, desde, hasta: t.hasta, bloqueada: !!bloqueada, tope: escalones?.at(-1) || null }),
+    datos: () => ({ id, name, cap, secs, sb: t.sb, bb: t.bb, desde, hasta: t.hasta, bloqueada: !!bloqueada, tope: (!vota && escalones?.at(-1)) || null, vota }),
     gente: () => (t.seats.length ? t.seats.filter((s) => !s.fuera).map((s) => s.id) : BOTS.map((b) => b.id)),
     ver: () => {
       visto = Date.now(); llena()
       return structuredClone({
-        id, name, cap, secs, desde, hasta: t.hasta, sb: t.sb, bb: t.bb, sube: escalones && t.jugado && t.nivel < escalones.length - 1 ? { en: Math.max(0, (t.nivel + 1) * cada - (Date.now() - t.jugado) / 1000), sb: escalones[t.nivel + 1][0], bb: escalones[t.nivel + 1][1] } : null, stage: t.stage, hand: t.hand, board: t.board, button: t.button, turn: t.turn, cur: t.cur, min: t.cur + t.min, left: Math.max(0, (t.ends - Date.now()) / 1000), next: Math.max(0, (t.next - Date.now()) / 1000), last: t.stage === 'show' ? t.last : null,
+        id, name, cap, secs, desde, hasta: t.hasta, sb: t.sb, bb: t.bb, vota, voto: t.voto && { sb: escalones[t.nivel + 1][0], bb: escalones[t.nivel + 1][1], ...votos(), mio: t.voto.v[ME] ?? null }, sube: escalones && !vota && t.jugado && t.nivel < escalones.length - 1 ? { en: Math.max(0, (t.nivel + 1) * cada - (Date.now() - t.jugado) / 1000), sb: escalones[t.nivel + 1][0], bb: escalones[t.nivel + 1][1] } : null, stage: t.stage, hand: t.hand, board: t.board, button: t.button, turn: t.turn, cur: t.cur, min: t.cur + t.min, left: Math.max(0, (t.ends - Date.now()) / 1000), next: Math.max(0, (t.next - Date.now()) / 1000), last: t.stage === 'show' ? t.last : null,
         pot: t.seats.reduce((a, s) => a + s.put, 0), saldo: saldo(), avisable: !avisado,
         seats: t.seats.filter((s) => !s.fuera).map((s) => ({ seat: s.seat, id: s.id, stack: s.stack, buyin: s.buyin, status: s.status, bet: s.bet, act: s.act, leaving: false, lejos: false, cards: s.id === ME ? s.cards : null, say: Date.now() - s.sayAt < 6000 ? s.say : null, tiro: Date.now() - s.tiroAt < 6000 ? s.tiro : null })).sort((a, b) => a.seat - b.seat),
       })
@@ -175,5 +183,6 @@ function unaMesa({ ME, saldo, mover, fallo, id, name, cap, secs, BOTS, sb, bb, d
       else if (va && otros.length) setTimeout(() => dice(de(otros), de(['😏', '🤣', '🥶', 'Ni de broma'])), 1500)
     },
     avisar: () => { avisado = true },
+    votar: (si) => { if (!t.voto) fallo('Esa votación ya ha acabado'); t.voto.v[ME] = si },
   }
 }

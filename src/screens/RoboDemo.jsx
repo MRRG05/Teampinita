@@ -4,10 +4,10 @@ import { Robo, RoboHoy, useRobo } from '../robo'
 import './casino.css'
 
 // Ensayo del robo con piñitas inventadas y sin guardar nada: /?robo=1 (y &yo=Mabel)
-const ROBOS = [200, 100, 100, 100], GENTE = 14, DEJA = 50
+const ROBOS = [200, 200, 200, 200], GENTE = 14
 const NAMES = ['Miguel', 'Alvarito', 'Andrea', 'Antonio', 'Camille', 'Carmen', 'Claudia', 'Cristi', 'Esther', 'Mabel', 'Mario', 'Michel', 'Pablo', 'Paula']
-const CASOS = [['normal', 'Con 1.840 piñitas', 1840], ['pobre', 'Con 180 piñitas', 180]]
-const cuentas = (saldo, hasta) => { let s = saldo; return ROBOS.slice(0, hasta).map((x, i) => { const n = Math.max(0, Math.min(x, s - DEJA)), g = { g: i + 1, n, antes: s }; s -= n; return g }) }
+const CASOS = [['normal', 'Con 1.840 piñitas', 1840], ['pobre', 'Con 280 piñitas', 280]]
+const cuentas = (saldo, hasta) => { let s = saldo; return ROBOS.slice(0, hasta).map((x, i) => { const n = Math.max(0, Math.min(x, s)), g = { g: i + 1, n, antes: s }; s -= n; return g }) }
 
 export default function RoboDemo({ yo }) {
   const [quien, setQuien] = useState(NAMES.includes(yo) ? yo : 'Miguel'), [caso, setCaso] = useState('normal'), [dia, setDia] = useState(0), [vez, setVez] = useState(0), [salto, setSalto] = useState(false)

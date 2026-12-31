@@ -1,9 +1,9 @@
--- EL ROBO DE PIÑITAS (Miguel, 29-dic): 200 a cada uno el día 1 y 100 más los días 2, 3 y 4, para «lo de la lona».
--- A nadie se le deja con menos de 50 libres: quien tenga menos, pierde menos (o nada). Lo que esté apostado o en una mesa no se toca.
+-- EL ROBO DE PIÑITAS (Miguel, 29-dic; cifras del 31-dic): 200 a cada uno los días 1, 2, 3 y 4, para «lo de la lona».
+-- Quien no tenga 200 libres se queda a 0, nunca en negativo. Lo que esté apostado o en una mesa no se toca.
 -- Cada robo es una fila 'regalo' NEGATIVA de casino_mov con detail.robo, que tp_pinitas y tp_saldo ya suman. No toca partidas, puntos ni mensajes.
 --
 -- Aplicar este archivo no quita nada. Se arma con la clave (se pueden cambiar horas y cifras hasta que llegue cada una) y el reloj:
---   insert into app_config values ('robo', '[{"at":"2027-01-01T13:00:00+01:00","n":200},{"at":"2027-01-02T13:00:00+01:00","n":100},{"at":"2027-01-03T13:00:00+01:00","n":100},{"at":"2027-01-04T13:00:00+01:00","n":100}]');
+--   insert into app_config values ('robo', '[{"at":"2027-01-01T13:00:00+01:00","n":200},{"at":"2027-01-02T13:00:00+01:00","n":200},{"at":"2027-01-03T13:00:00+01:00","n":200},{"at":"2027-01-04T13:00:00+01:00","n":200}]');
 --   select cron.schedule('tp-robo', '*/5 * 1-4 1 *', 'select tp_robo()');
 -- Pararlo: select cron.unschedule('tp-robo');  Esconderlo en la app: borrar la clave robo.
 -- Devolverlo todo: insert into casino_mov(player_id, what, amount, detail) select player_id, 'regalo', -sum(amount), '{"robo_vuelta":1}' from casino_mov where what = 'regalo' and detail ? 'robo' group by 1 having sum(amount) < 0;
@@ -22,7 +22,7 @@ begin
         -- el mismo cerrojo que el resto del casino. Sin esperar: si esa persona está jugando justo ahora, se prueba otra vez enseguida, o a los 5 minutos
         if not pg_try_advisory_xact_lock(724018, p.id) then faltan := true; continue; end if;
         s := tp_saldo(p.id);
-        quita := greatest(0, least(g.n, s - 50));
+        quita := greatest(0, least(g.n, s));
         insert into casino_mov(player_id, what, amount, detail) values (p.id, 'regalo', -quita, jsonb_build_object('robo', g.i, 'antes', s)) on conflict do nothing;
         hechos := hechos + 1;
       end loop;

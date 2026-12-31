@@ -35,7 +35,7 @@ export default function Poker({ A, me, d, reload, mesa, onMesa }) {
   const [monto, setMonto] = useState(50)
   const [busy, setBusy] = useState(false)
   const load = useCallback(() => A.poker(0).then((t) => { setMesas(t.mesas); setSaldo(t.saldo) }).catch(() => {}), [A])
-  useEffect(() => { if (en) return; load(); const i = setInterval(() => document.visibilityState === 'visible' && load(), 4000); return () => clearInterval(i) }, [en, load])
+  useEffect(() => { if (en) return; load(); const i = setInterval(() => document.visibilityState === 'visible' && load(), 6000); return () => clearInterval(i) }, [en, load])
   const gran = mesas?.find((m) => m.tope) || mesas?.find((m) => m.cap > 8 && !m.bloqueada)
   const mia = mesas?.find((m) => m.gente.includes(me.id)), elegida = mesas?.find((m) => m.id === sit), desde = elegida?.desde || 20, max = Math.min(elegida?.hasta || 200, saldo), bet = Math.min(Math.max(monto, desde), max)
   // Si se viene del aviso de una mesa, se va derecho a ella, con las fichas ya a la vista
@@ -78,7 +78,7 @@ export default function Poker({ A, me, d, reload, mesa, onMesa }) {
         <Elfos A={A} me={me} d={d} reload={reload} saldo={saldo} alSalir={load} ya={mesa === 'elfos'} />
       </div>
       {A.pokerMarca && <Marca A={A} me={me} d={d} en={en} />}
-      <Chuleta gran={gran} />
+      <Chuleta gran={gran} vota={mesas?.find((m) => m.vota)?.vota} />
       {en && <Mesa A={A} me={me} d={d} id={en} reload={reload} onClose={() => { setEn(null); reload() }} />}
     </>
   )
@@ -158,7 +158,7 @@ function Marca({ A, me, d, en }) {
   )
 }
 
-const Chuleta = ({ gran }) => (
+const Chuleta = ({ gran, vota }) => (
   <>
     <div className="panel rules">
       <h3>¿Cómo se juega?</h3>
@@ -168,6 +168,7 @@ const Chuleta = ({ gran }) => (
       <p>Antes de que te toque puedes dejar tu jugada hecha. Vale solo para ese turno, y se borra si alguien sube o sale otra carta.</p>
       <p>Si estás aprendiendo, empieza por la Mesa L: no hay reloj y te dice qué haría un buen jugador.</p>
       {gran && <p>En la {gran.name} son {gran.secs} segundos por turno y te levantas a la tercera.{gran.tope && ` Las ciegas empiezan bajas y van subiendo mientras se juega, hasta ${gran.tope[0]} y ${gran.tope[1]}.`}</p>}
+      {vota && <p>Cada {vota > 1 ? `${vota} manos` : 'mano'}, la mesa vota si sube la ciega. Hace falta más de la mitad, y puede subir dos veces como mucho.</p>}
       <p>Al acabar una mano puedes enseñar tus cartas, por si has colado un farol.</p>
       <p>Con 💬 puedes hablar, poner caras y pegar gritos: si alguien aúlla, súmate a la manada. Y si tocas a alguien de la mesa, le puedes tirar algo o decirle algo.</p>
     </div>
@@ -287,6 +288,19 @@ export function MiReloj({ left, de }) {
   return <><div className="pk-barra" aria-hidden="true"><i style={{ animationDuration: `${de}s`, animationDelay: `${desde.left - de}s` }} /></div>{s > 0 && s <= 6 && <b key={s} className="pk-cuenta" aria-hidden="true">{s}</b>}</>
 }
 
+// Cada pocas manos, la mesa decide si sube la ciega. Dura dos manos; mientras me toca jugar, se aparta
+function Votar({ v, vota }) {
+  const [mio, setMio] = useState(v.mio), faltan = Math.floor(v.de / 2) + 1 - v.si
+  useEffect(() => { setMio(v.mio) }, [v.mio])
+  return (
+    <div className="pk-votar" role="group" aria-label="Votación de la ciega">
+      <b>¿Ciega a {v.sb} y {v.bb}?</b>
+      {vota && <span>{[[true, 'Sí'], [false, 'No']].map(([si, txt]) => <button key={txt} className={mio === si ? 'on' : ''} aria-pressed={mio === si} onClick={() => { setMio(si); vota(si) }}>{txt}</button>)}</span>}
+      <small>{faltan > 0 ? `${v.si} a favor, ${faltan === 1 ? 'falta 1' : `faltan ${faltan}`}` : 'Sube en la próxima mano'}</small>
+    </div>
+  )
+}
+
 // El tapete de la mesa. Quien se ha comprado el suyo lo ve siempre, y los demás cuando reparte
 export function Tapete({ de, siempre, gran, noche }) {
   const suyo = useLook(de)?.tapete || siempre
@@ -300,6 +314,7 @@ function cadaCuanto(t, id) {
   if (t.libre) return 350 // contra los elfos no se pregunta a nadie: las fotos ya están en el móvil
   const yo = t.seats.find((s) => s.id === id), grande = t.cap > 8
   if (!yo) return grande ? 3000 : 2200
+  if (t.stage === 'wait') return 2500 // esperando a que se siente alguien
   if (!grande) return 1300
   const sig = t.seats.filter((s) => s.status === 'in' && s.seat !== t.turn).sort((a, b) => ((a.seat - t.turn + 99) % 100) - ((b.seat - t.turn + 99) % 100))[0]
   return t.turn && sig === yo ? 1200 : 2000
@@ -471,6 +486,7 @@ function Mesa({ A, me, d, id, reload, onClose }) {
         {yo?.say && <div className="pk-dice yo">{yo.say}</div>}
         {coro && <button className="pk-sumate" disabled={busy} onClick={() => di(coro)}><img src={GRITOS[coro].src} alt="" />{GRITOS[coro].n} Yo también</button>}
         {toca && <div key={`${t.hand}${t.stage}${t.cur}`} className="pk-tetoca" aria-live="assertive"><b>¡Te toca!</b><small>{!pide ? 'Puedes pasar gratis' : pide === yo.stack ? 'Seguir cuesta todo lo que tienes' : `Seguir cuesta ${pide}`}</small></div>}
+        {t.voto && !toca && !coro && <Votar v={t.voto} vota={yo && !yo.leaving && (yo.stack > 0 || viva(yo)) && A.pokerVota ? (si) => { sfx.tap(); A.pokerVota(si).then(pull).catch((e) => { notify(e.message); pull() }) } : null} />}
         <div ref={capa} className="pk-fx" aria-hidden="true" />
       </div>
 

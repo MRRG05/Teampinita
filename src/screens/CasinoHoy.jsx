@@ -4,26 +4,26 @@ import { BROMA, contestados, corto, marcar, meRetan, quien, vistos } from '../ca
 import { Avatar } from '../caras'
 import { setLooks } from '../looks'
 import { PINITA } from '../tiendaArt'
-import { fmtLeft } from '../util'
+import { fmtEse, fmtLeft } from '../util'
 import './casino.css'
 
 export const Pin = ({ n, sign = false }) => <span className="pin-n"><img src={PINITA} alt="" draggable={false} />{sign && n > 0 ? '+' : ''}{n.toLocaleString('es-ES')}</span>
 
 // Estado del casino para toda la app. Si no está encendido (o el servidor aún no lo conoce), se queda en null y no sale nada.
-export function useCasino(A, key) {
+export function useCasino(A, key, dentro) {
   const [data, setData] = useState(null)
-  const load = useCallback((edad) => (A ? Promise.all([A.casino(edad), A.quien(edad).catch(() => null), A.ajedrez ? A.ajedrez(edad).catch(() => null) : null]).then(([d, q, aj]) => {
+  const load = useCallback((edad) => (A ? Promise.all([A.casino(edad), A.quien(Math.max(edad || 0, 60000)).catch(() => null), A.ajedrez ? A.ajedrez(Math.max(edad || 0, 20000)).catch(() => null) : null]).then(([d, q, aj]) => {
     const on = d?.on ? { ...d, quien: q, ajedrez: aj?.on ? aj : null, offset: new Date(d.now) - Date.now() } : null
     setLooks(on?.looks); setData(on); return on
   }).catch(() => null) : Promise.resolve(null)), [A])
   useEffect(() => { setData(null); setLooks(null) }, [A])
   useEffect(() => {
-    const go = () => document.visibilityState === 'visible' && load(20000) // al ir de pestaña en pestaña no hace falta preguntar cada vez
+    const go = () => document.visibilityState === 'visible' && load(dentro ? 20000 : 60000) // al ir de pestaña en pestaña no hace falta preguntar cada vez
     go()
-    const i = setInterval(go, 45000)
+    const i = setInterval(go, dentro ? 90000 : 180000) // fuera del casino solo hace falta para el puntito y los gorros
     document.addEventListener('visibilitychange', go)
     return () => { clearInterval(i); document.removeEventListener('visibilitychange', go) }
-  }, [load, key])
+  }, [load, key, dentro])
   return [data, load]
 }
 
@@ -52,7 +52,7 @@ export function CasinoHoy({ d, me, onOpen }) {
         : d.rasca > 0 && d.yo.saldo < 20 ? ['🎟️', '¿Sin blanca? Rasca gratis', d.rasca === 1 ? 'Te queda 1 boleto' : `Te quedan ${d.rasca} boletos`]
         : d.poker?.length ? ['🃏', d.poker.includes(me.id) ? 'Tienes sitio en la mesa de póker' : d.poker.length > 1 ? `Hay ${d.poker.length} jugando al póker` : `${corto(quien(d, d.poker[0]).name)} espera en la mesa de póker`, 'Entra y siéntate']
           : left > 0 ? ['🎰', n ? `Llevas ${n} ${n === 1 ? 'apuesta' : 'apuestas'} para el próximo día` : '¿Quién gana el próximo día? Apuesta', `La mesa cierra en ${fmtLeft(left)}`]
-          : vivas ? ['🤞', `Tienes ${vivas} ${vivas === 1 ? 'apuesta en juego' : 'apuestas en juego'}`, 'Se pagan esta noche'] : ['🎰', 'Casino Piñita', 'Ruleta, retos y tienda']
+          : vivas ? ['🤞', `Tienes ${vivas} ${vivas === 1 ? 'apuesta en juego' : 'apuestas en juego'}`, `Se pagan el ${fmtEse(d.mesas.find((x) => !x.done).day)}`] : ['🎰', 'Casino Piñita', 'Ruleta, retos y tienda']
   return (
     <button className="panel cs-hoy" onClick={onOpen}>
       <i>{say[0]}</i><span><b>{say[1]}</b><small>{say[2]}</small>{d.bote && <em className="bo-hoy">🔥 Bote de la ruleta: {d.bote.hay.toLocaleString('es-ES')}{d.bote.hay < d.bote.minimo ? ` de ${d.bote.minimo.toLocaleString('es-ES')}` : ' y puede saltar'}</em>}</span><Pin n={d.yo.saldo} />
