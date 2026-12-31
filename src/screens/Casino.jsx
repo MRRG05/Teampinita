@@ -7,7 +7,7 @@ import { perezoso } from '../perezoso'
 import { sfx } from '../games/sfx'
 import { Titulo } from '../games/portada'
 import { acabadas, meToca, retosAj } from '../ajedrez'
-import { APUESTAS, TIENDA, cobra, contestados, corto, cuotaDuelo, decir, fmtCuota, marcar, meRetan, quien, vistos } from '../casino'
+import { APUESTAS, GANAR_MAS, TIENDA, cobra, contestados, corto, cuotaDuelo, decir, fmtCuota, marcar, meRetan, quien, vistos } from '../casino'
 import { ask, notify, useOcupado } from '../ui'
 import { robado } from '../robo'
 import { fmtEse, fmtLeft, fmtMsgTime, fmtShort, fmtTime } from '../util'
@@ -316,7 +316,7 @@ function Ricos({ A, me, d, go }) {
       <div className="panel">
         <h3>De dónde salen tus piñitas</h3>
         <table className="cs-cuentas"><tbody>{rows.map(([l, n]) => <tr key={l}><td>{l}</td><td className={n < 0 ? 'dn' : ''}>{n > 0 ? '+' : ''}{n}</td></tr>)}<tr className="sum"><td>Tienes</td><td>{y.saldo}</td></tr></tbody></table>
-        <p className="hint">Si te arruinas, rasca tus boletos gratis o espera a la paga de mañana.{d.extra && ' Usando la app se ganan más rascas y tiradas.'} Jugar los juegos del día también da piñitas, ganes o pierdas. Y en el Salón, volver a jugar a los de otros días da hasta 300 más.{d.quien && ' Votar en «¿Quién es más probable que…?», 5.'}</p>
+        <p className="hint">Si te arruinas, rasca tus boletos gratis o espera a la paga de mañana.{d.extra && ' Usando la app se ganan más rascas y tiradas.'} {Date.now() < GANAR_MAS ? 'Jugar los juegos del día también da piñitas, ganes o pierdas.' : 'Cada juego del día da 50, ganes o pierdas.'} Y en el Salón, volver a jugar a los de otros días da hasta 300 más.{d.quien && ' Votar en «¿Quién es más probable que…?», 5.'}</p>
       </div>
       {d.bromas.length > 0 && <div className="panel"><h3>🤡 Últimas fechorías</h3>{d.bromas.map((b) => <p key={b.id} className="cs-fech"><b>{corto(quien(d, b.de).name)}</b> a <b>{corto(quien(d, b.a).name)}</b>: {TIENDA.broma.items[b.item].toLowerCase()} <small>{fmtMsgTime(b.at)}</small></p>)}</div>}
     </>
