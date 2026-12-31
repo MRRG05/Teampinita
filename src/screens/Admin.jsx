@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { GAMES } from '../games'
 import { fmtDay } from '../util'
 import { ask, notify } from '../ui'
+import PremiosAdmin from './PremiosAdmin'
 
 export default function Admin({ A }) {
   const [o, setO] = useState(null)
@@ -24,6 +25,8 @@ export default function Admin({ A }) {
         </tbody></table>
         {!(o.today_results || []).some(r => r.best != null || r.best2 != null || r.answered) && <p className="hint">Nadie ha jugado aún hoy.</p>}
       </div>
+
+      <PremiosAdmin A={A} />
 
       <Attempts A={A} o={o} load={load} />
 

@@ -199,7 +199,18 @@ const LUJOSA = {
   diamantes: { n: 'Traje de diamantes', c: '#8fd0f7', i: (t) => FACETAS(t) + P('M49 68 L60 94 L71 68Z', '#fff', 'opacity=".7"') + espejo(P('M-10 68 L-15 82 L-10 87 L0 114 L-3 114 L-19 90 L-20 74Z', oscuro(t.c, 0.78)) + L('M-20 74 L-19 90 L-3 114', '#fff', 1)),
     e: (t) => [[43.500, 74, 3.600], [76.500, 74, 3.600], [48.500, 79.500, 4.300], [71.500, 79.500, 4.300], [60, 87, 8.500]].map(([x, y, q]) => P(`M${x - q} ${y - q * 0.3} L${x - q * 0.55} ${y - q * 0.9} H${x + q * 0.55} L${x + q} ${y - q * 0.3} L${x} ${y + q * 1.1}Z`, '#f2fbff', `stroke="${oscuro(t.c, 0.55)}" stroke-width="1.200" stroke-linejoin="round"`) + P(`M${x - q} ${y - q * 0.3} H${x - q * 0.4} L${x} ${y + q * 1.1}Z M${x + q * 0.4} ${y - q * 0.3} H${x + q} L${x} ${y + q * 1.1}Z`, claro(t.c, 0.1)) + L(`M${x - q * 0.8} ${y - q * 0.3} H${x + q * 0.8}`, '#fff', 0.8)).join('') + destellos([57, 83, 7], [30, 86, 7], [90, 90, 7.5], [38, 103, 5.5], [82, 106, 6], [97, 104, 5], [25, 102, 5]) },
 }
-Object.assign(ROPA, LUJOSA)
+// ---------- colección 2027 ----------
+const ANYO = {
+  campanadas: { n: 'Capa de las campanadas', c: '#1d1a24', b: (t) => P('M36 70 Q12 78 3 112 H117 Q108 78 84 70Z', oscuro(t.c, 0.1), BORDE) + espejo(P('M-24 74 Q-42 84 -47 112 H-33 Q-34 90 -20 78Z', '#c4122e')),
+    i: (t) => P('M46 68 L60 114 L74 68Z', '#fffdf6') + '<circle cx="60" cy="91" r="1.600" fill="#23202b"/><circle cx="60" cy="98" r="1.600" fill="#23202b"/><circle cx="60" cy="105" r="1.600" fill="#23202b"/>' + espejo(P('M-13 68 L-19 84 L-13 88 L-5 114 H-40 V68Z', t.f) + P('M-13 68 L-20 84 L-13.500 88 L-5 114 H-10 L-20 92 L-27 82 L-21 68Z', '#c4122e')),
+    e: (t) => espejo(P('M-8 77 Q-15 74 -16 67 Q-30 68 -39 77 Q-34 88 -20 89 Q-13 85 -8 77Z', t.f, BORDE) + L('M-11 78 Q-22 85 -35 78', '#c4122e', 2.4)) + P('M60 79.500 L50 74 V86Z M60 79.500 L70 74 V86Z', '#17151c', BORDE) + '<rect x="57" y="76.500" width="6" height="6.500" rx="2" fill="#17151c"/>' + L('M40 90 Q60 101 80 90', '#8a5a00', 3.6) + L('M40 90 Q60 101 80 90', '#ffcf45', 2, 'stroke-dasharray="2.400 2"') + [40, 80].map((x) => `<circle cx="${x}" cy="89" r="4.600" fill="#ffcf45" stroke="#8a5a00" stroke-width="1.300"/><path d="M${x} 86.500 V89 L${x + 1.700} 90" stroke="#5a3300" stroke-width="1.100" fill="none"/>`).join('') + destellos([37, 86, 4.500], [83, 92, 4.500], [22, 98, 4]) },
+  discoteca: { n: 'Bola de discoteca', c: '#aeb9d6', i: (t) => N(9, (f) => N(17, (i) => { const x = 60 + (i - 8) * (4.200 + f * 0.330), k = Math.floor(Math.abs(Math.sin(i * 12.9 + f * 78.2) * 4375.5)); return `<rect x="${(x - 2).toFixed(1)}" y="${70 + f * 4.900}" width="${(3.700 + f * 0.330).toFixed(1)}" height="4.300" rx=".6" fill="${k % 11 === 0 ? '#ff7ac0' : k % 13 === 0 ? '#5fe0ff' : k % 17 === 0 ? '#ffe06a' : [claro(t.c, 0.85), claro(t.c, 0.4), t.c, oscuro(t.c, 0.22), oscuro(t.c, 0.4), claro(t.c, 0.6)][k % 6]}"/>` })) + P('M22 112 Q20 74 60 70 Q34 84 34 112Z', '#0d0f2a', 'opacity=".22"'),
+    e: (t) => L('M44 73 Q60 86 76 73', oscuro(t.c, 0.6), 5.400) + L('M44 73 Q60 86 76 73', '#fff', 3, 'stroke-dasharray=".1 4.200"') + destellos([36, 86, 8], [80, 82, 7], [60, 97, 8.500], [90, 102, 7], [30, 105, 6], [72, 108, 5]) },
+  uvas: { n: 'Racimo de uvas', c: '#a3cb3f', b: (t) => N(9, (i) => { const x = 18 + i * 10.500, y = 106 - 22 * Math.sin((Math.PI * i) / 8); return `<circle cx="${x}" cy="${y.toFixed(1)}" r="9.500" fill="${t.f}" stroke="${oscuro(t.c, 0.45)}" stroke-width="1.500"/>` }),
+    i: () => P('M0 60 H120 V120 H0Z', '#4f7a14', 'opacity=".55"'),
+    e: (t) => N(4, (f) => N([5, 6, 7, 8][f], (i) => { const n = [5, 6, 7, 8][f], x = 60 + (i - (n - 1) / 2) * 11.200, y = 79 + f * 9.300; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7.200" fill="${t.f}" stroke="${oscuro(t.c, 0.45)}" stroke-width="1.400"/><ellipse cx="${(x - 2.300).toFixed(1)}" cy="${(y - 2.900).toFixed(1)}" rx="2.200" ry="1.300" transform="rotate(-35 ${(x - 2.300).toFixed(1)} ${(y - 2.900).toFixed(1)})" fill="#fff" opacity=".85"/>` })) + P('M60 73 Q48 66 38 71 Q41 74 39 79 Q46 77 49 82 Q56 80 60 73Z M60 73 Q72 66 82 71 Q79 74 81 79 Q74 77 71 82 Q64 80 60 73Z', '#3fa653', 'stroke="#1b5c2b" stroke-width="1.400" stroke-linejoin="round"') + L('M58 73 Q50 71 43 74 M62 73 Q70 71 77 74', '#1b5c2b', 1) },
+}
+Object.assign(ROPA, LUJOSA, ANYO)
 
 // ---------- cada uno, de serie ----------
 const GENTE = {
@@ -236,6 +247,7 @@ export const cambiado = (look) => !!look && Object.keys(HUECOS).some((h) => look
 // Lo que lleva alguien de serie en un hueco: quitárselo ('nada') solo tiene sentido si lleva algo
 export const deSerie = (key, hueco) => GENTE[key]?.[hueco]
 export const esLujo = (id) => !!id && id.startsWith('ropa-') && id.slice(5) in LUJOSA
+export const esAnyo = (id) => !!id && id.startsWith('ropa-') && id.slice(5) in ANYO
 export const llevaComp = (key, look) => { const k = piezaDe(look?.comp)?.k || GENTE[key]?.comp; return !!k && k !== 'nada' }
 
 const cache = new Map()

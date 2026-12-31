@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { TIENDA } from '../casino'
+import { TIENDA, enVenta } from '../casino'
 import { sfx } from '../games/sfx'
 import { useLook } from '../looks'
 import { cartaSrc, dorsoSrc, useBaraja } from '../poker'
@@ -31,7 +31,7 @@ export function BotonBaraja({ A, me, d, reload, mesa }) {
     <button className="pk-baraja" aria-label="Elegir baraja" onClick={() => { sfx.tap(); setAbre(true) }}><Abanico b={puesta} cartas={[null, 12]} mesa={mesa} /></button>
     {abre && createPortal(<div className="modal-bg" onClick={() => setAbre(false)}><div className="modal pk-barajas" onClick={(e) => e.stopPropagation()}>
       <h3>¿Con qué baraja juegas?</h3><p>Solo cambia lo que ves tú.</p>
-      <div>{[[null, 'La de la mesa'], ...Object.entries(items).filter(([k]) => d.items[k] != null).sort((a, b) => d.items[a[0]] - d.items[b[0]])].map(([k, n]) => (
+      <div>{[[null, 'La de la mesa'], ...Object.entries(items).filter(([k]) => d.items[k] != null && (enVenta(k) || d.tengo.includes(k))).sort((a, b) => d.items[a[0]] - d.items[b[0]])].map(([k, n]) => (
         <button key={n} className={k === puesta ? 'on' : ''} aria-pressed={k === puesta} disabled={busy} onClick={() => elige(k)}><Abanico b={k} mesa={mesa} /><b>{n}</b>{k === puesta ? <em className="on">En uso</em> : !k || d.tengo.includes(k) ? <em>{k ? 'Tuya' : 'Gratis'}</em> : <Pin n={d.items[k]} />}</button>))}</div>
       <button className="btn primary big" onClick={() => setAbre(false)}>Volver a la mesa</button>
     </div></div>, document.body)}

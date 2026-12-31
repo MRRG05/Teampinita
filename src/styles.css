@@ -98,16 +98,6 @@ main { padding: 0 12px; }
 
 /* juegos */
 .playing { position: fixed; inset: 0; z-index: 50; background: radial-gradient(circle at 50% 20%, #1f6b45, #0d3321); color: #fff; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); touch-action: none; user-select: none; -webkit-user-select: none; }
-.dm-bar { display: flex; align-items: center; gap: 6px; }
-.playing-bar.dm-bar { padding: 3px 6px; font-size: 13px; }
-.dm-bar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dm-bar button { border: 0; border-radius: 9px; height: 32px; min-width: 40px; padding: 0 10px; background: rgba(255,255,255,.18); color: #fff; font-weight: 700; font-size: 13px; }
-.dm-bar button:disabled { opacity: .35; }
-.dm-menu { padding-top: calc(16px + env(safe-area-inset-top)); }
-.dm-menu h1 { font-size: 26px; margin: 0; }
-.dm-partes { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 12px 0; }
-.dm-partes .btn { color: var(--ink); padding: 8px 10px; min-height: 58px; font-size: 14.5px; line-height: 1.2; }
-.dm-partes small { margin-right: 6px; opacity: .55; }
 .playing-bar { text-align: center; padding: 8px; font-weight: 700; background: rgba(0,0,0,.25); font-size: 14px; }
 .dm-bar { display: flex; align-items: center; gap: 6px; }
 .playing-bar.dm-bar { padding: 3px 6px; font-size: 13px; }
@@ -415,6 +405,9 @@ button.hist-head { width: 100%; gap: 10px; padding: 0; border: 0; background: no
 /* ===== Bombero (renos y fuego) ===== */
 .bb-wrap { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; background: #0b1433; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .bb-canvas { flex: 1; width: 100%; min-height: 0; touch-action: none; display: block; }
+/* cortar jamón: la guirnalda del bar pasa por detrás del marcador */
+.jm-wrap .hud2-row .pill:not(.gold):not(.hot) { background: rgba(34,10,12,.8); color: #fff; }
+.jm-wrap .hud2-row .pill.gold { box-shadow: 0 0 0 2px rgba(34,10,12,.5); }
 .bb-tool { position: absolute; z-index: 3; bottom: 8px; width: calc(50% - 66px); height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 20px; border: 3px solid rgba(255,255,255,.55); background: linear-gradient(#53618f, #3a4570); color: #fff; font-weight: 800; box-shadow: 0 5px 0 #262e50, 0 9px 14px rgba(20,25,60,.35); touch-action: none; -webkit-tap-highlight-color: transparent; }
 .bb-tool.hand { left: 8px; }
 .bb-tool.hose { right: 8px; }
@@ -801,12 +794,21 @@ button.hist-head { width: 100%; gap: 10px; padding: 0; border: 0; background: no
 /* ===== Persigue la plaza (mando táctil) ===== */
 .pz-hud { position: absolute; top: 0; left: 0; right: 0; z-index: 3; padding: 8px 10px 0; pointer-events: none; }
 .pz-hud .pill.mute { pointer-events: auto; }
+/* escenas de cine: fuera la barra de arriba, que tapa la película */
+.pz-hud.cine { visibility: hidden; }
+.pz-saltar { position: absolute; top: 10px; right: 10px; z-index: 5; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.55); color: #fff; border-radius: 99px; padding: 9px 15px; font: 700 14px system-ui; }
+.pz-toca { position: absolute; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0; text-align: center; color: rgba(255,255,255,.6); font: 600 13px system-ui; pointer-events: none; }
 .pz-canvas { flex: 1; width: 100%; min-height: 0; touch-action: none; display: block; }
 .pz-wrap { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; background: #0b1433; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .pz-pad { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 12px calc(10px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
 .pz-dir { display: flex; gap: 10px; }
 .pz-pad button { pointer-events: auto; touch-action: none; width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); background: rgba(10,16,48,.55); color: #fff; font: 800 24px system-ui; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
 .pz-pad button:active { background: rgba(255,224,102,.85); color: #2a1a00; }
+.pz-act { display: flex; gap: 10px; align-items: flex-end; }
+.pz-pad .pz-throw { width: 64px; height: 64px; font-size: 28px; border-color: #7dffb0; background: rgba(40,140,90,.6); animation: pzPulse 1.2s ease-in-out infinite; }
+@keyframes pzPulse { 50% { transform: scale(1.08); } }
+.phase-banner.pz-boss { color: #ffdde2; text-shadow: 0 3px 0 #7a1024, 0 5px 0 rgba(0,0,0,.45); }
+.phase-banner.pz-boss small { color: #ff4d6d; }
 .pz-pad .pz-jump { width: 78px; height: 78px; font-size: 30px; border-color: #ffe066; background: rgba(255,90,110,.55); }
 @media (max-height: 560px) { .pz-pad button { width: 54px; height: 54px; font-size: 20px; } .pz-pad .pz-jump { width: 64px; height: 64px; } }
 .phase-banner.eq-boss { color: #ffdde2; text-shadow: 0 0 18px rgba(255,60,90,.9), 0 4px 0 rgba(0,0,0,.5); }
@@ -971,6 +973,42 @@ button.hist-head { width: 100%; gap: 10px; padding: 0; border: 0; background: no
 .tv-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .tv-opts .btn.opt { padding: 9px 6px; font-size: 14px; }
 .tv-mini { opacity: .75; font-size: 11px; }
+/* Trivial con reloj (estilo Pasapalabra) */
+.tvr-fila { display: flex; gap: 6px; }
+.tvr-fila ~ .btn { width: 100%; margin-top: 8px; }
+.tvr-q { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 4px; border-radius: 12px; background: #f6ecdd; font-size: 12px; font-weight: 600; text-align: center; }
+.tvr-q b { font-size: 18px; }
+.tvr-q.ok { background: #e8f7ee; }
+.tvr-q.tarde { background: #fbe4e1; }
+.playing.tvr { background: radial-gradient(circle at 50% 18%, #2b56b8, #101f52 72%); }
+.tvr-juego, .tvr-centro { flex: 1; min-height: 0; width: 100%; max-width: 480px; margin: 0 auto; padding: 12px 16px 16px; display: flex; flex-direction: column; overflow-y: auto; touch-action: pan-y; }
+.tvr-centro { align-items: center; justify-content: center; text-align: center; gap: 10px; }
+.tvr-centro p { margin: 0 0 8px; max-width: 34ch; line-height: 1.45; }
+.tvr-luego { background: none; border: 0; color: #fff; text-decoration: underline; padding: 12px; font-weight: 600; }
+.rosco { position: relative; flex: none; width: 148px; height: 148px; margin: 0 auto; }
+.rosco svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.rosco circle { fill: rgba(0,0,0,.22); stroke: rgba(255,255,255,.16); stroke-width: 9; }
+.rosco circle + circle { fill: none; stroke: var(--gold); stroke-linecap: round; transition: stroke-dashoffset .1s linear; }
+.rosco strong { position: absolute; inset: 0; display: grid; place-items: center; font-size: 46px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.rosco.prisa circle + circle { stroke: #ff6b57; }
+.rosco.prisa strong { color: #ffb4a8; animation: tvr-late 1s infinite; }
+@keyframes tvr-late { 30% { transform: scale(1.12); } }
+.rosco span { position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px; border-radius: 50%; display: grid; place-items: center; background: #3f7bea; border: 3px solid #fff; color: #fff; font-weight: 900; font-size: 17px; transition: background .2s; }
+.rosco span.ya { background: var(--green-l); }
+.rosco span.pasa { background: #e08a1e; }
+.rosco span.no { background: #c8453a; }
+.rosco span.aqui { box-shadow: 0 0 0 5px rgba(255,255,255,.35); }
+.tvr-anuncio { margin: 26px 0 34px; color: #fff; }
+.tvr-anuncio .rosco { transform: scale(1.25); }
+.tvr-carta { animation: tvr-entra .22s ease-out; }
+@keyframes tvr-entra { from { opacity: 0; transform: translateX(28px); } }
+.tvr-texto { font-size: 19px; font-weight: 800; line-height: 1.28; margin: 12px 0; text-align: center; text-wrap: balance; }
+.tvr-ops { display: grid; gap: 8px; }
+.tvr-ops button { min-height: 50px; padding: 9px 16px; border: 0; border-radius: 15px; background: var(--card); color: var(--ink); font-size: 16px; font-weight: 700; text-align: left; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+.tvr-ops button:active { background: var(--gold); }
+.tvr-pasa { width: 100%; min-height: 52px; margin-top: 14px; border: 0; border-radius: 99px; background: #e08a1e; color: #2a1a12; font-size: 18px; font-weight: 900; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+.tvr-pie { margin: 14px 0 0; text-align: center; font-size: 14px; opacity: .85; }
+@media (prefers-reduced-motion: reduce) { .tvr-carta, .rosco.prisa strong { animation: none; } }
 
 /* Revisión general: puntos en pestañas, resumen de hoy, bienvenida, intentos en Admin */
 .tabs button span { position: relative; }
@@ -1075,12 +1113,17 @@ button.hist-head { width: 100%; gap: 10px; padding: 0; border: 0; background: no
 .lb-legend { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; } .lb-legend span { display: flex; align-items: center; background: #fff; border-radius: 12px; padding: 3px 5px; } .lb-legend img { width: 26px; height: 26px; } .lb-legend i { font-style: normal; color: #3a2a4a; font-size: 11px; }
 @media (max-height: 600px) { .lb-win { width: 66px; } .lb-visitor { width: 70px; } .lb-tool img { width: 30px; } .lb-legend { gap: 5px; } .lb-legend img { width: 22px; height: 22px; } .lb-morning { top: 12%; } }
 
-/* accesos de "Hoy": sobre, casino y trofeos en una fila, para que el juego quede cerca */
+/* accesos de "Hoy": casino y trofeos en una fila, para que el juego quede cerca */
 .hoy-extras { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 0 0 12px; }
 .hoy-extras > button { display: flex; flex-direction: column; justify-content: center; gap: 5px; margin: 0; padding: 10px 6px; min-height: 96px; text-align: center; border-radius: 18px; }
 .hoy-extras > button > span { flex: none !important; } .hoy-extras b { font-size: 14px !important; line-height: 1.15; }
-.hoy-extras small, .hoy-extras .ms-card > i, .hoy-extras em { display: none; }
-.hoy-extras .ms-card .ms-sobre { width: 46px; } .hoy-extras .cs-hoy .pin-n { font-size: 16px; }
+.hoy-extras small, .hoy-extras em { display: none; }
+.hoy-extras .cs-hoy .pin-n { font-size: 16px; }
 .hoy-extras > button b { text-align: center; }
 button.todo-item { border: 0; font-family: inherit; color: inherit; cursor: pointer; }
 .sin-atras { position: absolute; top: calc(env(safe-area-inset-top) + 40px); left: 50%; transform: translateX(-50%); z-index: 60; padding: 8px 14px; border-radius: 999px; background: rgba(20,10,30,.88); color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; pointer-events: none; }
+/* lo de la lona, en «Hoy» (src/robo.jsx) */
+.panel.robo-hoy { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 16px; border: 0; text-align: left; color: #fff; background: linear-gradient(120deg, #2a2440, #0d0c1c); box-shadow: inset 0 0 0 2px #7d8d66, var(--shadow); }
+.robo-hoy > img { width: 74px; height: 74px; flex: none; transform-origin: 50% 100%; animation: roboResp 2.6s ease-in-out infinite alternate; } @keyframes roboResp { to { transform: scale(1.04, .95); } }
+.robo-hoy span:not(.pin-n) { min-width: 0; } .robo-hoy b { display: block; font: 400 17px/1.2 'Lilita', system-ui; } .robo-hoy .pin-n { font-size: 27px; color: #ffe27a; } .robo-hoy small { display: block; font-size: 14px; color: #d3cfe2; }
+@media (prefers-reduced-motion: reduce) { .robo-hoy > img { animation: none; } }
