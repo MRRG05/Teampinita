@@ -6,6 +6,7 @@ import { capas } from '../muneco'
 import { MALO } from '../tiendaArt'
 import { slab } from './slab'
 import { K, corona, pluma } from './trazos'
+import { G, ORO, cinta, palo, rayos } from './retablo'
 
 const TINTA = ['#1b2140', '#d3142c'], FONDO = [['#5f8dea', '#7ba4f3'], ['#ff7f8d', '#ff9ca7'], ['#43b47c', '#62c794'], ['#ffb13b', '#ffc664']], ACENTO = ['#2f5fc4', '#c4122e', '#1b7a4a', '#c8641a']
 // Por carta: número (9 J, 10 Q, 11 K, 12 as) y palo. El nombre es el de la app, para encontrar lo que lleva puesto
@@ -20,12 +21,8 @@ const look = (n) => { const l = todosLooks(), k = Object.keys(l).find((x) => x.s
 // Si alguien se cambia de peinado o de ropa, su carta se vuelve a dibujar (ver cartaSrc)
 export const cambia = (c) => { const q = quien(c); return q?.[0] ? Object.entries(look(q[1])).filter(([, v]) => typeof v === 'string').join() : '' }
 
-const G = 'url(#o)', ORO = '<linearGradient id="o" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".45" stop-color="#f7bd30"/><stop offset="1" stop-color="#b87407"/></linearGradient>'
 const BASE = `<rect x="1.200" y="1.200" width="97.600" height="137.600" rx="12" fill="#fffdf6" stroke="#e3a321" stroke-width="2.400"/>`
-const palo = (p, x, y, s, c, e = '') => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}" ${e}>${PALO[p]}</g>`
 const dentro = (uri) => decodeURIComponent(uri.slice(uri.indexOf(',') + 1)).replace(/^<svg[^>]*>|<\/svg>\s*$/g, '')
-const rayos = (x, y, c) => `<path d="${Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * 6.2832, t = (z) => `${(x + 110 * Math.cos(z)).toFixed(1)} ${(y + 110 * Math.sin(z)).toFixed(1)}`; return `M${x} ${y}L${t(a)}L${t(a + 0.26)}Z` }).join('')}" fill="${c}"/>`
-const cinta = (n, y, c) => `<path d="M8 ${y + 3}L2 ${y + 9.500} 8 ${y + 16}H20V${y + 3}ZM92 ${y + 3}l6 6.500-6 6.500H80V${y + 3}Z" fill="${c}" stroke="${K}" stroke-width="1.500" stroke-linejoin="round"/><path d="M10 ${y}H90V${y + 14}H10Z" fill="${G}" stroke="${K}" stroke-width="1.700" stroke-linejoin="round"/><text x="50" y="${y + 10.700}" text-anchor="middle" font-family="system-ui,-apple-system,Roboto,sans-serif" font-weight="900" font-size="${n.length > 7 ? 10 : 11}" letter-spacing=".4" fill="${K}">${n.toUpperCase()}</text>`
 
 // Retrato: la cabeza del muñeco en 60,40 de un lienzo de 120
 function persona(k, n, r) {

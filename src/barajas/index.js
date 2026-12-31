@@ -11,6 +11,9 @@ import * as espanola from './espanola'
 import * as feria from './feria'
 import * as negra from './negra'
 import * as pixel from './pixel'
+import * as leyenda from './leyenda'
+import * as superpina from './superpina'
+import * as bandolero from './bandolero'
 import { SLAB } from './slab'
 // Los adornos pequeños escalan también el contorno
 const en=(x,y,s,d)=>`<g transform="translate(${x} ${y}) scale(${s})">${d}</g>`
@@ -64,4 +67,5 @@ const suelta=(m)=>[m.carta,m.dorso,m.cambia]
 const tema=(t)=>[(c)=>carta(t,c),()=>dorso(t)],grado=(v)=>[(c)=>royal.carta(v,c),()=>royal.dorso(v)]
 // Con las claves de shop_items: cómo se dibuja cada carta y su dorso y, si la carta puede cambiar, de qué depende
 export const BARAJAS = { 'baraja-elegante': grado(2), 'baraja-retro': tema('ret'), 'baraja-neon': tema('neo'), 'baraja-fiesta': tema('fie'), 'baraja-lujosa': grado(3), 'baraja-barroca': grado(4), 'baraja-nochevieja': suelta(nochevieja),
-  'baraja-pixel': suelta(pixel), 'baraja-espanola': suelta(espanola), 'baraja-negra': suelta(negra), 'baraja-feria': suelta(feria), 'baraja-equipo': suelta(equipo) }
+  'baraja-pixel': suelta(pixel), 'baraja-espanola': suelta(espanola), 'baraja-negra': suelta(negra), 'baraja-feria': suelta(feria), 'baraja-equipo': suelta(equipo),
+  'baraja-leyenda': suelta(leyenda), 'baraja-superpina': suelta(superpina), 'baraja-bandolero': suelta(bandolero) }
