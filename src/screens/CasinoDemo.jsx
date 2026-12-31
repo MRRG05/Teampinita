@@ -3,6 +3,7 @@ import { Avatar } from '../caras'
 import { ANYO, LUJO, TIRADAS, GRATIS, RODILLO, RODILLO_B, TIENDA, acierta, cobra, corto, cuotaDuelo, abreAnyo, enEnsayo, paga, premioTraga } from '../casino'
 import { ajedrezDemo } from '../ajedrezDemo'
 import { blackjackDemo } from '../blackjackDemo'
+import { pinballDemo } from '../pinball/demo'
 import { servidorCarreras } from '../carrerasDemo'
 import { mesaDemo } from '../pokerDemo'
 import { DialogHost, notify } from '../ui'
@@ -131,7 +132,7 @@ function servidor(limpio, vivo) {
   const A = {
     ...poker, ...bjTodo, ...ajedrez,
     casino: async () => get(),
-    bingo: async () => ({ on: false }), carreras: async () => ({ on: false }), futbol: async () => ({ on: false }), ...(vivo ? anexo() : {}),
+    ...pinballDemo({ ME, saldo, mover: (n) => { yo.mesas += n } }), bingo: async () => ({ on: false }), carreras: async () => ({ on: false }), futbol: async () => ({ on: false }), ...(vivo ? anexo() : {}),
     estreno: async (juego) => { if (estrenos.includes(juego)) return 0; estrenos.push(juego); yo.mesas += 50; return 50 },
     quien: async () => structuredClone({ hoy: { day: dia(hoy), q: PREG[(hoy - 1) % PREG.length], closes_at: medianoche(), votos: votos.length + !!miVoto, yo: miVoto }, res: salio }),
     traga: async (stake) => {

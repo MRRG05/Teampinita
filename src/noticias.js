@@ -8,7 +8,7 @@ import { CON_NOMBRE, DON, SUELTAS } from './noticiasVoz'
 export const SECCIONES = { inicio: 'Titulares', juegos: 'Juegos', casino: 'Casino', deportes: 'Deportes', novedades: 'Novedades', fin: 'Cierre' }
 const REGALO = 5 // hasta qué puesto hay regalo
 const EN = { traga: 'en la tragaperras', ruleta: 'en la ruleta', blackjack: 'al blackjack', poker: 'al póker', carreras: 'en las carreras', futbol: 'en el fútbol', bingo: 'en el bingo', apuestas: 'apostando a la liga', retos: 'en los retos', ajedrez: 'al ajedrez' }
-export const MESA = { traga: ['🎰', 'Tragaperras'], ruleta: ['🎡', 'Ruleta'], blackjack: ['♠️', 'Blackjack'], poker: ['🃏', 'Póker'], carreras: ['🏁', 'Carreras'], futbol: ['⚽', 'Fútbol'], bingo: ['🎱', 'Bingo'], apuestas: ['🔮', 'Apuestas'], retos: ['⚔️', 'Retos'], ajedrez: ['♟️', 'Ajedrez'] }
+export const MESA = { traga: ['🎰', 'Tragaperras'], ruleta: ['🎡', 'Ruleta'], blackjack: ['♠️', 'Blackjack'], poker: ['🃏', 'Póker'], carreras: ['🏁', 'Carreras'], futbol: ['⚽', 'Fútbol'], bingo: ['🎱', 'Bingo'], apuestas: ['🔮', 'Apuestas'], retos: ['⚔️', 'Retos'], ajedrez: ['♟️', 'Ajedrez'], pinball: ['🕹️', 'Piñaball'] }
 export const num = (n) => Math.abs(n).toLocaleString('es-ES', { useGrouping: 'always' })
 const reloj = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`)
 const pl = (n, uno, mas) => `${num(n)} ${n === 1 ? uno : mas}`

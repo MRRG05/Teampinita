@@ -39,8 +39,12 @@ const DICE = {
   empujon: [4, 'harto', ['Se había dormido la bola. La he empujado yo.']],
 }
 
+// La partida en marcha se apunta en el móvil: si se corta la app o la conexión, se cobra al volver
+const NOTA = 'tp_pinaball'
+const nota = { lee: () => { try { return JSON.parse(localStorage.getItem(NOTA)) } catch { return null } }, pon: (x) => { try { if (x) localStorage.setItem(NOTA, JSON.stringify(x)); else localStorage.removeItem(NOTA) } catch { /* sin almacenamiento */ } } }
+
 // La máquina a pantalla completa. Juega sola con las reglas de mesa.js y avisa al acabar
-function Maquina({ d, me, stake, alAcabar }) {
+function Maquina({ d, me, stake, id, alAcabar }) {
   const cv = useRef(null), caja = useRef(null), marca = useRef(null), mision = useRef(null), regla = useRef(null), M = useRef(null), parada = useRef(false), dedos = useRef(new Map()), hecho = useRef({ vencidos: 0, misiones: 0, amigos: 0 })
   const [bola, setBola] = useState(1), [dice, setDice] = useState(null), [nivel, setNivel] = useState(0), [pausa, setPausa] = useState(null)
   const gente = d.gente
@@ -50,7 +54,7 @@ function Maquina({ d, me, stake, alAcabar }) {
   useEffect(() => {
     const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches, dicho = {}
     const grupo = gente.slice(0, AMIGOS), pintor = new Pintor(cv.current, grupo.map((p) => ({ idle: faceSrc(p.name) || crupierSrc(), happy: faceSrc(p.name, 'happy') })), quieto)
-    let vivo = true, raf = 0, antes = 0, visto = -1, tier = 0, tm = 0
+    let vivo = true, raf = 0, antes = 0, apuntado = 0, visto = -1, tier = 0, tm = 0
     const yo = grupo.findIndex((p) => p.id === me.id), orden = grupo.map((_, i) => i).filter((i) => i !== yo).sort(() => Math.random() - 0.5)
     const habla = (q) => { const x = DICE[q], ya = performance.now(); if (!x || ya - (dicho[q] ?? -1e9) < x[0] * 1000) return; dicho[q] = ya; clearTimeout(tm); setDice({ t: de(x[2]), c: x[1] }); tm = setTimeout(() => setDice(null), 2300) }
     const cola = []
@@ -81,6 +85,7 @@ function Maquina({ d, me, stake, alAcabar }) {
         if (n > tier) { tier = n; setNivel(n); sfx.star() }
       }
       pintor.pinta(m, dt)
+      if (t - apuntado > 1500) { apuntado = t; nota.pon({ id, de: me.id, n: m.puntos }) }
     }
     pintor.listo().then(() => { if (vivo) { mide(); raf = requestAnimationFrame(vuelta) } })
     musica.stop(0); musiquilla.toca()
@@ -138,11 +143,20 @@ function Final({ r, stake, mejor, saldo, quedan, onOtra, onSalir }) {
   )
 }
 
-export default function Pinball({ A, me, d, reload }) {
-  const [x, setX] = useState(null), [stake, setStake] = useState(20), [juego, setJuego] = useState(null), [fin, setFin] = useState(null)
+export default function Pinball({ A, me, d, reload, ve = null }) {
+  const [x, setX] = useState(ve), [stake, setStake] = useState(20), [juego, setJuego] = useState(null), [fin, setFin] = useState(null)
   const cv = useRef(null)
   const lee = useCallback(() => A.pinball().then(setX).catch((e) => notify(e.message)), [A])
-  useEffect(() => { lee() }, [lee])
+  // Lo que se quedara a medias se cobra al entrar. Repetirlo no cobra dos veces
+  const cobra = useCallback(async (k, n) => {
+    nota.pon({ id: k, de: me.id, n })
+    try { const r = await A.pinballAcaba(k, n); nota.pon(null); return r } catch (e) { if (e.code === 'P0001') nota.pon(null); throw e }
+  }, [A])
+  useEffect(() => {
+    const y = nota.lee()
+    if (y?.de === me.id) cobra(y.id, y.n).then((r) => { if (r?.paga) { notify(`La partida que se quedó a medias: cobras ${r.paga} piñitas`); reload() } }).catch(() => {}).then(lee)
+    else lee()
+  }, [lee])
   useOcupado(!!juego || !!fin)
   // el cartel es la mesa de verdad, con las luces puestas
   useEffect(() => {
@@ -164,9 +178,9 @@ export default function Pinball({ A, me, d, reload }) {
     try { const r = await A.pinballEmpieza(stake); setFin(null); setJuego({ id: r.id, stake }); reload() } catch (e) { notify(e.message) }
   }
   async function acaba(r) {
-    const mejor = x?.mejor || 0
+    const mejor = x?.mejor || 0, k = juego.id
     setFin({ ...r, stake: juego.stake, mejor }); setJuego(null)
-    try { await A.pinballAcaba(juego.id, r.puntos) } catch (e) { notify(e.message) }
+    try { await cobra(k, r.puntos) } catch (e) { notify(e.code === 'P0001' ? e.message : 'No hay conexión. Se cobra cuando vuelvas a entrar.') }
     await reload(); lee()
   }
   const esc = useMemo(() => ESCALONES.map((e) => ({ ...e, n: cobro(e.p, stake) })), [stake])
@@ -182,7 +196,9 @@ export default function Pinball({ A, me, d, reload }) {
       </div>
       {x && (
         <div className="panel">
-          <div className="pb-bote"><p>🏆 Bote de la mejor marca<small>Se lo lleva a las 22:00 quien vaya primero</small></p><Pin n={x.bote} /></div>
+          <div className="pb-bote"><p>🏆 Bote de la mejor marca<small>Se lo lleva quien vaya primero a las 22:00</small></p><Pin n={x.bote} /></div>
+          {x.ayer && <p className="pb-ayer">Ayer ganó {x.ayer.id === me.id ? 'tu marca' : quien(d, x.ayer.id).name}: {miles(x.ayer.puntos)} puntos y {x.ayer.n} piñitas</p>}
+          {!x.rank.length && <p className="pb-ayer">Hoy no ha jugado nadie todavía. La primera marca es tuya.</p>}
           <div className="cs-ricos">{x.rank.map((r, i) => { const p = quien(d, r.id); return <div key={r.id} className={r.id === me.id ? 'me' : ''}><b className="pos">{i + 1}</b><Avatar name={p.name} emoji={p.emoji} size={40} mood={i ? 'idle' : 'happy'} /><span><b>{p.name}</b></span><b>{miles(r.puntos)}</b></div> })}</div>
         </div>
       )}
@@ -198,7 +214,7 @@ export default function Pinball({ A, me, d, reload }) {
           <li>Hay {MISIONES.length} misiones, de una en una. A la tercera te llevas una bola extra, y si las haces todas, premio gordo.</li>
         </ul>
       </div>
-      {juego && createPortal(<Maquina key={juego.id} d={d} me={me} stake={juego.stake} alAcabar={acaba} />, document.body)}
+      {juego && createPortal(<Maquina key={juego.id} id={juego.id} d={d} me={me} stake={juego.stake} alAcabar={acaba} />, document.body)}
       {fin && createPortal(<Final r={fin} stake={fin.stake} mejor={fin.mejor} saldo={saldo} quedan={quedan} onOtra={empieza} onSalir={() => { sfx.tap(); setFin(null) }} />, document.body)}
     </>
   )

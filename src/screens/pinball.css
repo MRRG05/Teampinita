@@ -7,6 +7,7 @@
 .pb-esc li { padding: 8px 2px 7px; border-radius: 12px; background: rgba(0,0,0,.28); text-align: center; font-size: 12.5px; font-weight: 700; color: #d9f2e4; }
 .pb-esc b { display: block; font: 400 19px/1.1 'Lilita', system-ui; color: #ffe27a; } .pb-esc .si { background: #ffe27a; color: #4a2607; } .pb-esc .si b { color: #7a1224; }
 .pb-bote { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-weight: 700; } .pb-bote p { margin: 0; } .pb-bote small { display: block; font-weight: 600; opacity: .85; }
+.pb-ayer { margin: 0 0 10px; font-size: 14px; font-weight: 600; opacity: .85; }
 .pb-como { margin: 0; padding-left: 20px; } .pb-como li { margin-bottom: 6px; }
 
 .pb { position: fixed; inset: 0; z-index: 210; display: flex; flex-direction: column; align-items: center; background: radial-gradient(circle at 50% 30%, #5a0c1e, #1c040c 80%); color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
