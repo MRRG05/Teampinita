@@ -58,7 +58,7 @@ export function useBaraja(suya, mesa = 'royal') {
   return hay?.[suya] ? suya : mesa
 }
 const baraja = (b) => casa[b] || tienda[b]
-export const cartaSrc = (c, b = 'royal') => (memo[`${b}${c}`] ||= uri(baraja(b)[0](c)))
+export const cartaSrc = (c, b = 'royal') => (memo[`${b}${c}${baraja(b)[2]?.(c) || ''}`] ||= uri(baraja(b)[0](c)))
 export const dorsoSrc = (b = 'royal') => (memo[`${b}d`] ||= uri(baraja(b)[1]()))
 
 export const HECHO = { sb: 'Ciega', bb: 'Ciega', fold: 'No va', check: 'Pasa', call: 'Iguala', bet: 'Apuesta', raise: 'Sube', allin: '¡Todo!' }

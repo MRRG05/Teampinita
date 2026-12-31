@@ -173,6 +173,7 @@ export default function App() {
   if (q.get('premios')) return <Suspense fallback={<div className="loading">Cargando…</div>}><PremiosDemo yo={q.get('yo')} /></Suspense>
   if (q.get('frase')) return <><FraseDemo /><DialogHost /></>
   if (q.get('muneco')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo muneco /></Suspense>
+  if (q.get('barajas')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="tienda" seccion="baraja" /></Suspense>
   if (q.get('anyo')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="tienda" anyo={q.get('anyo')} /></Suspense>
   if (q.get('poker')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="poker" /></Suspense>
   if (q.get('blackjack')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="blackjack" /></Suspense>
