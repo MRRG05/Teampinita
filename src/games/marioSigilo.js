@@ -58,7 +58,7 @@ export function radio(K) {
 // ---------- la infiltración ----------
 const SOLIDO = '=#To', TAPA = '=#T', N = 11 // o = barril: no se pasa, pero se ve por encima
 export function sigilo(K) {
-  const { ctx, W, H, dpr, G } = K, r = K.rng(21), T = Math.min(W / N, 54), k = T / 34, ox = (W - T * N) / 2, dur = 118, u = 0.45 * k, sel = makeSellos(dpr, u * 1.04), bt = { x: W - 48 * k, y: H - 50 * k, r: 37 * k }, bs = { x: W - 41 * k, y: H - 130 * k, r: 28 * k }, bc = { x: W - 128 * k, y: H - 42 * k, r: 28 * k }, SILBA = 3, pc = !!window.matchMedia?.('(pointer: fine)').matches
+  const { ctx, W, H, dpr, G } = K, r = K.rng(21), T = Math.min(W / N, 54), k = T / 34, ox = (W - T * N) / 2, dur = 118, u = 0.45 * k, sel = makeSellos(dpr, u * 1.04), bt = { x: W - 48 * k, y: H - 50 * k, r: 37 * k }, bs = { x: W - 41 * k, y: H - 130 * k, r: 28 * k }, SILBA = 3, pc = !!window.matchMedia?.('(pointer: fine)').matches, bc = { x: W - (pc ? 188 : 128) * k, y: H - 42 * k, r: 28 * k }
   const S = { n: -1, at: -9, m: { x: 5.5, y: 15, d: -Math.PI / 2, v: 0 }, g: [], caja: false, joy: null, camY: 0, vistos: 0, pillado: 0, alerta: 0, sale: 0, churros: 0, dentro: 0, tut: {}, silba: -9, pasos: [], mano: 0, cebo: null, pops: [], popT: -9, pasmo: null, golpe: null, pano: null, arriba: 0, rango: null, aviso: null }, teclas = new Set()
   const salas = SALAS.map((s) => ({ ...s, filas: s.mapa.length })), fondos = []
   const cel = (x, y) => { const f = salas[S.n].mapa[y]; return f ? f[x] || '=' : '=' }, solido = (x, y) => SOLIDO.includes(cel(Math.floor(x), Math.floor(y)))
