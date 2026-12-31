@@ -7,6 +7,7 @@ import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
 import { comodinesDe, dayPodium, leaguePodium, listNames, moves } from '../liga'
 import { fmtDay, MEDALS } from '../util'
+import { GalaComodines, deEstaNoche, useComodines } from './ComodinesLiga'
 import { FraseAutores, fraseDe } from './Frase'
 import './gala.css'
 
@@ -29,6 +30,7 @@ export default function Gala({ A, b, me, final = false, changed = false, onClose
   const [out, setOut] = useState(false)
   const [frase, setFrase] = useState(null) // la frase de esa jornada, con sus autores: cierra la gala
   useEffect(() => { if (A && !final && day) A.frase().then((d) => setFrase(fraseDe(d, day.day))).catch(() => {}) }, [])
+  const comodines = deEstaNoche(useComodines(final ? null : A, 0), day)
   const next = useRef(0)
   useEffect(() => () => { clearTimeout(next.current); musica.stop(0.6) }, [])
 
@@ -85,12 +87,13 @@ export default function Gala({ A, b, me, final = false, changed = false, onClose
             </div>
           })}
         </div>
-        <div className="gl-foot">{won && <button className="r2-play cv-play" onClick={(e) => { e.stopPropagation(); setPage('liga') }}><span className="r2-shine" />{final ? 'Ver la clasificación' : 'Así queda la liga'}</button>}</div>
+        <div className="gl-foot">{won && <button className="r2-play cv-play" onClick={(e) => { e.stopPropagation(); setPage(comodines.length ? 'comodines' : 'liga') }}><span className="r2-shine" />{final ? 'Ver la clasificación' : comodines.length ? 'Los comodines de hoy' : 'Así queda la liga'}</button>}</div>
         {open && <Confeti key={`c${k}`} power={k === 0 ? 190 : 46} rain={k === 0 ? 6 : 0} y={0.36} />}
         {open && <div className="fc-white" key={`w${k}`} />}
       </>}
 
-      {page === 'liga' && <League b={b} me={me} final={final} close={close} goFrase={frase && (() => setPage('frase'))} />}
+      {page === 'comodines' && <GalaComodines gente={comodines} b={b} me={me} onNext={(e) => { e.stopPropagation(); setPage('liga') }} />}
+      {page === 'liga' && <League b={b} me={me} final={final} sinComodines={comodines.length > 0} close={close} goFrase={frase && (() => setPage('frase'))} />}
       {page === 'frase' && <div className="fr"><FraseAutores x={frase} me={me} onDone={close} done="Vamos con el juego de hoy" /></div>}
 
       <div className="gl-curtain l" /><div className="gl-curtain r" />
@@ -104,13 +107,13 @@ export default function Gala({ A, b, me, final = false, changed = false, onClose
   )
 }
 
-function League({ b, me, final, close, goFrase }) {
+function League({ b, me, final, sinComodines, close, goFrase }) {
   const day = b.days[0], mv = moves(b), list = b.ranking
   const at = list.findIndex((p) => p.name === me.name), my = list[at], fifth = list[4]
   const top = list.slice(0, 5).filter((p) => p.total > 0), rows = top.concat(my && !top.includes(my) ? [my] : []), gap = fifth ? fifth.total - (my?.total || 0) : 0
   const best = (slot) => day.results.filter((r) => (slot === 1 ? r.played && r.rank === 1 : r.played2 && r.rank2 === 1)).map((r) => r.name)
   const facts = [1, 2].map((s) => { const key = s === 1 ? day.game_key : day.game2_key, w = key && best(s); return w?.length ? { icon: gameFor(key, s)?.icon, t: s === 1 ? day.title : day.title2, w } : null }).filter(Boolean)
-  const comodines = comodinesDe(b, day)
+  const comodines = sinComodines ? [] : comodinesDe(b, day) // si ya han tenido su momento, no se repiten
   const full = (day.trivia || []).length ? day.results.filter((r) => r.q_pts === 2 * day.trivia.length).map((r) => r.name) : []
   return (
     <div className="gl-liga">

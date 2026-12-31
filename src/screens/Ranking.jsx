@@ -10,12 +10,14 @@ import { RankingTapado } from './Hype'
 import { useServerNow } from './Candado'
 import { cortes, pique } from '../cambios'
 import { Movida, Subida, useAdelantos } from './Movida'
+import { MarcaComodin, PanelComodines, useComodines } from './ComodinesLiga'
 import { Trofeo, TrofeosRanking } from './Trofeos'
 
 // Última actualización que se ha visto moverse en este móvil
 const VISTA = { get: () => localStorage.getItem('tp_rk_vista'), set: (k) => localStorage.setItem('tp_rk_vista', k) }
 
 export default function Ranking({ A, me, onGala, trofeos, goWall, pausa }) {
+  const comodines = useComodines(A)
   const [b, setB] = useState(() => A.visto?.('get_board') || null)
   const [err, setErr] = useState('')
   const [share, setShare] = useState(false)
@@ -108,7 +110,7 @@ export default function Ranking({ A, me, onGala, trofeos, goWall, pausa }) {
             {r.map((p, i) => (
               <tr key={p.id} className={`${gift(p, i) ? 'rk-gift' : ''} ${p.id === me.id ? 'me' : ''}`}>
                 <td>{!started || !p.total ? '—' : i < 5 ? MEDALS[i] : i + 1}</td>
-                <td><div className="rk-who"><Avatar name={p.name} emoji={p.emoji} badge /><span>{p.name}{trofeos?.[p.name]?.wear && <Trofeo t={trofeos[p.name].wear} size={22} label />}{gift(p, i) && ' 🎁'} <Delta d={started && p.total ? mv[p.name] : 0} /><Mote name={p.name} /></span></div></td>
+                <td><div className="rk-who"><Avatar name={p.name} emoji={p.emoji} badge /><span>{p.name}{trofeos?.[p.name]?.wear && <Trofeo t={trofeos[p.name].wear} size={22} label />}{gift(p, i) && ' 🎁'} <MarcaComodin x={comodines} name={p.name} /> <Delta d={started && p.total ? mv[p.name] : 0} /><Mote name={p.name} /></span></div></td>
                 <td className="num"><b>{p.total}</b></td>
                 {vivo ? <><td className="num">{p.hoy ? `+${p.hoy}` : '—'}</td><td className="num">{p.juegos}/{live.games}</td></>
                   : <><td className="num">{p.wins}</td><td className="num">{p.days_played}</td><td className="num">{p.right_answers}</td></>}
@@ -118,7 +120,8 @@ export default function Ranking({ A, me, onGala, trofeos, goWall, pausa }) {
         </table>
         {vivo && <p className="hint">Los puntos de hoy pueden subir o bajar según vayan jugando los demás. El trivial se suma en la gala.</p>}
         <p className="hint">🎁 La liga acaba el 6 de enero y los 5 primeros se llevan regalo. Empate: gana quien tenga más juegos ganados (🥇).</p>
-      </div></>}
+      </div>
+      {started && <PanelComodines x={comodines} list={r} me={me} />}</>}
       {subo && <Subida yo={subo} onClose={() => { setSubo(null); setToca(clave) }} />}
       <Medallas A={A} b={b} me={me} />
       <div className="panel rules">
@@ -128,7 +131,7 @@ export default function Ranking({ A, me, onGala, trofeos, goWall, pausa }) {
         <p>+2 por cada juego jugado · Trivial diario, 3 preguntas en 1 minuto: +2 por acierto · si no juegas, 0.</p>
         <p>Se juega hasta las 21:00. El ranking se actualiza a las 12:00, 16:00 y 18:00, y el podio del día se destapa a las 22:00, cuando se abre el día siguiente.</p>
         <p>Cuenta tu mejor intento de los 3. La partida de prueba no cuenta.</p>
-        {b.comodines?.length > 0 && <><h3>Comodines</h3>{b.comodines.map((x) => <p key={`${x.name}${x.day}${x.title}`}>🃏 {x.name}: +{x.points} · {x.recupera ? 'recupera' : 'mejora'} {x.title}, del {fmtShort(x.day)}</p>)}</>}
+        {!comodines && b.comodines?.length > 0 && <><h3>Comodines</h3>{b.comodines.map((x) => <p key={`${x.name}${x.day}${x.title}`}>🃏 {x.name}: +{x.points} · {x.recupera ? 'recupera' : 'mejora'} {x.title}, del {fmtShort(x.day)}</p>)}</>}
         {b.bonuses.length > 0 && <><h3>Puntos extra</h3>{b.bonuses.map((x, i) => <p key={i}>{x.name}: {x.points > 0 ? '+' : ''}{x.points} · {x.reason}</p>)}</>}
       </div>
     </div>

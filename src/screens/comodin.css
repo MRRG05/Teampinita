@@ -24,3 +24,17 @@
 .co-juego > em { flex: none; min-width: 58px; padding: 6px 8px; border-radius: 12px; background: #f1e6fb; color: #4b1b78; font-style: normal; font-weight: 700; font-size: 12px; line-height: 1.1; text-align: center; } .co-juego > em b { display: block; font: 400 20px/1.1 'Lilita', system-ui; }
 .co-nota { margin: 0 0 10px; color: var(--muted); font-size: 14px; line-height: 1.35; } .co-aviso { margin: 0 0 10px; font-weight: 700; } .co-aviso .pin-n { vertical-align: -4px; } .co-link { padding: 0; border: 0; background: none; color: #6a2aa0; font-weight: 700; text-decoration: underline; }
 .co-mas { font: 400 64px/1 'Lilita', system-ui; color: #6a2aa0; }
+
+/* Quién ha gastado comodines: marca en la tabla, panel del ranking y momento de la gala */
+.co-marca { display: inline-flex; align-items: center; gap: 2px; margin-left: 5px; padding: 1px 6px 1px 3px; border-radius: 8px; background: #f1e6fb; color: #4b1b78; font-size: 12px; font-weight: 800; vertical-align: 1px; } .co-marca img { width: 11px; }
+.co-liga { display: grid; } .co-liga > div { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid #f0e3d3; } .co-liga > div:first-child { border-top: 0; }
+.co-liga > div > span:not(.av):not(.co-mano) { flex: 1; min-width: 0; } .co-liga b { display: block; font-size: 15.5px; line-height: 1.2; } .co-liga .yo b { font-weight: 900; } .co-liga small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.3; }
+.co-mano { flex: none; display: flex; } .co-mano img { width: 19px; } .co-mano img + img { margin-left: -5px; } .co-mano img.no { filter: grayscale(1); opacity: .28; }
+.co-liga em { flex: none; min-width: 40px; text-align: right; font: 400 22px/1 'Lilita', system-ui; color: #6a2aa0; }
+.co-gala { display: flex; flex-direction: column; gap: 10px; }
+.co-gala > div { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 18px; background: radial-gradient(circle at 10% 0, #8a48c4, #4b1b78 65%); box-shadow: inset 0 0 0 2px rgba(255,212,90,.45); color: #fff; text-align: left; animation: coVoltea .55s calc(.25s + var(--i) * .5s) both; } .co-gala > div.me { box-shadow: 0 0 0 3px #ffd45a; }
+.co-naipe { position: relative; flex: none; width: 62px; } .co-naipe > img { display: block; width: 54px; transform: rotate(-6deg); } .co-naipe .av { position: absolute; right: -4px; bottom: -6px; }
+.co-que { flex: 1; min-width: 0; } .co-que b { display: block; font: 400 20px/1.1 'Lilita', system-ui; } .co-que small { display: block; margin: 3px 0 4px; color: #eadcf8; font-size: 13px; line-height: 1.25; } .co-que i { font-style: normal; font-weight: 700; font-size: 14.5px; } .co-que i.sube { color: #8df0ae; }
+.co-gala em { flex: none; font: 400 30px/1 'Lilita', system-ui; color: #ffd45a; }
+@keyframes coVoltea { from { opacity: 0; transform: perspective(600px) rotateY(80deg); } }
+@media (prefers-reduced-motion: reduce) { .co-gala > div { animation: none; } }

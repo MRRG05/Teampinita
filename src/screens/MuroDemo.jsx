@@ -21,7 +21,7 @@ function jornada(R, k) {
   rows.forEach((r) => { r.total = PTS[r.rank - 1] + PTS[r.rank2 - 1] + 4 + r.q_pts })
   return { day: dia(k), title: 'Juego del día', title2: 'Juego extra', game_key: 'reflejos', game2_key: 'regalo-express', trivia: [{}, {}, {}], honoree: null, results: rows.sort((x, y) => y.total - x.total) }
 }
-function liga(seed) {
+export function liga(seed) {
   const R = rnd(seed), days = [1, 2, 3].map((k) => jornada(R, k)), hoy = jornada(R, 0), de = (d, n) => d.results.find((r) => r.name === n)
   const orden = (l) => l.sort((x, y) => y.total - x.total || y.wins - x.wins || x.name.localeCompare(y.name, 'es'))
   const gana = (r) => (r.rank === 1) + (r.rank2 === 1)

@@ -37,6 +37,7 @@ const Admin = lazy(() => import('./screens/Admin'))
 const traeCasino = () => import('./screens/Casino')
 const Casino = perezoso(traeCasino)
 const Comodin = perezoso(() => import('./screens/Comodin'))
+const ComodinesLigaDemo = lazy(() => import('./screens/ComodinesLigaDemo')) // ensayo de los comodines en la gala y el ranking: /?comodin=liga
 const ComodinDemo = lazy(() => import('./screens/ComodinDemo')) // ensayo con datos inventados: /?comodin=1
 const Premios = perezoso(() => import('./screens/Premios'))
 const PremiosDemo = lazy(() => import('./screens/PremiosDemo')) // ensayo de los Premios Team Piñita: /?premios=1
@@ -169,6 +170,7 @@ export default function App() {
   if (q.get('impostor')) return <Suspense fallback={<div className="loading">Cargando…</div>}><ImpostorDemo /></Suspense>
   if (q.get('2048')) return <Suspense fallback={<div className="loading">Cargando…</div>}><DosmilDemo anuncio={q.get('2048') === 'anuncio'} /></Suspense>
   if (q.get('sudoku')) return <Suspense fallback={<div className="loading">Cargando…</div>}><SudokuDemo yo={q.get('yo')} /></Suspense>
+  if (q.get('comodin') === 'liga') return <Suspense fallback={<div className="loading">Cargando…</div>}><ComodinesLigaDemo /></Suspense>
   if (q.get('comodin')) return <Suspense fallback={<div className="loading">Cargando…</div>}><ComodinDemo /></Suspense>
   if (q.get('premios')) return <Suspense fallback={<div className="loading">Cargando…</div>}><PremiosDemo yo={q.get('yo')} /></Suspense>
   if (q.get('frase')) return <><FraseDemo /><DialogHost /></>
