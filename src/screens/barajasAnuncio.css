@@ -1,0 +1,5 @@
+.ba-an { --a: min(22vw, 96px); display: flex; justify-content: center; min-height: calc(var(--a) * 1.62); margin: 18px 0 22px; }
+.ba-an img { width: var(--a); height: calc(var(--a) * 1.4); flex: none; border-radius: 10px; filter: drop-shadow(0 5px 8px rgba(0, 0, 0, .5)); transform: translateY(calc(var(--i) * var(--i) * 5px)) rotate(calc(var(--i) * 9deg)); animation: ba-sale .5s backwards cubic-bezier(.2, 1.4, .5, 1); animation-delay: calc((var(--i) + 2) * .13s); }
+.ba-an img + img { margin-left: calc(var(--a) * -.28); }
+@keyframes ba-sale { from { opacity: 0; transform: translateY(70px) scale(.5); } }
+@media (prefers-reduced-motion: reduce) { .ba-an img { animation: none; } }
