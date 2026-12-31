@@ -44,6 +44,7 @@ const CasinoDemo = lazy(() => import('./screens/CasinoDemo')) // ensayo con dato
 const FutbolDemo = lazy(() => import('./screens/FutbolDemo')) // ensayo con datos inventados: /?futbol=1
 const GranPremioDemo = lazy(() => import('./screens/GranPremioDemo')) // ensayo del Gran Premio diario: /?carreras=gp
 const CarrerasDemo = lazy(() => import('./screens/CarrerasDemo')) // ensayo con datos inventados: /?carreras=1
+const PinballDemo = lazy(() => import('./screens/PinballDemo')) // ensayo de Piñaball con datos inventados: /?pinball=1
 const BingoDemo = lazy(() => import('./screens/BingoDemo')) // ensayo con datos inventados: /?bingo=1
 const NoticiasDemo = lazy(() => import('./screens/NoticiasDemo')) // ensayo de PiñaNews con datos inventados: /?noticias=1
 const ZonasDemo = lazy(() => import('./zonas/ZonasDemo')) // ensayo del juego de zonas por equipos: /?zonas=1
@@ -179,6 +180,7 @@ export default function App() {
   if (q.get('futbol')) return <Suspense fallback={<div className="loading">Cargando…</div>}><FutbolDemo /></Suspense>
   if (q.get('carreras') === 'gp') return <Suspense fallback={<div className="loading">Cargando…</div>}><GranPremioDemo /></Suspense>
   if (q.get('carreras')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CarrerasDemo /></Suspense>
+  if (q.get('pinball')) return <Suspense fallback={<div className="loading">Cargando…</div>}><PinballDemo /></Suspense>
   if (q.get('bingo')) return <Suspense fallback={<div className="loading">Cargando…</div>}><BingoDemo /></Suspense>
   if (q.get('noticias')) return <Suspense fallback={<div className="loading">Cargando…</div>}><NoticiasDemo /></Suspense>
   if (q.get('zonas')) return <Suspense fallback={<div className="loading">Cargando…</div>}><ZonasDemo /></Suspense>
