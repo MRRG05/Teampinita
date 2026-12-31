@@ -1,6 +1,6 @@
 // Juega partidas de Piñaball sin pantalla, con manos de distinto nivel, para saber cuánto duran y cuántos puntos se hacen:
 // node scripts/pinball.mjs [partidas]. Con eso se eligen los escalones de premio de src/pinball/premios.js.
-import { Mesa, PIVOTE, LARGO } from '../src/pinball/mesa.js'
+import { Mesa } from '../src/pinball/mesa.js'
 import { ESCALONES, veces } from '../src/pinball/premios.js'
 
 // tino: segundos de error al darle; falla: veces que ni llega
@@ -11,25 +11,25 @@ export function robot(mesa, mano) {
   return () => {
     const m = mesa, b0 = m.enMuelle
     if (b0 && !b0.auto) { if (!m.cargando) { m.meta = 0.25 + Math.random() * 0.75; m.carga(true) } else if (m.tirador >= m.meta) m.carga(false) }
-    m.palas.forEach((p, i) => {
-      if (plan[i]) { if (m.t >= plan[i][0] && !p.pulsada && !plan[i][2]) { m.pala(i, true); plan[i][2] = 1 } if (m.t >= plan[i][1]) { m.pala(i, false); plan[i] = null } return }
-      for (const b of m.bolas) {
-        if (b.muelle || b.rail != null || b.hoyo != null || b.vy < -20 || b.y < PIVOTE - 60 || b.y > PIVOTE + 40) continue
+    for (const i of [0, 1]) {
+      const q = plan[i]
+      if (q) { if (m.t >= q[0] && !q[2]) { m.pala(i, true); q[2] = 1 } if (m.t >= q[1]) { m.pala(i, false); plan[i] = null } continue }
+      for (const p of [m.palas[i], m.palas[i + 2]]) for (const b of m.bolas) {
+        if (plan[i] || b.muelle || b.rail != null || b.hoyo != null || b.noria || b.golpe != null || b.vy < -20 || b.y < p.y - 60 || b.y > p.y + 40) continue
         const d = (b.x - p.x) * p.lado, vd = b.vx * p.lado
-        if (d < -6 || d > LARGO + 14) continue
+        if (d < -6 || d > p.l + 14) continue
         const ty = p.y + Math.sin(p.a) * d - 17, falta = Math.max(0, (ty - b.y) / Math.max(60, b.vy)), dd = d + vd * falta
         if (falta > 0.12 || dd < 14) continue
-        b.id ??= Math.random()
-        if (Math.random() < mano.falla) { plan[i] = [m.t + 9, m.t + 0.3, 0]; return }
+        if (Math.random() < mano.falla) { plan[i] = [m.t + 9, m.t + 0.3, 0]; continue }
         const punto = 20 + Math.random() * 40, tarda = vd > 20 ? Math.min(0.25, Math.max(0, (punto - dd) / vd)) : 0
-        const t = m.t + Math.max(0, falta + tarda - 0.012 + gauss() * mano.tino); plan[i] = [t, t + 0.16, 0]; return
+        const t = m.t + Math.max(0, falta + tarda - 0.012 + gauss() * mano.tino); plan[i] = [t, t + 0.16, 0]
       }
-    })
+    }
   }
 }
 export function partida(mano, avisa) {
   const cuenta = {}, m = new Mesa((q, d) => { cuenta[q] = (cuenta[q] || 0) + 1; avisa?.(q, d, m) }), r = robot(m, mano)
-  while (!m.fin && m.t < 700) { r(); m.avanza(0.008) }
+  while (!m.fin && m.t < 900) { r(); m.avanza(0.008) }
   return { p: m.puntos, t: m.t, cuenta, fin: m.fin }
 }
 if (process.argv[1]?.endsWith('scripts/pinball.mjs')) {

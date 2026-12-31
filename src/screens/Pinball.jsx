@@ -8,7 +8,7 @@ import { fanfarria } from '../fanfarria'
 import { MuteBtn } from '../games/portada'
 import { musica } from '../games/musica'
 import { sfx } from '../games/sfx'
-import { AMIGOS, BOLAS, GOLPES, Mesa } from '../pinball/mesa'
+import { AMIGOS, BOLAS, GOLPES, MISIONES, Mesa } from '../pinball/mesa'
 import { Pintor } from '../pinball/pinta'
 import { AL_DIA, ESCALONES, FICHAS, cobro, siguiente } from '../pinball/premios'
 import { musiquilla, suena } from '../pinball/son'
@@ -24,6 +24,13 @@ const DICE = {
   pierde: [0, 'pena', ['Por el medio. Siempre por el medio.', 'Se ha ido a bañarse al Guadalquivir.', 'Un minuto de silencio por esa bola.', 'Eso ha dolido hasta en las hojas.']],
   malo: [0, 'ojos', ['¡Ese es el del saco! ¡Dale!', 'No lo mires a los ojos. Dale con la bola.']],
   vencido: [0, 'risa', ['¡Y sin despeinarme!', 'Que devuelva también mi paraguas.']],
+  feria: [0, 'gafas', ['¡Ya huele a pescaíto!', 'Yo de aquí no me muevo hasta el domingo.', 'Que alguien me sujete el sombrero.']],
+  noria: [14, 'ojos', ['Desde arriba se ve todo menos el aparcamiento.', 'Una vueltecita y a trabajar.']],
+  caseta: [5, 'guino', ['Esta ronda la apunto a tu nombre.', 'Caseta pública. Hoy, por lo menos.']],
+  rebujito: [0, 'risa', ['¡Tres bolas! Así no hay quien aparque.']],
+  campana: [6, 'ojos', ['¡Vaya brazo! Y eso que era la bola.']],
+  petardo: [10, 'gafas', ['¡Agárrate, que vamos para arriba!']],
+  mision: [0, 'risa', ['Encargo hecho. Te doy otro, que te veo con ganas.', 'Apuntado en la libreta. Siguiente.']],
   torre: [12, 'gafas', ['Treinta y cinco rampas y ni un ascensor.', 'Qué vistas. Desde ahí se ve mi casa.']],
   gordo: [5, 'ojos', ['¡El gordo! Sujetadme el martini.', '¡Eso ya paga la cena!']],
   tragaperras: [0, 'guino', ['A ver qué sale. Yo no he tocado nada.']],
@@ -34,7 +41,7 @@ const DICE = {
 
 // La máquina a pantalla completa. Juega sola con las reglas de mesa.js y avisa al acabar
 function Maquina({ d, me, stake, alAcabar }) {
-  const cv = useRef(null), caja = useRef(null), marca = useRef(null), regla = useRef(null), M = useRef(null), parada = useRef(false), dedos = useRef(new Map()), hecho = useRef({ vencidos: 0, torres: 0, amigos: 0 })
+  const cv = useRef(null), caja = useRef(null), marca = useRef(null), mision = useRef(null), regla = useRef(null), M = useRef(null), parada = useRef(false), dedos = useRef(new Map()), hecho = useRef({ vencidos: 0, misiones: 0, amigos: 0 })
   const [bola, setBola] = useState(1), [dice, setDice] = useState(null), [nivel, setNivel] = useState(0), [pausa, setPausa] = useState(null)
   const gente = d.gente
   parada.current = !!pausa
@@ -53,7 +60,7 @@ function Maquina({ d, me, stake, alAcabar }) {
       pintor.evento(q, x || {}, m); suena(q, x || {}); habla(q)
       if (q === 'bola') setBola(x.n)
       if (q === 'vencido') hecho.current.vencidos++
-      if (q === 'torre' || x?.torre) hecho.current.torres++
+      if (q === 'mision') hecho.current.misiones++
       if (q === 'amigo') hecho.current.amigos++
       if (q === 'fin') { musiquilla.para(); setTimeout(() => vivo && alAcabar({ puntos: m.puntos, ...hecho.current }), 500) }
     }
@@ -65,7 +72,8 @@ function Maquina({ d, me, stake, alAcabar }) {
       const dt = Math.min(0.05, (t - (antes || t)) / 1000); antes = t
       if (parada.current) return
       if (window.__pbBot) window.__pbBot(m)
-      m.avanza(dt); musiquilla.marcha = m.multi && !m.enMuelle
+      m.avanza(dt); musiquilla.marcha = m.multi && !m.enMuelle; musiquilla.feria = pintor.piso === 1
+      const pide = `Misión: ${m.mision.t}${m.mision.n > 1 ? ` (${m.van} de ${m.mision.n})` : ''}`; if (mision.current && mision.current.textContent !== pide) mision.current.textContent = pide
       if (m.puntos !== visto) {
         visto = m.puntos; if (marca.current) marca.current.textContent = miles(visto)
         const n = ESCALONES.filter((e) => visto >= e.p).length, a = n ? ESCALONES[n - 1].p : 0, b = ESCALONES[n]?.p
@@ -94,7 +102,7 @@ function Maquina({ d, me, stake, alAcabar }) {
       <div className="pb-hud">
         <div className="pb-fila">
           <img className="pb-don" src={crupierSrc(dice?.c || 'normal')} alt="" draggable={false} />
-          <div className="pb-marca"><div><strong ref={marca}>0</strong><span role="img" aria-label={`Bola ${bola} de ${BOLAS}`}>{Array.from({ length: BOLAS }, (_, i) => <i key={i} className={i >= bola - 1 ? 'q' : ''} />)}</span></div>{dice && <p key={dice.t}>{dice.t}</p>}</div>
+          <div className="pb-marca"><div><strong ref={marca}>0</strong><span role="img" aria-label={`Bola ${bola} de ${BOLAS}`}>{Array.from({ length: BOLAS }, (_, i) => <i key={i} className={i >= bola - 1 ? 'q' : ''} />)}</span></div>{dice && <p key={dice.t}>{dice.t}</p>}<p ref={mision} className="mi" hidden={!!dice} /></div>
           <MuteBtn className="pb-bt" />
           <button className="pb-bt" aria-label="Salir" onClick={() => setPausa('salir')}>✕</button>
         </div>
@@ -123,7 +131,7 @@ function Final({ r, stake, mejor, saldo, quedan, onOtra, onSalir }) {
       <div className="pb-total">{miles(r.puntos)}</div>
       {record && <p>⭐ Tu mejor marca de hoy</p>}
       <p>Cobras <Pin n={paga} /> por {stake} apostadas{s && <><br /><small>Te han faltado {miles(s.p - r.puntos)} puntos para cobrar {cobro(s.p, stake)}</small></>}</p>
-      <div className="pb-datos"><span><b>{r.amigos}</b>{r.amigos === 1 ? 'amigo' : 'amigos'}</span><span><b>{r.torres}</b>{r.torres === 1 ? 'Giralda' : 'Giraldas'}</span><span><b>{r.vencidos}</b>{r.vencidos === 1 ? 'vez' : 'veces'} a «???»</span></div>
+      <div className="pb-datos"><span><b>{r.amigos}</b>{r.amigos === 1 ? 'amigo' : 'amigos'}</span><span><b>{r.misiones}</b>{r.misiones === 1 ? 'misión' : 'misiones'}</span><span><b>{r.vencidos}</b>{r.vencidos === 1 ? 'vez' : 'veces'} a «???»</span></div>
       <button className="cs-go" disabled={saldo < stake || quedan < 1} onClick={onOtra}>{quedan < 1 ? 'Mañana, más' : saldo < stake ? 'No te llegan las piñitas' : <>Otra por {stake}<small>Te {quedan === 1 ? 'queda 1 partida' : `quedan ${quedan} partidas`} hoy</small></>}</button>
       <button className="pb-otra" onClick={onSalir}>Salir</button>
     </div></div>{gana && <Confeti power={150} y={0.35} />}</div>
@@ -141,12 +149,11 @@ export default function Pinball({ A, me, d, reload }) {
     if (juego || fin) return
     const p = new Pintor(cv.current, d.gente.slice(0, AMIGOS).map((q) => ({ idle: faceSrc(q.name) || crupierSrc(), happy: faceSrc(q.name, 'happy') })), true), m = new Mesa(), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
     let vivo = true, t = 0
-    m.bolas = []; m.salva = 0; m.juntos = [0, 3, 5, 8, 11]; m.cifras = [true, false, true, true]
+    m.bolas = []; m.salva = 0; m.juntos = [0, 3, 5, 8, 11]; m.ole = [true, false, true, true]; m.faroles = [true, false, true, true, false]; m.enCaseta = 2; p.quieta = true
     p.listo().then(() => {
       if (!vivo || !cv.current) return
-      const w = cv.current.clientWidth, dpr = Math.min(2, window.devicePixelRatio || 1), otro = document.createElement('canvas'); p.c = otro; p.g = otro.getContext('2d'); p.medida(w, 9999, dpr); p.medida = () => {}
-      cv.current.width = w * dpr; cv.current.height = (w * dpr * 330) / 420
-      const pinta = () => { if (!vivo || !cv.current) return; p.pinta(m, 0.1); cv.current.getContext('2d').drawImage(otro, 0, 0); if (!quieto) t = setTimeout(pinta, 100) }
+      const w = cv.current.clientWidth; p.medida(w, (w * 440) / 420, Math.min(2, window.devicePixelRatio || 1), 0)
+      const pinta = () => { if (!vivo || !cv.current) return; m.coches.forEach((c) => (c.x = 196 + Math.sin(p.t * c.v + c.f) * c.a)); m.noria.a += 0.05; p.pinta(m, 0.1); if (!quieto) t = setTimeout(pinta, 100) }
       pinta()
     })
     return () => { vivo = false; clearTimeout(t) }
@@ -169,7 +176,7 @@ export default function Pinball({ A, me, d, reload }) {
       <div className="pb-cartel"><canvas ref={cv} aria-hidden="true" /><div className="pb-rotulo">Piñaball</div></div>
       <div className="cs-felt">
         <p className="cs-ask">Cuantos más puntos, más cobras</p>
-        <ul className="pb-esc">{esc.map((e) => <li key={e.p} className={e.v === 1 ? 'si' : ''}><b>{e.n}</b>{e.p < 1e6 ? `${e.p / 1000} mil` : '1 millón'}</li>)}</ul>
+        <ul className="pb-esc">{esc.map((e) => <li key={e.p} className={e.v === 1 ? 'si' : ''}><b>{e.n}</b>{e.p < 1e6 ? `${e.p / 1000} mil` : `${(e.p / 1e6).toLocaleString('es-ES')} mill.`}</li>)}</ul>
         <div className="cs-fichas">{FICHAS.map((n) => <button key={n} className={`fi f${n === 20 ? 25 : n} ${stake === n ? 'on' : ''}`} aria-pressed={stake === n} aria-label={`Apostar ${n}`} onClick={() => { sfx.tap(); setStake(n) }}>{n}</button>)}</div>
         <button className="cs-go" disabled={!!no} onClick={empieza}>{no || <>Jugar por {stake}<small>{BOLAS} bolas. Te {quedan === 1 ? 'queda 1 partida' : `quedan ${quedan} partidas`} hoy</small></>}</button>
       </div>
@@ -183,10 +190,12 @@ export default function Pinball({ A, me, d, reload }) {
         <h3>¿Cómo va?</h3>
         <ul className="pb-como">
           <li>Toca el lado izquierdo o el derecho de la pantalla para mover cada pala. Para sacar, mantén pulsado y suelta.</li>
-          <li>Dale {GOLPES} veces a una cara y esa persona entra en la foto. Si juntas a los catorce, premio gordo.</li>
+          <li>La mesa tiene dos pisos y cada uno sus palas: arriba, la Feria; abajo, Triana. Si se te cuela arriba, caes abajo. Si se te cuela abajo, pierdes la bola.</li>
+          <li>Para volver a la Feria, sube la bola por el carril de la izquierda y sale en petardo.</li>
+          <li>En la Feria, enciende los cinco farolillos y todo vale el doble. Tres rebujitos en la caseta son tres bolas a la vez. Y dale fuerte al martillo, a ver si suena la campana.</li>
+          <li>En Triana, dale {GOLPES} veces a una cara y esa persona entra en la foto. Si juntas a los catorce, premio gordo.</li>
           <li>Tira las letras de PIÑAS y sale «???». A los cuatro golpes suelta el saco y otra bola.</li>
-          <li>La Giralda se sube por la rampa de la izquierda, y en la tragaperras de la derecha te cae un premio.</li>
-          <li>Enciende el 2027 de arriba y todo vale el doble, y luego el triple.</li>
+          <li>Hay {MISIONES.length} misiones, de una en una. A la tercera te llevas una bola extra, y si las haces todas, premio gordo.</li>
         </ul>
       </div>
       {juego && createPortal(<Maquina key={juego.id} d={d} me={me} stake={juego.stake} alAcabar={acaba} />, document.body)}

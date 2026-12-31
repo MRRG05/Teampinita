@@ -29,6 +29,18 @@ export function suena(q, d) {
     gordo: () => fanfarria.tachan(true),
     tragaperras: () => { for (let i = 0; i < 16; i++) tone(420 + (i % 4) * 120, 0.05, 'square', 0.03, null, i * 0.1) },
     premio: () => { sube([784, 988, 1175, 1568], 'square', 0.045, 0.07, 0.16); vib([20, 20, 40]) },
+    coche: () => { tone(90, 0.12, 'sine', 0.3, 45); tone(311, 0.13, 'square', 0.03); tone(392, 0.13, 'square', 0.03); vib(12) },
+    farol: () => sube([988, 1319, 1568], 'triangle', 0.08, 0.04, 0.16),
+    feria: () => { fanfarria.tachan(false); [0, 0.12, 0.24, 0.42, 0.54].forEach((t) => noise(0.04, 0.16, 5200, 1700, t)) },
+    noria: () => [523, 659, 784, 659, 698, 880, 784, 1047].forEach((x, i) => { tone(x, 0.22, 'triangle', 0.07, null, i * 0.16); tone(x * 2, 0.12, 'sine', 0.025, null, i * 0.16) }),
+    martillo: () => { tone(150, 0.12, 'sine', 0.25, 60); tone(300, 0.2 + d.k * 0.05, 'triangle', 0.07, 300 + d.k * 160) },
+    campana: () => { [0, 0.16].forEach((t) => { tone(1245, 1, 'sine', 0.14, null, t); tone(2490 * 1.2, 0.6, 'sine', 0.05, null, t); tone(622, 0.8, 'triangle', 0.05, null, t) }); vib([30, 30, 60]) },
+    caseta: () => { sube([1760, 2093], 'sine', 0.07, 0.09, 0.3); noise(0.05, 0.1, 7000, 3000) },
+    rebujito: () => { fanfarria.tachan(true); vib([30, 30, 30, 30, 60]) },
+    petardo: () => { tone(300, 0.75, 'sawtooth', 0.045, 2600); noise(0.7, 0.1, 6000, 1500); tone(90, 0.3, 'sine', 0.35, 35, 0.75); noise(0.25, 0.3, 3000, 200, 0.75); vib(50) },
+    mision: () => { sube([523, 659, 784, 1047], 'square', 0.04, 0.08, 0.14); sube([1047, 1319, 1568, 2093], 'triangle', 0.08, 0.08, 0.3); vib([20, 30, 40]) },
+    extra: () => setTimeout(() => sube([784, 1047, 1319, 1568, 2093], 'square', 0.045, 0.09, 0.2), 500),
+    todas: () => { sfx.boom(); setTimeout(() => fanfarria.tachan(true), 160) },
     escupe: () => { tone(120, 0.16, 'sine', 0.3, 420); noise(0.08, 0.16, 2500, 400) },
     mult: () => sube([523, 659, 784, 1047, 1319], 'triangle', 0.1, 0.05, 0.3),
     punteria: () => sube([1047, 1319, 1568, 2093], 'triangle', 0.1, 0.05, 0.2),
@@ -45,9 +57,11 @@ export function suena(q, d) {
 // La m, Sol, Fa y Mi: dos compases de palmas por acorde y la melodía de arriba cambia de una vuelta a otra
 const ACORDES = [[110, 440, 523, 659], [98, 392, 494, 587], [87.3, 349, 440, 523], [82.4, 330, 415, 494]]
 const PUNTEO = ['0.1.2.3.2.1.2.1.', '3.2.1.2.0.1.2.1.', '..3.2.3.1.2.0...', '3321..2210..1...'], PALMAS = 'x..x..x.x.x.x...'
-let reloj = 0, paso = 0, cuando = 0
+// Arriba suena a sevillanas: compás de tres, La y Mi
+const SEV = [[110, 554, 659, 880], [82.4, 494, 659, 831], [82.4, 494, 587, 831], [110, 554, 659, 880]], SEV_P = ['1.2.3.', '3.21..', '2.321.', '1.1.2.'], SEV_C = 'x.xxx.'
+let reloj = 0, paso = 0, cuando = 0, arriba = false
 export const musiquilla = {
-  marcha: false,
+  marcha: false, feria: false,
   toca() {
     this.para(); paso = 0; cuando = 0
     reloj = setInterval(() => {
@@ -55,6 +69,14 @@ export const musiquilla = {
       const dt = this.marcha ? 0.094 : 0.12, ya = A.currentTime
       if (cuando < ya) cuando = ya + 0.05
       while (cuando < ya + 0.3) {
+        if (paso % (arriba ? 6 : 16) === 0 && arriba !== this.feria) { arriba = this.feria; paso = 0 } // cambia de piso al acabar el compás
+        if (arriba) {
+          const e = cuando - ya, i = paso % 6, b = Math.floor(paso / 6), c = SEV[b % 4], n = SEV_P[(b + Math.floor(b / 4)) % 4][i]
+          if (i % 2 === 0) tone(i ? c[0] * 2 : c[0], 0.16, 'triangle', i ? 0.05 : 0.11, null, e)
+          if (n !== '.') tone(c[+n], 0.15, 'triangle', 0.038, null, e)
+          if (SEV_C[i] === 'x') noise(0.035, this.marcha ? 0.055 : 0.04, 5200, 1700, e)
+          cuando += this.marcha ? 0.115 : 0.145; paso++; continue
+        }
         const e = cuando - ya, i = paso % 16, c = ACORDES[Math.floor(paso / 16) % 4], v = Math.floor(paso / 64) % 4, n = PUNTEO[(v + Math.floor(paso / 16)) % 4][i]
         if (i % 4 === 0) tone(c[0] * (i === 12 ? 1.5 : 1), 0.2, 'triangle', 0.1, null, e)
         if (n !== '.') tone(c[1 + (+n % 3)] * (n === '3' ? 2 : 1), 0.13, 'triangle', 0.034, null, e)
