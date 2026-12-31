@@ -25,6 +25,7 @@ import { AvisoTrofeos, Entrega, nuevos, useTrofeos } from './screens/Trofeos'
 import { markSeen } from './trofeos'
 import AnuncioCasino from './screens/AnuncioCasino'
 import AnuncioExtras from './screens/AnuncioExtras'
+import { MeritoGanado } from './screens/Meritos'
 import { AvisoBroma, casinoDot, useCasino } from './screens/CasinoHoy'
 import { editorNuevo } from './screens/Editor'
 import { GAMES, STUDENT_GAMES } from './games'
@@ -173,6 +174,7 @@ export default function App() {
   if (q.get('frase')) return <><FraseDemo /><DialogHost /></>
   if (q.get('muneco')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo muneco /></Suspense>
   if (q.get('anyo')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="tienda" anyo={q.get('anyo')} /></Suspense>
+  if (q.get('meritos')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="tienda" merito={q.get('meritos')} /></Suspense>
   if (q.get('poker')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="poker" /></Suspense>
   if (q.get('blackjack')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="blackjack" /></Suspense>
   if (q.get('ajedrez')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="ajedrez" /></Suspense>
@@ -317,6 +319,7 @@ function Main() {
       {entrega && !playing && <Entrega A={A} list={entrega} onClose={() => { markSeen(me.id, entrega); setEntrega(null); setTab('yo') }} />}
       {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
       <AnuncioCasino d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
+      <MeritoGanado A={A} d={casino} me={me} reload={loadCasino} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} />
       <AnuncioExtras d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
       <Suspense fallback={null}><Novedades d={casino} me={me} pausa={tab !== 'hoy' || playing || !!gala || !!entrega || !!hack || (welcome && !me.tester)} onOpen={(ir) => { if (ir.trivial) return setTimeout(() => document.getElementById('trivial')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500); if (ir.muro) return setTab('muro'); if (ir.comodin) return setTab('comodin'); if (ir.premios) return setTab('premios'); if (!['impostor', 'lobo', 'dosmil', 'sudoku'].some((k) => ir[k])) return goCasino(ir); setIrSalon(ir); setTab('salon') }} /></Suspense>
       <DialogHost />

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Avatar, Muneco, faceKey } from '../caras'
 import { enVenta, marcar, vistos } from '../casino'
 import { sfx } from '../games/sfx'
-import { APARTADOS, HUECOS, deSerie, esAnyo, esLujo, llevaComp, muestra, munecoSrc, piezaDe } from '../muneco'
+import { APARTADOS, HUECOS, deSerie, esAnyo, esGanada, esLujo, llevaComp, muestra, munecoSrc, piezaDe } from '../muneco'
 import { ask, notify, useOcupado } from '../ui'
 import { Pin } from './CasinoHoy'
 import './editor.css'
@@ -79,7 +79,7 @@ export default function Editor({ A, me, d, reload, onClose, inicio = 'pelo' }) {
         {(tab !== 'ropa' ? APARTADOS.find(([k]) => k === tab)[3] : inicio === 'ropa' ? ['lujo', 'anyo', 'ropacol', 'ropa'] : ['anyo', 'ropacol', 'ropa', 'lujo']).map((s) => {
           const lujo = s === 'lujo', anyo = s === 'anyo', h = lujo || anyo ? 'ropa' : s
           if (h === 'compcol' && !llevaComp(key, draft)) return null
-          const todas = opciones(key, h).filter((id) => esLujo(id) === lujo && esAnyo(id) === anyo && (!anyo || (d.items[id] != null && (enVenta(id) || d.tengo.includes(id))))), op = [...(lujo || anyo ? [] : [null]), ...todas.filter((id) => !cerrada(id)), ...todas.filter(cerrada)], S = HUECOS[h], cerca = h === 'ojos' || h === 'gafas'
+          const todas = opciones(key, h).filter((id) => esLujo(id) === lujo && esAnyo(id) === anyo && (!esGanada(id) || d.tengo.includes(id)) && (!anyo || (d.items[id] != null && (enVenta(id) || d.tengo.includes(id))))), op = [...(lujo || anyo ? [] : [null]), ...todas.filter((id) => !cerrada(id)), ...todas.filter(cerrada)], S = HUECOS[h], cerca = h === 'ojos' || h === 'gafas'
           if (anyo && !todas.length) return null
           return (
             <section key={s}>
