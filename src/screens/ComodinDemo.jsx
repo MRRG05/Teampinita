@@ -9,7 +9,7 @@ import './casino.css'
 
 // Ensayo del comodín con marcas inventadas y sin guardar nada: /?comodin=1. Los juegos son los de verdad
 const ME = { id: 'ensayo', name: 'Miguel', emoji: '🎄' }
-const CASOS = [['falta', 'Me falta un juego', { falta: true, saldo: 1640 }], ['todo', 'Lo he jugado todo', { falta: false, saldo: 1640 }], ['pobre', 'No me llegan las piñitas', { falta: false, saldo: 380 }]]
+const CASOS = [['falta', 'Me falta un juego', { falta: true, saldo: 6200 }], ['todo', 'Lo he jugado todo', { falta: false, saldo: 6200 }], ['pobre', 'No me llegan las piñitas', { falta: false, saldo: 380 }]]
 
 export default function ComodinDemo() {
   const [caso, setCaso] = useState('falta'), [n, setN] = useState(0), [dentro, setDentro] = useState(true), [anuncio, setAnuncio] = useState(false)
@@ -34,7 +34,7 @@ export default function ComodinDemo() {
         {dentro ? <Comodin key={`${caso}${n}${vez}`} A={A} me={ME} onClose={() => setDentro(false)} goSalon={() => setDentro(false)} />
           : <><EntradaComodin key={vez} A={A} onOpen={() => setDentro(true)} /><p style={{ color: '#fff', textAlign: 'center' }}>Este cartel saldría en el Salón y, más pequeño, en «Hoy».</p></>}
       </main>
-      {anuncio && <Novedades d={{}} me={ME} prueba="comodin" onOpen={() => setAnuncio(false)} />}
+      {anuncio && <Novedades d={{}} me={ME} prueba="comodin-mas" onOpen={() => setAnuncio(false)} />}
       <DialogHost />
     </div>
   )

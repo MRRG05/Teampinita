@@ -9,6 +9,7 @@
 .co-hero h2 { margin: 0; font: 400 38px/1 'Lilita', system-ui; color: #ffd45a; text-shadow: 0 3px 0 rgba(0,0,0,.35); } .co-hero > p { margin: 8px auto 16px; max-width: 32ch; font-size: 15.5px; line-height: 1.35; text-wrap: balance; }
 .co-cartas { display: grid; grid-template-columns: repeat(2, minmax(0, 150px)); justify-content: center; gap: 18px; }
 .co-cartas.una { grid-template-columns: minmax(0, 150px); }
+.co-cartas.muchas { gap: 16px 18px; } .co-cartas.muchas .co-carta > img { width: 78px; margin-bottom: 6px; }
 .co-carta { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; } .co-carta > img { width: 104px; margin-bottom: 8px; filter: drop-shadow(0 8px 12px rgba(0,0,0,.4)); }
 .co-carta:first-child > img { transform: rotate(-4deg); } .co-carta:last-child > img { transform: rotate(4deg); }
 .co-carta b { font: 400 22px/1.1 'Lilita', system-ui; } .co-carta .pin-n { justify-content: center; color: #ffd45a; } .co-carta small { color: #eadcf8; font-size: 13px; line-height: 1.25; text-wrap: balance; }

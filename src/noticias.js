@@ -17,7 +17,7 @@ const APOSTO = { gana: (a) => `${a} ganaba la jornada`, podio: (a) => `${a} sub�
 // Una frase que se dice en voz alta: { clip, txt, don }
 const di = (k, name) => (name ? { clip: `${k}-${faceKey(name)}`, txt: CON_NOMBRE[k].replaceAll('{N}', corto(name)) } : { clip: k, txt: SUELTAS[k] || DON[k], don: k in DON })
 
-// Los comodines que entraron con esa jornada, sumados por persona: cada cual puede gastar dos
+// Los comodines que entraron con esa jornada, sumados por persona: cada cual puede gastar varios
 const conComodin = (b, day) => Object.values(comodinesDe(b, day).reduce((a, x) => ({ ...a, [x.name]: { name: x.name, points: (a[x.name]?.points || 0) + x.points } }), {})).sort((x, y) => y.points - x.points)
 
 // Cómo estaba la liga al cerrar esa jornada y cómo estaba la víspera
