@@ -32,6 +32,9 @@ const Portero = game(() => import('./Portero'))
 const Jefe = game(() => import('./Jefe'))
 const Embolio = game(() => import('./Embolio'))
 const Paula = game(() => import('./Paula'))
+const Racha = game(() => import('./Racha'))
+const Jamon = game(() => import('./Jamon'))
+const Laberinto = game(() => import('./Laberinto'))
 const Mario = game(() => import('./Mario'))
 
 export const GAMES = {
@@ -45,16 +48,19 @@ export const GAMES = {
   atrapa: { name: 'Atrapa regalos', icon: '🛷', C: Atrapa, unit: 'pts' },
   bombero: { name: 'Salvar a los renos', icon: '🚒', C: Bombero, unit: 'pts' },
   amor: { name: 'Palabras de amor', icon: '💌', C: Amor, unit: 'pts', how: 'El juego de Michel y Camille: ordena las letras con la pista para escribir la carta de amor. 3 capítulos (historia, francés y Sevilla), racha hasta ×2 y bonus volando. Unos 3 min.' },
-  psico: { name: 'El psicotécnico de Pablo', icon: '🧠', C: Psico, unit: 'pts' },
+  psico: { name: 'El psicotécnico de Pablo', icon: '🧠', C: Psico, unit: 'pts', partes: ['🧩 Series psicotécnicas', '💡 Luces en binario', '🎨 Test de Stroop', '👀 La mesa de Pablo', '📝 Examen final con humo'] },
   equipaje: { name: 'Equipaje perdido', icon: '🧳', C: Equipaje, unit: 'pts' },
   arbol: { name: 'Decorar el árbol', icon: '🎄', C: Arbol, unit: 'pts' },
   leo: { name: 'Cuidar a Leo', icon: '🍼', C: Leo, unit: 'pts' },
   paritorio: { name: 'El paritorio de Cristina', icon: '👶', C: Paritorio, unit: 'pts', how: 'El juego de Cristina: toca para empujar cuando el aro rosa se cierre sobre la barriga (los grises son contracciones falsas) y lleva cada bebé a su incubadora sin equivocarte (primero por color, luego por nombre, y al final los prematuros y los amarillitos a su sitio). Papás nerviosos, gemelos, Leo con Paula y Mario y, al final, Nochebuena en Belén con el Niño Jesús. 3 min.' },
-  plaza: { name: 'Persigue la plaza', icon: '📜', C: Plaza, unit: 'pts' },
+  plaza: { name: 'Persigue la plaza', icon: '📜', C: Plaza, unit: 'pts', partes: ['💃 Claudia por Sevilla', '🏢 Dentro de la Junta', '🪨 Michel y la bola de piedra', '📚 La avalancha del Archivo', '🌙 Los dos juntos', '🤓 El becario', '🖨️ La Fotocopiadora 3000', '🔥 La Fotocopiadora renace'], how: 'El juego de Claudia y Michel: plataformas en 5 niveles por Sevilla, la Junta, las ruinas y el Archivo de Indias, con persecuciones y un jefe final que se guarda una sorpresa. Unos 6 min.' },
   portero: { name: 'El portero del grupo', icon: '🚪', C: Portero, unit: 'pts', how: 'El juego de Pablo, gestor del grupo: nos ha echado a todos sin querer y tú decides quién vuelve a entrar revisando carnés, invitaciones y permisos. Al final, expedientes para echar a los de los audios largos. 3 turnos, unos 3,5 min.' },
   jefe: { name: 'El examen final de Miguel', icon: '👑', C: Jefe, unit: 'pts' },
   embolio: { name: 'La venganza de Embolioman', icon: '🦹', C: Embolio, unit: 'pts' },
-  paula: { name: 'Miss Paula', icon: '👩‍🏫', C: Paula, unit: 'pts', how: 'El juego de Paula en 3 fases (3:45 min): pilla las trastadas de sus alumnos y contesta sus dudas de inglés, sirve a los guiris en un chiringuito de Torre del Mar y ayuda a Mario a atrapar los antojos de Paula.' },
+  laberinto: { name: 'Andrea entre dos tierras', icon: '💉', C: Laberinto, unit: 'pts', partes: ['⛪ Barcelona', '💃 Sevilla', '🤝 Catalanes contra andaluces'], how: 'El juego de Andrea: recorre el laberinto deslizando el dedo, recoge las piñitas y que no te pillen. La jeringa los duerme. Barcelona, Sevilla y, al final, los dos bandos a la vez: cuando discutan, pasa por en medio y pon paz. 3 min.' },
+  paula: { name: 'Miss Paula', icon: '👩‍🏫', C: Paula, unit: 'pts', how: 'El juego de Paula en 3 fases (3:45 min): pilla las trastadas de sus alumnos sin tocar a los que se portan bien, contesta sus dudas de inglés y haz caso a la pizarra, sirve a los guiris en un chiringuito de Torre del Mar y ayuda a Mario a atrapar los antojos de Paula.' },
+  racha: { name: 'Que no se rompa la racha', icon: '🔥', C: Racha, unit: 'pts', partes: ['📱 El móvil de Miguel', '🍍 Activa Team Piñita', '👀 ¿Quién se apunta?', '🏃‍♀️ La carrera de la llama', '😮‍💨 El Bajón', '🌧️ Lluvia de dopamina', '🎬 El final'], how: 'El juego de la racha de Miguel y Claudia, en cuatro partes que se juegan distinto: reparte vídeos y tuits con el dedo, toca a quien esté escribiendo en Team Piñita, corre y salta un año entero con la llama y rebota vídeos con una manta contra El Bajón. Unos 3:30 min.' },
+  jamon: { name: 'Loncha a loncha', icon: '🍖', C: Jamon, unit: 'pts', partes: ['🔪 El primer plato', '🦴 Cerca del hueso', '🍽️ El jamonero cojo'], how: 'Corta jamón siguiendo la línea con el cuchillo: cuanto más cerca, más fina sale la loncha. Luego arrastra cada una a su hueco del plato. Rodea el hueso y dale un manotazo a quien venga a picar. 3 partes, 3 min.' },
   mario: { name: 'Cosas de Mario', icon: '🪖', C: Mario, unit: 'pts', partes: ['📓 Cae el cuaderno', '✍️ La muletilla definitiva', '📜 La herencia y la Regla de Oro', '🍺 El Santuario', '🎉 La inauguración', '🫵 La instrucción', '📻 La radio', '🥷 La infiltración', '🔫 El shooter y el tanque', '🚩 Izar la bandera', '👶 El saludo a Leo'], how: 'El juego de Mario en 3 partes (unos 11 min): junta en orden los trozos de sus muletillas, elige al personal de su pub mirando solo la cara y, el 1 de enero, pon firme a la tropa con resaca, cuélate en la base del becario sin que te vean y recupera los churros a tiros de polvorón. Si ves un Tinotaki, tócalo.' },
 }
 
@@ -70,5 +76,6 @@ export const STUDENT_GAMES = {
 for (const [key, g] of Object.entries(STUDENT_GAMES)) { g.key = key; g.C = (props) => createElement(External, { ...props, game: g }) }
 // El segundo juego suele ser de los alumnos, pero también puede ser uno propio (p. ej. Dosis perfecta el 28)
 export function gameFor(key, slot) {
-  return slot === 2 ? STUDENT_GAMES[key] || GAMES[key] : GAMES[key]
+  // si un día tiene un juego que aún no está publicado, sale Reflejos en vez de quedarse la pantalla en blanco
+  return (slot === 2 ? STUDENT_GAMES[key] || GAMES[key] : GAMES[key]) || (key ? GAMES.reflejos : undefined)
 }

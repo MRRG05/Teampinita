@@ -8,9 +8,10 @@ import './impostor.css'
 const Impostor = lazy(() => import('./Impostor'))
 
 // Cartel del impostor en el Salón. Pregunta una vez al entrar; si el servidor no lo tiene encendido, no sale nada.
+let ultimo = null // { id, r }: el cartel sale al momento al volver al Salón, mientras se vuelve a preguntar
 export default function EntradaImpostor({ A, me, abierto = false }) {
-  const [x, setX] = useState(null), [dentro, setDentro] = useState(abierto)
-  const mira = () => A.impostor?.().then((r) => setX(r?.on ? r : null)).catch(() => {})
+  const [x, setX] = useState(() => (ultimo?.id === me.id ? ultimo.r : null)), [dentro, setDentro] = useState(abierto)
+  const mira = () => A.impostor?.().then((r) => { ultimo = { id: me.id, r: r?.on ? r : null }; setX(ultimo.r) }).catch(() => {})
   useEffect(() => { mira() }, [A])
   if (!x) return null
   const j = x.juego, sala = j?.estado === 'sala', viva = j && !sala && j.estado !== 'fin', falta = x.abre && new Date(x.abre) > Date.now()

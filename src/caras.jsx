@@ -1,7 +1,7 @@
 import { bromaDe, lookDe, useLook } from './looks'
 import { cambiado, munecoSrc } from './muneco'
-import { TRONO, bromaSrc, gorroSrc, marcoSrc } from './tiendaArt'
-import { tituloDe } from './casino'
+import { bromaSrc, gorroSrc, marcoSrc, tronoSrc } from './tiendaArt'
+import { ANYO, tituloDe } from './casino'
 
 // Los muñecos del grupo en la app (los dibuja scripts/caras.mjs a partir de los de los juegos)
 const FILES = import.meta.glob('./assets/caras/*.svg', { eager: true, query: '?url', import: 'default' })
@@ -42,7 +42,7 @@ export function Muneco({ name, mood = 'happy', className = '', look }) {
   return (
     <span className={`mn ${className}`}>
       <img src={faceSrc(name, mood, l || {})} alt="" draggable={false} />
-      {l?.trono && <img className="mn-gr mn-tr" src={TRONO} alt="" draggable={false} />}
+      {l?.trono && <img className="mn-gr mn-tr" src={tronoSrc(l.trono)} alt="" draggable={false} />}
       {gorroSrc(l?.gorro) && <img className="mn-gr" src={gorroSrc(l.gorro)} alt="" draggable={false} />}
       {broma && <img className="mn-gr" src={bromaSrc(broma.item)} alt="" draggable={false} />}
     </span>
@@ -52,4 +52,4 @@ export function Muneco({ name, mood = 'happy', className = '', look }) {
 export function Mote({ name }) {
   return <Titulo k={useLook(name)?.titulo} />
 }
-export const Titulo = ({ k }) => (tituloDe(k) ? <small className={`mote ${k === 'magnate' ? 'lujo' : k === 't-mito' ? 'lujo mito' : ''}`}>{tituloDe(k)}</small> : null)
+export const Titulo = ({ k }) => (tituloDe(k) ? <small className={`mote ${k === 'magnate' ? 'lujo' : k === 't-mito' ? 'lujo mito' : ANYO[k] ? 'anyo' : ''}`}>{tituloDe(k)}</small> : null)

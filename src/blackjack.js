@@ -1,5 +1,6 @@
 // Blackjack: las cuentas que comparten la mesa y el ensayo, y el dibujo de la banca. Las cartas son las del póker (src/poker.js); reparte y paga el servidor (supabase/065_blackjack.sql).
 export const MIN = 5, MAX = 100
+export const VIP = { min: 50, max: 500, fichas: [50, 100, 200, 300, 500] } // la mesa VIP (supabase/170_blackjack_vip.sql)
 export const vale = (c) => (c % 13 === 12 ? 11 : Math.min((c % 13) + 2, 10))
 // Lo que suma una mano, con los ases a 11 mientras quepan (la misma cuenta que bj_suma en la base de datos)
 export function suma(cards) {

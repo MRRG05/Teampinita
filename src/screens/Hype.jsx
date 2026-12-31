@@ -8,7 +8,7 @@ import './portadaDia.css'
 import './hype.css'
 
 // La hora de hype: la hora que va del cierre a la gala. Los juegos están cerrados, el podio tapado y se calienta el día siguiente.
-// frase: la votación de la frase del día. children: lo que sigue abierto a esas horas (apuesta, topo, casino…). parar: true en los últimos segundos, para callar el vídeo.
+// frase: la votación de la frase del día. children: lo que sigue abierto a esas horas (apuesta, casino…). parar: true en los últimos segundos, para callar el vídeo.
 export function HypeHour({ day, next, now, until, goRanking, parar, frase, children }) {
   const [t1, t2] = tintOf(next?.k)
   return (
@@ -74,7 +74,7 @@ export function Serie({ day, parar }) {
       <h3>🎬 Se ha colado un vídeo del malo</h3>
       {on && !parar
         ? <video key={sel} src={`/serie/${sel}.mp4`} poster={`/serie/${sel}.jpg`} controls autoPlay playsInline onEnded={() => setOn(false)} />
-        : <button className="hy-poster" style={{ backgroundImage: `url(/serie/${sel}.jpg)` }} aria-label={`Ver el vídeo del ${fmtDay(sel)}`} onClick={() => setOn(true)}><span>▶</span><b>{sel === day ? 'El de esta noche' : 'El de anoche'}</b><small>Un minuto, con sonido</small></button>}
+        : <button className="hy-poster" style={{ backgroundImage: `url(/serie/${sel}.jpg)` }} aria-label={`Ver el vídeo del ${fmtDay(sel)}`} onClick={() => setOn(true)}><span>▶</span><b>{sel === day ? 'El de esta noche' : 'El de anoche'}</b><small>Míralo con sonido</small></button>}
       {list.length > 1 && <button className="btn small" onClick={() => { setOn(false); setSel(sel === day ? list[1] : day) }}>{sel === day ? '¿Te perdiste el de anoche?' : 'Volver al de esta noche'}</button>}
       <p className="hint">Todos los vídeos están en 🕹️ Salón, en el cine.</p>
     </div>

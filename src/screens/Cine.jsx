@@ -7,15 +7,16 @@ import './cine.css'
 // Cada uno aparece solo cuando llega su hora de hype, aunque el archivo se haya subido antes. Si un día no tiene vídeo, no sale.
 const PRIMERO = '2026-12-22', DIAS = 16
 // Títulos: añadir el de cada capítulo cuando ya se haya estrenado (el repositorio es público). Sin título sale «Capítulo N».
-const TITULOS = { '2026-12-22': 'El tráiler', '2026-12-23': 'El primer plan', '2026-12-24': 'La botica y el robo', '2026-12-25': 'Catorce bebés' }
+const TITULOS = { '2026-12-22': 'El tráiler', '2026-12-23': 'El primer plan', '2026-12-24': 'La botica y el robo', '2026-12-25': 'Catorce bebés', '2026-12-26': 'La baza secreta', '2026-12-27': 'Algo está latiendo', '2026-12-28': 'Algo está pensando', '2026-12-29': 'Algo está despertando', '2026-12-30': 'Algo está hablando' }
 const estreno = (day) => Date.parse(`${day}T21:00:00+01:00`)
 const CAPS = Array.from({ length: DIAS }, (_, i) => {
   const day = new Date(Date.parse(`${PRIMERO}T12:00:00Z`) + i * 86400000).toISOString().slice(0, 10)
   return { day, n: i + 1, titulo: TITULOS[day] || `Capítulo ${i + 1}` }
 })
-// Capítulo especial, fuera de la numeración y con hora propia (public/serie/quintowar.*). Va detrás del 5
-export const ESPECIAL = { day: 'quintowar', n: 5.5, titulo: 'QuintoWar', pie: 'Capítulo especial', desde: Date.parse('2026-12-26T13:00:00+01:00') }
-CAPS.splice(5, 0, ESPECIAL)
+// Capítulos especiales, fuera de la numeración y con hora propia (public/serie/<day>.*). El número dice detrás de cuál van
+export const NOCHEVIEJA = { day: 'nochevieja', n: 10.5, titulo: 'La hora de ???', pie: 'Especial de Nochevieja', desde: Date.parse('2026-12-31T22:30:00+01:00') }
+CAPS.push({ day: 'quintowar', n: 5.5, titulo: 'QuintoWar', pie: 'Capítulo especial', desde: Date.parse('2026-12-26T13:00:00+01:00') }, NOCHEVIEJA)
+CAPS.sort((a, b) => a.n - b.n)
 
 export default function Cine() {
   const [now, setNow] = useState(Date.now)
