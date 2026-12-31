@@ -10,8 +10,8 @@ import { TECHO, PLATAFORMA } from './decorado'
 const TAU = Math.PI * 2, M = new Matrix4(), Q = new Quaternion(), E = new Euler(), V = new Vector3(), U = new Vector3()
 // hp: lo que aguantan · v: m/s · tiro: bolas por ráfaga · vb: velocidad de la bola · min y max: a qué distancia les gusta estar
 export const TIPO = {
-  soldado: { hp: 3, v: 3.2, pts: 40, tiro: 1, vb: 11, min: 4.5, max: 14 }, veterano: { hp: 6, v: 3, pts: 60, tiro: 3, vb: 12.5, min: 5, max: 15 }, petardero: { hp: 2, v: 4.7, pts: 50 }, escudo: { hp: 4, v: 1.5, pts: 80, tiro: 1, vb: 10.5, esc: 15 },
-  tirador: { hp: 3, v: 2.8, pts: 80, tiro: 1, vb: 27, min: 9, max: 24 }, cohetero: { hp: 4, v: 4.4, pts: 80, tiro: 2, vb: 11 }, sargento: { hp: 78, v: 1.25, pts: 300, gordo: 1, vb: 13 }, muneco: { hp: 70, v: 1.7, pts: 300, gordo: 1, vb: 9 }, carretilla: { hp: 46, v: 8.2, pts: 300, gordo: 1 },
+  soldado: { hp: 2, v: 3.2, pts: 40, tiro: 1, vb: 11, min: 4.5, max: 14 }, veterano: { hp: 4, v: 3, pts: 60, tiro: 3, vb: 12.5, min: 5, max: 15 }, petardero: { hp: 1.6, v: 4.3, pts: 50 }, escudo: { hp: 3, v: 1.5, pts: 80, tiro: 1, vb: 10.5, esc: 10 },
+  tirador: { hp: 2, v: 2.8, pts: 80, tiro: 1, vb: 27, min: 9, max: 24 }, cohetero: { hp: 3, v: 4.4, pts: 80, tiro: 2, vb: 11 }, sargento: { hp: 56, v: 1.25, pts: 300, gordo: 1, vb: 13 }, muneco: { hp: 50, v: 1.7, pts: 300, gordo: 1, vb: 9 }, carretilla: { hp: 34, v: 8.2, pts: 300, gordo: 1 },
 }
 
 export function creaGuardia(X) {

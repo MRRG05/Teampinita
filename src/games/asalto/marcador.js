@@ -26,13 +26,11 @@ export function creaMarcador(K, k, X) {
   }
   // ---------- la mira ----------
   function mira(dt) {
-    const b = X.blancoAhora, en = !!b; abre += ((S.montado ? 1.4 : 1) + S.disp * 1.5 + Math.min(1, J.vel / 4) * 0.5 - abre) * Math.min(1, dt * 16); const R = (9 + abre * 5) * k, c = en ? '#ff5a6e' : '#fff', x = cx, y = cy; if (S.sinMira) return
-    ctx.lineCap = 'round'; for (const [w, q] of [[5, 'rgba(20,8,30,.6)'], [2.4, c]]) { ctx.lineWidth = w * k; ctx.strokeStyle = q; for (let i = 0; i < 4; i++) { const a = (i * TAU) / 4, u = Math.cos(a), v = Math.sin(a); ctx.beginPath(); ctx.moveTo(x + u * R, y + v * R); ctx.lineTo(x + u * (R + 7 * k), y + v * (R + 7 * k)); ctx.stroke() } } circ(ctx, x, y, 2.6 * k, 'rgba(20,8,30,.6)'); circ(ctx, x, y, 1.6 * k, c)
+    const en = !!X.blancoAhora; abre += ((S.montado ? 1.4 : 1) + S.disp * 1.5 + Math.min(1, J.vel / 4) * 0.5 - abre) * Math.min(1, dt * 16); const R = (8 + abre * 5) * k, c = en ? '#ff4a62' : '#fff', x = cx, y = cy; if (S.sinMira) return
+    ctx.lineCap = 'round'; for (const [w, q] of [[6.6, 'rgba(20,8,30,.78)'], [3.3, c]]) { ctx.lineWidth = w * k; ctx.strokeStyle = q; for (let i = 0; i < 4; i++) { const a = (i * TAU) / 4, u = Math.cos(a), v = Math.sin(a); ctx.beginPath(); ctx.moveTo(x + u * R, y + v * R); ctx.lineTo(x + u * (R + 8 * k), y + v * (R + 8 * k)); ctx.stroke() } } circ(ctx, x, y, 3.6 * k, 'rgba(20,8,30,.78)'); circ(ctx, x, y, 2.1 * k, c)
     if (S.rec > 0) { ctx.lineWidth = 4 * k; ctx.strokeStyle = 'rgba(20,8,30,.55)'; ctx.beginPath(); ctx.arc(x, y, 25 * k, 0, TAU); ctx.stroke(); ctx.strokeStyle = '#ffe066'; ctx.beginPath(); ctx.arc(x, y, 25 * k, -TAU / 4, -TAU / 4 + TAU * S.rec); ctx.stroke() }
     const a = (S.rt - marca) / 0.24; if (a < 1) { const z = (marcaC > 1 ? 15 : 11) * k * (0.7 + a * 0.6), i = 5 * k; ctx.globalAlpha = 1 - a * a; for (const [w, q] of [[5.4, 'rgba(20,8,30,.7)'], [3, ['#fff', '#ffe066', '#ff5a6e'][marcaC]]]) { ctx.lineWidth = w * k; ctx.strokeStyle = q; for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { ctx.beginPath(); ctx.moveTo(x + u * i, y + v * i); ctx.lineTo(x + u * z, y + v * z); ctx.stroke() } } ctx.globalAlpha = 1 }
-    if (b && !S.montado) { const p = X.proy(...X.punto(b.e, b.cab)); if (p.ok && Math.hypot(p.x - cx, p.y - cy) > 14 * k) esquinas(p.x, p.y, (clamp(520 / p.d, 26, 74) * k) / 2, '#ff5a6e') }
   }
-  const esquinas = (x, y, z, c) => { for (const [w, q] of [[5.5, 'rgba(20,8,30,.55)'], [2.8, c]]) { ctx.lineWidth = w * k; ctx.strokeStyle = q; ctx.lineCap = 'round'; for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { ctx.beginPath(); ctx.moveTo(x + u * z, y + v * z * 0.55); ctx.lineTo(x + u * z, y + v * z); ctx.lineTo(x + u * z * 0.55, y + v * z); ctx.stroke() } } }
 
   // ---------- vida, arma y botones ----------
   function vida(t) { const n = J.max, x0 = 20 * k, y = top + 16 * k, baja = J.vida <= 2 ? Math.max(0, Math.sin(t * 9)) * 0.16 : 0; for (let i = 0; i < n; i++) corazon(x0 + i * 25 * k, y, 1.06 * k, clamp(J.vida - i, 0, 1), i < J.vida ? baja : 0) }
@@ -94,7 +92,7 @@ export function creaMarcador(K, k, X) {
   }
 
   return {
-    txt, cabe, box, estrella, esquinas, bote, sale, get cards() { return cards },
+    txt, cabe, box, estrella, bote, sale, get cards() { return cards },
     marca(c) { if (S.rt - marca > 0.05 || c >= marcaC) marcaC = c; marca = S.rt }, herido(o) { velo = Math.min(1, velo + 0.7); golpes.push({ at: S.rt, x: o?.x ?? J.x, z: o?.z ?? J.z - 1 }); for (let i = 0; i < 3; i++) { const b = [[0, 0, 1]]; for (let j = 0; j < 8; j++) { const a = Math.random() * TAU, d = 0.7 + Math.random() * 0.7; b.push([Math.cos(a) * d, Math.sin(a) * d, 0.18 + Math.random() * 0.4]) } gotas.push({ x: W * (0.12 + Math.random() * 0.76), y: H * (0.2 + Math.random() * 0.5), r: (16 + Math.random() * 26) * k, b, t: 0, T: 1.5 + Math.random() * 0.8 }) } },
     sub(q, t, d) { sub = { q, t, d: d || 1.3 + t.length * 0.045, at: S.rt } }, get habla() { return sub }, cartel(a, b, o = {}) { cart = { a, b, at: S.rt, d: 1.7, ...o } }, combo(n, a) { racha = { n, a, at: S.rt } }, medalla(t, n, d, p) { med = { t, n, d, p, at: S.rt } }, borra() { gotas.length = golpes.length = 0; velo = 0 },
     pinta(dt, t) { cara(dt, t); objetivo(t); if (!S.escena) { flechas(t); mira(dt); if (!D.preso && !D.pc) palo(t); for (const b of D.botones) if (!S.montado || b.id === 'rueda' || b.id === 'fuego') boton(b, t); arma(t); vida(t); zona(t) } tarjetas(t); combo(); medalla(t); subtitulo(); cartel(); guia(t); void lerp },
