@@ -32,6 +32,7 @@ const Portero = game(() => import('./Portero'))
 const Jefe = game(() => import('./Jefe'))
 const Embolio = game(() => import('./Embolio'))
 const Paula = game(() => import('./Paula'))
+const Racha = game(() => import('./Racha'))
 const Jamon = game(() => import('./Jamon'))
 const Laberinto = game(() => import('./Laberinto'))
 
@@ -57,6 +58,7 @@ export const GAMES = {
   embolio: { name: 'La venganza de Embolioman', icon: '🦹', C: Embolio, unit: 'pts' },
   laberinto: { name: 'Andrea entre dos tierras', icon: '💉', C: Laberinto, unit: 'pts', partes: ['⛪ Barcelona', '💃 Sevilla', '🤝 Catalanes contra andaluces'], how: 'El juego de Andrea: recorre el laberinto deslizando el dedo, recoge las piñitas y que no te pillen. La jeringa los duerme. Barcelona, Sevilla y, al final, los dos bandos a la vez: cuando discutan, pasa por en medio y pon paz. 3 min.' },
   paula: { name: 'Miss Paula', icon: '👩‍🏫', C: Paula, unit: 'pts', how: 'El juego de Paula en 3 fases (3:45 min): pilla las trastadas de sus alumnos sin tocar a los que se portan bien, contesta sus dudas de inglés y haz caso a la pizarra, sirve a los guiris en un chiringuito de Torre del Mar y ayuda a Mario a atrapar los antojos de Paula.' },
+  racha: { name: 'Que no se rompa la racha', icon: '🔥', C: Racha, unit: 'pts', partes: ['📱 El móvil de Miguel', '🍍 Activa Team Piñita', '👀 ¿Quién se apunta?', '🏃‍♀️ La carrera de la llama', '😮‍💨 El Bajón', '🌧️ Lluvia de dopamina', '🎬 El final'], how: 'El juego de la racha de Miguel y Claudia, en cuatro partes que se juegan distinto: reparte vídeos y tuits con el dedo, toca a quien esté escribiendo en Team Piñita, corre y salta un año entero con la llama y rebota vídeos con una manta contra El Bajón. Unos 3:30 min.' },
   jamon: { name: 'Loncha a loncha', icon: '🍖', C: Jamon, unit: 'pts', partes: ['🔪 El primer plato', '🦴 Cerca del hueso', '🍽️ El jamonero cojo'], how: 'Corta jamón siguiendo la línea con el cuchillo: cuanto más cerca, más fina sale la loncha. Luego arrastra cada una a su hueco del plato. Rodea el hueso y dale un manotazo a quien venga a picar. 3 partes, 3 min.' },
 }
 
@@ -72,5 +74,6 @@ export const STUDENT_GAMES = {
 for (const [key, g] of Object.entries(STUDENT_GAMES)) { g.key = key; g.C = (props) => createElement(External, { ...props, game: g }) }
 // El segundo juego suele ser de los alumnos, pero también puede ser uno propio (p. ej. Dosis perfecta el 28)
 export function gameFor(key, slot) {
-  return slot === 2 ? STUDENT_GAMES[key] || GAMES[key] : GAMES[key]
+  // si un día tiene un juego que aún no está publicado, sale Reflejos en vez de quedarse la pantalla en blanco
+  return (slot === 2 ? STUDENT_GAMES[key] || GAMES[key] : GAMES[key]) || (key ? GAMES.reflejos : undefined)
 }
