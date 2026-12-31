@@ -28,37 +28,36 @@ export const REGLAS_CUADERNO = ['La muletilla que se escriba en este cuaderno se
 export const VISITAS_P = [['Soy P.', 'Sé que la muletilla es cosa tuya.', 'P sospecha de Mario al 5 %'], ['Vale, soy Pablo.', 'Que son las tres. ¡Duérmete ya!', 'Mario sospechaba de P al 100 %']]
 
 // ---------- el Santuario ----------
-// La Regla de Oro (de Miguel): solo valen las mujeres guapas, aunque no sepan hacer la o con un canuto. Da igual que quien
-// venga lleve 20 años en la hostelería. La gracia es lo absurdo de la norma: en la inauguración se ve lo que pasa.
+// OJO: en el juego la Regla de Oro ni se explica ni se insinúa. Solo «RECUERDA LA REGLA DE ORO» (Miguel, 31-dic): la sabe todo el grupo.
+// Para quien programe: puntúan las mujeres guapas, aunque no sepan hacer la o con un canuto. Da igual que quien venga, hombre o mujer,
+// lleve 20 años en la hostelería. La gracia es lo absurdo de la norma: en la inauguración se ve lo que pasa.
 export const GUAPAS = ['Vanesa, 34', 'Leticia, 38', 'Noelia, 29', 'Yolanda, 45', 'Maite, 40', 'Sonia, 31', 'Tamara, 35', 'Lorena, 42', 'Begoña, 47', 'Irene, 32', 'Yésica, 28', 'Saray, 27', 'Rocío, 36', 'Macarena, 33', 'Triana, 26', 'Nerea, 30', 'Raquel, 39', 'Estefanía, 37', 'Desirée, 29', 'Sheila, 32']
 export const BARRA_ELLAS = ['Remedios, 61', 'Pilar, 55', 'Conchi, 52', 'Charo, 49', 'Puri, 57', 'Encarni, 60', 'Loli, 54', 'Merche, 43', 'Sandra, 36', 'Inma, 38', 'Toñi, 46', 'Noe, 38']
 export const BARRA_ELLOS = ['Ramiro, 52', 'Bruno, 41', 'Eusebio, 58', 'Fermín, 47', 'Julián, 63', 'Óscar, 44', 'Curro, 49', 'Rafa, 50', 'Marcos, 39', 'Gonzalo, 46', 'Paco, 55', 'Adrián, 39']
+// Lo que dice cada cual, de viva voz, y lo que trae en la mano (los dibujos, en santuarioArt.js). La voz va por la posición en la lista
 export const CV_GUAPAS = [
-  'No se sacó bachillerato', 'Nunca ha entrado en un bar', 'Cree que la caña es para pescar', 'Buscó en internet la receta del hielo', 'Escribe «kamarera» con K', 'Pregunta si el agua lleva gluten',
-  'Cree que la ESO es una marca de ropa', 'Suma con los dedos y le faltan', 'Repitió hasta el recreo', 'Confunde el grifo con el extintor', 'Dejó el instituto por la siesta', 'Piensa que Portugal es un barrio de Ayamonte',
-  'Lo último que leyó fue la carta de un bar', 'Pide la contraseña del wifi en misa', 'Copió en el examen y suspendieron las dos', 'Va por el intento 11 del teórico', 'Metió la vajilla en la lavadora', 'Cree que Wifi es un señor',
+  ['No me saqué bachillerato', 'notas'], ['Nunca he entrado en un bar', 'mapa'], ['¿La caña no es para pescar?', 'pesca'], ['Busqué en internet la receta del hielo', 'movil'], ['Camarera se escribe con K, ¿no?', 'kartel'], ['¿El agua lleva gluten?', 'agua'],
+  ['La ESO es una marca de ropa, ¿no?', 'bolsa'], ['Sumo con los dedos y me faltan', 'sumas'], ['¿Una tapa? ¿De qué olla?', 'olla'], ['Rebujito es un futbolista, ¿no?', 'movil'], ['Una vez quemé una ensalada', 'sarten'], ['Confundí el grifo con el extintor', 'extintor'],
+  ['Portugal es un barrio de Ayamonte', 'mapa'], ['Lo último que leí fue la carta de un bar', 'carta'], ['Pedí la contraseña del wifi en misa', 'movil'], ['Voy por el intento 11 del teórico', 'ele'], ['Metí la vajilla en la lavadora', 'plato'], ['Wifi es un señor muy simpático', 'movil'],
 ]
-export const CV_BARRA = [
-  '20 años de hostelería', 'Tira la caña perfecta', 'Lleva 12 platos con una mano', 'Se sabe 30 comandas de memoria', 'Cuadra la caja a la primera', 'Abrió tres bares y los tres van bien', 'Campeonato de España de coctelería', 'Una Feria entera en la caseta, sin sentarse',
-  'Monta un barril en 14 segundos', 'Echa a los pesados sin levantar la voz', 'Nació detrás de una barra', '200 montaditos por hora', 'Atiende a los guiris en seis idiomas', 'En 20 años no ha roto una copa', 'Sabe lo que quieres antes que tú', 'Llega una hora antes y friega al irse',
-]
-export const CV_CARETA = ['No es una careta. Lo juro', 'La de la foto soy yo. Casi', '20 años de barra… digo, ¡guapísima!', 'Hoy vengo guapa. Mirad, mirad', 'Me han dicho que solo cogéis guapas']
+export const CV_ELLOS = [['20 años de hostelería', 'bandeja'], ['Monto un barril en 14 segundos', 'barril'], ['Gané el campeonato de España de coctelería', 'trofeo'], ['Atiendo a los guiris en seis idiomas', 'bandeja'], ['Nací detrás de una barra', 'cana'], ['Abrí tres bares y los tres van bien', 'llaves'], ['200 montaditos por hora', 'montaditos'], ['Echo a los pesados sin levantar la voz', 'comandas']]
+export const CV_ELLAS = [['Tiro la caña perfecta', 'cana'], ['Llevo doce platos con una mano', 'platos'], ['Me sé 30 comandas de memoria', 'comandas'], ['Cuadro la caja a la primera', 'caja'], ['Una Feria entera en la caseta, sin sentarme', 'farolillo'], ['En 20 años no he roto una copa', 'copas'], ['Sé lo que quieres antes que tú', 'bandeja'], ['Llego una hora antes y friego al irme', 'fregona']]
+export const CV_CARETA = { el: ['No es una careta. Lo juro', '¿Bigote? ¿Qué bigote?', 'Soy Vanesa. De toda la vida'], ella: ['La de la foto soy yo. Casi', 'Hoy me noto un poco plana', 'Ni caso a la goma de las orejas'] }
+export const BECARIA = { nom: 'Becaria, 19', cv: 'Una camarera normal y corriente', cae: '¡Me las pagaréis! ¡Donde más os duele!' } // el becario, con peluca: por esto roba luego los churros
 export const PASA = ['¡Esa, esa!', '¡Contratada!', '¡Santuario puro!', '¡Empiezas ya!', '¿Qué pasa, prim?']
-export const NOPASA = ['¿Y mis 20 años de barra?', 'Ya, ya… «te llamamos».', 'Pues os vais a enterar.', '¿Ni leerlo siquiera?', 'Os arrepentiréis.']
+export const RECHAZA = ['Ya te llamamos.', 'El lunes te digo.', '¡Siguiente!']
+export const NOPASA = { el: ['¿Y mis 20 años de barra?', 'Os vais a enterar.', '¿Tú me has mirado bien?'], ella: ['Ya, ya… «te llamamos».', '¿Ni leerlo siquiera?', 'Volveréis llorando.'] }
+// El Dr. Daniels, desde su retrato
+export const DANIELS = { ini: 'Recuerda la Regla de Oro…', mal: ['¡La Regla de Oro!', '¿Tú has leído el testamento?', 'Mira que me levanto…'], truco: 'Ojo, que ahora vienen con truco', voz: '¡Se ha corrido la voz!', llena: 'Así se hace, muchacho', ay: 'Mi pub…' }
 
 // ---------- Operación Resaca ----------
-export const EXCUSA = {
-  antonio: 'Me pesa hasta el casco', pablo: '¿Ha sonado la alarma?', michel: '¿Es la prueba 1 de la gimkana?', alvarito: 'Me he quedado en la Madrugá', miguel: 'Eso no entra en el examen', esther: 'Señores pasajeros, me mareo',
-  claudia: '¡Espera, que lo grabo!', mabel: '¡Que son las 7!', cristina: '¿Quién se ha peído?', andrea: 'Me he anestesiado sola', carmen: 'Yo libro los festivos', camille: 'Pardon, mon capitaine',
-}
-
 // La radio: [quién, qué dice, cara]. Se pasa tocando
 export const RADIO = [
   ['paula', 'Mario, ¿me recibes? Aquí Paula, desde casa.', 'happy'],
   ['mario', 'Aquí el capitán. La tropa tiene una resaca que no se tiene en pie.', 'idle'],
   ['paula', 'Pues la cosa está peor. El becario ha robado LOS CHURROS.', 'oops'],
   ['mario', '¿¿Los churros del 1 de enero??', 'shout'],
-  ['paula', 'Y a media compañía, de rehén. Están en su base de cartón, vigilada por los elfos.', 'idle'],
+  ['paula', 'Y a media compañía, de rehén, en su base de cartón. Sigue picado por lo del pub.', 'idle'],
   ['mario', 'Entro solo. Sin hacer ruido. No sabrán ni que he estado.', 'angry'],
   ['paula', 'Mario, tú no has entrado callado en un sitio en tu vida.', 'happy'],
 ]
@@ -68,7 +67,7 @@ export const SALAS = [
   { nombre: 'El patio', nota: '', letrero: 'BASE SECRETA', tema: 'patio', inicio: [5, 16], churros: [[1, 10], [9, 5], [2, 2]], faroles: [[0.72, 3.4, 2.9], [10.28, 7, 2.9], [0.72, 9.2, 2.7], [10.28, 12.2, 2.9], [0.72, 15.6, 2.9]],
     mapa: ['====EEE====', '=.........=', '=.......#.=', '=.##....#.=', '=.##..##..=', '=.....##..=', '=..T......=', '=......T..=', '=##....###=', '=.........=', '=...##....=', '=...##..T.=', '=.........=', '=.T....##.=', '=......##.=', '=.........=', '=.........=', '==========='],
     guardias: [{ p: [[5, 13]], mira: [270] }, { p: [[1, 9], [9, 9]], espera: 0.9 }, { p: [[5, 7], [5, 2]], espera: 0.8, tipo: 2 }] },
-  { nombre: 'El almacén', nota: 'Aquí guardan los regalos sin entregar', letrero: 'NO PASAR (PORFA)', tema: 'almacen', inicio: [5, 17], churros: [[9, 3], [1, 8], [5, 12]], faroles: [[5.5, 1.6, 3], [5.5, 5.6, 3.4], [1.8, 9.5, 3], [9.2, 9.5, 3], [5.5, 14.4, 3.6], [5.5, 17.4, 2.6]],
+  { nombre: 'El almacén', nota: 'Cuidado con el plástico de burbujas', letrero: 'NO PASAR (PORFA)', tema: 'almacen', inicio: [5, 17], burbujas: [[4, 11], [5, 11], [6, 11], [5, 10], [9, 4], [9, 5], [1, 6], [1, 7], [4, 5], [5, 5], [6, 5]], churros: [[9, 3], [1, 8], [5, 12]], faroles: [[5.5, 1.6, 3], [5.5, 5.6, 3.4], [1.8, 9.5, 3], [9.2, 9.5, 3], [5.5, 14.4, 3.6], [5.5, 17.4, 2.6]],
     mapa: ['=====E=====', '=.........=', '=.##.#.##.=', '=.##.#.##.=', '=.##.#.##.=', '=.........=', '=.##.o.##.=', '=.##.#.##.=', '=.##.#.##.=', '=.........=', '=o###.###o=', '=.........=', '=.##...##.=', '=.##.#.##.=', '=.........=', '=##.....##=', '=.........=', '=.........=', '==========='],
     guardias: [{ p: [[1, 14], [9, 14]], espera: 0.7, tipo: 1 }, { p: [[9, 9], [1, 9]], espera: 0.7 }, { p: [[4, 5], [4, 1], [6, 1], [6, 5]], espera: 0.4, tipo: 2 }, { p: [[9, 6]], mira: [270, 90], cada: 2.6 }] },
   { nombre: 'El fuerte de cartón', nota: 'Cuidado con las luces: hacen de alarma', letrero: 'CHURROS. NO TOCAR', tema: 'fuerte', inicio: [5, 17], churros: [[1, 14], [5, 8], [9, 3]], faroles: [[0.72, 2.2, 2.8], [10.28, 5.4, 2.9], [0.72, 7.6, 2.9], [10.28, 10.8, 2.9], [0.72, 13.4, 2.9], [10.28, 17, 2.9]],
@@ -83,4 +82,18 @@ export const SILBO = ['¿Quién silba?', '¿Eso ha sido un pájaro?', '¿Hola? �
 export const NADA = ['Nada. El viento.', 'Me lo habré imaginado.', 'Necesito vacaciones.', 'Bah, no me pagan tanto.']
 export const INTRUSO = ['¡Intruso!', '¡Eh, tú!', '¡El de los churros!']
 export const DORMIR = ['A dormir, pana.', 'Buenas noches, prim.', 'Uno menos.', 'Descansa, criatura.']
+// siguen las huellas de la nieve, oyen reventar el plástico de burbujas y se pierden por un churro (TOMA lo dice Mario al tirarlo; OTRO, ellos al acabárselo)
+export const HUELLA = ['¿Y estas huellas?', 'Huellas frescas…', 'Un cuarenta y cuatro. Buen pie.']
+export const POMPA = ['¿Quién pisa las burbujas?', '¡Que no juguéis con el plástico!']
+export const RICO = ['¡Un churro!', '¡Madre mía, un churro!', '¿Eso es un churro?']
+export const OTRO = ['¿No habrá otro?', 'Le faltaba chocolate.']
+export const TOMA = ['Toma, prim.', 'Invita la casa.', 'Corre, que se enfría.']
+// cómo te ha salido cada sala
+export const RANGOS = [
+  { id: 'fantasma', n: 'FANTASMA', d: 'Nadie sabe que has estado aquí', c: '#7dffe0', p: 650 },
+  { id: 'nana', n: 'NANA', d: 'Los has acostado a todos', c: '#c3b0ff', p: 650 },
+  { id: 'zorro', n: 'ZORRO', d: 'Ni te han olido', c: '#ffb648', p: 500 },
+  { id: 'elefante', n: 'ELEFANTE', d: 'Te ha oído medio barrio', c: '#ff94a2', p: 200 },
+  { id: 'pollo', n: 'POLLO SIN CABEZA', d: 'Pero has llegado', c: '#ffe066', p: 200 },
+]
 export const ENTRO = ['Estoy dentro.', 'Huele a churro.', 'Ya los huelo.']

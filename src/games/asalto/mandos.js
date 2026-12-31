@@ -1,29 +1,31 @@
-// Los mandos del asalto. En el móvil: el pulgar izquierdo mueve (el joystick sale donde pongas el dedo) y el derecho apunta y dispara.
+// Los mandos del asalto. En el móvil: el pulgar izquierdo mueve (el joystick sale donde pongas el dedo) y el derecho dispara con el botón rojo
+// (sin soltarlo se arrastra para apuntar), mira arrastrando por cualquier sitio y, si toca a un elfo, le tira a ese.
 // En el ordenador: WASD, ratón y clic. Aquí solo se recoge lo que hace la persona; index.js decide qué pasa.
 import { clamp } from './piezas'
 
 export function creaMandos(K, k, accion) {
   const { W, H } = K, cv = K.ctx.canvas, R = 50 * k, tactil = window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 1
-  const D = { mx: 0, my: 0, gx: 0, gy: 0, palo: null, dedo: null, fuego: false, agacha: false, preso: false, tactil, uso: -1, mira: -9, mueve: -9, t: 0, toques: [], hundido: {}, tecla: {}, pc: !tactil }
-  D.botones = [{ id: 'rueda', x: W - 45 * k, y: H - 50 * k, r: 33 * k, q: 'Espacio' }, { id: 'mandarina', x: W - 43 * k, y: H - 124 * k, r: 28 * k, q: 'G' }, { id: 'grito', x: W - 43 * k, y: H - 192 * k, r: 28 * k, q: 'F' }]
-  D.arma = { x: W / 2, y: H - 30 * k, w: 132 * k, h: 44 * k }
-  const bot = (x, y) => D.botones.find((b) => Math.hypot(x - b.x, y - b.y) < b.r + 7 * k) || (Math.abs(x - D.arma.x) < D.arma.w / 2 && Math.abs(y - D.arma.y) < D.arma.h / 2 + 6 ? { id: 'arma' } : null)
+  const D = { mx: 0, my: 0, gx: 0, gy: 0, palo: null, dedo: null, gat: null, tiro: false, fuego: false, agacha: false, preso: false, tactil, uso: -1, mira: -9, mueve: -9, t: 0, toques: [], hundido: {}, tecla: {}, pc: !tactil, get botones() { return D.pc ? TECLAS : DEDOS }, get arma() { return D.pc ? CAJA[0] : CAJA[1] }, get boton() { return !D.pc && !D.preso } }
+  const B = (id, x, y, r, q) => ({ id, x: W - x * k, y: H - y * k, r: r * k, q }), TECLAS = [B('rueda', 45, 50, 33, 'Espacio'), B('mandarina', 43, 124, 28, 'G'), B('grito', 43, 192, 28, 'F')], DEDOS = [B('rueda', 143, 46, 29), B('mandarina', 43, 163, 27), B('grito', 43, 229, 27), B('fuego', 61, 72, 46)]
+  const caja = (x, y) => ({ x, y, w: 132 * k, h: 44 * k }), CAJA = [caja(W / 2, H - 30 * k), W < 350 ? caja(74 * k, H - 178 * k) : caja(Math.min(W / 2, W - 245 * k), H - 30 * k)] // el arma, entre los dos pulgares
+  const bot = (x, y) => D.botones.find((b) => Math.hypot(x - b.x, y - b.y) < b.r + 6 * k) || (Math.abs(x - D.arma.x) < D.arma.w / 2 && Math.abs(y - D.arma.y) < D.arma.h / 2 + 6 ? { id: 'arma' } : null)
 
   // ---------- dedos ----------
   function down(x, y, id, t, e) {
     D.t = D.uso = t; if (e?.pointerType === 'mouse' && conRaton) { if (!D.preso) agarra(); return }
-    const b = bot(x, y); if (b) { D.hundido[b.id] = id; accion(b.id); return }
+    const b = bot(x, y); if (b) { D.hundido[b.id] = id; if (b.id === 'fuego') D.gat = { id, x, y, mov: 20, nuevo: true, boton: true }; else accion(b.id); return }
     if (x < W * 0.43 && y > H * 0.42 && !D.palo) { D.palo = { id, x0: x, y0: y, x, y, t0: t, mov: 0 }; return }
     if (D.dedo) return; D.dedo = { id, x0: x, y0: y, x, y, t0: t, mov: 0, nuevo: true }
   }
   function move(x, y, id, t) {
-    D.t = t; const p = D.palo, d = D.dedo
+    D.t = t; const p = D.palo, d = D.dedo?.id === id ? D.dedo : D.gat
     if (p?.id === id) { D.uso = t; p.x = x; p.y = y; p.mov = Math.max(p.mov, Math.hypot(x - p.x0, y - p.y0)); const l = Math.hypot(x - p.x0, y - p.y0); if (l > R * 1.25) { p.x0 = x - ((x - p.x0) / l) * R * 1.25; p.y0 = y - ((y - p.y0) / l) * R * 1.25 } } // si te pasas, el joystick te sigue
     if (d?.id === id) { D.uso = D.mira = t; const dx = x - d.x, dy = y - d.y; d.x = x; d.y = y; d.mov += Math.hypot(dx, dy); if (d.mov > 7) { const f = 0.0054 / k * clamp(0.75 + Math.hypot(dx, dy) * 0.045, 0.8, 1.9); D.gx -= dx * f; D.gy -= dy * f * 0.8 } }
   }
   function up(id, t) {
     D.t = t ?? D.t; if (D.palo?.id === id) { const p = D.palo; if (p.mov < 9 && D.t - p.t0 < 0.24) D.toques.push([p.x, p.y]); D.palo = null } // un toque corto a la izquierda también dispara
     if (D.dedo?.id === id) { if (D.dedo.nuevo) D.toques.push([D.dedo.x, D.dedo.y]); D.dedo = null } // tan corto que no dio tiempo ni a mirarlo: vale como un tiro
+    if (D.gat?.id === id) { if (D.gat.nuevo) D.tiro = true; D.gat = null }
     for (const b in D.hundido) if (D.hundido[b] === id) delete D.hundido[b]
   }
 

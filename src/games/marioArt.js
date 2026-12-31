@@ -64,16 +64,6 @@ export function rayos(g, x, y, R, t, c, n = 26) { // líneas de velocidad
 }
 
 // ---------- parte 2: el Santuario ----------
-export function paintPub(g, m) { // m = { W, H, by (altura de la barra), K }
-  const { W, H, by, K } = m, r = makeRng(4)
-  g.fillStyle = vert(g, 0, by, [[0, '#1a1036'], [1, '#54225c']]); g.fillRect(0, 0, W, by); g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 2; for (let y = 0, f = 0; y < by; y += 15 * K, f++) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); for (let x = (f % 2) * 17 * K; x < W; x += 34 * K) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 15 * K); g.stroke() } }
-  for (const [a, c] of [[0.12, 'rgba(255,70,170,.38)'], [0.88, 'rgba(70,190,255,.34)'], [0.5, 'rgba(255,200,80,.26)']]) { const q = g.createRadialGradient(W * a, by * 0.5, 4, W * a, by * 0.5, W * 0.45); q.addColorStop(0, c); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, W, by) }
-  // estanterías con botellas a los lados
-  for (const s of [0, 1]) for (let f = 0; f < 3; f++) { const y = by * (0.5 + f * 0.19), x0 = s ? W - 74 * K : 0; box(g, x0, y, 74 * K, 5 * K, 1, '#8a5a36'); for (let i = 0; i < 5; i++) { const x = x0 + (9 + i * 14) * K, h = (18 + r.next() * 11) * K, c = ['#3fae6a', '#d69a2c', '#c2305a', '#5a8ae0', '#e8d9b0'][Math.floor(r.next() * 5)]; box(g, x - 4.5 * K, y - h * 0.72, 9 * K, h * 0.72, 2, c); g.fillStyle = c; g.fillRect(x - 1.8 * K, y - h, 3.6 * K, h * 0.3); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x - 3.4 * K, y - h * 0.62, 7 * K, h * 0.2) } }
-  // bola de espejos
-  // barra
-  g.fillStyle = vert(g, by, H, [[0, '#7a4526'], [0.3, '#57301f'], [1, '#2c1720']]); g.fillRect(0, by, W, H - by); box(g, -4, by - 7 * K, W + 8, 14 * K, 4, '#c98a4c'); g.fillStyle = 'rgba(255,236,190,.6)'; g.fillRect(0, by - 6 * K, W, 2.4 * K); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; for (let x = 0; x < W; x += 44 * K) { rr(g, x + 5, by + 16 * K, 34 * K, H - by, 4); g.stroke() }
-}
 export function drawNeon(g, x, y, s, t) { // el rótulo
   g.save(); g.translate(x, y); g.scale(s, s); box(g, -92, -21, 184, 45, 12, 'rgba(16,6,34,.85)'); g.lineWidth = 2.6; g.strokeStyle = '#ff5ab4'; rr(g, -92, -21, 184, 45, 12); g.stroke()
   g.font = '900 29px Lilita, system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = 0.35; g.lineWidth = 8; g.strokeStyle = '#ffd23f'; g.lineJoin = 'round'; g.strokeText('SANTUARIO', 0, -3); g.globalAlpha = 1; g.fillStyle = '#fff3b0'; g.fillText('SANTUARIO', 0, -3); word(g, 'ANTES DR DANIELS', 0, 15.5, 8.5, '#9fe3ff', 'system-ui'); g.restore()
@@ -82,8 +72,8 @@ export function drawNeon(g, x, y, s, t) { // el rótulo
 const PIEL = ['#f8d3b2', '#eab98f', '#c98e62', '#8f5d3c', '#f3c5a0'], PELO = ['#2a1710', '#5a3420', '#e2b04e', '#1a1620', '#b5482a', '#8a5a34'], ROPA = ['#2f6fb0', '#2f8a5a', '#8a3a7a', '#e0567c', '#33415e', '#b3172e'], LABIO = ['#d6283b', '#e0567c', '#b3203f'], OJO = ['#5a3a22', '#2f7a5a', '#3a6fc0', '#3a2618']
 export const nuevaCara = (r) => ({ piel: r.pick(PIEL), pelo: r.pick(PELO), corte: r.int(0, 5), ropa: r.pick(ROPA), labio: r.pick(LABIO), ojo: r.pick(OJO), aro: r.next() < 0.6, extra: r.int(0, 4) })
 const brillo = (g, x, y, z, c = '#fff') => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, w = i % 2 ? z * 0.2 : z; g.lineTo(x + Math.cos(a) * w, y + Math.sin(a) * w) } g.fill() }
-export function drawCara(g, c, x, y, s, t, { mood = '', quieta = false } = {}) { // (x, y) = barbilla; ~120 de alto
-  if (c.barra) return drawBarra(g, c, x, y, s, t, mood)
+export function drawCara(g, c, x, y, s, t, { mood = '', quieta = false, boca = 0 } = {}) { // (x, y) = barbilla; ~120 de alto · boca 0..1: hablando
+  if (c.barra) return drawBarra(g, c, x, y, s, t, mood, boca)
   g.save(); g.translate(x, y); g.scale(s, s); const P = c.pelo, luz = 'rgba(255,255,255,.2)'
   const mecha = (x1, y1, cx, cy, x2, y2, w = 3) => { g.strokeStyle = luz; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo(cx, cy, x2, y2); g.stroke() }
   // melena por detrás
@@ -111,7 +101,7 @@ export function drawCara(g, c, x, y, s, t, { mood = '', quieta = false } = {}) {
   for (const d of [-13.5, 13.5]) { const q = Math.sign(d); g.strokeStyle = 'rgba(60,30,20,.85)'; g.lineWidth = 2.2; g.lineCap = 'round'; g.beginPath(); if (mood === 'triste') { g.moveTo(d * 1.6, -51); g.lineTo(d * 0.6, -56) } else { g.moveTo(d - q * 7, -54); g.quadraticCurveTo(d, -60, d + q * 8, -55) } g.stroke()
     if (bl) { g.strokeStyle = INK; g.lineWidth = 2.6; g.beginPath(); g.arc(d, -43, 6, 0.3, 2.84); g.stroke() } else { ell(g, d, -41, 7.6, 7, '#fff'); circ(g, d, -40.6, 5.2, c.ojo); circ(g, d, -40.6, 2.8, '#160c10'); circ(g, d + 1.8, -43, 1.9, '#fff'); g.strokeStyle = INK; g.lineWidth = 2.8; g.beginPath(); g.moveTo(d - q * 8, -41); g.quadraticCurveTo(d - q, -51, d + q * 9, -43); g.stroke(); for (const [a, b] of [[9, 3.4], [6.4, 6], [3, 7]]) line(g, d + q * a, -44 - (9 - a) * 0.6, d + q * (a + 3), -45 - b - (9 - a) * 0.3, INK, 1.6) } }
   line(g, 0.6, -32, -1, -28, 'rgba(120,60,40,.4)', 1.9); if (c.extra === 4) circ(g, 11, -19, 1.4, '#3a2018')
-  g.fillStyle = c.labio; g.beginPath(); if (mood === 'triste') { g.moveTo(-7, -12); g.quadraticCurveTo(0, -21, 7, -12); g.quadraticCurveTo(0, -14, -7, -12); g.fill() } else { g.moveTo(-12, -20); g.quadraticCurveTo(-4, -22.5, 0, -20.5); g.quadraticCurveTo(4, -22.5, 12, -20); g.quadraticCurveTo(0, -5, -12, -20); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-8.6, -18.6); g.quadraticCurveTo(0, -17, 8.6, -18.6); g.quadraticCurveTo(0, -12, -8.6, -18.6); g.fill() }
+  g.fillStyle = c.labio; if (boca > 0.12 && mood !== 'triste') { ell(g, 0, -16, 8.6 - boca * 1.6, 4 + boca * 4.4, c.labio); ell(g, 0, -15.8, 6 - boca, 1.6 + boca * 3.6, '#5a1420'); g.fillStyle = '#fff'; g.fillRect(-3.6, -17.4 - boca * 2.4, 7.2, 1.9) } else { g.beginPath(); if (mood === 'triste') { g.moveTo(-7, -12); g.quadraticCurveTo(0, -21, 7, -12); g.quadraticCurveTo(0, -14, -7, -12); g.fill() } else { g.moveTo(-12, -20); g.quadraticCurveTo(-4, -22.5, 0, -20.5); g.quadraticCurveTo(4, -22.5, 12, -20); g.quadraticCurveTo(0, -5, -12, -20); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-8.6, -18.6); g.quadraticCurveTo(0, -17, 8.6, -18.6); g.quadraticCurveTo(0, -12, -8.6, -18.6); g.fill() } }
   if (c.rulos) for (const [a, b, q] of [[-27, -66, -0.7], [-15, -80, -0.3], [2, -85, 0], [18, -80, 0.3], [29, -65, 0.7]]) { g.save(); g.translate(a, b); g.rotate(q); box(g, -8, -7, 16, 14, 5, '#ff8fc0'); for (const d of [-4, 0, 4]) line(g, d, -5, d, 5, '#ffd0e4', 1.4); g.restore() } // recién levantada, pero guapa
   if (!quieta && mood !== 'triste') for (let i = 0; i < 3; i++) { const q = (t * 0.55 + i / 3) % 1; brillo(g, [-52, 50, 38][i], [-62, -30, -92][i], Math.sin(q * Math.PI) * [9, 7, 8][i], '#fff3b0') }
   g.restore()
@@ -119,7 +109,7 @@ export function drawCara(g, c, x, y, s, t, { mood = '', quieta = false } = {}) {
 // Gente de barra, con 20 años de oficio: delantal, trapo al hombro y ojeras de cerrar tarde. c = { barra: 'el' | 'ella', … , careta }
 const TINTE = ['#2a1710', '#5a3420', '#1a1620', '#7a5a3c']
 export const nuevaBarra = (r, sexo) => ({ barra: sexo, piel: r.pick(PIEL), pelo: r.pick(TINTE), corte: r.int(0, 3), ropa: r.pick(['#f4f1ea', '#cfd8e6', '#7d8aa5', '#e9dcc0']), bigote: r.int(0, 3), gafas: r.next() < 0.45, palillo: r.next() < 0.35, careta: null })
-function drawBarra(g, c, x, y, s, t, mood) {
+function drawBarra(g, c, x, y, s, t, mood, boca = 0) {
   g.save(); g.translate(x, y); g.scale(s, s); const P = c.pelo, el = c.barra === 'el', triste = mood === 'triste', bajo = 'rgba(90,40,50,.28)'
   if (!el) { if (c.corte === 0) { circ(g, 5, -88, 12, P); for (const [a, b, q] of [[-4, -98, -0.6], [10, -101, 0.4], [18, -92, 1]]) line(g, 5, -88, a, b, P, 3.4 + q) } if (c.corte === 1) for (const [a, b, q] of [[-31, -60, 13], [31, -60, 13], [-36, -42, 11], [36, -42, 11]]) circ(g, a, b, q, P); if (c.corte === 2) { g.fillStyle = P; g.beginPath(); g.moveTo(-34, -58); g.quadraticCurveTo(-44, -20, -34, -8); g.lineTo(34, -8); g.quadraticCurveTo(44, -20, 34, -58); g.fill() } }
   // camisa remangada, delantal y trapo
@@ -135,7 +125,7 @@ function drawBarra(g, c, x, y, s, t, mood) {
   g.fillStyle = 'rgba(150,80,50,.35)'; g.beginPath(); g.ellipse(0, -28, el ? 6.5 : 5, el ? 5 : 4, 0, 0, TAU); g.fill()
   if (el && c.bigote === 1) { g.fillStyle = P; g.beginPath(); g.moveTo(-17, -15); g.quadraticCurveTo(-8, -26, 0, -21); g.quadraticCurveTo(8, -26, 17, -15); g.quadraticCurveTo(6, -14, 0, -17); g.quadraticCurveTo(-6, -14, -17, -15); g.fill() }
   if (el && c.bigote === 2) { g.globalAlpha = 0.28; g.fillStyle = P; g.beginPath(); g.moveTo(-32, -30); g.quadraticCurveTo(-28, 2, 0, 1); g.quadraticCurveTo(28, 2, 32, -30); g.quadraticCurveTo(18, -20, 0, -21); g.quadraticCurveTo(-18, -20, -32, -30); g.fill(); g.globalAlpha = 1 }
-  g.strokeStyle = '#8a3a3a'; g.lineWidth = 2.8; g.lineCap = 'round'; g.beginPath(); if (triste) g.arc(0, -4, 8, Math.PI * 1.2, Math.PI * 1.8); else g.arc(0, -19, 9, 0.45, 2.69); g.stroke(); if (c.palillo && !triste) line(g, 6, -11, 19, -15, '#e8c98a', 2.2)
+  g.strokeStyle = '#8a3a3a'; g.lineWidth = 2.8; g.lineCap = 'round'; if (boca > 0.12 && !triste) ell(g, 0, -11, 6.6, 1.6 + boca * 4.6, '#5a1a1a'); else { g.beginPath(); if (triste) g.arc(0, -4, 8, Math.PI * 1.2, Math.PI * 1.8); else g.arc(0, -19, 9, 0.45, 2.69); g.stroke() } if (c.palillo && !triste) line(g, 6, -11, 19, -15, '#e8c98a', 2.2)
   if (c.careta) { // la foto de una guapa, recortada de una revista
     const m = Math.sin(t * 3) * 0.04; for (const d of [-1, 1]) line(g, d * 24, -44, d * 35, -40, '#fff', 1.6); g.save(); g.translate(0, -36); g.rotate(0.09 + m); g.scale(0.86, 0.86); g.translate(0, 38); const borde = () => { g.beginPath(); for (let i = 0; i < 18; i++) { const a = (i * TAU) / 18, q = i % 2 ? 1 : 0.94; g.lineTo(Math.cos(a) * 47 * q, -40 + Math.sin(a) * 51 * q) } g.closePath() }; g.fillStyle = 'rgba(0,0,0,.3)'; g.save(); g.translate(2, 4); borde(); g.fill(); g.restore(); g.fillStyle = '#fff'; borde(); g.fill(); g.save(); g.beginPath(); g.ellipse(0, -40, 41, 45, 0, 0, TAU); g.clip(); g.fillStyle = '#ffd6e6'; g.fillRect(-60, -100, 120, 120); drawCara(g, c.careta, 0, 0, 1, 0, { quieta: true }); g.globalAlpha = 0.16; for (let i = -9; i < 4; i++) line(g, -50, i * 11, 50, i * 11 - 8, '#fff', 3); g.globalAlpha = 1; g.restore(); g.restore()
     for (const d of [-1, 1]) for (let i = 0; i < 3; i++) box(g, d * 39 - 6, -30 + i * 7, 12, 6.4, 3.2, c.piel); // y las manos que la sujetan

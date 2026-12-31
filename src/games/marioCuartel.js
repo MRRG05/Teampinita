@@ -1,61 +1,14 @@
-// «Cosas de Mario», 1 de enero: Operación Resaca. Instrucción, bandera y Leo, y el asalto en 2D para móviles sin 3D.
+// «Cosas de Mario», 1 de enero: la bandera, el saludo a Leo y el asalto en 2D para móviles sin 3D.
 import { TROPA, PIEZAS, rr, circ, ell, line, bandera, paintCuartel, paintBatalla, sacos, drawCanon, drawPolvoron, drawElfo, drawBola, drawBecario, makeTanque, drawDiana, paintCasa, drawLeo } from './cuartelArt'
 import { drawBolsa } from './resacaArt'
-import { EXCUSA } from './marioDatos'
 import { claveDe } from './marioVoz'
 import { sfx, synth } from './sfx'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, q) => a + (b - a) * q
 const box = (g, x, y, w, h, r, c) => { g.fillStyle = c; rr(g, x, y, w, h, r); g.fill() }
 
-// ---------- 3a. LA INSTRUCCIÓN ----------
-// Mario da una orden; hay que tocar a quien la hace mal. Sin «¡AR!» no se mueve nadie: entonces falla quien se mueve.
-const ORDEN = { saludo: '¡Saluden', arriba: '¡Brazos arriba', dcha: '¡A la derecha', izda: '¡A la izquierda', tierra: '¡Cuerpo a tierra', firmes: '¡Firmes' }
-export function instruccion(K) {
-  const { ctx, W, H } = K, r = K.rng(4), k = clamp(Math.min(H / 600, W / 370), 0.72, 1.25), hy = H * 0.33, fondo = K.hoja((g) => paintCuartel(g, { W, H, hy, pole: [W * 0.9, hy * 0.2, hy + 16 * k] }))
-  const oy = Math.max(hy * 0.42, K.top + 26 * k), dur = 42, orden = r.shuffle(TROPA), AR = 15, S = { st: 'nada', at: 0, pose: 'firmes', gente: [], n: 0, ronda: 0 }
-  const s = clamp(Math.min((H - hy) / 330, W / 370), 0.7, 1.25)
-  function sitio(n, t) { // 6, 8 y luego los 12
-    if (S.n === n) return; const cols = n === 6 ? 3 : 4, rows = n / cols, y0 = hy + 112 * s, y1 = H - 16
-    for (let i = 0; i < n; i++) { const f = Math.floor(i / cols), x = W * ((i % cols) + 0.5) / cols * 0.94 + W * 0.03, y = rows > 1 ? lerp(rows === 2 ? y0 + 22 * s : y0, y1 - (rows === 2 ? 22 * s : 0), f / (rows - 1)) : y1, g = S.gente[i] || { who: orden[i], pose: S.pose, x: x < W / 2 ? -40 : W + 40, y, mal: false }; g.tx = x; g.ty = y; S.gente[i] = g } S.n = n; if (S.ronda) { S.st = 'entra'; S.at = t; sfx.level() }
-  }
-  function ronda(t) {
-    const otras = Object.keys(ORDEN).filter((o) => o !== S.pose); S.nueva = r.pick(otras); S.ar = t < AR || r.next() > 0.36; if (t >= AR && !S.aviso) { S.aviso = t; S.ar = false }
-    S.malos = Math.min(S.n - 2, t < 9 ? 1 + (S.ronda > 1 ? 1 : 0) : t < 24 ? r.int(1, 3) : r.int(2, 4)); S.quien = r.shuffle(S.gente.map((_, i) => i)).slice(0, S.malos); S.otra = S.quien.map(() => (S.ar ? (r.next() < 0.45 ? S.pose : r.pick(otras.filter((o) => o !== S.nueva))) : S.nueva)); S.ronda++
-    S.st = 'orden'; S.at = t; K.voz.di(`orden.${S.nueva}`, { v: 1.1 }); S.lim = lerp(3.9, 2.5, clamp(t / dur, 0, 1)) + S.malos * 0.22; synth.tone(330, 0.12, 'square', 0.05, 392); synth.tone(392, 0.16, 'square', 0.05, 330, 0.14)
-  }
-  function ejecuta(t) {
-    S.st = 'busca'; S.t0 = t; for (const g of S.gente) { g.mal = false; g.ok = 0; g.pose2 = S.ar ? S.nueva : S.pose; g.gira = t + r.next() * 0.12 } S.quien.forEach((i, j) => { S.gente[i].mal = true; S.gente[i].pose2 = S.otra[j] }); S.quedan = S.quien.length; S.fallos = 0
-    if (S.ar) { K.voz.di('orden.ar', { v: 1.2, encima: true }); synth.noise(0.12, 0.4, 2600, 300); synth.tone(262, 0.2, 'sawtooth', 0.12, 196); K.shake(5) } else synth.tone(196, 0.25, 'triangle', 0.08, 150)
-  }
-  const cierra = (t, bien) => { S.pose = S.ar ? S.nueva : S.pose; for (const g of S.gente) { if (g.mal) g.pose2 = S.pose; g.mal = false } S.st = 'fin'; S.at = t; if (bien) { K.puntos(S.fallos ? 20 : 50, W / 2, hy + 24 * k, S.fallos ? '' : '¡Formación perfecta!'); sfx.star() } else { K.falla(0, W / 2, hy + 24 * k, S.quedan > 1 ? `Se te escapan ${S.quedan}` : 'Se te escapa uno'); sfx.bad() } }
-  return {
-    id: 'instruccion', dur, S, musica: 'diana', tino: () => [W * 0.62, hy + 4, 0.62 * k],
-    banner: { tag: '1 DE ENERO, 7:00 · OPERACIÓN RESACA', name: 'La instrucción', desc: 'Toca a quien haga mal la orden' },
-    empieza() { [523, 659, 784, 659, 784, 1047].forEach((f, i) => synth.tone(f, 0.17, 'square', 0.055, null, i * 0.15)) },
-    update(dt, t) {
-      sitio(t < 9 ? 6 : t < 22 ? 8 : 12, t); for (const g of S.gente) { const q = Math.min(1, dt * 7); g.x += (g.tx - g.x) * q; g.y += (g.ty - g.y) * q; if (g.pose2 && t > (g.gira || 0)) { g.pose = g.pose2; g.pose2 = null } }
-      if (S.st === 'nada') ronda(t); else if (S.st === 'orden' && t - S.at > 0.72) ejecuta(t); else if (S.st === 'busca' && t - S.t0 > S.lim) cierra(t, false); else if ((S.st === 'fin' && t - S.at > (S.quedan ? 0.75 : 0.42)) || (S.st === 'entra' && t - S.at > 0.5)) { if (t < dur - 2.2) ronda(t); else S.st = 'espera' }
-    },
-    down(x, y, id, t) {
-      if (S.st !== 'busca' || t - S.t0 < 0.14) return; const g = S.gente.map((q) => [q, Math.hypot(q.x - x, (q.y - 40 * s - y) * 0.8)]).sort((a, b) => a[1] - b[1])[0]; if (!g || g[1] > 52 * s) return; const q = g[0]; if (q.ok) return
-      if (q.mal) { q.ok = t; q.mal = false; S.quedan--; const rap = clamp(1 - (t - S.t0 - 0.5) / (S.lim - 0.5), 0, 1); K.hit(50 + Math.round(rap * 60), q.x, q.y - 22 * s); K.G.pillados++; sfx.good(); q.dice = r.next() < 0.5 ? EXCUSA[q.who] : null; q.pose2 = S.ar ? S.nueva : S.pose; q.gira = t + 0.25; if (!S.quedan) cierra(t, true) } else { q.ok = t; q.injusto = t; S.fallos++; K.falla(40, q.x, q.y - 92 * s); sfx.bad() }
-    },
-    draw(t) {
-      ctx.drawImage(fondo, 0, 0, W, H); bandera(ctx, W * 0.9, hy * 0.2 + 5, -Math.min(52 * k, W * 0.15), 34 * k, t)
-      K.tropa(ctx, 'mario', S.st === 'orden' || S.st === 'busca' && t - S.t0 < 0.5 ? 'grito' : 'jarras', S.st === 'orden' || S.st === 'busca' && t - S.t0 < 0.5 ? 'shout' : 'angry', W * 0.13, hy + 42 * k, 1.02 * k)
-      const L = [...S.gente].sort((a, b) => a.y - b.y); for (const g of L) { ell(ctx, g.x, g.y, 20 * s, 5 * s, 'rgba(60,30,50,.28)'); const a = g.ok ? t - g.ok : 9, bote = a < 0.3 && !g.injusto ? Math.sin((a / 0.3) * Math.PI) * 13 : 0; const mood = g.injusto && t - g.injusto < 1 ? 'sad' : a < 0.6 ? 'oops' : ['mabel', 'pablo', 'esther', 'andrea'].includes(g.who) && Math.sin(t * 0.9 + g.tx) > 0.35 ? 'sleep' : 'idle'; K.tropa(ctx, g.who, Math.abs(g.tx - g.x) > 6 ? 'r' + (Math.floor(t * 9) % 2) : g.pose, mood, g.x + (g.injusto && t - g.injusto < 0.4 ? Math.sin(t * 50) * 3 : 0), g.y - bote, s); if (a < 0.45 && !g.injusto) { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(125,255,176,${1 - a / 0.45})`; ctx.beginPath(); ctx.arc(g.x, g.y - 45 * s, (30 + a * 60) * s, 0, 6.2832); ctx.stroke() } if (g.injusto && t - g.injusto > 1) g.injusto = 0 }
-      for (const g of L) if (g.ok && g.dice && t - g.ok < 1.1) K.bocadillo(g.x, g.y - 90 * s, g.dice, { s: 12 * k })
-      if (t < 0) return
-      if (S.st === 'orden' || S.st === 'busca') { const ya = S.st === 'busca', a = t - S.at, y = oy, base = ORDEN[S.nueva], z = a < 0.12 ? 0.7 + a * 2.5 : 1, fz = Math.min(31 * k, W / 11.5); ctx.save(); ctx.translate(W * 0.5, y); ctx.scale(z, z); if (!ya) K.txt(base + '…', 0, 0, fz, '#fff', '#3a1a2a', 8); else if (S.ar) { K.txt(base + '…', 0, -fz * 0.45, fz * 0.86, '#fff', '#3a1a2a', 7); const b = t - S.t0, q = b < 0.15 ? 2 - b * 6.6 : 1; ctx.rotate(-0.06); K.txt('¡AR!', 0, fz * 0.62, fz * 1.35 * q, '#ffe066', '#a5122c', 9) } else { K.txt(base + '!', 0, -fz * 0.3, fz, '#fff', '#3a1a2a', 7); K.txt('(no ha dicho «AR»)', 0, fz * 0.62, fz * 0.55, '#ffd0d6', '#3a1a2a', 5) } ctx.restore()
-        if (ya) { const q = clamp(1 - (t - S.t0) / S.lim, 0, 1); box(ctx, W / 2 - 60 * k, oy + fz * 1.45, 120 * k, 6, 3, 'rgba(40,15,40,.5)'); if (q > 0.04) box(ctx, W / 2 - 60 * k, oy + fz * 1.45, 120 * k * q, 6, 3, q < 0.3 ? '#ff5a6e' : '#ffe066') } }
-      if (S.aviso && t - S.aviso < 3.6) { const a = clamp((t - S.aviso) / 0.2, 0, 1) * clamp((3.6 - t + S.aviso) / 0.3, 0, 1); ctx.globalAlpha = a; box(ctx, W / 2 - 158 * k, H - 44 * k, 316 * k, 34 * k, 17, 'rgba(120,12,34,.94)'); K.txt('¡Ojo! Sin «¡AR!» no se mueve nadie', W / 2, H - 26.5 * k, 15.5 * k, '#ffe066', '#5a0416', 3); ctx.globalAlpha = 1 }
-    },
-  }
-}
-
 // ---------- EL ASALTO, EN 2D ----------
-// Solo sale si el móvil no puede con el shooter en 3D (marioTiros.js).
+// Solo sale si el móvil no puede con el shooter en 3D (asalto/index.js).
 // Tocar = cañonazo (el polvorón tarda en llegar: hay que apuntar por delante). La diana pega el triple. ¡AL SUELO! cubre a la tropa.
 export function asalto(K) {
   const { ctx, W, H, dpr, G } = K, r = K.rng(6), k = clamp(Math.min(H / 600, W / 370), 0.72, 1.25), hz = Math.max(H * 0.24, K.top + 72 * k), tr = H - 92 * k, ty = hz + (tr - hz) * 0.4, dur = 60, TS = 1.18 * k, VIDA = 230

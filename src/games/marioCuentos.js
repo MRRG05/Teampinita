@@ -1,5 +1,7 @@
 // «Cosas de Mario»: las dos escenas que cuentan de qué va cada parte. Se pasan tocando, sin reloj.
-import { paintDespacho, paintMesa, paintPub, drawNeon, drawCara, drawPinaca, drawCuaderno, drawPluma, GOTICA } from './marioArt'
+import { paintDespacho, paintMesa, drawPinaca, drawCuaderno, drawPluma, GOTICA } from './marioArt'
+import { paintSantuario, drawDaniels } from './santuarioArt'
+import { medidas } from './marioSantuario'
 import { rr, circ, ell, line, makeTropa } from './cuartelArt'
 import { sfx, synth } from './sfx'
 import { REGLAS_CUADERNO } from './marioDatos'
@@ -49,31 +51,23 @@ export function cuaderno(K) {
   }
 }
 
-// ---------- la herencia y la Regla de Oro ----------
+// ---------- la herencia ----------
+// El testamento del Dr. Daniels. Nombra la Regla de Oro, pero no dice cuál es: la sabe todo el grupo.
 export function herencia(K) {
-  const { ctx, W, H } = K, k = clamp(Math.min(H / 600, W / 370), 0.74, 1.25), by = H * 0.8, fondo = K.hoja((g) => { paintPub(g, { W, H, by, K: k }); g.fillStyle = 'rgba(12,4,28,.5)'; g.fillRect(0, 0, W, H) }), top = K.top
-  const P = paginas([0, 0], () => { sfx.level(); synth.tone(180, 0.3, 'sawtooth', 0.06, 360) })
-  const A = { piel: '#eab98f', pelo: '#e2b04e', corte: 1, ropa: '#e0567c', labio: '#d6283b', ojo: '#3a6fc0', aro: true, extra: 0 }, B = { barra: 'el', piel: '#eab98f', pelo: '#5a3420', corte: 0, ropa: '#f4f1ea', bigote: 1, palillo: true }, C = { barra: 'ella', piel: '#f3c5a0', pelo: '#8a8f9c', corte: 1, ropa: '#cfd8e6', gafas: true }
+  const { ctx, W, H, top } = K, m = medidas(K, 0.8), { k } = m, fondo = K.hoja((g) => { paintSantuario(g, m); g.fillStyle = 'rgba(12,4,28,.62)'; g.fillRect(0, 0, W, H) }), S = { hd: 0 }
   return {
-    id: 'herencia', dur: 999, escena: true, manual: true, musica: 'santuario',
-    update(dt, t) { P.mira(t, this) }, down(x, y, id, t) { if (t > 0.9) P.toca(t, this) },
+    id: 'herencia', dur: 999, escena: true, manual: true, musica: 'santuario', S,
+    empieza() { K.voz.di('bar.d8', { v: 1.1, tarda: 0.6 }).then((d) => { S.hd = d }) },
+    update() {}, down(x, y, id, t) { if (t > 0.9) this.done = true },
     draw(t) {
-      ctx.drawImage(fondo, 0, 0, W, H); const a = t - P.at
-      if (P.n === 0) { // el testamento
-        const pw = Math.min(W - 28, 350 * k), ph = Math.min(H - top - 60, 418 * k), px = (W - pw) / 2, py = top + 8 + (H - top - 52 - ph) / 2 + (1 - sale(a / 0.45)) * H * 0.7, c = W / 2
-        box(ctx, px + 3, py + 6, pw, ph, 8, 'rgba(0,0,0,.45)'); box(ctx, px, py, pw, ph, 8, '#fbf0d2'); ctx.strokeStyle = '#c9a45c'; ctx.lineWidth = 2; rr(ctx, px + 8, py + 8, pw - 16, ph - 16, 5); ctx.stroke()
-        const u = ph / 418, T = (s, y, z, col, f = 'system-ui') => { ctx.font = `${f === GOTICA ? 700 : 800} ${z * u}px ${f}`; const w = ctx.measureText(s).width; K.txt(s, c, py + y * u, z * u * Math.min(1, (pw - 34) / w), col, '#fff', 0, f) }
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#5a3a1a'; ctx.font = `700 ${38 * u}px ${GOTICA}`; ctx.fillText('Testamento', c, py + 40 * u)
-        T('Yo, el Dr. Daniels, dejo mi pub', 84, 17, '#4a3320'); T('en herencia al capitán MARIO.', 108, 17, '#4a3320'); T('Desde hoy se llama', 146, 15, '#7a5a38'); T('EL SANTUARIO', 178, 36, '#b3172e', 'Lilita, system-ui'); line(ctx, px + 40, py + 208 * u, px + pw - 40, py + 208 * u, '#d9bd82', 1.6)
-        T('Con una condición sagrada: cumplir la', 232, 15, '#4a3320'); const z = a > 0.9 ? 1 + 0.02 * Math.sin(t * 4) : 1; ctx.save(); ctx.translate(c, py + 278 * u); ctx.scale(z, z); box(ctx, -pw / 2 + 18, -29 * u, pw - 36, 58 * u, 9, '#8a5a12'); box(ctx, -pw / 2 + 18, -31 * u, pw - 36, 58 * u, 9, '#ffd23f'); K.txt('REGLA DE ORO', 0, -12 * u, 27 * u, '#6a1420', '#fff', 0); K.txt('DE LAS CONTRATACIONES EN EL SANTUARIO', 0, 13 * u, Math.min(12.5 * u, (pw - 50) / 23), '#6a1420', '#fff', 0, 'system-ui'); ctx.restore()
-        T('Todo el grupo sabe cuál es.', 330, 16, '#4a3320'); circ(ctx, px + pw - 52 * u, py + ph - 46 * u, 25 * u, '#a5122c'); circ(ctx, px + pw - 52 * u, py + ph - 46 * u, 19 * u, '#c9213b'); K.txt('DD', px + pw - 52 * u, py + ph - 45 * u, 17 * u, '#ffd9a0', '#fff', 0, GOTICA); ctx.save(); ctx.translate(px + 92 * u, py + ph - 44 * u); ctx.rotate(-0.06); ctx.font = `700 ${23 * u}px ${GOTICA}`; ctx.fillStyle = '#2a3a7a'; ctx.textAlign = 'center'; ctx.fillText('Dr. Daniels', 0, 0); ctx.restore()
-        sigue(K, a, H - 20)
-      } else { // y cómo se juega: tres ejemplos
-        drawNeon(ctx, W / 2, top + 22 * k, k, t); const y0 = top + 52 * k, bh = 52 * k, by2 = H - bh - 14, hh = (by2 - y0 - 50 * k) / 3 - 7; box(ctx, 12, y0, W - 24, 42 * k, 9, '#ffd23f'); K.txt('Solo valen las guapas. Y punto.', W / 2, y0 + 21 * k, Math.min(18 * k, W / 21), '#6a1420', '#fff', 0)
-        const ej = (i, c, nom, cv, sello, col, y) => { const q = sale((a - 0.2 - i * 0.55) / 0.35); ctx.save(); ctx.translate((1 - q) * (i ? W : -W), 0); box(ctx, 12, y + 3, W - 24, hh, 12, 'rgba(0,0,0,.4)'); box(ctx, 12, y, W - 24, hh, 12, '#fffdf6'); ctx.save(); rr(ctx, 12, y, W - 24, hh, 12); ctx.clip(); ctx.fillStyle = i ? '#ffe0e4' : '#dff7e6'; ctx.fillRect(12, y, W * 0.32, hh); const fs = Math.min(1.02 * k, hh / 132); drawCara(ctx, c, 12 + W * 0.16, y + hh - 26 * fs, fs, t); ctx.restore(); const tx = 12 + W * 0.32 + (W - 24 - W * 0.32) / 2, tw = W - 24 - W * 0.32 - 14; ctx.fillStyle = '#5b6a8a'; K.txt(nom, tx, y + hh * 0.17, 12.5 * k, '#5b6a8a', '#fff', 0, 'system-ui'); ctx.font = `800 ${15.5 * k}px system-ui`; lineas(ctx, cv, tw).forEach((s, j, l) => K.txt(s, tx, y + hh * 0.42 + (j - (l.length - 1) / 2) * 18 * k, 15.5 * k, '#1b1638', '#fff', 0, 'system-ui')); box(ctx, tx - tw / 2, y + hh * 0.64, tw, hh * 0.27, 9, col); K.txt(sello, tx, y + hh * 0.775, Math.min(19 * k, tw / 8.5), '#fff', 'rgba(0,0,0,.3)', 3); ctx.restore() }
-        const y1 = y0 + 50 * k; ej(0, A, 'Vanesa, 34', 'No se sacó bachillerato', '¡PERFECTA!', '#2fa45a', y1); ej(1, B, 'Ramiro, 52', '20 años de hostelería', 'Ya te llamamos', '#d6283b', y1 + hh + 7); ej(2, C, 'Encarni, 60', 'Tira la caña perfecta', 'Ya te llamamos', '#d6283b', y1 + (hh + 7) * 2)
-        if (a > 1.6) { const z = 1 + Math.sin(t * 5) * 0.015; ctx.save(); ctx.translate(W / 2, by2 + bh / 2); ctx.scale(z, z); box(ctx, -W / 2 + 14, -bh / 2 + 4, W - 28, bh, 14, '#8a5a12'); box(ctx, -W / 2 + 14, -bh / 2, W - 28, bh, 14, '#ffd23f'); K.txt('¡ABRIR EL SANTUARIO!', 0, 1, 23 * k, '#6a1420', '#fff', 0); ctx.restore() }
-      }
+      ctx.drawImage(fondo, 0, 0, W, H); const c = W / 2, pw = Math.min(W - 28, 350 * k), ph = Math.min(H - top - 62, 470 * k), px = c - pw / 2, py = top + 8 + (H - top - 54 - ph) / 2 + (1 - sale(t / 0.45)) * H * 0.7, u = ph / 470
+      box(ctx, px + 3, py + 6, pw, ph, 8, 'rgba(0,0,0,.45)'); box(ctx, px, py, pw, ph, 8, '#fbf0d2'); ctx.strokeStyle = '#c9a45c'; ctx.lineWidth = 2; rr(ctx, px + 8, py + 8, pw - 16, ph - 16, 5); ctx.stroke()
+      const T = (s, y, z, col, f = 'system-ui') => { ctx.font = `800 ${z * u}px ${f}`; const w = ctx.measureText(s).width; K.txt(s, c, py + y * u, z * u * Math.min(1, (pw - 34) / w), col, '#fff', 0, f) }, habla = S.hd && t > 0.6 && t < S.hd + 0.2 ? Math.abs(Math.sin(t * 12) * Math.sin(t * 4.7)) : 0
+      drawDaniels(ctx, c, py + 76 * u, 1.14 * u, t, { mira: Math.sin(t * 0.9) * 0.7, gesto: t > 7 && t < 8.6 ? 'si' : '', habla }); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#5a3a1a'; ctx.font = `700 ${35 * u}px ${GOTICA}`; ctx.fillText('Testamento', c, py + 162 * u)
+      T('Yo, el Dr. Daniels, dejo mi pub', 194, 17, '#4a3320'); T('en herencia al capitán MARIO.', 216, 17, '#4a3320'); T('Desde hoy se llama', 246, 14.5, '#7a5a38'); T('EL SANTUARIO', 274, 34, '#b3172e', 'Lilita, system-ui'); line(ctx, px + 40, py + 299 * u, px + pw - 40, py + 299 * u, '#d9bd82', 1.6)
+      T('Con una condición sagrada: cumplir la', 320, 15, '#4a3320'); const z = t > 0.9 ? 1 + 0.02 * Math.sin(t * 4) : 1; ctx.save(); ctx.translate(c, py + 361 * u); ctx.scale(z, z); box(ctx, -pw / 2 + 18, -27 * u, pw - 36, 58 * u, 9, '#8a5a12'); box(ctx, -pw / 2 + 18, -29 * u, pw - 36, 58 * u, 9, '#ffd23f'); K.txt('REGLA DE ORO', 0, -10 * u, 28 * u, '#6a1420', '#fff', 0); K.txt('DE LAS CONTRATACIONES EN EL SANTUARIO', 0, 15 * u, Math.min(12.5 * u, (pw - 50) / 23), '#6a1420', '#fff', 0, 'system-ui'); ctx.restore()
+      T('Todo el grupo sabe cuál es.', 408, 16, '#4a3320'); circ(ctx, px + pw - 42 * u, py + ph - 34 * u, 20 * u, '#a5122c'); circ(ctx, px + pw - 42 * u, py + ph - 34 * u, 15.4 * u, '#c9213b'); K.txt('DD', px + pw - 42 * u, py + ph - 33 * u, 14 * u, '#ffd9a0', '#fff', 0, GOTICA); ctx.save(); ctx.translate(px + 92 * u, py + ph - 34 * u); ctx.rotate(-0.06); ctx.font = `700 ${22 * u}px ${GOTICA}`; ctx.fillStyle = '#2a3a7a'; ctx.textAlign = 'center'; ctx.fillText('Dr. Daniels', 0, 0); ctx.restore()
+      sigue(K, t, H - 20, 'Toca para abrir el pub')
     },
   }
 }
