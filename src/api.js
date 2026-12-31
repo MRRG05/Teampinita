@@ -159,6 +159,9 @@ export function authed(s) {
     pokerEnsena: (hand) => jugar('poker_ensena', { ...a, p_hand: hand }),
     pokerTira: (seat, what) => jugar('poker_tira', { ...a, p_seat: seat, p_what: what }),
     pokerMarca: () => call('get_poker_marca', a),
+    pinball: () => call('get_pinball', a),
+    pinballEmpieza: (stake) => jugar('pinball_empieza', { ...a, p_stake: stake }),
+    pinballAcaba: (play, puntos) => jugar('pinball_acaba', { ...a, p_play: play, p_puntos: Math.round(puntos) }),
     blackjack: (v = null) => call('get_blackjack', { ...a, p_v: v }),
     blackjackVip: (v) => call('get_blackjack_vip', { ...a, p_v: v }), // la mesa VIP; se juega y se habla con las mismas de la normal
     blackjackVipBet: (amount) => jugar('blackjack_vip_bet', { ...a, p_amount: amount }),
