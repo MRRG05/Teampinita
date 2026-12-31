@@ -1,12 +1,10 @@
 // Dibujos de la misión de «Operación Resaca»: la guardia del becario (de frente, de lado y de espaldas), Mario visto desde
-// arriba, la caja de cartón, el muñeco vigía, el dron de regalo y las armas en primera persona.
+// arriba, la caja de cartón y el muñeco vigía.
 import { rr, circ, ell, poly, line } from './cuartelArt'
 
-const TAU = Math.PI * 2, SKIN = '#f6cfac', SOMBRA = '#e3ab84', INK = '#2a1a24', CARTON = '#d3a066', CARTON2 = '#b98449', CARTON3 = '#ecc48e'
+const SKIN = '#f6cfac', SOMBRA = '#e3ab84', INK = '#2a1a24', CARTON = '#d3a066', CARTON2 = '#b98449', CARTON3 = '#ecc48e'
 const box = (g, x, y, w, h, r, c) => { g.fillStyle = c; rr(g, x, y, w, h, Math.min(r, w / 2, h / 2)); g.fill() }
 const word = (g, t, x, y, s, c, font = 'Lilita, system-ui') => { g.font = `900 ${s}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText(t, x, y) }
-const vert = (g, y0, y1, st) => { const l = g.createLinearGradient(0, y0, 0, y1); st.forEach(([o, c]) => l.addColorStop(o, c)); return l }
-const horiz = (g, x0, x1, st) => { const l = g.createLinearGradient(x0, 0, x1, 0); st.forEach(([o, c]) => l.addColorStop(o, c)); return l }
 
 // ---------- la guardia: elfos de cuerpo entero ----------
 // (x, y) = pies; ~104 de alto. vista: f (frente) | l (de lado, mirando a la derecha) | e (espaldas)
@@ -85,38 +83,8 @@ export function drawVigia(g, x, y, s, vista = 'f', roto = 0) {
   if (vista === 'f') { for (const d of [-6, 6]) { circ(g, d, -76, 6.4, '#2a2a33'); circ(g, d, -76, 4.4, '#ff5a6e'); circ(g, d - 1.4, -77.4, 1.3, '#fff') } poly(g, [[-2.4, -70], [2.4, -70], [1, -63]], '#ff8a2b'); line(g, 14, -52, 9, -72, '#6a452b', 3.4) } else if (vista === 'l') { box(g, 5, -80, 15, 9, 3, '#2a2a33'); ell(g, 20, -75.5, 2.6, 5, '#ff5a6e'); poly(g, [[12, -71], [12, -67], [23, -68]], '#ff8a2b'); line(g, 8, -52, 12, -70, '#6a452b', 3.4) } else line(g, 14, -52, 24, -66, '#6a452b', 3.4)
   g.restore()
 }
-// Dron de regalo: (x, y) = centro
-export function drawDron(g, x, y, s, t, mal) {
-  g.save(); g.translate(x, y); g.scale(s, s); if (mal) g.rotate(t * 9); for (const d of [-1, 1]) { line(g, d * 14, -10, d * 33, -20, '#5a4a4a', 4); box(g, d * 33 - 4, -27, 8, 9, 2, '#3a3040'); const w = 21 * Math.abs(Math.cos(t * 23 + d)); g.globalAlpha = 0.6; ell(g, d * 33, -28, 21, 3.6, 'rgba(255,255,255,.55)'); g.globalAlpha = 1; line(g, d * 33 - w, -28, d * 33 + w, -28, '#8a7a90', 2.4) }
-  box(g, -20, -15, 40, 34, 4, '#d6283b'); g.fillStyle = '#a81c2e'; g.fillRect(11, -14, 9, 32); g.fillStyle = '#ffd23f'; g.fillRect(-4, -15, 8, 34); g.fillRect(-20, -1, 40, 6); for (const d of [-1, 1]) { ell(g, d * 8, -20, 8, 5, '#ffd23f', d * -0.5); ell(g, d * 8, -20, 4, 2.2, '#c9952e', d * -0.5) } circ(g, 0, -18, 3.6, '#ffe89a')
-  circ(g, 0, 9, 7.6, '#1c1420'); circ(g, 0, 9, 5.4, mal ? '#555' : '#ff3b52'); circ(g, -1.6, 7.4, 1.6, '#fff'); g.restore()
-}
 // Bolsa de churros: lo que han robado
 export function drawBolsa(g, x, y, s) { g.save(); g.translate(x, y); g.scale(s, s); for (const [a, r] of [[-9, -0.3], [-3, -0.05], [4, 0.12], [10, 0.34]]) { g.save(); g.translate(a, -26); g.rotate(r); box(g, -3.6, -20, 7.2, 34, 3.6, '#a8641f'); box(g, -2.6, -19, 5.2, 32, 2.6, '#e8a44c'); line(g, -0.6, -16, -0.6, 8, '#ffd592', 1.3); g.restore() } poly(g, [[-17, -28], [17, -28], [13, 0], [-13, 0]], '#fff6df'); poly(g, [[6, -28], [17, -28], [13, 0], [6, 0]], '#e6d5ae'); for (let i = 0; i < 4; i++) poly(g, [[-17 + i * 8.6, -28], [-12.6 + i * 8.6, -23], [-8.4 + i * 8.6, -28]], '#d6283b'); word(g, 'CHURROS', 0, -12, 6.4, '#8a1c2a', 'system-ui'); g.restore() }
-
-// ---------- las armas, vistas desde los ojos de Mario ----------
-// (0, 0) = la mano; el cañón va hacia arriba (hacia el fondo). ~150 de alto
-const manga = (g, x, y, rot, l = 95) => { g.save(); g.translate(x, y); g.rotate(rot); g.save(); g.beginPath(); g.moveTo(-17, 4); g.lineTo(17, 4); g.lineTo(27, l); g.lineTo(-27, l); g.closePath(); g.fillStyle = '#5c7a3e'; g.fill(); g.clip(); for (const [a, b, r, q, c] of [[-12, 24, 14, 9, '#40582a'], [14, 42, 13, 10, '#40582a'], [-14, 66, 17, 11, '#40582a'], [6, 18, 9, 5, '#7c9450'], [-4, 50, 11, 6, '#7c9450'], [18, 78, 13, 8, '#7c9450']]) ell(g, a, b, r, q, c, a); g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(8, 0, 30, l); g.restore(); box(g, -19, -1, 38, 11, 5, '#40582a'); g.restore() }
-const mano = (g, x, y, rot, m = 1) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(m, 1); box(g, -15, -15, 31, 30, 12, SOMBRA); box(g, -15, -17, 30, 29, 12, SKIN); for (let i = 0; i < 4; i++) { box(g, -17 + i * 0.8, -15 + i * 6.6, 22, 7.4, 3.6, i % 2 ? '#f2c49f' : SKIN); line(g, -14, -8.6 + i * 6.6, 2, -8.6 + i * 6.6, SOMBRA, 1.1) } box(g, 4, -19, 10, 21, 5, '#f2c49f'); g.restore() }
-export function drawArma(g, tipo, { giro = 0, retro = 0 } = {}) {
-  if (tipo === 'polvoron') {
-    manga(g, 12, 26, -0.28); manga(g, -22, 34, 0.5, 80)
-    g.save(); g.translate(0, retro * 12); // pistola de aire con tambor de polvorones
-    g.fillStyle = horiz(g, -13, 13, [[0, '#2c3f24'], [0.35, '#6d8c50'], [0.6, '#4d6a38'], [1, '#22321b']]); g.beginPath(); g.moveTo(-13, 6); g.lineTo(-9.5, -92); g.lineTo(9.5, -92); g.lineTo(13, 6); g.closePath(); g.fill(); g.fillStyle = '#c60b1e'; g.fillRect(-11.4, -52, 22.8, 9); g.fillStyle = '#ffc400'; g.fillRect(-11.3, -49.6, 22.6, 4.2)
-    box(g, -13, -99, 26, 12, 5, '#8aa866'); ell(g, 0, -98, 10, 4.6, '#121a0e'); box(g, -2.4, -110, 4.8, 13, 2, '#ffd23f')
-    g.save(); g.translate(0, -14); ell(g, 0, 0, 27, 17, '#22321b'); ell(g, 0, -4, 27, 17, '#7a9658'); ell(g, 0, -4, 21, 12.6, '#3f572c'); for (let i = 0; i < 6; i++) { const a = giro + (i * TAU) / 6; ell(g, Math.cos(a) * 14, -4 + Math.sin(a) * 8, 6, 4.2, '#fff'); ell(g, Math.cos(a) * 14, -4 + Math.sin(a) * 8, 3.4, 2.2, '#d6283b') } ell(g, 0, -4, 5, 3.4, '#ffd23f'); g.restore()
-    g.restore(); mano(g, 8, 18 + retro * 8, -0.22); mano(g, -14, 24 + retro * 8, 0.42, -1)
-  } else if (tipo === 'uvas') {
-    manga(g, 20, 30, -0.36); manga(g, -42, -6, 0.62, 120)
-    g.save(); g.translate(0, retro * 7); for (let i = 0; i < 5; i++) { const a = giro + (i * TAU) / 5, x = Math.cos(a) * 9, z = Math.sin(a); if (z < 0) { g.fillStyle = '#4a4458'; g.beginPath(); g.moveTo(x - 4.4, -40); g.lineTo(x * 0.8 - 3.6, -122); g.lineTo(x * 0.8 + 3.6, -122); g.lineTo(x + 4.4, -40); g.fill() } } for (let i = 0; i < 5; i++) { const a = giro + (i * TAU) / 5, x = Math.cos(a) * 9, z = Math.sin(a); if (z >= 0) { g.fillStyle = horiz(g, x - 4.4, x + 4.4, [[0, '#6a6480'], [0.4, '#cfc8e4'], [1, '#6a6480']]); g.beginPath(); g.moveTo(x - 4.4, -40); g.lineTo(x * 0.8 - 3.6, -122); g.lineTo(x * 0.8 + 3.6, -122); g.lineTo(x + 4.4, -40); g.fill(); ell(g, x * 0.8, -122, 3.4, 1.8, '#1a1424') } }
-    for (const y of [-104, -66]) box(g, -14, y, 28, 7, 3, '#8a7fb0'); g.fillStyle = horiz(g, -20, 20, [[0, '#3a2a5a'], [0.4, '#8a6fc0'], [1, '#2a1c46']]); rr(g, -20, -44, 40, 58, 9); g.fill(); box(g, -16, -40, 32, 9, 4, '#a78fd8'); word(g, '12', 0, -10, 19, '#ffe066'); g.restore()
-    for (const [a, b] of [[-28, -66], [-40, -62], [-34, -54], [-24, -52], [-44, -50], [-31, -41], [-41, -39], [-25, -36], [-35, -29]]) { circ(g, a, b + retro * 5, 8, '#5f8a2e'); circ(g, a - 0.8, b - 1 + retro * 5, 6.8, '#9ccf52'); circ(g, a - 2.6, b - 3 + retro * 5, 2, '#dcf5a8') } line(g, -34, -72, -26, -84, '#6a452b', 3.4)
-    mano(g, 15, 22 + retro * 6, -0.3); mano(g, -28, -4 + retro * 6, 0.62, -1)
-  } else { // el lanzarroscones, al hombro
-    manga(g, 26, 34, -0.42); manga(g, -34, 8, 0.58, 110); g.save(); g.translate(0, retro * 20); g.fillStyle = horiz(g, -27, 27, [[0, '#4a2a16'], [0.35, '#d08a44'], [0.62, '#a5652a'], [1, '#3c2010']]); g.beginPath(); g.moveTo(-27, 60); g.lineTo(-22, -96); g.lineTo(22, -96); g.lineTo(27, 60); g.closePath(); g.fill(); for (const y of [-74, -30, 14]) { box(g, -25.4, y, 50.8, 9, 3, '#ffd23f'); g.fillStyle = '#c9952e'; g.fillRect(-25, y + 6, 50, 2.6) }
-    ell(g, 0, -98, 27, 11, '#7a4a1c'); ell(g, 0, -99, 23, 8.6, '#1c0f08'); if (retro < 0.2) { g.strokeStyle = '#9a5a1c'; g.lineWidth = 10; g.beginPath(); g.ellipse(0, -101, 17, 7, 0, 0, TAU); g.stroke(); g.strokeStyle = '#eeb052'; g.lineWidth = 7; g.beginPath(); g.ellipse(0, -102, 17, 7, 0, 0, TAU); g.stroke(); for (let i = 0; i < 7; i++) { const a = i * 0.9; circ(g, Math.cos(a) * 17, -102.6 + Math.sin(a) * 7, 2.3, ['#e0283f', '#4fd08a', '#fff', '#ff9a2b'][i % 4]) } } word(g, 'ROSCÓN', 0, -52, 11, '#5a2a0c'); g.restore(); mano(g, 20, 26 + retro * 12, -0.3); mano(g, -23, -22 + retro * 12, 0.7, -1)
-  }
-}
 
 // Los dibujos que se repiten, pintados una sola vez en su canvas: sello(id, ancho, alto, ox, oy, pinta) y luego se copia
 export function makeSellos(dpr, s) {

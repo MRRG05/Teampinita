@@ -1,4 +1,5 @@
 // «Cosas de Mario», la noche: 1) la muletilla definitiva, 2) el Santuario y su inauguración.
+import { bajaVoces, claveDe } from './marioVoz'
 import { paintDespacho, paintMesa, drawPinaca, drawPapel, rayos, paintPub, drawNeon, nuevaCara, nuevaBarra, drawCara, drawCana, GOTICA } from './marioArt'
 import { rr, circ, ell, poly, line, TROPA, makeTropa } from './cuartelArt'
 import { MULETILLAS, COMBOS, RELLENO, RODILLOS, DRAMA, VISITAS_P, GUAPAS, BARRA_ELLAS, BARRA_ELLOS, CV_GUAPAS, CV_BARRA, CV_CARETA, PASA, NOPASA } from './marioDatos'
@@ -31,14 +32,14 @@ export function muletilla(K) {
   const visto = () => 0.95 + S.q.p.length * 0.17 - Math.min(0.35, S.i * 0.04)
   function completa(t) {
     const n = S.q.p.length, el = t - S.at - visto(), justo = 0.62 * n, rap = clamp(1 - (el - justo) / 5, 0, 1); S.pega = Math.max(3, Math.round(12 * rap)); G.pegados += S.pega; G.muletillas++
-    K.hit(50 + 20 * n + Math.round(rap * 130) + (S.fallo ? 0 : 40), W / 2, dy - 4, S.fallo ? '' : '¡limpia!'); S.st = 'escribe'; S.at = t; S.quien = r.shuffle(TROPA); K.shake(10); sfx.boom(); synth.tone(220, 0.5, 'sawtooth', 0.09, 440)
+    K.hit(50 + 20 * n + Math.round(rap * 130) + (S.fallo ? 0 : 40), W / 2, dy - 4, S.fallo ? '' : '¡limpia!'); S.st = 'escribe'; S.at = t; S.quien = r.shuffle(TROPA); K.voz.di(claveDe(S.q.t), { tarda: 0.1 }); K.shake(10); sfx.boom(); synth.tone(220, 0.5, 'sawtooth', 0.09, 440)
     for (let i = 0; i < S.pega; i++) synth.tone(500 + i * 55, 0.09, 'square', 0.03, null, 0.35 + i * 0.05)
   }
   function rodillos(t) { S.st = 'rod'; S.at = t; S.rod = RODILLOS.map((l, i) => ({ l, pos: r.next() * 6, v: 4.6 + i * 1.4, oro: r.int(0, l.length - 1), stop: null })); sfx.level(); S.drama = 'Aquí está. Nace una leyenda.' }
   function para(t) {
     const R = S.rod.find((x) => x.stop == null); if (!R) return; R.stop = Math.round(R.pos) % R.l.length; R.pos = R.stop; const i = S.rod.indexOf(R), oro = R.stop === R.oro
     K.hit(oro ? 220 : 50, W * (0.2 + i * 0.3), dy + 60 * k, oro ? '¡de oro!' : ''); K.shake(oro ? 10 : 5); oro ? sfx.star() : sfx.good(); synth.noise(0.12, 0.3, 1500, 200)
-    if (i === 2) { G.mule = frase(S.rod.map((x) => x.l[x.stop])); S.fin = t; G.oros = S.rod.filter((x) => x.stop === x.oro).length; if (G.oros === 3) K.hit(400, W / 2, H * 0.3, '¡PERFECTA!'); K.shake(18); sfx.boom(); K.burst(W / 2, H * 0.3, ['#ffe066', '#ff5a6e', '#7fd3ff', '#fff'], 40, 1.8) }
+    if (!i) bajaVoces(frase([R.l[R.stop], RODILLOS[1][0], RODILLOS[2][0]])); if (i === 2) { G.mule = frase(S.rod.map((x) => x.l[x.stop])); K.voz.di(claveDe(G.mule), { v: 1.2, tarda: 0.12 }); S.fin = t; G.oros = S.rod.filter((x) => x.stop === x.oro).length; if (G.oros === 3) K.hit(400, W / 2, H * 0.3, '¡PERFECTA!'); K.shake(18); sfx.boom(); K.burst(W / 2, H * 0.3, ['#ffe066', '#ff5a6e', '#7fd3ff', '#fff'], 40, 1.8) }
   }
   const PT = 2.35, PV = 2.7, VISITA = [11, 36, 999] // PV: lo que mira P; VISITA: a partir de qué segundo
   return {
@@ -48,7 +49,7 @@ export function muletilla(K) {
       if (S.st === 'nada') ronda(t)
       if (S.st === 'vision' && t - S.at > visto()) { S.st = 'juego'; sfx.flip() }
       if (S.st === 'juego' && t - S.at > visto() + 9) { K.float(W / 2, dy, 'Se te ha ido la idea…', '#ffb3b8', 19); K.falla(0); S.st = 'pausa'; S.at = t }
-      if (S.st === 'juego' && S.puestos.length && t > VISITA[S.visita]) { S.st = 'p'; S.pt = t; S.pillado = 0; S.visita++; synth.noise(0.35, 0.2, 3000, 900); synth.tone(98, 1.4, 'triangle', 0.13, 92); sfx.flip() }
+      if (S.st === 'juego' && S.puestos.length && t > VISITA[S.visita]) { S.st = 'p'; S.pt = t; S.pillado = 0; K.voz.di(`visita.${Math.min(1, S.visita)}`, { tarda: 0.35 }); S.visita++; synth.noise(0.35, 0.2, 3000, 900); synth.tone(98, 1.4, 'triangle', 0.13, 92); sfx.flip() }
       if (S.st === 'p' && t - S.pt > PV) { S.st = 'juego'; S.at += t - S.pt; if (!S.pillado) K.hit(80, W / 2, dy + 10 * k, '¡disimulas de lujo!') }
       const libre = (S.st === 'pausa' && t - S.at > 0.5) || (S.st === 'escribe' && t - S.at > 1.35) || (S.st === 'polvo' && t - S.at > PT + 1.15)
       if ((libre || S.st === 'vision' || S.st === 'juego') && t > dur - 11.5) rodillos(t)
@@ -58,7 +59,7 @@ export function muletilla(K) {
     },
     down(x, y, id, t) {
       if (S.st === 'rod') return para(t)
-      if (S.st === 'polvo') { if (S.come) return; const d = Math.abs(t - S.at - PT); if (t - S.at < 1) return; if (d < 0.13) { S.come = '¡¡Y ME LO COMO!!'; K.hit(300, W / 2, dy, '¡épico!'); sfx.star(); K.shake(16) } else if (d < 0.32) { S.come = '¡Y me lo como!'; K.hit(130, W / 2, dy); sfx.good() } else { S.come = 'Se te ha deshecho…'; K.falla(0); sfx.bad() } K.burst(W / 2, dy + 50 * k, ['#fff', '#f3e2c0', '#e8c890'], 26, 1.4); S.at = t - PT; return }
+      if (S.st === 'polvo') { if (S.come) return; const d = Math.abs(t - S.at - PT); if (t - S.at < 1) return; if (d < 0.13) { S.come = '¡¡Y ME LO COMO!!'; K.voz.di('polvo.1'); K.hit(300, W / 2, dy, '¡épico!'); sfx.star(); K.shake(16) } else if (d < 0.32) { S.come = '¡Y me lo como!'; K.voz.di('polvo.0'); K.hit(130, W / 2, dy); sfx.good() } else { S.come = 'Se te ha deshecho…'; K.falla(0); sfx.bad() } K.burst(W / 2, dy + 50 * k, ['#fff', '#f3e2c0', '#e8c890'], 26, 1.4); S.at = t - PT; return }
       if (S.st === 'p') { if (t - S.pt > 0.65 && !S.pillado) { S.pillado = t; K.falla(60, W / 2, dy + 10 * k, '¡Te ha visto!'); sfx.bad(); K.shake(8) } return }
       if (S.st !== 'juego') return
       const p = S.trozos.filter((q) => !q.usado && Math.abs(q.x - x) < 56 * S.ps && Math.abs(q.y - y) < 32 * S.ps).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; if (!p) return
@@ -183,7 +184,7 @@ export function apertura(K) {
     id: 'apertura', dur: 10.5, escena: true, musica: 'santuario',
     update(dt, t) {
       for (let i = 0; i < 9; i++) once('f' + i, t, 1 + i * 0.36, () => synth.noise(0.35, 0.14, 4000, 900)); once('c1', t, 1.9, () => { sfx.boom(); K.shake(9) }); once('c2', t, 3.3, () => { sfx.boom(); K.shake(12) }); once('n', t, 4.9, () => { sfx.level(); K.shake(6) }); for (let i = 0; i < 6; i++) once('g' + i, t, 6.3 + i * 0.16, () => synth.tone(1200 + i * 130, 0.18, 'sine', 0.08))
-      once('fin', t, 7.7, () => { sfx.star(); for (let i = 0; i < 3; i++) K.burst(W * (0.25 + i * 0.25), H * 0.25, ['#ffe066', '#ff5a6e', '#7fd3ff', '#7dffb0', '#fff'], 24, 1.6) })
+      frases.forEach(([a], i) => once(`voz${i}`, t, a, () => K.voz.di(`pub.${i}`))); once('prim', t, 5.15, () => K.voz.di('pub.3')); once('fin', t, 7.7, () => { sfx.star(); for (let i = 0; i < 3; i++) K.burst(W * (0.25 + i * 0.25), H * 0.25, ['#ffe066', '#ff5a6e', '#7fd3ff', '#7dffb0', '#fff'], 24, 1.6) })
     },
     draw(t) {
       ctx.drawImage(fondo, 0, 0, W, H); drawNeon(ctx, W / 2, K.top + 21 * k, k, t); const sal = t > 4.9, ok = t > 6.2

@@ -2,6 +2,7 @@
 import { TROPA, PIEZAS, rr, circ, ell, line, bandera, paintCuartel, paintBatalla, sacos, drawCanon, drawPolvoron, drawElfo, drawBola, drawBecario, makeTanque, drawDiana, paintCasa, drawLeo } from './cuartelArt'
 import { drawBolsa } from './resacaArt'
 import { EXCUSA } from './marioDatos'
+import { claveDe } from './marioVoz'
 import { sfx, synth } from './sfx'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, q) => a + (b - a) * q
@@ -21,11 +22,11 @@ export function instruccion(K) {
   function ronda(t) {
     const otras = Object.keys(ORDEN).filter((o) => o !== S.pose); S.nueva = r.pick(otras); S.ar = t < AR || r.next() > 0.36; if (t >= AR && !S.aviso) { S.aviso = t; S.ar = false }
     S.malos = Math.min(S.n - 2, t < 9 ? 1 + (S.ronda > 1 ? 1 : 0) : t < 24 ? r.int(1, 3) : r.int(2, 4)); S.quien = r.shuffle(S.gente.map((_, i) => i)).slice(0, S.malos); S.otra = S.quien.map(() => (S.ar ? (r.next() < 0.45 ? S.pose : r.pick(otras.filter((o) => o !== S.nueva))) : S.nueva)); S.ronda++
-    S.st = 'orden'; S.at = t; S.lim = lerp(3.9, 2.5, clamp(t / dur, 0, 1)) + S.malos * 0.22; synth.tone(330, 0.12, 'square', 0.05, 392); synth.tone(392, 0.16, 'square', 0.05, 330, 0.14)
+    S.st = 'orden'; S.at = t; K.voz.di(`orden.${S.nueva}`, { v: 1.1 }); S.lim = lerp(3.9, 2.5, clamp(t / dur, 0, 1)) + S.malos * 0.22; synth.tone(330, 0.12, 'square', 0.05, 392); synth.tone(392, 0.16, 'square', 0.05, 330, 0.14)
   }
   function ejecuta(t) {
     S.st = 'busca'; S.t0 = t; for (const g of S.gente) { g.mal = false; g.ok = 0; g.pose2 = S.ar ? S.nueva : S.pose; g.gira = t + r.next() * 0.12 } S.quien.forEach((i, j) => { S.gente[i].mal = true; S.gente[i].pose2 = S.otra[j] }); S.quedan = S.quien.length; S.fallos = 0
-    if (S.ar) { synth.noise(0.12, 0.4, 2600, 300); synth.tone(262, 0.2, 'sawtooth', 0.12, 196); K.shake(5) } else synth.tone(196, 0.25, 'triangle', 0.08, 150)
+    if (S.ar) { K.voz.di('orden.ar', { v: 1.2, encima: true }); synth.noise(0.12, 0.4, 2600, 300); synth.tone(262, 0.2, 'sawtooth', 0.12, 196); K.shake(5) } else synth.tone(196, 0.25, 'triangle', 0.08, 150)
   }
   const cierra = (t, bien) => { S.pose = S.ar ? S.nueva : S.pose; for (const g of S.gente) { if (g.mal) g.pose2 = S.pose; g.mal = false } S.st = 'fin'; S.at = t; if (bien) { K.puntos(S.fallos ? 20 : 50, W / 2, hy + 24 * k, S.fallos ? '' : '¡Formación perfecta!'); sfx.star() } else { K.falla(0, W / 2, hy + 24 * k, S.quedan > 1 ? `Se te escapan ${S.quedan}` : 'Se te escapa uno'); sfx.bad() } }
   return {
@@ -125,11 +126,11 @@ export function asalto(K) {
 
 // ---------- la bandera ----------
 export function izada(K) {
-  const { ctx, W, H, G } = K, k = clamp(Math.min(H / 600, W / 370), 0.72, 1.25), hy = H * 0.46, px = W * 0.5, y0 = H * 0.08, y1 = H * 0.66, fondo = K.hoja((g) => paintCuartel(g, { W, H, hy, pole: [px, y0, y1] })), S = { p: 0, fin: 0 }
+  const { ctx, W, H, G } = K, k = clamp(Math.min(H / 600, W / 370), 0.72, 1.25), hy = H * 0.46, px = W * 0.5, y0 = H * 0.08, y1 = H * 0.66, fondo = K.hoja((g) => paintCuartel(g, { W, H, hy, pole: [px, y0, y1] })), S = { p: 0, fin: 0 }, FUEGOS = [[0.6, 0.2, 0.17], [1.05, 0.8, 0.14], [1.5, 0.42, 0.24], [2, 0.14, 0.12], [2.5, 0.86, 0.22], [2.95, 0.5, 0.13]]
   return {
     id: 'izada', dur: 9, escena: true, manual: true, musica: 'diana', S,
-    update(dt, t) { if (t > 0.9) S.p = Math.min(1, S.p + dt * 0.13); if (S.p >= 1 && !S.fin) { S.fin = t; sfx.star(); K.shake(6); for (let i = 0; i < 4; i++) K.burst(W * (0.14 + i * 0.24), H * (0.12 + (i % 2) * 0.1), ['#c60b1e', '#ffc400', '#fff', '#ffe066'], 26, 1.7) } if (S.fin && t - S.fin > 2.6) this.done = true },
-    down(x, y, id, t) { if (S.fin) { if (t - S.fin > 0.9) this.done = true; return } if (t < 0.4) return; S.p = Math.min(1, S.p + 0.055); K.puntos(10, px + 40 * k, lerp(y1 - 50 * k, y0, S.p)); synth.tone(392 * 2 ** (S.p * 1), 0.12, 'triangle', 0.1) },
+    update(dt, t) { if (t > 0.9) S.p = Math.min(1, S.p + dt * 0.13); if (S.p >= 1 && !S.fin) { S.fin = t; K.voz.di(claveDe(G.mule || 'Tinotaki'), { v: 1.1, coro: 7, tarda: 0.15 }); sfx.star(); K.shake(6); for (let i = 0; i < 4; i++) K.burst(W * (0.14 + i * 0.24), H * (0.12 + (i % 2) * 0.1), ['#c60b1e', '#ffc400', '#fff', '#ffe066'], 26, 1.7) } for (const [i, [a, x, y]] of FUEGOS.entries()) if (S.fin && !S[i] && t - S.fin > a) { S[i] = 1; K.burst(W * x, H * y, ['#c60b1e', '#ffc400', '#fff', '#7dffb0', '#ff9ed0'], 24, 1.6); synth.noise(0.3, 0.16, 900, 160); synth.tone(1400, 0.3, 'sine', 0.03, 300) } if (S.fin && t - S.fin > 4.2) this.done = true },
+    down(x, y, id, t) { if (S.fin) { if (t - S.fin > 2.8) this.done = true; return } if (t < 0.4) return; S.p = Math.min(1, S.p + 0.055); K.puntos(10, px + 118 * k, lerp(y1 - 50 * k, y0, S.p)); synth.tone(392 * 2 ** (S.p * 1), 0.12, 'triangle', 0.1) },
     draw(t) {
       ctx.drawImage(fondo, 0, 0, W, H); const hh = 54 * k, y = lerp(y1 - 78 * k, y0 + 3, 1 - (1 - S.p) ** 1.3); bandera(ctx, px, y, 82 * k, hh, t); line(ctx, px + 3, y + hh, px + 3, y1 - 16, 'rgba(255,255,255,.7)', 1.2)
       TROPA.forEach((w, i) => { const f = i < 6 ? 0 : 1, q = i % 6, x = W * (q < 3 ? 0.07 + q * 0.135 : 0.255 + q * 0.135) + (f ? (q < 3 ? 12 : -12) : 0) * k; K.tropa(ctx, w, S.fin ? 'arriba' : 'saludo', S.fin ? 'happy' : 'idle', x, y1 + (f ? 74 : 14) * k - (S.fin ? Math.abs(Math.sin(t * 7 + i)) * 10 : 0), 0.82 * k) })
@@ -144,15 +145,15 @@ export function casa(K) {
   const { ctx, W, H, G } = K, k = clamp(Math.min(H / 600, W / 370), 0.72, 1.3), fy = H * 0.6, fondo = K.hoja((g) => paintCasa(g, W, H, fy)), beat = {}, once = (id, t, a, f) => { if (!beat[id] && t > a) { beat[id] = 1; f() } }
   return {
     id: 'casa', dur: 12, escena: true, musica: 'abeto',
-    update(dt, t) { once('p', t, 0.5, () => synth.noise(0.12, 0.2, 700, 200)); once('l', t, 3, () => { synth.tone(700, 0.2, 'sine', 0.09, 1100); synth.tone(900, 0.24, 'sine', 0.09, 1400, 0.24) }); once('s', t, 5, () => { sfx.star(); K.burst(W * 0.52, fy - 40 * k, ['#ff8fa3', '#ffe066', '#fff', '#7cc8f2'], 22, 1.1) }) },
+    update(dt, t) { once('v0', t, 1.7, () => K.voz.di('casa.0', { v: 0.8 })); once('v1', t, 3.6, () => K.voz.di('casa.1')); once('v2', t, 7.2, () => K.voz.di(claveDe(G.mule || 'Tinotaki'), { r: 1.62, v: 1 })); once('v3', t, 8.25, () => K.voz.di('casa.2')); once('p', t, 0.5, () => synth.noise(0.12, 0.2, 700, 200)); once('l', t, 3, () => { synth.tone(700, 0.2, 'sine', 0.09, 1100); synth.tone(900, 0.24, 'sine', 0.09, 1400, 0.24) }); once('s', t, 5, () => { sfx.star(); K.burst(W * 0.52, fy - 40 * k, ['#ff8fa3', '#ffe066', '#fff', '#7cc8f2'], 22, 1.1) }) },
     draw(t) {
       ctx.drawImage(fondo, 0, 0, W, H); const mx = lerp(-60, W * 0.2, clamp(t / 1.6, 0, 1)), anda = t < 1.6, gy = fy + (H - fy) * 0.46
       const des = t > 3, sal = clamp((t - 4.6) / 0.35, 0, 1); K.tropa(ctx, 'paula', 'idle', t > 5 ? 'happy' : 'idle', W * 0.8, fy + (H - fy) * 0.28, 1.12 * k)
       drawLeo(ctx, W * 0.54, gy, 1.12 * k, des ? (t > 4.6 ? 'happy' : 'calm') : 'sleep', sal)
       K.tropa(ctx, 'mario', anda ? 'r' + (Math.floor(t * 8) % 2) : t > 3.5 ? 'saludo' : 'firmes', t > 5 ? 'happy' : t > 3 && t < 3.7 ? 'oops' : 'idle', mx, gy + 16 * k, 1.24 * k)
       drawBolsa(ctx, mx + (anda ? 26 : 34) * k, gy + (anda ? -14 : 24) * k, 1.05 * k) // los churros, sanos y salvos
-      if (t > 1.7 && t < 3) K.bocadillo(mx + 10 * k, gy - 100 * k, 'Shhh… que duerme el jefe', { s: 14 * k }); if (t > 3.6 && t < 7) K.bocadillo(mx + 14 * k, gy - 100 * k, '¡Sin novedad, mi general!', { s: 14.5 * k }); if (t > 7.2 && t < 10.4) K.bocadillo(W * 0.54, gy - 126 * k, `¡${G.mule || 'Tinotaki'}!`, { s: 19 * k, bg: '#ffe066' }); if (t > 8.2 && t < 11.6) K.bocadillo(W * 0.8, fy - 78 * k, 'Mario… ¿su primera palabra es ESA?', { s: 13.5 * k, bg: '#ffe9ec' })
-      if (!des) K.txt('z z z', W * 0.54, gy - 130 * k - Math.sin(t * 2) * 4, 17 * k, '#fff', '#3a6a80', 4); K.cartel('El único que manda más que el capitán', 'Leo, general de la casa', t - 4.8, Math.max(H * 0.17, K.top + 14))
+      if (t > 1.7 && t < 3) K.bocadillo(mx + 10 * k, gy - 100 * k, 'Shhh… que duerme el jefe', { s: 12.4 * k }); if (t > 3.6 && t < 7) K.bocadillo(mx + 14 * k, gy - 100 * k, '¡Sin novedad, mi general!', { s: 12.4 * k }); if (t > 7.2 && t < 10.4) K.bocadillo(W * 0.54, gy - 126 * k, `¡${G.mule || 'Tinotaki'}!`, { s: 19 * k, bg: '#ffe066' }); if (t > 8.2 && t < 11.6) K.bocadillo(W * 0.8, fy - 78 * k, 'Mario… ¿su primera palabra es ESA?', { s: 13.5 * k, bg: '#ffe9ec' })
+      if (!des) K.txt('z z z', W * 0.57, gy - 158 * k - Math.sin(t * 2) * 4, 17 * k, '#fff', '#3a6a80', 4); K.cartel('El único que manda más que el capitán', 'Leo, general de la casa', t - 4.8, Math.max(H * 0.17, K.top + 14))
     },
   }
 }

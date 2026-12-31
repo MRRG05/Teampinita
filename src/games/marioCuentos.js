@@ -23,10 +23,10 @@ export function cuaderno(K) {
   })
   const dy = H * 0.62, m = { W, H, dy, K: k }, rojo = K.hoja((g) => { paintDespacho(g, m, true); paintMesa(g, m, true); const q = g.createRadialGradient(W / 2, dy - 40 * k, 60 * k, W / 2, dy - 40 * k, H * 0.62); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.72)'); g.fillStyle = q; g.fillRect(0, 0, W, H) })
   const plumas = Array.from({ length: 13 }, () => ({ x: r.next() * W, v: 34 + r.next() * 40, f: r.next() * 6, s: 0.5 + r.next() * 0.6, y: r.next() * H })), grande = makeTropa(K.dpr, 2.8), CAE = 1.5
-  const P = paginas([4.6, 16, 4.6], (n) => { if (n === 1) synth.noise(0.4, 0.2, 5000, 300); if (n === 2) { sfx.boom(); K.shake(12); synth.tone(110, 1.6, 'sawtooth', 0.08, 440) } }), S = { golpe: 0 }
+  const P = paginas([4.6, 16, 4.6], (n) => { if (n === 1) synth.noise(0.4, 0.2, 5000, 300); if (n === 2) { sfx.boom(); K.shake(12); synth.tone(110, 1.6, 'sawtooth', 0.08, 440) } K.voz.calla(0.1); S.lee = 0 }), S = { golpe: 0, lee: 0 }, LEE = [[], [[0.5, 'regla.0'], [6.2, 'regla.1'], [10.3, 'regla.2']], [[0.35, 'cuento.2'], [1.45, 'cuento.3']]] // lo que se oye en cada página
   return {
     id: 'cuaderno', dur: 999, escena: true, manual: true, musica: 'cuaderno', S,
-    update(dt, t) { P.mira(t, this); if (!S.golpe && P.n === 0 && t > CAE) { S.golpe = 1; sfx.boom(); K.shake(10); K.burst(W / 2, suelo + 46 * k, ['#fff', '#dfeaf8', '#b4c8e6'], 26, 1.4) } },
+    update(dt, t) { P.mira(t, this); const l = LEE[P.n]?.[S.lee]; if (l && t - P.at > l[0]) { S.lee++; K.voz.di(l[1]) } if (!S.golpe && P.n === 0 && t > CAE) { S.golpe = 1; sfx.boom(); K.shake(10); K.burst(W / 2, suelo + 46 * k, ['#fff', '#dfeaf8', '#b4c8e6'], 26, 1.4) } },
     down(x, y, id, t) { P.toca(t, this) },
     draw(t) {
       const a = t - P.at

@@ -53,12 +53,14 @@ const TRACKS = {
   sigilo: { bpm: 96, bar: 8, beat: 2, key: -5, lead: 'caja', alt: 'marimba', drums: 'puntillas', // de puntillas por la base del becario
     mel: 'A4 -:2 A4 C5 -:3 E5 -:2 D5 C5:2 -:2 A4 -:2 A4 C5 -:3 D#5:2 D5:2 -:4 F4 -:2 F4 A4 -:3 C5 -:2 B4 A4:2 -:2 E5 -:2 D#5 E5 -:3 B4:2 G#4:2 -:4',
     chords: 'Am|Am|Am|Dm|F|F|E|E' },
-  asalto: { bpm: 152, bar: 8, beat: 2, key: 0, lead: 'chip', alt: 'marimba', drums: 'marcha', // se acabó el sigilo
-    mel: 'A4 A4 C5 A4 D5 A4 E5:2 A4 A4 C5 A4 G5 E5 D5:2 F4 F4 A4 F4 C5 F4 F5:2 G4 G4 B4 G4 D5 G4 G5:2 A5:2 G5 E5 D5:2 E5:2 C5:2 D5 E5 A4:4 F5:2 E5 D5 C5:2 D5:2 E5 E5 G#5 E5 B5:4',
-    chords: 'Am|Am|F|G|Am|C|Dm|E' },
-  jefe: { bpm: 164, bar: 8, beat: 2, key: -2, lead: 'chip', alt: 'chip', drums: 'marcha', // el tanque del becario
-    mel: 'A4 -:1 A4 A4 C5 -:1 B4 A4 G#4 -:1 G#4 G#4 B4 -:1 A4 G#4 A4 -:1 A4 C5 E5 -:1 D#5 E5 F5:2 E5:2 D5:2 B4:2 A4 A5 -:1 A5 G5 -:1 F5 E5 F5 F5 -:1 E5 D5 -:1 C5 D5 E5:2 G#5:2 B5:2 G#5:2 A5:4 E5:2 A4:2',
-    chords: 'Am|E|Am|Dm|Am|F|E|Am' },
+  asalto: { bpm: 152, bar: 8, beat: 2, key: 0, lead: 'metal', alt: 'chip', drums: 'galope', fuerte: 1, // se acabó el sigilo
+    mel: 'A4 A4 C5 A4 D5 A4 E5:2 A4 A4 C5 A4 G5 E5 D5:2 F4 F4 A4 F4 C5 F4 F5:2 G4 G4 B4 G4 D5 G4 G5:2 A5:2 G5 E5 D5:2 E5:2 C5:2 D5 E5 A4:4 F5:2 E5 D5 C5:2 D5:2 E5 E5 G#5 E5 B5:4 '
+      + 'A5:3 B5 C6:2 A5:2 G5:3 A5 B5:2 G5:2 F5:3 G5 A5:2 C6:2 B5:2 G#5:2 E5:4 A5 A5 E5 A5 C6 A5 E6:2 D6:2 C6 B5 A5:2 G5:2 F5 A5 C6 A5 D6:2 C6:2 B5 B5 G#5 B5 E5:4',
+    chords: 'Am|Am|F|G|Am|C|Dm|E|Am|G|F|E|Am|G|F|E' },
+  jefe: { bpm: 160, bar: 8, beat: 2, key: -2, lead: 'metal', alt: 'metal', drums: 'guerra', fuerte: 1, // el tanque del becario
+    mel: 'A4 -:1 A4 A4 C5 -:1 B4 A4 G#4 -:1 G#4 G#4 B4 -:1 A4 G#4 A4 -:1 A4 C5 E5 -:1 D#5 E5 F5:2 E5:2 D5:2 B4:2 A4 A5 -:1 A5 G5 -:1 F5 E5 F5 F5 -:1 E5 D5 -:1 C5 D5 E5:2 G#5:2 B5:2 G#5:2 A5:4 E5:2 A4:2 '
+      + 'A4 A5 A4 G#5 A4 G5 A4 F#5 F5 A4 E5 A4 D#5:2 E5:2 D4 D5 D4 C#5 D4 C5 D4 B4 A#4 D4 A4 D4 G#4:2 A4:2 F5:2 F5 E5 D5:2 C5:2 B4:2 C5 D5 E5:4 F5 F5 E5 F5 G#5:2 A5:2 B5:2 C6 B5 G#5:2 E5:2',
+    chords: 'Am|E|Am|Dm|Am|F|E|Am|Am|F|Dm|E7|F|E|Dm|E7' },
   tablao: { bpm: 116, bar: 6, beat: 2, key: 0, lead: 'piano', alt: 'marimba', drums: 'vals2', chords: 'Am|Am|G|G|F|F|E|E', gen: 0.62 }, // cadencia andaluza en tres por cuatro
   aventura: { bpm: 112, bar: 8, beat: 2, key: 2, lead: 'marimba', alt: 'caja', drums: 'salto', chords: 'C|G|Am|F|C|G|F G|C', gen: 0.55 },
   // batalla y carreras: clásicos de dominio público. fuerte: melodía siempre, bajo a cada pulso y percusión marcada
