@@ -11,6 +11,7 @@ import './hype.css'
 // frase: la votación de la frase del día. children: lo que sigue abierto a esas horas (apuesta, casino…). parar: true en los últimos segundos, para callar el vídeo.
 export function HypeHour({ day, next, now, until, goRanking, parar, frase, children }) {
   const [t1, t2] = tintOf(next?.k)
+  const tarde = next && Date.parse(next.opens_at) - until > 60000 // el juego nuevo no sale con la gala, sino más tarde
   return (
     <>
       <div className="dc lk hy" style={{ '--t1': t1, '--t2': t2 }}>
@@ -23,8 +24,9 @@ export function HypeHour({ day, next, now, until, goRanking, parar, frase, child
         <div className="dc-stage"><div className="cv-rays" />{next && <><Silueta k={next.k} /><span className="lk-q">?</span></>}</div>
         <div className="dc-foot">
           {next && <p className="lk-clue"><small>Una pista</small>{pista(next.k)}</p>}
-          <div className="lk-open">{next ? 'Gala y juego nuevo en' : 'La gala empieza en'}</div>
+          <div className="lk-open">{next && !tarde ? 'Gala y juego nuevo en' : 'La gala empieza en'}</div>
           <Reloj ms={until - now} />
+          {tarde && <p className="lk-clue"><small>Solo esta noche</small>El juego nuevo se abre a las {fmtTime(next.opens_at)}.</p>}
         </div>
       </div>
       {frase}

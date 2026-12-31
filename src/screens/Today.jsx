@@ -68,9 +68,9 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   useEffect(() => { if (cover) setLaunch(null) }, [cover])
   useEffect(() => {
     if (!launch) return
-    const t = setTimeout(() => setLaunch(null), data?.today?.day === launch.day ? 2500 : 25000)
+    const t = setTimeout(() => setLaunch(null), data?.today?.day === launch.day && data.today.counts ? 2500 : 25000)
     return () => clearTimeout(t)
-  }, [launch, data?.today?.day])
+  }, [launch, data?.today?.day, data?.today?.counts])
   useOcupado(!!(cover || launch || result || busy))
   // Lo que falta por jugar va arriba. A quien vuelve con todo hecho le salen primero el casino y los trofeos.
   // Se decide al entrar (y con cada día nuevo), para que nada cambie de sitio mientras se está jugando.
@@ -105,25 +105,6 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
       <button className="btn primary small" onClick={async () => { try { await enablePush(A); notify('¡Avisos activados! 🔔') } catch (e) { notify(e.message) } setPushAsk(false) }}>Activar</button>
     </div>
   )
-  // Días sin puntuar (antes de empezar la liga): el grupo solo ve el primer juego con candado
-  if (!t.counts && !me.tester) {
-    return (
-      <div className="today">
-        {countdown}
-        {tease?.next ? <LockScreen next={tease.next} now={now} /> : <div className="panel center"><div className="emoji-xl">🔒</div><h2>La liga empieza a las 00:00</h2></div>}
-        {tease?.next && <Apuesta A={A} next={tease.next} people={data.status} goWall={goWall} />}
-        {pushPanel}
-        <InstallBanner compact />
-        <div className="panel rules">
-          <h3>Mientras tanto…</h3>
-          <p>Cada noche a las 22:00 se abre un día nuevo, dedicado a alguien del grupo, y tienes hasta las 21:00 del día siguiente para jugar.</p>
-          <p>En cada juego hay una partida de prueba y 3 intentos que cuentan. Vale el mejor.</p>
-          <p>El podio de cada día se destapa a las 22:00.</p>
-        </div>
-      </div>
-    )
-  }
-
   const G = gameFor(t.game_key, 1)
   const G2 = t.game2_key ? gameFor(t.game2_key, 2) : null
   const atts = data.my_attempts
@@ -195,6 +176,28 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
   const premios = goPremios && <EntradaPremios A={A} onOpen={goPremios} />
   const noticias = <NoticiasHoy A={A} me={me} goWall={goWall} />
   const fraseCard = <FraseCard A={A} me={me} data={frase} reload={loadFrase} now={now} />
+
+  // El día aún no se ha abierto (antes de la liga, o un día en espera como el 1 de enero hasta las 00:30): el grupo solo ve el juego con candado
+  if (!t.counts && !me.tester) {
+    const primero = !tease?.next || tease.next.first
+    return (
+      <div className="today">
+        {resultPop}
+        {countdown}
+        {tease?.next ? <LockScreen next={tease.next} now={now} /> : <div className="panel center"><div className="emoji-xl">🔒</div><h2>{data.last ? 'El próximo juego, en un momento' : 'La liga empieza a las 00:00'}</h2></div>}
+        {tease?.next && <Apuesta A={A} next={tease.next} people={data.status} goWall={goWall} />}
+        {!primero && <>{premios}{noticias}<RoboHoy r={robo} />{extras}</>}
+        {pushPanel}
+        <InstallBanner compact />
+        {primero && <div className="panel rules">
+          <h3>Mientras tanto…</h3>
+          <p>Cada noche a las 22:00 se abre un día nuevo, dedicado a alguien del grupo, y tienes hasta las 21:00 del día siguiente para jugar.</p>
+          <p>En cada juego hay una partida de prueba y 3 intentos que cuentan. Vale el mejor.</p>
+          <p>El podio de cada día se destapa a las 22:00.</p>
+        </div>}
+      </div>
+    )
+  }
 
   // Del cierre a la gala: juegos cerrados y a esperar la gala
   if (hype) {
