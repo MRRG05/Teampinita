@@ -7,7 +7,7 @@ import { Avatar } from '../caras'
 import { TrofeosHoy } from './Trofeos'
 import { CasinoHoy } from './CasinoHoy'
 import { NoticiasHoy } from './NoticiasHoy'
-import EntradaComodin from './EntradaComodin'
+import EntradaComodin, { AvisoComodin } from './EntradaComodin'
 import EntradaPremios from './EntradaPremios'
 import { HypeHour } from './Hype'
 import { TrivialJuego, TrivialPanel } from './Trivial'
@@ -173,6 +173,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
     </div>
   )
 
+  const masComodines = goComodin && t.counts && <AvisoComodin A={A} onOpen={goComodin} />
   const premios = goPremios && <EntradaPremios A={A} onOpen={goPremios} />
   const noticias = <NoticiasHoy A={A} me={me} goWall={goWall} />
   const fraseCard = <FraseCard A={A} me={me} data={frase} reload={loadFrase} now={now} />
@@ -219,6 +220,7 @@ export default function Today({ A, me, ready: open = true, galaFor, goWall, onDa
 
   const resto = (
     <>
+      {masComodines}
       {premios}
       {noticias}
       <RoboHoy r={robo} />

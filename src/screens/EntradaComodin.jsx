@@ -4,6 +4,23 @@ import { sfx } from '../games/sfx'
 import { reenvia } from '../comodin'
 import './comodin.css'
 
+const VISTO = 'tp_comodin4_visto'
+export const olvidaAviso = () => localStorage.removeItem(VISTO) // solo para el ensayo
+
+// Mini anuncio en «Hoy»: ya hay tercer y cuarto comodín. Sale desde que se abren hasta que se toca o se cierra
+export function AvisoComodin({ A, onOpen }) {
+  const [x, setX] = useState(null), [visto, setVisto] = useState(() => !!localStorage.getItem(VISTO))
+  useEffect(() => { if (!visto) A.comodin?.().then(setX).catch(() => {}) }, [A])
+  if (visto || !x?.on || !(x.precios?.length > 2)) return null
+  const cierra = () => { sfx.tap(); localStorage.setItem(VISTO, '1'); setVisto(true) }
+  return (
+    <div className="co-aviso-hoy">
+      <button className="co-entrada" onClick={() => { cierra(); onOpen() }}><img src={COMODIN} alt="" /><span><b>¡Más comodines!</b><small>Ahora, hasta cuatro. El tercero cuesta {x.precios[2]} piñitas y el cuarto, {x.precios[3]}.</small></span></button>
+      <button className="co-x" aria-label="Cerrar" onClick={cierra}>✕</button>
+    </div>
+  )
+}
+
 // Acceso al comodín. En «Hoy» (mini) solo sale si aún hay algo que hacer con él; en el Salón, siempre. Si el servidor no lo tiene abierto, no sale nada.
 export default function EntradaComodin({ A, onOpen, mini = false }) {
   const [x, setX] = useState(() => A.visto?.('get_comodin') || null)
