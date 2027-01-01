@@ -81,15 +81,18 @@ function Campo({ inicio, clave, nombres, puesto, onSalir, onRecord, onPerdida, t
   useEffect(() => {
     const P = (pintor.current = new Pintor(lienzo.current)); let vivo = true, r = 0, antes = performance.now(), resto = 0, oculto = document.hidden
     if ((trucos || import.meta.env.DEV) && new URLSearchParams(location.search).get('bot')) window.__pz = { get p() { return J.current }, P, compra, repinta, V }
+    let baja = 1, suma = 0, cuantas = 0 // si el móvil no da para 26 imágenes por segundo, se dibuja con menos nitidez (dos veces como mucho)
     const mide = () => {
       const b = caja.current.getBoundingClientRect(), q = panel.current.getBoundingClientRect(), lado = q.left > b.left + 40, top = 46 + (parseFloat(getComputedStyle(caja.current).paddingTop) || 0)
-      P.mide(b.width, b.height, Math.min(2, window.devicePixelRatio || 1), J.current.mapa, { x: 0, y: top, w: lado ? q.left - b.left : b.width, h: (lado ? b.height : q.top - b.top) - top })
+      const d = Math.min(2, window.devicePixelRatio || 1)
+      P.mide(b.width, b.height, d > 1 ? Math.max(1, d * baja) : d, J.current.mapa, { x: 0, y: top, w: lado ? q.left - b.left : b.width, h: (lado ? b.height : q.top - b.top) - top })
     }
     mide(); document.fonts?.load?.('20px Lilita').then(() => { if (vivo) { P.clave = ''; P.sellos.clear(); mide() } })
     const ro = new ResizeObserver(mide); ro.observe(caja.current)
     const f = (t) => {
       if (!vivo) return
-      r = requestAnimationFrame(f); const dt = Math.min(0.05, (t - antes) / 1000), q = J.current, v = V.current; antes = t
+      r = requestAnimationFrame(f); const ms = t - antes, dt = Math.min(0.05, ms / 1000), q = J.current, v = V.current; antes = t
+      if (q.viva && !v.pausa && ms < 400) { suma += ms; if (++cuantas === 80) { if (suma > 80 * 38 && baja > 0.6) { baja *= 0.75; mide() } suma = cuantas = 0 } }
       if (!v.pausa && !oculto && !(v.fin === 'perdida')) { resto = Math.min(resto + dt * v.vel, 0.2); while (resto >= PASO) { q.paso(PASO); resto -= PASO } }
       if (q.ev.length) mira(q.ev)
       P.dibuja(q, { elegido: v.el && q.equipo.includes(v.el) ? v.el : null, sombra: sombra.current, girando: !!dedo.current?.gira }, v.pausa ? 0 : dt)
