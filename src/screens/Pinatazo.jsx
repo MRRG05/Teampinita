@@ -156,7 +156,7 @@ function Campo({ inicio, clave, nombres, puesto, onSalir, onRecord, onPerdida, t
   // Salir y volver a entrar para repetir una oleada vale una vez (se cierra la app, llaman al timbre…); a la tercera ya cuenta como repetida
   const cuenta = () => { const v = lee(`${clave}_vez`), n = v?.[0] === p.ola && v[1] === p.equipo.length + p.rotas ? v[2] + 1 : 1; escribe(`${clave}_vez`, [p.ola, p.equipo.length + p.rotas, n]); if (n > 2 && !p.repes) { p.repes = 1; avisa('Oleada repetida: esta partida ya no cuenta para el ranking', 4500, 'ojo') } }
   // Al empezar la oleada se suelta la carta que se hubiera quedado elegida sin colocar, para verla sin rayas rojas
-  const juega = () => { if (!p.viva) { cuenta(); if (p.empieza()) { son.tap(); if (arma && !sombra.current) noMueve(); guarda(); repinta() } } else { son.tap(); setVel((v) => (v === 1 ? 2 : v === 2 ? 3 : 1)) } }
+  const juega = () => { if (!p.viva) { if (!p.ola && !p.equipo.length && !p.cosas.length && p.$ >= p.precioDe('miguel')) { son.no(); avisa('Coloca antes a alguien, pegado al camino', 2200, 'ojo'); return } cuenta(); if (p.empieza()) { son.tap(); if (arma && !sombra.current) noMueve(); guarda(); repinta() } } else { son.tap(); setVel((v) => (v === 1 ? 2 : v === 2 ? 3 : 1)) } }
   const activa = (c) => { if (!p.activa(c)) son.no(); repinta() }
   const sube = (rama) => { if (p.sube(el, rama)) { const f = EQUIPO[el.k].frases; if (el[rama] === 3) pintor.current.dice(el, f[(el.a + el.b + p.ola) % f.length]); if (!el.mudado && !lee('tp_pz_mueve')) { escribe('tp_pz_mueve', 1); avisa(`¿Con la mejora le va mejor otro sitio? Puedes mover a ${EQUIPO[el.k].name} una vez.`, 4600) } } else son.no(); guarda(); repinta() }
   const vende = async () => { const n = p.vale(el); if (await ask(`¿Mandas a ${EQUIPO[el.k].name} a casa? Recuperas ${num(n)} caramelos y pierde sus mejoras.`, { ok: 'A casa', cancel: 'Que se quede' })) { p.vende(el); setEl(null) } }
@@ -195,7 +195,7 @@ function Campo({ inicio, clave, nombres, puesto, onSalir, onRecord, onPerdida, t
 
       <div className="pz-panel" ref={panel} onDragStart={(e) => e.preventDefault()}>
         {mueve && <div className="pz-info pz-mueve"><Forma k={mueve.s.forma} lado={36} /><span><b>Mover a {EQUIPO[mueve.k].name}</b>Toca su sitio nuevo. Son {num(p.precioMuda(mueve))} caramelos y solo se puede una vez.</span><button onClick={() => { son.tap(); setEl(mueve); noMueve() }}>Cancelar</button></div>}
-        {info && !mueve && <div className={`pz-info ${arma ? '' : 'raton'}`}>{EQUIPO[ve] && <Forma k={info.s.forma} lado={36} />}<span><b>{info.name || info.n}</b>{EQUIPO[ve] && <i>{FORMAS[info.s.forma].n}</i>} {info.que || info.t}{p.$ < p.precioDe(ve) && !p.esta(ve) ? <em> Te faltan {num(p.precioDe(ve) - p.$)}.</em> : null}</span></div>}
+        {info && !mueve && <div className={`pz-info ${arma ? '' : 'raton'}`}>{EQUIPO[ve] && <Forma k={info.s.forma} lado={36} />}<span><b>{info.name || info.n}</b>{EQUIPO[ve] && <i>{FORMAS[info.s.forma].n}</i>} {info.que || info.t}{p.$ < p.precioDe(ve) && !p.esta(ve) ? <em> Te faltan {num(p.precioDe(ve) - p.$)}.</em> : null}{arma && !p.ola && !p.equipo.length ? <strong> Toca el mapa y ahí va.</strong> : null}</span></div>}
         {!vivo ? (
           <div className="pz-cartas">
             {QUIEN.map((q) => { const ya = p.esta(q), $ = p.precioDe(q), mas = ya && ['a', 'b'].some((l) => p.mejora(ya, l).puede); return (
