@@ -30,7 +30,10 @@ export function muletilla(K) {
     const sobran = r.shuffle([...RELLENO, ...MULETILLAS.flatMap((x) => x.p)].filter((x, i, l) => l.indexOf(x) === i && !q.p.includes(x))).slice(0, extra)
     const all = r.shuffle([...q.p, ...sobran]), cols = 3, rows = Math.ceil(all.length / cols), hc = (y1 - y0) / rows
     S.trozos = all.map((tx, i) => { const f = Math.floor(i / cols), n = f === rows - 1 ? all.length - f * cols : cols; return { t: tx, x: (W * ((i % cols) + 0.5)) / n + (r.next() - 0.5) * 14, y: y0 + hc * (f + 0.5), rot: (r.next() - 0.5) * 0.3, f: r.next() * 6, usado: false } })
-    S.ps = papel(all.length); for (const p of S.trozos) { const a = 60 * S.ps; p.x = clamp(p.x, a, W - a) } S.drama = DRAMA[S.i % DRAMA.length]; S.i++
+    // que no se pisen ni se salgan: cada fila se reparte según lo que mide cada papel
+    ctx.font = '900 25px Lilita, system-ui'; const an = S.trozos.map((p) => Math.max(56, Math.min(84, ctx.measureText(p.t).width) + 26) / 2), filas = Array.from({ length: rows }, (_, f) => S.trozos.map((p, i) => [p, an[i]]).slice(f * cols, f * cols + cols))
+    S.ps = Math.min(papel(all.length), ...filas.map((l) => (W - 16 - 5 * l.length) / l.reduce((a, [, w]) => a + w * 2, 0)))
+    for (const l of filas) { let x = 8; for (const [p, w] of l) { p.x = Math.max(p.x, x + w * S.ps); x = p.x + w * S.ps + 5 } x = W - 8; for (const [p, w] of l.reverse()) { p.x = Math.min(p.x, x - w * S.ps); x = p.x - w * S.ps - 5 } } S.drama = DRAMA[S.i % DRAMA.length]; S.i++
     synth.tone(110, 0.5, 'sawtooth', 0.08, 220); synth.noise(0.4, 0.18, 5000, 300)
   }
   const visto = () => 0.95 + S.q.p.length * 0.17 - Math.min(0.35, S.i * 0.04)
@@ -95,7 +98,7 @@ export function muletilla(K) {
       }
       if (esc) { // ¡lo escribe! y se le pega al grupo
         const a = t - S.at, z = a < 0.15 ? 2.2 - a * 8 : 1; ctx.save(); ctx.translate(W / 2, K.top + 26 * k); ctx.rotate(-0.07); rotulo(`¡${S.q.t.replace(/^¿|\?$/g, '')}!`, 0, 0, 48, '#fff', '#5a0416', 10, z, 1.45); ctx.restore()
-        const cols = 6, R = Math.min(24 * k, W / 15); for (let i = 0; i < 12; i++) { const x = W / 2 + ((i % cols) - 2.5) * (W / 6.4), y = y0 + 22 * k + Math.floor(i / cols) * (R * 2 + 26 * k), on = i < S.pega && a > 0.25 + i * 0.05, p = on ? 1 + Math.max(0, 0.35 - (a - 0.25 - i * 0.05)) : 1; if (!on) ctx.globalAlpha = 0.35; K.caras.face(ctx, S.quien[i], x, y + (on ? Math.sin(t * 12 + i) * 3 : 0), R * p, { at: R, mood: on ? 'happy' : 'idle', ring: on ? '#ffe066' : '#8a7a9a' }); ctx.globalAlpha = 1; if (on) { box(ctx, x - R * 1.05, y - R - 15 * k, R * 2.1, 14 * k, 6, '#fff'); K.txt(S.q.p[0].replace(/[¿,]/g, '').toLowerCase() + '…', x, y - R - 8 * k, 10.5 * k, '#1b1638', '#fff', 0) } }
+        const cols = 6, R = Math.min(24 * k, W / 15), d0 = S.q.p[0].replace(/[¿,]/g, '').toLowerCase(), dicho = d0.length > 8 ? d0.split(' ').pop() : d0; for (let i = 0; i < 12; i++) { const x = W / 2 + ((i % cols) - 2.5) * (W / 6.4), y = y0 + 22 * k + Math.floor(i / cols) * (R * 2 + 26 * k), on = i < S.pega && a > 0.25 + i * 0.05, p = on ? 1 + Math.max(0, 0.35 - (a - 0.25 - i * 0.05)) : 1; if (!on) ctx.globalAlpha = 0.35; K.caras.face(ctx, S.quien[i], x, y + (on ? Math.sin(t * 12 + i) * 3 : 0), R * p, { at: R, mood: on ? 'happy' : 'idle', ring: on ? '#ffe066' : '#8a7a9a' }); ctx.globalAlpha = 1; if (on) { box(ctx, x - R * 1.05, y - R - 15 * k, R * 2.1, 14 * k, 6, '#fff'); K.txt(dicho + '…', x, y - R - 8 * k, 10.5 * k, '#1b1638', '#fff', 0) } }
         K.txt(`A los 40 segundos la dicen ${S.pega} de 12`, W / 2, Math.min(H - 18, y0 + 22 * k + R * 4 + 62 * k), 19 * k, '#ffe066', '#3a0a2a', 6)
       }
       if (S.st === 'p') { // la pantalla de P tapa los papeles
