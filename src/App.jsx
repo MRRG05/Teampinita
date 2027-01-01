@@ -46,7 +46,7 @@ const FutbolDemo = lazy(() => import('./screens/FutbolDemo')) // ensayo con dato
 const GranPremioDemo = lazy(() => import('./screens/GranPremioDemo')) // ensayo del Gran Premio diario: /?carreras=gp
 const CarrerasDemo = lazy(() => import('./screens/CarrerasDemo')) // ensayo con datos inventados: /?carreras=1
 const PinballDemo = lazy(() => import('./screens/PinballDemo')) // ensayo de Piñaball con datos inventados: /?pinball=1
-const PinatazoDemo = lazy(() => import('./screens/PinatazoDemo')) // ensayo de Piñatazo, la defensa del árbol: /?pinatazo=1
+const PinatazoDemo = lazy(() => import('./screens/PinatazoDemo')) // ensayo de Piñatazo, la defensa del árbol: /?pinatazo=1 (y su anuncio: /?pinatazo=anuncio)
 const BingoDemo = lazy(() => import('./screens/BingoDemo')) // ensayo con datos inventados: /?bingo=1
 const NoticiasDemo = lazy(() => import('./screens/NoticiasDemo')) // ensayo de PiñaNews con datos inventados: /?noticias=1
 const ZonasDemo = lazy(() => import('./zonas/ZonasDemo')) // ensayo del juego de zonas por equipos: /?zonas=1
@@ -185,6 +185,7 @@ export default function App() {
   if (q.get('carreras') === 'gp') return <Suspense fallback={<div className="loading">Cargando…</div>}><GranPremioDemo /></Suspense>
   if (q.get('carreras')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CarrerasDemo /></Suspense>
   if (q.get('pinball')) return <Suspense fallback={<div className="loading">Cargando…</div>}><PinballDemo /></Suspense>
+  if (q.get('pinatazo') === 'anuncio') return <Suspense fallback={null}><div className="app" /><Novedades d={{}} me={{ id: 'ensayo', name: 'Miguel' }} prueba="pinatazo" onOpen={() => setTimeout(() => { location.href = '/?pinatazo=1' }, 300)} /></Suspense>
   if (q.get('pinatazo')) return <Suspense fallback={<div className="loading">Cargando…</div>}><PinatazoDemo /></Suspense>
   if (q.get('bingo')) return <Suspense fallback={<div className="loading">Cargando…</div>}><BingoDemo /></Suspense>
   if (q.get('noticias')) return <Suspense fallback={<div className="loading">Cargando…</div>}><NoticiasDemo /></Suspense>
@@ -265,7 +266,7 @@ function Main() {
   // Casino: solo aparece si está encendido en el servidor. Guarda también lo que lleva puesto cada uno
   const [casino, loadCasino] = useCasino(A, clave, tab === 'casino')
   const [ir, setIr] = useState(() => { const sala = new URLSearchParams(location.search).get('sala'); return sala ? { sala } : null }) // sala en la que se entra: { sala, victima }. Un aviso al móvil puede traerla en el enlace
-  const [irSalon, setIrSalon] = useState(null) // lo que se abre al entrar en el Salón: { day, slot }, { impostor }, { lobo }, { dosmil } o { sudoku }
+  const [irSalon, setIrSalon] = useState(null) // lo que se abre al entrar en el Salón: { day, slot }, { impostor }, { lobo }, { dosmil }, { sudoku } o { pinatazo }
   const [pique, setPique] = useState(null) // mensaje empezado desde el ranking, para acabarlo en el muro
   const goCasino = (x) => { setIr(x); setTab('casino') }
   // Con «Hoy» ya en pantalla, el casino se va descargando solo: al entrar, abre al momento
@@ -325,7 +326,7 @@ function Main() {
       {welcome && !me.tester && <Welcome A={A} me={me} onClose={() => { localStorage.setItem('tp_welcome_done', '1'); setWelcome(false) }} />}
       <AnuncioCasino d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
       <AnuncioExtras d={casino} me={me} pausa={playing || !!gala || !!entrega || !!hack || (welcome && !me.tester) || tab === 'admin'} onOpen={() => goCasino({ sala: 'apuestas' })} />
-      <Suspense fallback={null}><Novedades d={casino} me={me} pausa={tab !== 'hoy' || playing || !!gala || !!entrega || !!hack || (welcome && !me.tester)} onOpen={(ir) => { if (ir.trivial) return setTimeout(() => document.getElementById('trivial')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500); if (ir.muro) return setTab('muro'); if (ir.comodin) return setTab('comodin'); if (ir.premios) return setTab('premios'); if (!['impostor', 'lobo', 'dosmil', 'sudoku'].some((k) => ir[k])) return goCasino(ir); setIrSalon(ir); setTab('salon') }} /></Suspense>
+      <Suspense fallback={null}><Novedades d={casino} me={me} pausa={tab !== 'hoy' || playing || !!gala || !!entrega || !!hack || (welcome && !me.tester)} onOpen={(ir) => { if (ir.trivial) return setTimeout(() => document.getElementById('trivial')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500); if (ir.muro) return setTab('muro'); if (ir.comodin) return setTab('comodin'); if (ir.premios) return setTab('premios'); if (!['impostor', 'lobo', 'dosmil', 'sudoku', 'pinatazo'].some((k) => ir[k])) return goCasino(ir); setIrSalon(ir); setTab('salon') }} /></Suspense>
       <DialogHost />
       {hack && !playing && <Hackeo {...hack} me={me} onClose={() => setHack(null)} />}
       {!playing && <PegadoInocente i={inocente} tab={tab} />}

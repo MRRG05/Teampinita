@@ -31,6 +31,7 @@ export const durezaDe = (n) => dura(min(n, FINAL)) * 1.09 ** max(0, n - FINAL)
 export class Partida {
   constructor({ mapa = 'pinos', dif = 'normal', semilla = 1, guardada } = {}) {
     const g = guardada || {}
+    this.g = g.g || Date.now() // el número de la partida: la hora a la que empezó
     this.mapa = g.mapa || mapa; this.dif = g.dif || dif; this.D = DIFICULTAD[this.dif]; this.suelo = camino(this.mapa).length; this.vias = [...camino(this.mapa), ...aire(this.mapa)] // primero las de tierra
     this.semilla = g.semilla ?? semilla; this.rnd = azar(this.semilla + (g.ola || 0) * 101)
     this.t = 0; this.id = 1; this.ola = g.ola || 0; this.viva = false; this.fin = null
@@ -42,7 +43,7 @@ export class Partida {
   }
   // Lo justo para seguir otro día. Se guarda entre oleadas
   guarda() {
-    return { v: 1, mapa: this.mapa, dif: this.dif, semilla: this.semilla, ola: this.ola, vidas: this.vidas, $: this.$, rotas: this.rotas, racha: this.racha, carga: this.carga, repes: this.repes,
+    return { v: 1, g: this.g, mapa: this.mapa, dif: this.dif, semilla: this.semilla, ola: this.ola, vidas: this.vidas, $: this.$, rotas: this.rotas, racha: this.racha, carga: this.carga, repes: this.repes,
       equipo: this.equipo.map(({ k, x, y, dir, a, b, cafes, foco, puesto, rotas, carg }) => ({ k, x: round(x), y: round(y), dir: round(dir * 1000) / 1000, a, b, cafes, foco, puesto, rotas, carg })), cosas: this.cosas.map(({ k, x, y, perf, t, via, d }) => ({ k, x, y, perf, t, via, d })) }
   }
   avisa(k, o) { if (this.ev.length < 900) this.ev.push({ k, ...o }) }

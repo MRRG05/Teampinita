@@ -174,7 +174,7 @@ export class Pintor extends Efectos {
   cosaCamino(q) { const c = this.c; if (q.k === 'polvoron') { const a = min(1, q.t / 4); c.globalAlpha = 0.35 + 0.65 * a; this.estampa(this.cosa('polvoron'), q.x, q.y); c.globalAlpha = 1 } else { const k = 0.6 + 0.4 * min(1, q.perf / COSAS.petardos.perf); this.estampa(this.cosa('petardos'), q.x, q.y, 0, k) } }
 
   // ---------- las piñatas ----------
-  deCuerpo(e, f, roto) { const k = e.k; return this.sello(`p${k}${k === 'roscon' ? 0 : f}${e.inc ? 1 : 0}${roto}`, MARCO[k], (q) => { if (k === 'roscon') { q.save(); pinata(q, k, 0, false, roto); q.restore() } else pinata(q, k, f, e.inc, roto) }) }
+  deCuerpo(e, f, roto, reves) { const k = e.k; return this.sello(`p${k}${k === 'roscon' ? 0 : f}${e.inc ? 1 : 0}${roto}${reves ? 'r' : ''}`, MARCO[k], (q) => { if (k === 'roscon') { q.save(); pinata(q, k, 0, false, roto); q.restore() } else pinata(q, k, f, e.inc, roto, reves) }) }
   pinata(e) {
     const c = this.c, k = e.k, K = e.K, g = K.grande, va = e.para > 0 && !g ? 0 : 1, f = va ? ((this.t * (e.v / (g ? 13 : K.vuela ? 9 : 15)) * (1 - e.lento) + e.id * 0.7) % 4) | 0 : 0, roto = g ? (e.vida < e.tope * 0.34 ? 2 : e.vida < e.tope * 0.67 ? 1 : 0) : 0
     if (abs(cos(e.a)) > 0.25) e.mira = cos(e.a) < 0 ? -1 : 1; const mira = (e.mira || 1) * (e.atras > 0 ? -1 : 1)
@@ -182,7 +182,7 @@ export class Pintor extends Efectos {
     const sale = e.d < 70 ? max(0.02, min(1, (e.d - 22) / 44)) : 1; if (sale < 1) c.globalAlpha = sale
     c.fillStyle = 'rgba(20,10,40,.26)'; el(c, e.x + 2, e.y + (K.vuela ? 46 : K.r * 0.92), K.r * (K.vuela ? 0.75 : 0.95), K.r * (K.vuela ? 0.25 : 0.34)); c.fill()
     if (K.prisa && va) { const u = (this.t * 1.5 + e.id * 0.3) % 1; c.globalAlpha = (1 - u) * 0.6; c.strokeStyle = '#ffb35a'; c.lineWidth = 4; el(c, e.x, e.y, 22 + u * 88); c.stroke(); c.globalAlpha = 1 }
-    const s = this.deCuerpo(e, f, roto), gp = e.golpe > -5 ? max(0, 1 - ((e.gv === e.golpe ? (e.gt += 0.016) : ((e.gv = e.golpe), (e.gt = 0))) / 0.12)) : 0, z = 1 + gp * (g ? 0.035 : 0.14)
+    const s = this.deCuerpo(e, f, roto, k === 'turron' && mira < 0), gp = e.golpe > -5 ? max(0, 1 - ((e.gv === e.golpe ? (e.gt += 0.016) : ((e.gv = e.golpe), (e.gt = 0))) / 0.12)) : 0, z = 1 + gp * (g ? 0.035 : 0.14)
     if (k === 'roscon') { this.estampa(s, e.x, e.y - bota, (e.d / 63) * (e.mira || 1), z); this.estampa(this.sello(`cr${e.inc ? 1 : 0}`, 32, (q) => caraRoscon(q, e.inc)), e.x, e.y - bota, 0, mira, 1) } else this.estampa(s, e.x, e.y - bota, K.vuela ? sin(this.t * 1.7 + e.id) * 0.07 : e.para > 0 && !g ? 0.16 * mira : 0, mira * z * (1 - gp * 0.06), z)
     if (sale < 1) c.globalAlpha = 1
     if (e.celo > 0) this.estampa(this.sello('celo', 26, (q) => { for (const a of [0.7, -0.7]) { q.save(); q.rotate(a); q.beginPath(); q.roundRect(-24, -5, 48, 10, 1.5); ll(q, 'rgba(250,226,150,.85)', 'rgba(150,110,30,.7)', 1.2); q.restore() } }), e.x, e.y - 4, 0, K.r / 22)

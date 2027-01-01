@@ -70,11 +70,11 @@ const DIBUJO = {
     c.save(); c.translate(0, -2); papel(c, p, K.papel, [-25, -26, 25, 22], 6.500); c.restore(); cara(c, 1, -4)
   },
   burro(c, f, K) { cuadrupedo(c, f, K.papel, 1, false) },
-  turron(c, f, K) {
+  turron(c, f, K, reves) {
     pies(c, [-11, 11], 24, f, 1.1); c.save(); c.rotate(-0.07); c.beginPath(); c.roundRect(-24, -19, 48, 36, 5); const g = c.createLinearGradient(0, -19, 0, 17); g.addColorStop(0, '#e6b878'); g.addColorStop(1, '#a96a30'); ll(c, g, INK, 2.600)
     for (const [x, y, a] of [[-17, -12, 0.4], [-6, -14, -0.5], [6, -11, 0.9], [17, -13, 0.1], [-16, 2, -0.7], [17, 1, 0.6], [-14, 12, 0.2], [0, 12, -0.3], [14, 12, 0.8], [-4, 3, 1.1]]) { el(c, x, y, 4.800, 3, a); ll(c, '#fff0d2', '#7a4a1c', 1.200); el(c, x - 1, y - 0.800, 1.700, 0.900, a); ll(c, '#fff') }
     c.fillStyle = '#fff6e2'; for (const y of [-20.500, 14.500]) { c.beginPath(); c.roundRect(-25.500, y, 51, 5, 2); ll(c, '#fff6e2', INK, 1.800) } c.restore(); cara(c, 1, -5, 1.25)
-    c.save(); c.translate(-15, -25); c.rotate(-0.2); c.beginPath(); c.roundRect(-11, -6, 24, 11, 3); ll(c, '#d3283f', INK, 1.700); c.fillStyle = '#fff'; c.font = '900 8.500px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('DURO', 1, 0); c.restore()
+    c.save(); c.translate(-15, -25); c.rotate(-0.2); c.beginPath(); c.roundRect(-11, -6, 24, 11, 3); ll(c, '#d3283f', INK, 1.700); c.fillStyle = '#fff'; c.font = '900 8.500px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.translate(1, 0); if (reves) c.scale(-1, 1); c.fillText('DURO', 0, 0); c.restore()
   },
   globo(c, f, K) { // cuelga de tres globos y va pataleando
     const a = sin((f / 4) * TAU); cad(c); for (const [x, y] of [[-15, -37], [15, -38], [0, -46]]) tr(c, `M0 -9Q${x * 0.3} -20 ${x} ${y + 12}`, null, INK, 1.700)
@@ -132,9 +132,10 @@ const DONDE = { bola: [2, -5, 1], pez: [10, -4, 1], cactus: [1, -7, 0.95], estre
 function rotos(c, n, R) { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n * 3; i++) { const a = r() * TAU, d = R * (0.25 + r() * 0.45), x = cos(a) * d, y = sin(a) * d * 0.7, q = R * (0.1 + r() * 0.1); c.save(); c.translate(x, y); c.rotate(a); c.scale(q / 10, q / 10); tr(c, 'M-10 -2L-5 -8L-1 -5L5 -10L10 -2L7 3L9 8L1 6L-4 10L-8 4z', '#2b0c1c', INK, 2); ['#ff5fa2', '#ffe27a', '#58d0ff'].forEach((k, j) => { el(c, j * 4 - 4, j % 2 ? 2 : -1, 2.400); ll(c, k) }); tr(c, 'M-10 -2L-5 -8L-1 -5L5 -10L10 -2', null, '#fff', 1.600); c.restore() } }
 
 export const MARCO = { bola: 30, pez: 32, cactus: 32, estrella: 36, burro: 46, turron: 36, globo: 66, zambomba: 50, elfo: 38, celo: 38, trineo: 62, reno: 96, roscon: 70, malo: 92 } // medio lado del recuadro
-export function pinata(c, k, f, inc, roto) {
+// reves: el dibujo se va a estampar en espejo (camina hacia la izquierda), así que lo escrito va al revés para que se lea
+export function pinata(c, k, f, inc, roto, reves) {
   if (inc) c.globalAlpha = 0.72
-  DIBUJO[k](c, f, PINATAS[k]); if (roto) rotos(c, roto, PINATAS[k].r)
+  DIBUJO[k](c, f, PINATAS[k], reves); if (roto) rotos(c, roto, PINATAS[k].r)
   c.globalAlpha = 1; if (inc) { const [x, y, s] = DONDE[k]; if (s && k !== 'roscon') gafas(c, x, y, s) }
 }
 export function caraRoscon(c, inc) { el(c, 0, 0, 24); ll(c, '#2a0d16', INK, 3); cara(c, 0, -3, 1.7); if (inc) gafas(c, 0, 0, 1.5) }

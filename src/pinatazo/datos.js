@@ -245,6 +245,7 @@ export const DIFICULTAD = {
   bestia: { n: 'Bestia', t: '30 regalos y piñatas con prisa', vidas: 30, $: 650, precio: 1.06, vida: 1.08, v: 1.05 },
 }
 export const FINAL = 40 // después se puede seguir sin fin
+export const PREMIOS = [[10, 10], [20, 20], [30, 30], [40, 40]] // piñitas del casino al superar cada oleada. Solo para el cartel: lo que cae lo decide el servidor (pz_vale)
 
 // ---------- oleadas ----------
 // «qué*cuántas/cada cuánto@cuándo empieza», separados por espacios. ~ delante: de incógnito
