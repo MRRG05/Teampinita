@@ -2,7 +2,7 @@
 // Todo se dibuja mirando a la derecha y con el centro en 0,0; pinta.js pide cada uno a su tamaño y lo guarda ya pintado.
 import { PINATAS } from './datos'
 
-const { PI, sin, cos, min, max } = Math, TAU = PI * 2, INK = '#2a1420'
+const { PI, sin, cos, max } = Math, TAU = PI * 2, INK = '#2a1420'
 const el = (c, x, y, rx, ry = rx, g = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, g, 0, TAU) }
 const ll = (c, f, s, w = 2) => { if (f) { c.fillStyle = f; c.fill() } if (s) { c.strokeStyle = s; c.lineWidth = w; c.stroke() } }
 const P = (d) => new Path2D(d)
@@ -76,6 +76,16 @@ const DIBUJO = {
     c.fillStyle = '#fff6e2'; for (const y of [-20.500, 14.500]) { c.beginPath(); c.roundRect(-25.500, y, 51, 5, 2); ll(c, '#fff6e2', INK, 1.800) } c.restore(); cara(c, 1, -5, 1.25)
     c.save(); c.translate(-15, -25); c.rotate(-0.2); c.beginPath(); c.roundRect(-11, -6, 24, 11, 3); ll(c, '#d3283f', INK, 1.700); c.fillStyle = '#fff'; c.font = '900 8.500px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('DURO', 1, 0); c.restore()
   },
+  globo(c, f, K) { // cuelga de tres globos y va pataleando
+    const a = sin((f / 4) * TAU); cad(c); for (const [x, y] of [[-15, -37], [15, -38], [0, -46]]) tr(c, `M0 -9Q${x * 0.3} -20 ${x} ${y + 12}`, null, INK, 1.700)
+    for (const [x, y, q] of [[-15, -38, '#3f9bff'], [15, -39, '#ffc21a'], [0, -48, '#ff4f97']]) { el(c, x + a * 1.500, y, 11.500, 13.500); ll(c, q, INK, 2.200); tr(c, `M${x + a * 1.500 - 3} ${y + 13}H${x + a * 1.500 + 3}L${x + a * 1.500} ${y + 17}z`, q, INK, 1.500); el(c, x + a * 1.500 - 4, y - 5, 3, 4.500, 0.4); ll(c, 'rgba(255,255,255,.75)') }
+    for (const s of [-1, 1]) { c.save(); c.translate(s * 7, 15); c.rotate(a * 0.45 * s + 0.2); tr(c, 'M0 0V9', null, INK, 6); tr(c, 'M0 0V9', null, '#f2c9a0', 3); tr(c, 'M-4 8Q3 6 7 11Q6 14 -3 13z', '#fff', INK, 1.600); c.restore() }
+    borla(c, -16, 4, 0.5, K.papel); borla(c, 16, 4, -0.5, K.papel); papel(c, 'M0 -11Q17 -10 17 3Q16 18 0 18Q-16 18 -17 3Q-17 -10 0 -11z', K.papel, [-18, -12, 18, 19], 6); cara(c, 2, 1)
+  },
+  zambomba(c, f, K) { // tinaja con su piel y su caña
+    pies(c, [-7, 8], 22, f, 1.05, '#2f9a55'); const a = sin((f / 4) * TAU) * 5; cad(c); tr(c, `M0 -20V${-40 + a}`, null, INK, 6); tr(c, `M0 -20V${-40 + a}`, null, '#e8c27a', 3.200); el(c, 0, -41 + a, 3.400); ll(c, '#d3283f', INK, 1.500)
+    papel(c, 'M-15 -14Q-25 4 -14 17Q0 22 14 17Q25 4 15 -14z', [K.papel[0], '#e38c4f'], [-25, -15, 25, 21], 9); tr(c, 'M-19 -5L-12 -1L-6 -5L0 -1L6 -5L12 -1L19 -5', null, K.papel[2], 3); el(c, 0, -15, 17, 6.500); ll(c, '#fff0cc', INK, 2.200); tr(c, 'M-17 -13Q0 -4 17 -13', null, '#d3283f', 3.200); cara(c, 2, 5, 0.95)
+  },
   elfo(c, f) { elfo(c, f, '#2f9a55', '#d3283f', (q) => { tr(q, 'M-8 6Q-26 -6 -25 8Q-24 20 -10 16z', '#8a5a2b', INK, 2); tr(q, 'M-13 2Q-16 -4 -20 -3', null, '#ffe27a', 2.200) }) },
   celo(c, f) { elfo(c, f, '#7a4bd0', '#5a2fb0', (q) => { el(q, -15, 2, 13.500); ll(q, '#f6d98a', INK, 2.200); el(q, -15, 2, 9); ll(q, null, 'rgba(160,110,30,.5)', 1.400); el(q, -15, 2, 5.600); ll(q, '#fff', INK, 2) }) },
   trineo(c, f, K) {
@@ -117,11 +127,11 @@ function cuadrupedo(c, f, cols, k, reno) {
   c.restore()
 }
 const gafas = (c, x, y, k) => { c.save(); c.translate(x, y); c.scale(k, k); cad(c); tr(c, 'M-4 4Q0 -5 4 4Q0 8 -4 4z', '#f2b98d', INK, 1.500); tr(c, 'M0 7Q-8 4 -11 11Q-4 14 0 9.500Q4 14 11 11Q8 4 0 7z', '#2b1608', INK, 1); for (const s of [-1, 1]) { el(c, s * 6.500, -1, 5.600); ll(c, 'rgba(255,255,255,.55)', '#111', 2.600) } tr(c, 'M-1.500 -2H1.500M-12 -2L-16 -4M12 -2L16 -4', null, '#111', 2.400); c.restore() }
-const DONDE = { bola: [2, -5, 1], pez: [10, -4, 1], cactus: [1, -7, 0.95], estrella: [1, -4, 1.05], burro: [17, -21, 0.9], turron: [1, -5, 1.3], elfo: [1, -7, 0.9], celo: [1, -7, 0.9], trineo: [24, 0, 1.6], reno: [36, -46, 1.7], roscon: [0, 0, 1.6], malo: [0, 0, 0] }
+const DONDE = { bola: [2, -5, 1], pez: [10, -4, 1], cactus: [1, -7, 0.95], estrella: [1, -4, 1.05], burro: [17, -21, 0.9], turron: [1, -5, 1.3], globo: [2, 1, 1], zambomba: [2, 5, 1], elfo: [1, -7, 0.9], celo: [1, -7, 0.9], trineo: [24, 0, 1.6], reno: [36, -46, 1.7], roscon: [0, 0, 1.6], malo: [0, 0, 0] }
 // Rotos de las grandes: agujeros con caramelos dentro
 function rotos(c, n, R) { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n * 3; i++) { const a = r() * TAU, d = R * (0.25 + r() * 0.45), x = cos(a) * d, y = sin(a) * d * 0.7, q = R * (0.1 + r() * 0.1); c.save(); c.translate(x, y); c.rotate(a); c.scale(q / 10, q / 10); tr(c, 'M-10 -2L-5 -8L-1 -5L5 -10L10 -2L7 3L9 8L1 6L-4 10L-8 4z', '#2b0c1c', INK, 2); ['#ff5fa2', '#ffe27a', '#58d0ff'].forEach((k, j) => { el(c, j * 4 - 4, j % 2 ? 2 : -1, 2.400); ll(c, k) }); tr(c, 'M-10 -2L-5 -8L-1 -5L5 -10L10 -2', null, '#fff', 1.600); c.restore() } }
 
-export const MARCO = { bola: 30, pez: 32, cactus: 32, estrella: 36, burro: 46, turron: 36, elfo: 38, celo: 38, trineo: 62, reno: 96, roscon: 70, malo: 92 } // medio lado del recuadro
+export const MARCO = { bola: 30, pez: 32, cactus: 32, estrella: 36, burro: 46, turron: 36, globo: 66, zambomba: 50, elfo: 38, celo: 38, trineo: 62, reno: 96, roscon: 70, malo: 92 } // medio lado del recuadro
 export function pinata(c, k, f, inc, roto) {
   if (inc) c.globalAlpha = 0.72
   DIBUJO[k](c, f, PINATAS[k]); if (roto) rotos(c, roto, PINATAS[k].r)

@@ -12,7 +12,7 @@ function golpe(f0, f1, d, v, q = 1, tipo = 'bandpass') {
   s.connect(f).connect(g).connect(c.destination); vivos++; s.onended = () => { vivos-- }; s.start(t, Math.random() * 0.2); s.stop(t + d + 0.02)
 }
 const { tone } = synth, al = (a, b) => a + Math.random() * (b - a)
-const NOTAS = { bola: 1, pez: 1.12, cactus: 0.9, estrella: 1.34, burro: 0.8, turron: 0.62, elfo: 1.5, celo: 1.4 }
+const NOTAS = { bola: 1, pez: 1.12, cactus: 0.9, estrella: 1.34, burro: 0.8, turron: 0.62, elfo: 1.5, celo: 1.4, globo: 1.6, zambomba: 0.7 }
 export const son = {
   rompe(k) { // papel que revienta y un «pop»
     if (k === 'trineo' || k === 'reno' || k === 'roscon' || k === 'malo') { if (pon('grande', 90)) { golpe(1800, 120, 0.5, 0.5, 0.6, 'lowpass'); tone(150, 0.4, 'sine', 0.26, 46); [784, 988, 1175].forEach((f, i) => tone(f, 0.14, 'triangle', 0.06, null, 0.05 + i * 0.05)) } return }
@@ -24,7 +24,8 @@ export const son = {
   tiro(b) {
     if (!pon(b, 60) || !pon('tiros', 26)) return
     if (b === 'agua' || b === 'acido') golpe(2600, 1500, 0.09, 0.05, 0.7); else if (b === 'bomba') { tone(140, 0.16, 'sine', 0.13, 60); golpe(700, 200, 0.12, 0.12, 0.7, 'lowpass') } else if (b === 'voz') tone(al(520, 580), 0.12, 'triangle', 0.035, 660)
-    else if (b === 'avion') golpe(1500, 3200, 0.14, 0.05, 2); else if (b === 'jeringa') tone(1900, 0.04, 'sine', 0.03, 1200); else golpe(1400, 700, 0.06, 0.06, 1)
+    else if (b === 'avion') golpe(1500, 3200, 0.14, 0.05, 2); else if (b === 'jeringa') tone(1900, 0.04, 'sine', 0.03, 1200)
+    else if (b === 'libro') { golpe(420, 120, 0.3, 0.2, 0.7, 'lowpass'); tone(110, 0.16, 'sine', 0.1, 70) } else if (b === 'baguette') golpe(500, 1700, 0.3, 0.09, 2.5); else if (b === 'jarabe') tone(620, 0.1, 'sine', 0.05, 1100); else if (b === 'tiza') golpe(3600, 2200, 0.045, 0.07, 1.4); else golpe(1400, 700, 0.06, 0.06, 1)
   },
   bum() { if (pon('bum', 70)) { golpe(1100, 80, 0.34, 0.42, 0.5, 'lowpass'); tone(95, 0.26, 'sine', 0.2, 42) } },
   rayo() { if (pon('rayo', 90)) { golpe(5200, 1800, 0.1, 0.09, 3); tone(al(900, 1300), 0.06, 'sawtooth', 0.022, 200) } },
