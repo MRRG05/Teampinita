@@ -128,7 +128,8 @@ function Maquina({ d, me, stake, id, alAcabar }) {
 
 function Final({ r, stake, mejor, saldo, onOtra, onSalir }) {
   const paga = cobro(r.puntos, stake), s = siguiente(r.puntos), gana = paga > stake, record = r.puntos > mejor
-  useEffect(() => { if (gana || record) fanfarria.tachan(paga >= stake * 4); else if (paga) sfx.good(); else sfx.bad() }, [])
+  const [listo, setListo] = useState(false) // los dedos siguen dándole a las palas cuando sale esto: que no empiecen otra sin querer
+  useEffect(() => { if (gana || record) fanfarria.tachan(paga >= stake * 4); else if (paga) sfx.good(); else sfx.bad(); const t = setTimeout(() => setListo(true), 1100); return () => clearTimeout(t) }, [])
   return (
     <div className="pb"><div className="pb-ventana" role="dialog" aria-modal="true" aria-label="Fin de la partida"><div className="cs-felt">
       <img className="don" src={crupierSrc(gana ? 'risa' : paga ? 'guino' : 'pena', '', gana ? 'copa' : paga ? '' : 'panuelo')} alt="" />
@@ -137,8 +138,8 @@ function Final({ r, stake, mejor, saldo, onOtra, onSalir }) {
       {record && <p>⭐ Tu mejor marca de hoy</p>}
       <p>Cobras <Pin n={paga} /> por {stake} apostadas{s && <><br /><small>Te han faltado {miles(s.p - r.puntos)} puntos para cobrar {cobro(s.p, stake)}</small></>}</p>
       <div className="pb-datos"><span><b>{r.amigos}</b>{r.amigos === 1 ? 'amigo' : 'amigos'}</span><span><b>{r.misiones}</b>{r.misiones === 1 ? 'misión' : 'misiones'}</span><span><b>{r.vencidos}</b>{r.vencidos === 1 ? 'vez' : 'veces'} a «???»</span></div>
-      <button className="cs-go" disabled={saldo < stake} onClick={onOtra}>{saldo < stake ? 'No te llegan las piñitas' : `Otra por ${stake}`}</button>
-      <button className="pb-otra" onClick={onSalir}>Salir</button>
+      <button className="cs-go" disabled={!listo || saldo < stake} onClick={onOtra}>{saldo < stake ? 'No te llegan las piñitas' : `Otra por ${stake}`}</button>
+      <button className="pb-otra" disabled={!listo} onClick={onSalir}>Salir</button>
     </div></div>{gana && <Confeti power={150} y={0.35} />}</div>
   )
 }
@@ -173,12 +174,14 @@ export default function Pinball({ A, me, d, reload, ve = null }) {
     return () => { vivo = false; clearTimeout(t) }
   }, [juego, fin])
   const saldo = d.yo.saldo
+  const ocupada = useRef(false) // dos toques seguidos cobraban dos partidas: hasta que no acabe esta, no se pide otra
   async function empieza() {
-    sfx.tap()
-    try { const r = await A.pinballEmpieza(stake); setFin(null); setJuego({ id: r.id, stake }); reload() } catch (e) { notify(e.message) }
+    if (ocupada.current) return
+    ocupada.current = true; sfx.tap()
+    try { const r = await A.pinballEmpieza(stake); setFin(null); setJuego({ id: r.id, stake }); reload() } catch (e) { ocupada.current = false; notify(e.message) }
   }
   async function acaba(r) {
-    const mejor = x?.mejor || 0, k = juego.id
+    ocupada.current = false; const mejor = x?.mejor || 0, k = juego.id
     setFin({ ...r, stake: juego.stake, mejor }); setJuego(null)
     try { await cobra(k, r.puntos) } catch (e) { notify(e.code === 'P0001' ? e.message : 'No hay conexión. Se cobra cuando vuelvas a entrar.') }
     await reload(); lee()
