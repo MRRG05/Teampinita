@@ -1,0 +1,44 @@
+// Sonidos de Piñatazo. Los de romper salen a puñados, así que se hacen con ruidos ya preparados y nunca más de unos pocos a la vez.
+import { audioCtx, isMuted, sfx, synth } from '../games/sfx'
+
+let AC = null, ruido = null, vivos = 0
+const ult = {}
+function pon(k, cada) { const t = performance.now(); if (isMuted() || document.hidden || t - (ult[k] || 0) < cada) return false; ult[k] = t; return true }
+function golpe(f0, f1, d, v, q = 1, tipo = 'bandpass') {
+  const c = audioCtx(); if (!c || vivos > 9) return
+  if (AC !== c || !ruido) { AC = c; ruido = c.createBuffer(1, c.sampleRate * 0.6, c.sampleRate); const a = ruido.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1 }
+  const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = ruido; f.type = tipo; f.Q.value = q
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d)
+  s.connect(f).connect(g).connect(c.destination); vivos++; s.onended = () => { vivos-- }; s.start(t, Math.random() * 0.2); s.stop(t + d + 0.02)
+}
+const { tone } = synth, al = (a, b) => a + Math.random() * (b - a)
+const NOTAS = { bola: 1, pez: 1.12, cactus: 0.9, estrella: 1.34, burro: 0.8, turron: 0.62, elfo: 1.5, celo: 1.4 }
+export const son = {
+  rompe(k) { // papel que revienta y un «pop»
+    if (k === 'trineo' || k === 'reno' || k === 'roscon' || k === 'malo') { if (pon('grande', 90)) { golpe(1800, 120, 0.5, 0.5, 0.6, 'lowpass'); tone(150, 0.4, 'sine', 0.26, 46); [784, 988, 1175].forEach((f, i) => tone(f, 0.14, 'triangle', 0.06, null, 0.05 + i * 0.05)) } return }
+    if (!pon('rompe', 34)) return
+    const n = (NOTAS[k] || 1) * al(0.93, 1.08); golpe(3200 * n, 900, 0.07, 0.3, 0.8); tone(520 * n, 0.07, 'triangle', 0.1, 190 * n)
+  },
+  toca() { if (pon('toca', 70)) golpe(900, 400, 0.05, 0.16, 1.2) },
+  clonc() { if (pon('clonc', 110)) { tone(al(1500, 1700), 0.05, 'square', 0.022, 1100); tone(420, 0.06, 'triangle', 0.05, 300) } },
+  tiro(b) {
+    if (!pon(b, 60) || !pon('tiros', 26)) return
+    if (b === 'agua' || b === 'acido') golpe(2600, 1500, 0.09, 0.05, 0.7); else if (b === 'bomba') { tone(140, 0.16, 'sine', 0.13, 60); golpe(700, 200, 0.12, 0.12, 0.7, 'lowpass') } else if (b === 'voz') tone(al(520, 580), 0.12, 'triangle', 0.035, 660)
+    else if (b === 'avion') golpe(1500, 3200, 0.14, 0.05, 2); else if (b === 'jeringa') tone(1900, 0.04, 'sine', 0.03, 1200); else golpe(1400, 700, 0.06, 0.06, 1)
+  },
+  bum() { if (pon('bum', 70)) { golpe(1100, 80, 0.34, 0.42, 0.5, 'lowpass'); tone(95, 0.26, 'sine', 0.2, 42) } },
+  rayo() { if (pon('rayo', 90)) { golpe(5200, 1800, 0.1, 0.09, 3); tone(al(900, 1300), 0.06, 'sawtooth', 0.022, 200) } },
+  charco() { if (pon('charco', 90)) golpe(1300, 300, 0.14, 0.12, 1.5) },
+  pulso(b) { if (pon('pulso', 120)) { if (b === 'risa') [660, 740, 620, 700].forEach((f, i) => tone(f, 0.05, 'triangle', 0.035, null, i * 0.055)); else { tone(300, 0.16, 'triangle', 0.08, 170); golpe(600, 1400, 0.12, 0.08, 1) } } },
+  sello() { if (pon('sello', 90)) { tone(170, 0.1, 'square', 0.07, 80); golpe(900, 200, 0.08, 0.22, 0.7, 'lowpass') } },
+  escapa() { if (pon('escapa', 130)) { tone(330, 0.16, 'sawtooth', 0.06, 180); tone(220, 0.22, 'square', 0.035, 110, 0.06) } },
+  pon() { tone(240, 0.09, 'sine', 0.16, 420); golpe(800, 300, 0.08, 0.12, 0.8); try { navigator.vibrate?.(18) } catch { /* sin vibración */ } },
+  mejora(tope) { if (tope) { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.3, 'triangle', 0.09, null, i * 0.07)) } else [587, 880].forEach((f, i) => tone(f, 0.14, 'triangle', 0.1, null, i * 0.07)) },
+  moneda() { if (pon('moneda', 60)) { tone(1320, 0.07, 'square', 0.03); tone(1760, 0.12, 'square', 0.03, null, 0.06) } },
+  no() { if (pon('no', 150)) tone(190, 0.1, 'square', 0.04, 140) },
+  ola() { tone(392, 0.12, 'square', 0.045); tone(523, 0.12, 'square', 0.045, null, 0.1); tone(659, 0.2, 'square', 0.045, null, 0.2) },
+  finOla() { [659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.08, null, i * 0.08)) },
+  grande() { tone(98, 0.9, 'sawtooth', 0.09, 58); tone(73, 1.1, 'sine', 0.24, 40); golpe(300, 90, 0.5, 0.3, 0.8, 'lowpass') },
+  activa() { [392, 523, 659, 784].forEach((f, i) => tone(f, 0.24, 'sawtooth', 0.035, null, i * 0.05)); golpe(400, 4200, 0.4, 0.14, 0.8) },
+  tap: () => sfx.tap(), gana: () => sfx.end(), pierde() { [392, 370, 349, 262].forEach((f, i) => tone(f, 0.32, 'triangle', 0.11, null, i * 0.24)) },
+}

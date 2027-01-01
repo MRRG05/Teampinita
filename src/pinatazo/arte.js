@@ -1,0 +1,169 @@
+// Los dibujos de Piñatazo: piñatas, secuaces, proyectiles, aliados, lo que se pone en el camino y el árbol.
+// Todo se dibuja mirando a la derecha y con el centro en 0,0; pinta.js pide cada uno a su tamaño y lo guarda ya pintado.
+import { PINATAS } from './datos'
+
+const { PI, sin, cos, min, max } = Math, TAU = PI * 2, INK = '#2a1420'
+const el = (c, x, y, rx, ry = rx, g = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, g, 0, TAU) }
+const ll = (c, f, s, w = 2) => { if (f) { c.fillStyle = f; c.fill() } if (s) { c.strokeStyle = s; c.lineWidth = w; c.stroke() } }
+const P = (d) => new Path2D(d)
+const tr = (c, d, f, s, w = 2) => { const p = typeof d === 'string' ? P(d) : d; if (f) { c.fillStyle = f; c.fill(p) } if (s) { c.strokeStyle = s; c.lineWidth = w; c.stroke(p) } return p }
+const cad = (c) => { c.lineCap = c.lineJoin = 'round' }
+
+// Papel de seda: tiras con flecos, de abajo arriba, metidas en la silueta; luego el volumen y el contorno
+function papel(c, d, cols, [x0, y0, x1, y1], alto = 6, borde = 2.4) {
+  const p = typeof d === 'string' ? P(d) : d, pico = alto * 0.85
+  c.save(); c.clip(p); c.fillStyle = cols[0]; c.fillRect(x0, y0, x1 - x0, y1 - y0)
+  for (let y = y1 + alto, i = Math.ceil((y1 - y0) / alto) + 1; y > y0 - alto; y -= alto, i--) {
+    for (const [dy, f] of [[1.6, 'rgba(40,0,30,.2)'], [0, cols[((i % cols.length) + cols.length) % cols.length]]]) {
+      c.beginPath(); c.moveTo(x0, y - alto + dy); c.lineTo(x1, y - alto + dy); c.lineTo(x1, y + dy)
+      for (let x = x1, k = 0; x > x0; x -= pico, k++) c.quadraticCurveTo(x - pico * 0.12, y + pico * (k % 2 ? 0.75 : 1) + dy, x - pico, y + dy)
+      c.closePath(); c.fillStyle = f; c.fill()
+    }
+  }
+  const w = x1 - x0, h = y1 - y0, g = c.createRadialGradient(x0 + w * 0.34, y0 + h * 0.24, 0, x0 + w * 0.5, y0 + h * 0.5, max(w, h) * 0.66)
+  g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(0.42, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(50,0,50,.42)'); c.fillStyle = g; c.fillRect(x0, y0, w, h)
+  c.restore(); cad(c); c.strokeStyle = INK; c.lineWidth = borde; c.stroke(p)
+}
+// Ojos de mala uva y boca torcida
+function cara(c, x, y, k = 1, boca = true) {
+  c.save(); c.translate(x, y); c.scale(k, k); cad(c)
+  for (const s of [-1, 1]) { el(c, s * 5, 0, 4.4, 5); ll(c, '#fff', INK, 1.5); el(c, s * 5 + 1.4, 0.8, 2, 2.5); ll(c, INK); el(c, s * 5 + 2, -0.4, 0.8); ll(c, '#fff') }
+  tr(c, 'M-10.500 -7.500L-1.500 -3.500M10.500 -7.500L1.500 -3.500', null, INK, 2.5)
+  if (boca) { tr(c, 'M-5 7.500Q1 5 7 7Q5 12.500 0 12Q-4 11.500 -5 7.500z', '#6d0f2c', INK, 1.5); tr(c, 'M-3 7.700L-1 9.600L1 7.100L3 9.200L5 7.100', '#fff') }
+  c.restore()
+}
+// Zapatillas que corren. f: 0 a 3
+function pies(c, xs, y, f, k = 1, col = '#fff') {
+  xs.forEach((x, i) => { const a = (f / 4) * TAU + i * PI + (i >> 1) * 0.6, dx = cos(a) * 5 * k, up = max(0, sin(a)) * 5 * k; cad(c); c.beginPath(); c.moveTo(x, y - 7 * k); c.lineTo(x + dx, y - up); c.strokeStyle = INK; c.lineWidth = 5.4 * k; c.stroke(); c.strokeStyle = '#f2c9a0'; c.lineWidth = 2.6 * k; c.stroke(); c.save(); c.translate(x + dx, y - up); c.rotate(up > 1 ? 0.35 : 0); tr(c, `M${-4 * k} ${-3 * k}Q${3 * k} ${-5 * k} ${7 * k} ${0}Q${7 * k} ${3 * k} ${4 * k} ${3 * k}H${-3 * k}Q${-5 * k} ${2 * k} ${-4 * k} ${-3 * k}z`, col, INK, 1.7 * k); c.restore() })
+}
+const borla = (c, x, y, a, cols, k = 1) => { c.save(); c.translate(x, y); c.rotate(a); cad(c); for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(i * 1.2 * k, 5 * k, i * 2.3 * k, 10 * k); c.strokeStyle = cols[(i + 2) % cols.length]; c.lineWidth = 2 * k; c.stroke() } el(c, 0, 0, 2.3 * k); ll(c, cols[0], INK, 1.2); c.restore() }
+const caja = (c, x, y, w, h, a, b) => { c.beginPath(); c.roundRect(x, y, w, h, 2); ll(c, a, INK, 1.8); c.fillStyle = b; c.fillRect(x + w * 0.4, y + 1, w * 0.2, h - 2); c.fillRect(x + 1, y + h * 0.3, w - 2, h * 0.16) }
+
+const estrella = (n, R, r, g = -PI / 2) => { const p = new Path2D(); for (let i = 0; i < n * 2; i++) { const a = g + (i * PI) / n, q = i % 2 ? r : R; p[i ? 'lineTo' : 'moveTo'](cos(a) * q, sin(a) * q) } p.closePath(); return p }
+
+// Un elfo de ???. s: { ropa, gorro, cargado }
+function elfo(c, f, ropa, gorro, trasto, bueno) {
+  trasto?.(c); pies(c, [-4, 5], 21, f, 0.95, ropa)
+  papel(c, 'M-10 2Q0 -3 10 2L12 15Q0 19 -12 15z', [ropa, ropa], [-13, -3, 13, 19], 30, 2.2); tr(c, 'M-11.500 11Q0 14.500 11.500 11', null, '#3a2010', 3.4); el(c, 1, 12.600, 2.300); ll(c, '#ffd23f', INK, 1)
+  const b = sin((f / 4) * TAU) * 4; cad(c); for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 9, 4); c.quadraticCurveTo(s * 15, 6, s * 14 + 2, 9 + b * s); c.strokeStyle = INK; c.lineWidth = 7; c.stroke(); c.strokeStyle = ropa; c.lineWidth = 4; c.stroke(); el(c, s * 14 + 2, 9 + b * s, 3); ll(c, '#ffcfa6', INK, 1.4) }
+  tr(c, 'M-12 -9L-22 -15L-13 -3zM12 -9L22 -15L13 -3z', '#f2b98d', INK, 1.8); el(c, 0, -8, 13.500, 12); ll(c, '#ffcfa6', INK, 2.2)
+  el(c, -8, -2.500, 2.800, 1.800); ll(c, '#ff8f7c'); el(c, 9, -2.500, 2.800, 1.800); ll(c, '#ff8f7c')
+  if (bueno) { for (const s of [-1, 1]) { el(c, s * 5 + 1, -7, 2.100, 2.800); ll(c, INK) } tr(c, 'M-4 -1.500Q1 4.500 7 -1.500z', '#8c1f38', INK, 1.400) } else cara(c, 1, -7, 0.78, true)
+  tr(c, 'M-14.500 -13Q-11 -31 -17 -35Q4 -36 14.500 -13z', gorro, INK, 2.200); el(c, -18, -34, 3.800); ll(c, bueno ? '#fff' : '#ffd45a', INK, 1.500); c.beginPath(); c.roundRect(-16, -16.500, 32, 6, 3); ll(c, '#fff', INK, 1.700)
+}
+
+const DIBUJO = {
+  bola(c, f, K) {
+    pies(c, [-6, 6], 21, f); borla(c, -13, 9, 0.5, K.papel); borla(c, 13, 9, -0.5, K.papel); tr(c, 'M-3 -19Q0 -27 3 -19', null, INK, 2.400)
+    papel(c, 'M0 -19A17 17 0 1 1 -.01 -19z', K.papel, [-18, -20, 18, 17], 6.500); cara(c, 2, -5)
+  },
+  pez(c, f, K) {
+    pies(c, [-3, 8], 21, f); c.save(); c.translate(-15, -2); c.rotate(sin((f / 4) * TAU) * 0.28); papel(c, 'M2 0L-13 -13Q-9 0 -13 13z', [K.papel[2], K.papel[0]], [-14, -14, 4, 14], 5, 2.200); c.restore()
+    papel(c, 'M-2 -15L8 -24L13 -11z', [K.papel[2]], [-3, -25, 14, -10], 5, 2); papel(c, 'M-18 -2Q-8 -18 8 -16Q23 -12 23 0Q22 13 6 15Q-9 15 -18 -2z', K.papel, [-19, -18, 24, 16], 6); cara(c, 10, -4, 0.95)
+  },
+  cactus(c, f, K) {
+    pies(c, [-5, 6], 22, f); papel(c, 'M-9 4H-15Q-20 4 -20 -2V-7A3.800 3.800 0 0 1 -12.500 -7V-3H-9zM9 0H13V-9A3.800 3.800 0 0 1 20.500 -9V0Q20 7 14 7H9z', K.papel, [-21, -14, 21, 8], 5, 2.200)
+    papel(c, 'M-11 16V-12A11 12 0 0 1 11 -12V16Q0 20 -11 16z', K.papel, [-12, -25, 12, 20], 6.500); c.save(); c.translate(3, -25); for (let i = 0; i < 5; i++) { c.rotate(TAU / 5); el(c, 0, -4, 2.700, 3.600); ll(c, '#ff5fa2', INK, 1.200) } el(c, 0, 0, 2.400); ll(c, '#ffd23f', INK, 1); c.restore(); cara(c, 1, -7, 0.88)
+  },
+  estrella(c, f, K) {
+    pies(c, [-7, 7], 22, f, 1, '#ff5f4a'); const p = estrella(5, 25, 13); for (let i = 1; i < 5; i++) { const a = -PI / 2 + (i * TAU) / 5; if (i !== 2 && i !== 3) borla(c, cos(a) * 24, sin(a) * 24, a - PI / 2, ['#ff4f97', '#fff', '#3f9bff'], 0.9) }
+    c.save(); c.translate(0, -2); papel(c, p, K.papel, [-25, -26, 25, 22], 6.500); c.restore(); cara(c, 1, -4)
+  },
+  burro(c, f, K) { cuadrupedo(c, f, K.papel, 1, false) },
+  turron(c, f, K) {
+    pies(c, [-11, 11], 24, f, 1.1); c.save(); c.rotate(-0.07); c.beginPath(); c.roundRect(-24, -19, 48, 36, 5); const g = c.createLinearGradient(0, -19, 0, 17); g.addColorStop(0, '#e6b878'); g.addColorStop(1, '#a96a30'); ll(c, g, INK, 2.600)
+    for (const [x, y, a] of [[-17, -12, 0.4], [-6, -14, -0.5], [6, -11, 0.9], [17, -13, 0.1], [-16, 2, -0.7], [17, 1, 0.6], [-14, 12, 0.2], [0, 12, -0.3], [14, 12, 0.8], [-4, 3, 1.1]]) { el(c, x, y, 4.800, 3, a); ll(c, '#fff0d2', '#7a4a1c', 1.200); el(c, x - 1, y - 0.800, 1.700, 0.900, a); ll(c, '#fff') }
+    c.fillStyle = '#fff6e2'; for (const y of [-20.500, 14.500]) { c.beginPath(); c.roundRect(-25.500, y, 51, 5, 2); ll(c, '#fff6e2', INK, 1.800) } c.restore(); cara(c, 1, -5, 1.25)
+    c.save(); c.translate(-15, -25); c.rotate(-0.2); c.beginPath(); c.roundRect(-11, -6, 24, 11, 3); ll(c, '#d3283f', INK, 1.700); c.fillStyle = '#fff'; c.font = '900 8.500px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('DURO', 1, 0); c.restore()
+  },
+  elfo(c, f) { elfo(c, f, '#2f9a55', '#d3283f', (q) => { tr(q, 'M-8 6Q-26 -6 -25 8Q-24 20 -10 16z', '#8a5a2b', INK, 2); tr(q, 'M-13 2Q-16 -4 -20 -3', null, '#ffe27a', 2.200) }) },
+  celo(c, f) { elfo(c, f, '#7a4bd0', '#5a2fb0', (q) => { el(q, -15, 2, 13.500); ll(q, '#f6d98a', INK, 2.200); el(q, -15, 2, 9); ll(q, null, 'rgba(160,110,30,.5)', 1.400); el(q, -15, 2, 5.600); ll(q, '#fff', INK, 2) }) },
+  trineo(c, f, K) {
+    cad(c); tr(c, 'M-46 30H34Q52 30 48 12', null, INK, 8); tr(c, 'M-46 30H34Q52 30 48 12', null, '#ffc93a', 4.200); for (const x of [-26, 18]) { tr(c, `M${x} 30V16`, null, INK, 7); tr(c, `M${x} 30V16`, null, '#ffc93a', 3.400) }
+    caja(c, -34, -36, 24, 24, '#3f9bff', '#fff'); caja(c, -6, -42, 22, 30, '#37b24d', '#ffe27a'); caja(c, -20, -50, 18, 20, '#ff8a2b', '#fff'); caja(c, 14, -28, 16, 18, '#a45cf0', '#ffe27a')
+    papel(c, 'M-50 -28Q-40 -34 -37 -16H22Q38 -16 46 -4Q46 20 24 21H-36Q-52 18 -50 -28z', K.papel, [-54, -34, 48, 22], 9, 3); cara(c, 24, -1, 1.5)
+  },
+  reno(c, f, K) { cuadrupedo(c, f, ['#a8642c', '#ffd9a0', '#c77f3c', '#8a4a1c'], 2.1, true) },
+  roscon(c, f) { // rueda: pinta.js lo gira; la cara va aparte
+    const g = c.createRadialGradient(0, 0, 22, 0, 0, 64); g.addColorStop(0, '#9c5212'); g.addColorStop(0.3, '#e59a3e'); g.addColorStop(0.62, '#ffcb78'); g.addColorStop(1, '#b0621a')
+    c.beginPath(); for (let i = 0; i <= 72; i++) { const a = (i / 72) * TAU, r = 63 + sin(a * 9) * 2.400; c[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r) } c.closePath(); c.moveTo(25, 0); c.arc(0, 0, 25, 0, TAU, true); c.fillStyle = g; c.fill('evenodd'); c.strokeStyle = INK; c.lineWidth = 3.400; c.stroke()
+    for (let i = 0; i < 26; i++) { const a = i * 2.399, r = 34 + ((i * 17) % 23); el(c, cos(a) * r, sin(a) * r, 2.600, 1.800, a); ll(c, '#fff', 'rgba(120,70,20,.4)', 0.800) }
+    const fr = ['#d3283f', '#2f9a55', '#ffb02e', '#d3283f', '#7fd08a', '#ff8a2b', '#d3283f', '#2f9a55']; fr.forEach((q, i) => { c.save(); c.rotate((i / 8) * TAU); c.beginPath(); c.roundRect(34, -6.500, 22, 13, 6); ll(c, q, INK, 2); c.beginPath(); c.roundRect(38, -3.800, 11, 3.400, 2); ll(c, 'rgba(255,255,255,.55)'); c.restore() })
+  },
+  malo(c, f) {
+    pies(c, [-26, 26], 62, f, 2.2, '#7a1020')
+    const or = ['#ffc93a', '#fff3b0', '#e59a1a']; papel(c, estrella(8, 66, 46, PI / 8), or, [-66, -66, 66, 66], 12, 3.400)
+    for (let i = 0; i < 8; i++) { const a = PI / 8 - 0 + (i * TAU) / 8; el(c, cos(a) * 63, sin(a) * 63, 5); ll(c, i % 2 ? '#d3283f' : '#7a4bd0', INK, 2) }
+    // encapuchado: nunca se le ve la cara
+    c.save(); c.translate(0, -18); tr(c, 'M-40 52Q-44 0 -24 -26Q0 -52 24 -26Q44 0 40 52Q0 66 -40 52z', '#35184f', INK, 3.400); tr(c, 'M-27 50Q-30 8 -17 -16M27 50Q30 8 17 -16M-9 55Q-12 24 -8 12M10 55Q13 24 9 12', null, 'rgba(255,255,255,.13)', 2.600)
+    tr(c, 'M-25 6Q-31 -32 0 -50Q31 -32 25 6Q0 24 -25 6z', '#4b2470', INK, 3); tr(c, 'M-17 1Q-20 -23 0 -34Q20 -23 17 1Q0 13 -17 1z', '#0c0514', '#1d0b2c', 2)
+    c.fillStyle = '#ffe27a'; c.font = '400 20px Lilita, system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('???', 0, -10)
+    tr(c, 'M-15 12Q0 20 15 12', null, '#ffc93a', 3.400); el(c, 0, 17, 4.600); ll(c, '#ffc93a', INK, 1.800)
+    for (const s of [-1, 1]) { tr(c, `M${s * 34} 16Q${s * 52} 20 ${s * 50} 38`, null, INK, 15); tr(c, `M${s * 34} 16Q${s * 52} 20 ${s * 50} 38`, null, '#4b2470', 10); el(c, s * 50, 40, 6.500); ll(c, '#1b1020', INK, 2) }
+    el(c, 52, 52, 12); ll(c, '#f6d98a', INK, 2.200); el(c, 52, 52, 5); ll(c, '#fff', INK, 1.800); c.restore()
+  },
+}
+function cuadrupedo(c, f, cols, k, reno) {
+  c.save(); c.scale(k, k); const a = (f / 4) * TAU; cad(c)
+  const pata = (x, g, q) => { c.save(); c.translate(x, 8); c.rotate(sin(a + g) * 0.42); papel(c, 'M-4 -2H4V15H-4z', q, [-5, -3, 5, 16], 5, 2); c.beginPath(); c.roundRect(-4.600, 12.500, 9.200, 4.500, 2); ll(c, '#3a2010', INK, 1.200); c.restore() }
+  const os = cols.map((_, i) => cols[(i + 1) % cols.length]); pata(-9, 0, os); pata(9, PI, os)
+  if (!reno) { c.save(); c.translate(-17, -3); c.rotate(0.5 + sin(a) * 0.3); borla(c, 0, 0, 0.9, cols, 1.25); c.restore() } else { el(c, -18, -5, 4.400, 3.400); ll(c, '#fff', INK, 1.800) }
+  papel(c, 'M-18 -2Q-18 -10 -9 -10H6Q9 -24 15 -25L21 -14Q17 -4 17 6Q12 12 0 12Q-17 12 -18 -2z', cols, [-20, -27, 22, 14], 6, 2.400 / Math.sqrt(k)); pata(-12, PI, cols); pata(12, 0, cols)
+  if (reno) for (const s of [0, 1]) { c.save(); c.translate(13 + s * 7, -29); c.scale(s ? 1 : -1, 1); for (const [w, q] of [[4, INK], [2, '#f3dcb4']]) tr(c, 'M0 3Q1 -8 8 -14M2.500 -4Q8 -4 10 -7.500M5 -10Q4 -15 5 -18', null, q, w); c.restore() }
+  else { papel(c, 'M12 -27L9 -41Q16 -40 18 -27z', [cols[1], cols[0]], [8, -42, 19, -26], 5, 2); papel(c, 'M18 -27L20 -40Q26 -37 23 -25z', [cols[2], cols[3] || cols[0]], [17, -41, 27, -24], 5, 2) }
+  papel(c, 'M9 -26Q14 -33 22 -29Q31 -25 31 -19Q31 -12 24 -12Q11 -11 9 -17z', cols, [8, -33, 32, -11], 6, 2.400 / Math.sqrt(k)); cara(c, 17, -22, 0.72, false)
+  if (reno) { el(c, 30.500, -20, 4); ll(c, '#ff3b3b', INK, 1.400); el(c, 29.300, -21.300, 1.300); ll(c, '#fff') } else { tr(c, 'M26 -14.500Q29 -13.500 31 -16', null, INK, 1.800); el(c, 28.500, -20.500, 1); ll(c, INK) }
+  if (!reno) tr(c, 'M8 -13Q14 -9 20 -11', null, '#d3283f', 2.600); else { tr(c, 'M6 -12Q14 -7 20 -10', null, '#d3283f', 3.400); el(c, 14, -7.500, 2.800); ll(c, '#ffd23f', INK, 1) }
+  c.restore()
+}
+const gafas = (c, x, y, k) => { c.save(); c.translate(x, y); c.scale(k, k); cad(c); tr(c, 'M-4 4Q0 -5 4 4Q0 8 -4 4z', '#f2b98d', INK, 1.500); tr(c, 'M0 7Q-8 4 -11 11Q-4 14 0 9.500Q4 14 11 11Q8 4 0 7z', '#2b1608', INK, 1); for (const s of [-1, 1]) { el(c, s * 6.500, -1, 5.600); ll(c, 'rgba(255,255,255,.55)', '#111', 2.600) } tr(c, 'M-1.500 -2H1.500M-12 -2L-16 -4M12 -2L16 -4', null, '#111', 2.400); c.restore() }
+const DONDE = { bola: [2, -5, 1], pez: [10, -4, 1], cactus: [1, -7, 0.95], estrella: [1, -4, 1.05], burro: [17, -21, 0.9], turron: [1, -5, 1.3], elfo: [1, -7, 0.9], celo: [1, -7, 0.9], trineo: [24, 0, 1.6], reno: [36, -46, 1.7], roscon: [0, 0, 1.6], malo: [0, 0, 0] }
+// Rotos de las grandes: agujeros con caramelos dentro
+function rotos(c, n, R) { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n * 3; i++) { const a = r() * TAU, d = R * (0.25 + r() * 0.45), x = cos(a) * d, y = sin(a) * d * 0.7, q = R * (0.1 + r() * 0.1); c.save(); c.translate(x, y); c.rotate(a); c.scale(q / 10, q / 10); tr(c, 'M-10 -2L-5 -8L-1 -5L5 -10L10 -2L7 3L9 8L1 6L-4 10L-8 4z', '#2b0c1c', INK, 2); ['#ff5fa2', '#ffe27a', '#58d0ff'].forEach((k, j) => { el(c, j * 4 - 4, j % 2 ? 2 : -1, 2.400); ll(c, k) }); tr(c, 'M-10 -2L-5 -8L-1 -5L5 -10L10 -2', null, '#fff', 1.600); c.restore() } }
+
+export const MARCO = { bola: 30, pez: 32, cactus: 32, estrella: 36, burro: 46, turron: 36, elfo: 38, celo: 38, trineo: 62, reno: 96, roscon: 70, malo: 92 } // medio lado del recuadro
+export function pinata(c, k, f, inc, roto) {
+  if (inc) c.globalAlpha = 0.72
+  DIBUJO[k](c, f, PINATAS[k]); if (roto) rotos(c, roto, PINATAS[k].r)
+  c.globalAlpha = 1; if (inc) { const [x, y, s] = DONDE[k]; if (s && k !== 'roscon') gafas(c, x, y, s) }
+}
+export function caraRoscon(c, inc) { el(c, 0, 0, 24); ll(c, '#2a0d16', INK, 3); cara(c, 0, -3, 1.7); if (inc) gafas(c, 0, 0, 1.5) }
+
+// ---------- lo que se lanza y lo que anda por el camino ----------
+export const COSA = {
+  tiza: [14, (c) => { c.beginPath(); c.roundRect(-9, -3, 18, 6, 2.500); ll(c, '#fff', INK, 1.800); c.fillStyle = '#bfe3ff'; c.fillRect(-7, 0.500, 13, 1.500) }],
+  gamba: [16, (c) => { cad(c); tr(c, 'M-8 7Q-13 -4 -2 -9Q9 -10 11 0', null, INK, 9); tr(c, 'M-8 7Q-13 -4 -2 -9Q9 -10 11 0', null, '#ff8a6a', 5.800); tr(c, 'M-10 -1L-5 -3M-6 -7L-3 -3M2 -9L1 -5', null, '#ffd9c8', 1.500); tr(c, 'M-8 7L-13 11L-5 12z', '#ff6a4a', INK, 1.300); tr(c, 'M11 0Q14 5 12 9M10 1Q11 6 8 9', null, INK, 1.100); el(c, 9, -2, 1.200); ll(c, INK) }],
+  langosta: [22, (c) => { c.scale(1.35, 1.35); cad(c); for (const s of [-1, 1]) { tr(c, `M4 ${s * 3}Q10 ${s * 11} 14 ${s * 7}`, null, INK, 4); el(c, 14, s * 7, 3.600, 2.800, s * 0.5); ll(c, '#e0303f', INK, 1.300) } tr(c, 'M-11 0Q-2 -7 8 -3Q11 0 8 3Q-2 7 -11 0z', '#ff4b3a', INK, 1.700); tr(c, 'M-10 0L-15 -5V5z', '#ff6a4a', INK, 1.300); tr(c, 'M-5 -3.500V3.500M0 -5V5M4 -4V4', null, 'rgba(90,0,0,.45)', 1.200); el(c, 7, -2, 1); ll(c, INK); el(c, 7, 2, 1); ll(c, INK) }],
+  libro: [22, (c) => { c.beginPath(); c.roundRect(-13, -16, 26, 32, 2.500); ll(c, '#8a3b3b', INK, 2.400); c.fillStyle = '#fff3da'; c.fillRect(8, -13.500, 3.400, 27); c.fillStyle = '#ffd45a'; c.fillRect(-8, -10, 13, 2.600); c.fillRect(-8, -5, 13, 2.600); el(c, -1.500, 6, 4.400); ll(c, '#ffd45a', '#6b2020', 1.400) }],
+  baguette: [24, (c) => { c.rotate(-0.5); c.beginPath(); c.roundRect(-20, -5.500, 40, 11, 5.500); const g = c.createLinearGradient(0, -5, 0, 6); g.addColorStop(0, '#ffcf7d'); g.addColorStop(1, '#b46a22'); ll(c, g, INK, 2); cad(c); for (const x of [-12, -4, 4, 12]) tr(c, `M${x - 2.500} -3L${x + 2.500} 2.500`, null, '#fff0c9', 2) }],
+  agua: [11, (c) => { tr(c, 'M9 0Q2 -7 -5 -4.500Q-10 0 -5 4.500Q2 7 9 0z', '#58c9ff', '#1479b8', 1.500); el(c, -2, -1.500, 2.200, 1.300); ll(c, '#fff') }],
+  acido: [11, (c) => { tr(c, 'M9 0Q2 -7 -5 -4.500Q-10 0 -5 4.500Q2 7 9 0z', '#b6ee2c', '#527a00', 1.500); el(c, -2, -1.500, 2.200, 1.300); ll(c, '#fff') }],
+  jeringa: [17, (c) => { cad(c); tr(c, 'M8 0H16', null, '#8fa3b5', 1.700); c.beginPath(); c.roundRect(-8, -4, 16, 8, 2); ll(c, '#eafcff', INK, 1.700); c.fillStyle = '#35d0c0'; c.fillRect(-3, -2.700, 10, 5.400); tr(c, 'M-8 0H-13M-13 -4V4', null, INK, 2.200) }],
+  jarabe: [17, (c) => { c.beginPath(); c.roundRect(-8, -7, 16, 19, 4); ll(c, '#b3344c', INK, 2); c.fillStyle = '#fff'; c.fillRect(-6.500, -1, 13, 7.500); c.fillStyle = '#e63946'; c.fillRect(-1.300, 0, 2.600, 5.500); c.fillRect(-4, 1.500, 8, 2.500); c.beginPath(); c.roundRect(-5, -13.500, 10, 7, 2); ll(c, '#fff3da', INK, 1.800) }],
+  voz: [34, (c) => { cad(c); for (const [r, a] of [[10, 0.95], [18, 0.75], [26, 0.5]]) { c.beginPath(); c.arc(-8, 0, r, -0.85, 0.85); c.strokeStyle = `rgba(122,80,0,${a})`; c.lineWidth = 7; c.stroke(); c.strokeStyle = `rgba(255,226,90,${a})`; c.lineWidth = 4; c.stroke() } }],
+  espeto: [26, (c) => { cad(c); tr(c, 'M-22 0H23', null, INK, 3.400); tr(c, 'M-22 0H23', null, '#d9b27a', 1.600); for (const x of [-12, -2, 8]) { tr(c, `M${x - 4} 0Q${x} -9 ${x + 5} 0Q${x} 9 ${x - 4} 0z`, '#9fb7c9', INK, 1.500); el(c, x + 2, -1.600, 0.900); ll(c, INK) } }],
+  bomba: [18, (c) => { el(c, 0, 1, 11); const g = c.createRadialGradient(-4, -3, 0, 0, 1, 12); g.addColorStop(0, '#7b8a5c'); g.addColorStop(1, '#2f3b1c'); ll(c, g, INK, 2); c.beginPath(); c.roundRect(-4, -14, 8, 5, 1.500); ll(c, '#9aa67e', INK, 1.600); cad(c); tr(c, 'M0 -14Q3 -19 8 -17', null, '#d9b27a', 2); el(c, 9, -17, 2.800); ll(c, '#ffb02e') }],
+  avion: [19, (c) => { tr(c, 'M16 0L-13 -12L-7 0L-13 12z', '#fff', INK, 1.900); tr(c, 'M16 0L-7 0L-13 5z', '#c5d4ee', INK, 1.200) }],
+  sello: [22, (c) => { c.beginPath(); c.roundRect(-7, -17, 14, 17, 5); ll(c, '#8a5a2b', INK, 2); c.beginPath(); c.roundRect(-14, -2, 28, 10, 3); ll(c, '#d3283f', INK, 2) }],
+  empuja: [1, () => {}], rayo: [1, () => {}], risa: [1, () => {}],
+  elfo: [38, (c, f = 0) => elfo(c, f, '#ff8a2b', '#ffcf33', null, true)],
+  bebe: [26, (c, f = 0) => { const s = sin((f / 4) * TAU) * 3; cad(c); for (const [x, q] of [[-8, s], [7, -s]]) { el(c, x + q, 13, 4.500, 3.500); ll(c, '#ffd9ba', INK, 1.600) } c.beginPath(); c.roundRect(-14, -3, 22, 16, 8); ll(c, '#fff', INK, 2); tr(c, 'M-14 5H8', null, '#8fd0ff', 2.400); el(c, 8, -5, 11, 10.500); ll(c, '#ffd9ba', INK, 2); tr(c, 'M5 -15Q9 -20 12 -15', null, '#7a4a28', 2.600); for (const x of [6, 14]) { el(c, x, -6, 1.700, 2.200); ll(c, INK) } el(c, 11, -0.500, 3.600); ll(c, '#ff8fb5', INK, 1.300); el(c, 11, -0.500, 1.300); ll(c, '#fff') }],
+  carrito: [32, (c, f = 0) => { c.beginPath(); c.roundRect(-18, -22, 36, 38, 4); ll(c, '#c9d3df', INK, 2.400); c.fillStyle = '#20366e'; c.fillRect(-16, -8, 32, 6); for (const y of [0, 7]) { c.fillStyle = '#eef3f8'; c.fillRect(-14, y, 28, 5) } for (const [x, q, h] of [[-12, '#d3283f', 12], [-4, '#2f9a55', 15], [5, '#ffb02e', 11], [12, '#58c9ff', 13]]) { c.beginPath(); c.roundRect(x - 3, -22 - h, 6, h, 2); ll(c, q, INK, 1.500) } for (const x of [-12, 12]) { el(c, x, 19, 5); ll(c, '#2b2430', INK, 1.500); tr(c, `M${x + cos(f * 1.570) * 4} ${19 + sin(f * 1.570) * 4}L${x - cos(f * 1.570) * 4} ${19 - sin(f * 1.570) * 4}`, null, '#fff', 1.400) } }],
+  paso: [58, (c, f = 0) => { // un paso de costaleros, sin imagen: candelería, flores y un farol
+    const b = sin((f / 4) * TAU) * 1.500; for (let i = -3; i <= 3; i++) { el(c, i * 11 + (f % 2 ? 2 : -2), 34, 4.600, 3.400); ll(c, '#fff', INK, 1.500) } c.translate(0, b)
+    papel(c, 'M-44 2H44L41 30H-41z', ['#6b1f5a', '#8c2f78'], [-45, 1, 45, 31], 30, 2.800); c.fillStyle = '#ffc93a'; for (let x = -40; x < 42; x += 8) { el(c, x, 29, 2.400); c.fill() } c.beginPath(); c.roundRect(-47, -7, 94, 12, 4); ll(c, '#ffc93a', INK, 2.600); tr(c, 'M-40 -1H40', null, '#b97a06', 2)
+    for (let x = -36; x <= 36; x += 9) { el(c, x, -11, 6); ll(c, (x / 9) % 2 ? '#d3283f' : '#ff7f9f', INK, 1.400) } for (const x of [-38, -26, 26, 38]) { c.beginPath(); c.roundRect(x - 2.500, -38, 5, 26, 2); ll(c, '#fffbe8', INK, 1.600); tr(c, `M${x} -47Q${x + 4} -41 ${x} -38Q${x - 4} -41 ${x} -47z`, '#ffb02e', '#d3602e', 1) }
+    c.beginPath(); c.roundRect(-10, -48, 20, 32, 5); ll(c, '#ffe9a0', INK, 2.400); tr(c, 'M-12 -48L0 -58L12 -48z', '#ffc93a', INK, 2.400); tr(c, 'M0 -45V-18M-9 -32H9', null, 'rgba(120,80,0,.5)', 1.800) }],
+  petardos: [30, (c) => { cad(c); tr(c, 'M-24 8Q-10 -8 2 4Q14 14 25 -6', null, '#d9b27a', 2.400); for (const [x, y, a] of [[-19, 2, 0.3], [-9, -3, -0.4], [1, 4, 0.5], [11, 6, -0.3], [20, 0, 0.6]]) { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.roundRect(-4, -8.500, 8, 17, 2); ll(c, '#e0303f', INK, 1.700); c.fillStyle = '#ffd23f'; c.fillRect(-4, -3, 8, 3); c.restore() } }],
+  polvoron: [66, (c) => { const g = c.createRadialGradient(0, 0, 8, 0, 0, 62); g.addColorStop(0, 'rgba(255,248,226,.95)'); g.addColorStop(0.7, 'rgba(255,240,205,.72)'); g.addColorStop(1, 'rgba(255,240,205,0)'); el(c, 0, 0, 62, 52); ll(c, g); for (const [x, y, q] of [[-24, 4, '#ff8fb5'], [14, -14, '#8fd0ff'], [6, 16, '#b6ee8c'], [30, 10, '#ffe27a'], [-8, -18, '#ffc29a']]) { c.save(); c.translate(x, y); tr(c, 'M-15 -5L-9 0L-15 5zM15 -5L9 0L15 5z', q, INK, 1.500); c.beginPath(); c.roundRect(-10, -7, 20, 14, 5); ll(c, '#fffaf0', INK, 1.700); el(c, 0, 0, 4); ll(c, q); c.restore() } }],
+}
+// El árbol con los regalos del grupo: se va quedando pelado. n: 0 (sin regalos) a 4
+export function arbol(c, n) {
+  el(c, 0, 26, 66, 20); ll(c, 'rgba(20,10,30,.28)'); c.beginPath(); c.roundRect(-8, 6, 16, 20, 3); ll(c, '#7a4a24', INK, 2.400)
+  for (const [y, w, h] of [[14, 48, 46], [-12, 39, 42], [-36, 28, 38]]) { const d = `M0 ${y - h}Q${w * 0.35} ${y - h * 0.45} ${w} ${y}Q${w * 0.66} ${y + 8} ${w * 0.4} ${y + 2}Q${w * 0.18} ${y + 10} 0 ${y + 3}Q${-w * 0.18} ${y + 10} ${-w * 0.4} ${y + 2}Q${-w * 0.66} ${y + 8} ${-w} ${y}Q${-w * 0.35} ${y - h * 0.45} 0 ${y - h}z`; papel(c, d, ['#1f8a4c', '#2fae63', '#187040'], [-w - 2, y - h, w + 2, y + 12], 9, 2.800) }
+  ;[[-24, 8, '#ff4f6a'], [6, 11, '#ffd23f'], [28, 7, '#58c9ff'], [-12, -10, '#ffd23f'], [16, -15, '#ff4f6a'], [-16, -34, '#58c9ff'], [4, -32, '#ff8fd0'], [10, -48, '#ffd23f']].forEach(([x, y, q]) => { el(c, x, y, 4.600); ll(c, q, INK, 1.500); el(c, x - 1.400, y - 1.500, 1.300); ll(c, '#fff') })
+  c.save(); c.translate(0, -76); tr(c, estrella(5, 14, 6.500), '#ffd23f', INK, 2.200); c.restore()
+  const G = [[-48, 12, 24, 22, '#d3283f', '#ffe27a'], [26, 14, 26, 20, '#3f9bff', '#fff'], [-20, 20, 22, 18, '#ffb02e', '#d3283f'], [4, 22, 20, 16, '#a45cf0', '#ffe27a'], [-62, 22, 18, 15, '#37b24d', '#fff'], [48, 24, 17, 14, '#ff6fae', '#fff'], [-40, -4, 17, 16, '#58c9ff', '#d3283f'], [32, -1, 17, 15, '#ffd23f', '#2f9a55']]
+  for (const [x, y, w, h, a, b] of G.slice(0, n * 2)) { caja(c, x, y, w, h, a, b); cad(c); tr(c, `M${x + w / 2} ${y}Q${x + w / 2 - 8} ${y - 8} ${x + w / 2 - 2} ${y - 1}M${x + w / 2} ${y}Q${x + w / 2 + 8} ${y - 8} ${x + w / 2 + 2} ${y - 1}`, null, b, 2.600) }
+}
+export { INK, caja, cad, el, estrella, ll, papel, tr }

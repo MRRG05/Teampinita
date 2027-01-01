@@ -105,6 +105,13 @@ const lasPiezas = guarda(20, piezas), hojas = guarda(12, async (j, pic) => { con
 export const cargaGrande = (j, picaro = false) => grandes(deQuien(j) + picaro, j, picaro)
 export async function carga(j, picaro = false) { const [a, b] = await Promise.all([hojas(deQuien(j) + picaro, j, picaro), cargaGrande(j, picaro)]); return { ...a, ...b } }
 
+// Una tira pequeña con las posturas que se pidan, sin brazalete (Piñatazo). q: píxeles por unidad
+export async function mini(j, q, ks) {
+  const F = await piezas(j), w = ceil(ANCHO * q), h = ceil(ALTO * q), l = lienzo(w * ks.length, h); if (!F) return null
+  ks.forEach((k, i) => estampa(l.getContext('2d'), i * w, 0, { ...F, brazal: null }, k, false, q, [[2.2, TINTA]]))
+  return { hoja: l, w, h, px: PX * q, py: PY * q, q, ks }
+}
+
 // Las va pintando antes de que hagan falta, de una en una. l: [[quién, si va de pícaro]]; soloGrande, para la entrada
 export async function prepara(l, soloGrande) { for (const [j, pic] of l.slice(0, 12)) await (soloGrande ? cargaGrande : carga)(j, !!pic) }
 
