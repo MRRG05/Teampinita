@@ -55,6 +55,18 @@
 .pb-datos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 12px; } .pb-datos span { padding: 7px 2px; border-radius: 12px; background: rgba(0,0,0,.28); font-size: 12.5px; font-weight: 700; } .pb-datos b { display: block; font: 400 22px/1.1 'Lilita', system-ui; color: #ffe27a; }
 .pb-otra { width: 100%; margin-top: 8px; padding: 12px; border: 0; background: none; color: #ffe27a; font: 800 16px system-ui; }
 @media (max-height: 640px) and (max-aspect-ratio: 23/20) { .pb-ventana .pb-total { font-size: 44px; } .pb-datos { display: none; } }
+/* en 2D: Don Piña, los puntos y la misión en vez del marcador */
+.pb-cartel.dos .pb-escena { aspect-ratio: 1 / 1.265; }
+.pb.dos { background: radial-gradient(circle at 50% 30%, #5a0c1e, #1c040c 80%); } .pb.dos .pb-panel { background: linear-gradient(#7a1026, #3d0613); }
+.pb-tras { display: none; }
+.pb-hud { display: flex; align-items: center; gap: 7px; height: 62px; padding: 3px 104px 3px 7px; text-align: left; } .pb-hud > div { flex: 1; min-width: 0; }
+.pb-hud > img { flex: none; width: 60px; height: 60px; filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); } .pb-hud .habla { animation: pbHabla .45s ease-out; } @keyframes pbHabla { 30% { transform: rotate(-7deg) scale(1.1); } 65% { transform: rotate(5deg) scale(1.04); } }
+.pb-tantos { display: flex; align-items: center; gap: 9px; } .pb-tantos strong { font: 400 33px/1 'Lilita', system-ui; color: #ffe27a; font-variant-numeric: tabular-nums; text-shadow: 0 2px 0 #3a0610, 0 4px 8px rgba(0,0,0,.35); }
+.pb-tantos span { display: flex; gap: 4px; } .pb-tantos i { width: 16px; height: 16px; border-radius: 50%; background: rgba(0,0,0,.38) center / cover; } .pb-tantos .si { background-color: transparent; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); } .pb-tantos .mas { box-shadow: 0 0 0 2px #8affc8; }
+.pb-hud p { display: flex; align-items: center; margin: 3px 0 0; min-height: 17px; font-size: 14px; font-weight: 700; line-height: 1.12; } .pb-hud p[hidden] { display: none; } .pb-hud .di { color: #fff; font-size: 13px; text-wrap: balance; animation: pbDice .25s ease-out; transform-origin: 0 50%; }
+.pb-hud .mi b { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #8affc8; font-weight: 700; transform-origin: 0 50%; } .pb-hud .mi .caza { color: #ffd9a0; }
+.pb-tantos .mil { font-size: 27px; } .pb.dos .pb-regla { height: 24px; } .pb.dos .pb-bts { top: calc(env(safe-area-inset-top) + 12px); display: flex; gap: 7px; } .pb.dos .pb-bt { background: rgba(0,0,0,.34); } .pb.dos .pb-atajos { top: calc(env(safe-area-inset-top) + 98px); }
+@media (max-height: 640px) and (max-aspect-ratio: 23/20) { .pb-hud { height: 50px; } .pb-hud > img { width: 48px; height: 48px; } .pb-tantos strong { font-size: 27px; } .pb-tantos .mil { font-size: 23px; } .pb-hud p { font-size: 13px; margin-top: 1px; } .pb-hud .di { font-size: 12px; } .pb.dos .pb-regla { height: 20px; } .pb.dos .pb-bts { top: calc(env(safe-area-inset-top) + 5px); } .pb.dos .pb-atajos { top: calc(env(safe-area-inset-top) + 80px); } }
 /* a lo ancho: la mesa ocupa toda la pantalla y el marcador flota a la izquierda, con la clasificación debajo */
 @media (min-aspect-ratio: 23/20) and (min-width: 640px) {
   .pb { display: block; } .pb-caja { position: absolute; inset: 0; }
@@ -63,5 +75,13 @@
   .pb-dice { position: absolute; left: 0; top: calc(100% + 12px); bottom: auto; max-width: min(290px, 100%); }
   .pb-bts { top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); } .pb-atajos { top: auto; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); } .pb-pista { left: auto; right: max(24px, 5vw); bottom: 12%; transform: none; }
 }
+@media (min-aspect-ratio: 23/20) and (min-width: 640px) {
+  .pb-tras { display: block; position: absolute; inset: 0; overflow: hidden; } .pb-tras i { position: absolute; inset: -60px; background: center / cover; filter: blur(16px) brightness(.5) saturate(1.1); opacity: 1; transition: opacity .7s; } .pb-tras i + i { opacity: 0; } .pb-tras .si { opacity: 1 !important; }
+  .pb.dos .pb-panel { width: min(420px, calc((100vw - 61.8vh) / 2 - 30px)); background: none; } .pb.dos .pb-caja canvas { box-shadow: 0 0 0 4px #f2b52e, 0 0 0 9px #5a0c1e, 0 0 50px 10px rgba(0,0,0,.6); }
+  .pb-hud { height: auto; padding: 10px 12px; border-radius: 16px 16px 0 0; background: linear-gradient(#8a142c, #4a0817); box-shadow: 0 0 0 3px #f2b52e, 0 10px 24px rgba(0,0,0,.5); } .pb-hud > img { width: 78px; height: 78px; } .pb-tantos { flex-wrap: wrap; gap: 4px 10px; } .pb-tantos strong { font-size: clamp(28px, 3.3vw, 44px); } .pb-hud p { min-height: 34px; font-size: 15px; } .pb-hud .di { font-size: 15px; } .pb-hud .mi b { white-space: normal; }
+  .pb.dos .pb-hoy { width: 100%; background: rgba(20,4,12,.72); } .pb.dos .pb-bts { top: max(14px, env(safe-area-inset-top)); } .pb.dos .pb-atajos { top: auto; }
+}
 @media (min-aspect-ratio: 23/20) and (max-height: 560px) { .pb-hoy { display: none; } .pb-bts { display: flex; } }
-@media (prefers-reduced-motion: reduce) { .pb-pista, .pb-pista i::after, .pb-dice { animation: none; } .pb-cobra, .pb-puesto, .pb-esc.fin li { transition: none; } }
+@media (min-aspect-ratio: 23/20) and (max-height: 560px) { .pb-hud { padding: 6px 8px; } .pb-hud > img { width: 54px; height: 54px; } .pb-tantos strong { font-size: 25px; } .pb-hud p, .pb-hud .di { font-size: 13px; } }
+@media (max-width: 345px) { .pb-tantos i { width: 11px; height: 11px; } .pb-hud { padding-right: 98px; } }
+@media (prefers-reduced-motion: reduce) { .pb-pista, .pb-pista i::after, .pb-dice, .pb-hud .di, .pb-hud .habla { animation: none; } .pb-tras i { transition: none; } .pb-cobra, .pb-puesto, .pb-esc.fin li { transition: none; } }
