@@ -1,6 +1,7 @@
 /* El impostor: comisaría de madrugada */
 .im-entrada { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 12px; padding: 12px 14px 12px 10px; border: 0; border-radius: 20px; overflow: hidden; text-align: left; color: #fff; background: radial-gradient(circle at 20% 0, #3a5c8f, #16243f 62%, #0a1122); box-shadow: inset 0 0 0 2px rgba(255,212,90,.55), var(--shadow); }
 .im-entrada b { display: block; font: 400 22px/1.1 'Lilita', system-ui; } .im-entrada small { display: block; margin-top: 3px; color: #d3def2; font-size: 13.5px; line-height: 1.3; }
+.pz-entrada { background: radial-gradient(circle at 16% 0, #ff7a5a, #d8324f 46%, #7a1440); } .pz-entrada > img { flex: none; width: 78px; height: 78px; margin: -6px 0 -6px 2px; object-fit: contain; } .pz-entrada small { color: #ffe6d6; text-wrap: balance; }
 .im-entrada.ya { box-shadow: inset 0 0 0 3px #ffd45a, 0 0 22px rgba(255,212,90,.55); } .im-entrada.ya small { color: #ffe39a; font-weight: 700; }
 .im-tres { flex: none; display: flex; width: 104px; } .im-tres .mn { flex: none; width: 48px; height: 48px; margin-right: -20px; } .im-tres .mn:nth-child(2) { z-index: 1; width: 54px; height: 54px; margin-top: -4px; }
 .mn.sombra > img { filter: brightness(0) drop-shadow(0 0 2px rgba(255,255,255,.85)); }

@@ -21,6 +21,7 @@ const PISTAS = {
   mario: 'Un cuaderno, un pub y una corneta a las siete de la mañana.',
   embolio: 'Alguien quiere quedarse con los regalos del podio…',
   racha: 'Todos los días. Sin fallar ni uno.',
+  mabel: 'Shhh… que hay alguien durmiendo y son las tantas.',
   arbol: 'Hace falta mucho arte para que esto no se caiga.', uvas: 'Doce oportunidades. Una detrás de otra.',
   jamon: 'Tiene pata negra, no muerde y va a durar muy poco.',
   laberinto: 'Dos ciudades, muchas esquinas y una discusión que no se acaba nunca.',

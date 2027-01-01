@@ -8,7 +8,7 @@ import { mix } from './miguelArt'
 
 const TAU = 6.2832, TINTA = '#2a1a10'
 // Lo que llevaba cada uno el 27-dic: solo se usa en el ensayo, donde no hay sesión y la app no sabe qué lleva cada cual
-const ENSAYO = {
+export const ENSAYO = {
   claudia: { comp: 'comp-corona', ojos: 'ojos-pestanasazul', pelo: 'pelo-rubio', piel: 'piel-clara', ropacol: 'ropacol-azul' },
   miguel: { ojos: 'ojos-marinos', pelo: 'pelo-sirena', ropa: 'ropa-sudadera', gafas: 'gafas-aviador', gorro: 'santa' },
   alvarito: { comp: 'comp-nada', ropa: 'ropa-jersey', gorro: 'reno' }, antonio: { comp: 'comp-nada', ojos: 'ojos-marrones', piel: 'piel-dorada', ropa: 'ropa-esmoquin', corte: 'corte-ricitos' },

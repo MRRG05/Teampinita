@@ -4,7 +4,7 @@
 const { chromium } = require('playwright')
 const { mkdirSync, writeFileSync } = require('node:fs')
 const path = require('node:path')
-const GAMES = ['bombero', 'memoria', 'paritorio', 'equipaje', 'amor', 'psico', 'plaza', 'leo', 'jefe', 'portero', 'embolio', 'dosis', 'uvas', 'paula', 'arbol', 'laberinto', 'racha', 'mario']
+const GAMES = ['bombero', 'memoria', 'paritorio', 'equipaje', 'amor', 'psico', 'plaza', 'leo', 'jefe', 'portero', 'embolio', 'dosis', 'uvas', 'paula', 'arbol', 'laberinto', 'racha', 'mario', 'mabel']
 const THEME = { memoria: { cardBack: 'pharmacy' } }
 const dir = path.join(__dirname, '../src/assets/portadas'); mkdirSync(dir, { recursive: true })
 ;(async () => {

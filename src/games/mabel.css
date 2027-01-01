@@ -1,0 +1,13 @@
+.mb-wrap { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; background: #0b1238; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.mb-canvas { flex: 1; width: 100%; min-height: 0; touch-action: none; display: block; }
+.mb-wrap .hud2 { padding-bottom: 4px; }
+.mb-noise { display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 1; }
+.mb-noise i { flex: 1; height: 9px; border-radius: 9px; background: rgba(8,10,34,.7); box-shadow: 0 0 0 1.5px rgba(255,255,255,.35); overflow: hidden; }
+.mb-noise u { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #4fd08a, #ffd23f 60%, #ff5a3c); background-size: calc(100vw - 80px) 100%; transition: width .12s linear; }
+.mb-noise.hot span:last-child { animation: mbShake .22s infinite; }
+.mb-noise.calm i { box-shadow: 0 0 0 1.5px #7dffb0, 0 0 10px #7dffb0; }
+.mb-goal { position: absolute; left: 50%; bottom: 7px; z-index: 2; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 5px 7px 5px 13px; border-radius: 999px; background: rgba(12,10,38,.82); font-size: 13.5px; font-weight: 800; white-space: nowrap; pointer-events: none; animation: mbPop .4s ease-out; }
+.mb-goal b { min-width: 26px; padding: 2px 7px; border-radius: 999px; background: #ffe066; color: #3a1f00; text-align: center; }
+.mb-skip { position: absolute; left: 0; right: 0; bottom: 8px; z-index: 2; text-align: center; font-size: 12.5px; font-weight: 700; opacity: .75; pointer-events: none; text-shadow: 0 1px 3px #000; }
+@keyframes mbShake { 50% { transform: rotate(14deg) scale(1.2); } }
+@keyframes mbPop { from { transform: translateX(-50%) scale(.6); opacity: 0; } }

@@ -8,6 +8,7 @@ import { num, puesto } from '../marcas'
 import EntradaImpostor from './EntradaImpostor'
 import EntradaLobo from './EntradaLobo'
 import EntradaDosmil from './EntradaDosmil'
+import EntradaPinatazo from './EntradaPinatazo'
 import EntradaSudoku from './EntradaSudoku'
 import EntradaComodin from './EntradaComodin'
 
@@ -121,6 +122,7 @@ export default function Arcade({ A, me, reloadCasino, ir, onIr, goComodin }) {
 
   return (
     <div>
+      <EntradaPinatazo A={A} me={me} abierto={!!ir?.pinatazo} reloadCasino={reloadCasino} />
       <EntradaLobo A={A} me={me} abierto={!!ir?.lobo} />
       <EntradaImpostor A={A} me={me} abierto={!!ir?.impostor} />
       {goComodin && <EntradaComodin A={A} onOpen={goComodin} />}
