@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Ready, HUD, Summary } from './common'
-import { nochevieja } from './portadaArt'
+import fondo from '../assets/portadas/malo.webp' // las dos salen de scripts/portada-malo.cjs
+import gente from '../assets/portadas/malo-gente.webp'
 import './malo/malo.css'
 
 // La venganza de ???, el juego del 5 de enero: 1) a oscuras con una linterna, 2) cara a cara, hasta quitarle la capucha, 3) por dentro de Antonio,
@@ -25,8 +26,11 @@ export default function Malo(p) {
   }, [estado === 'juega'])
   if (estado === 'sin3d') return <Suspense fallback={<div className="loading">Cargando…</div>}><Antes {...p} tapado /></Suspense>
   if (!quiere) return (
-    <Ready title={theme.gameName || 'La venganza de ???'} icon="🦹" music="mangas" stay={false} cover={{ bg: nochevieja(), tint: ['#c9b8ff', '#3a1a5a'], by: 'El malo de la liga', time: '9 min', props: ['🔦', '👁️', '🎁'] }} onGo={() => setQuiere(true)}>
-      <p><b>1 · A oscuras.</b> ??? ha repartido al grupo por el patio de los Naranjos. <b>Arrastra la linterna</b> y encuéntralos. Si lo ves venir, <b>alúmbralo</b>.</p>
+    <Ready title={theme.gameName || 'La venganza de ???'} icon="🦹" music="mangas" stay={false} cover={{ bg: fondo, heroes: [{ src: gente, h: 104, y: -3 }], tint: ['#ffb3a8', '#5a1030'], by: 'El malo de la liga', time: '9 min', props: ['🔦', '🥊', '🪠'] }} onGo={() => setQuiere(true)}>
+      <p><b>1 · A oscuras.</b> ??? ha apagado Sevilla y ha escondido a los 14 por el patio de los Naranjos. <b>Arrastra el dedo</b> para mover la linterna y encuéntralos. Si viene él, <b>alúmbralo</b> antes de que llegue.</p>
+      <p><b>2 · Cara a cara.</b> Avisa antes de cada golpe: <b>desliza el dedo</b> para esquivar. Cuando vea las estrellas, <b>toca para pegarle</b>. Con la barra llena, <b>tira de la capucha</b>.</p>
+      <p><b>3 · Por dentro de Antonio.</b> <b>Arrastra</b> para llevar la cápsula por los aros de oxígeno. Con el turbo cargado, <b>toca para embestirlo</b>.</p>
+      <p><b>4 · TROMBO TOTAL.</b> <b>Tira hacia atrás</b> del émbolo y suelta para disparar. Apunta a los <b>tapones rosas</b>, que por ahí se desinfla. Cada amigo que cargas hace lo suyo.</p>
     </Ready>
   )
   if (estado !== 'juega') return <div className="loading">Apagando las luces…</div>
@@ -40,4 +44,7 @@ export default function Malo(p) {
     </div>
   )
 }
-function resumen(G) { return { total: Math.round(G.score), title: '¡Embolioman, disuelto!', rows: [['🔦 Amigos encontrados', `${G.amigos}/14`]] } }
+function resumen(G) {
+  const rows = [['🔦 Amigos encontrados', `${G.amigos}/14`], ['👻 Sustos que te ha dado', G.sustos], ['🥊 Golpes esquivados', G.esquivas], ['🥷 Capuchas arrancadas', `${G.capuchas}/3`], ['🫀 Embestidas dentro de Antonio', G.embestidas || 0], ['🪠 Tapones fuera', G.tapones || 0], ['⚡ Mejor racha', G.mejor]]
+  return { total: Math.round(G.score), title: '¡Embolioman, desinflado!', rows }
+}
