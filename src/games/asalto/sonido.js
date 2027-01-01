@@ -44,10 +44,12 @@ const REC = {
 }
 const REP = { tiro: 0.05, uva: 0.045, carton: 0.035, golpe: 0.03, nieve: 0.05, ko: 0.05, cae: 0.05, paso: 0.12, lanza: 0.04, campana: 0.05, explosion: 0.05, rompe: 0.04 } // cada cuánto se puede repetir
 
+// Con voces, música y golpes a la vez, la suma se pasaba del máximo y chasqueaba: esto la sujeta antes de salir
+const tope = (A) => { const l = A.createDynamicsCompressor(), g = A.createGain(); l.threshold.value = -9; l.knee.value = 0; l.ratio.value = 20; l.attack.value = 0.001; l.release.value = 0.12; g.gain.value = 0.72; l.connect(g).connect(A.destination); return l }
 export function creaSonido(J, mas) { // mas: ruidos propios de otro juego
   const REC1 = mas ? { ...REC, ...mas } : REC, bufs = {}, ult = {}; let A = null, bus, eco, voz, vivos = 0, bucles = {}
   function monta() {
-    const a = rawCtx(); if (!a) return null; if (A === a) return A; A = a; bus = A.createGain(); bus.gain.value = 0.62; const c = A.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; c.attack.value = 0.002; c.release.value = 0.14; bus.connect(c).connect(A.destination); voz = A.createGain(); voz.gain.value = 1; voz.connect(A.destination)
+    const a = rawCtx(); if (!a) return null; if (A === a) return A; A = a; bus = A.createGain(); bus.gain.value = 0.62; const c = A.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; c.attack.value = 0.002; c.release.value = 0.14; const sale = mas ? tope(A) : A.destination; bus.connect(c).connect(sale); voz = A.createGain(); voz.gain.value = 1; voz.connect(sale)
     try { const l = Math.floor(SR * 0.7), ir = A.createBuffer(1, l, SR), d = ir.getChannelData(0); for (let i = 0; i < l; i++) d[i] = R() * (1 - i / l) ** 3.2 * (i < 240 ? 0.2 : 1); const cv = A.createConvolver(); cv.buffer = ir; eco = A.createGain(); eco.gain.value = 0.2; eco.connect(cv).connect(bus) } catch { eco = null } return A
   }
   const hazlo = (k) => { const [d, dr, ...f] = REC1[k], N = Math.ceil(d * SR), B = A.createBuffer(1, N, SR), o = B.getChannelData(0); for (const g of f) g(o); let m = 0; for (let i = 0; i < N; i++) { o[i] = Math.tanh(o[i] * dr); m = Math.max(m, Math.abs(o[i])) } const F = Math.min(N, 400); for (let i = 0; i < N; i++) o[i] *= (0.9 / (m || 1)) * (k === 'motor' || k === 'heli' ? 1 : Math.min(1, (N - i) / F)); return (bufs[k] = B) }

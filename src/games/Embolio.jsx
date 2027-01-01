@@ -10,7 +10,7 @@ import { pinaSVG, miguelSVG } from './jefeArt'
 import { bustSrc } from './paulaArt'
 
 // Batalla contra el malo de la liga: LA VENGANZA DE EMBOLIOMAN.
-// Con `tapado` (Malo.jsx) sale encapuchado y como «???» hasta que se le gana la primera fase, y al acabar no hay créditos de la liga.
+// Con `tapado` (Malo.jsx, en móviles sin 3D) va siempre encapuchado, es «???» hasta que se le gana la primera fase, y al acabar no hay créditos de la liga.
 // El malo del día de Esther vuelve y roba los regalos del podio. Piñita va a por él… y no va sola:
 // cada amigo del Team Piñita cae como ayuda (manguera de Antonio, anestesia de Andrea, cigüeñas de Cristina…).
 // Arrastra la piñita por abajo; dispara sola, pero las bolas de nieve apenas le hacen nada: el daño de verdad
@@ -56,7 +56,7 @@ const TAPADO = {
   taunt: ['¡Ja! ¡Torpe!', 'Ese regalo es mío', '¡Sin podio para ti!', '??? 1 – Piñita 0', '¡Al carbón!', '¿Aún no sabéis quién soy? ¡Qué poca memoria!'],
   ouch: ['¡La capucha no!', '¡Ay! ¡Que se me ve!', '¡No vale, sois muchos!', '¡Mi botín!', '¡Eh, sin tirar de la tela!'],
 }
-const AL_AIRE = '¡Mi capucha! Pues sí, ¡soy yo, Embolioman! ¿Contentos? ¡A ver quién me pilla ahora! 🩸'
+const AL_AIRE = '¡Mi capucha! Menos mal que debajo llevo otra. Pues sí, ¡soy yo, Embolioman! ¿Contentos? 🩸'
 // Los amigos que caen como ayuda
 const ALLIES = [
   { k: 'hose', who: 'Antonio', ico: '🚒', txt: '¡Manguerazo de bombero!' },
@@ -284,7 +284,7 @@ export default function Embolio({ seed, theme, onFinish, onParte, tapado = false
       music.set(p)
       if (S.oculto) { // cae la capucha
         S.oculto = false; S.capa = { at: S.t, x: B.x, y: B.y }; S.bossInv += 1; S.nextAttack += 2.4; S.sayUntil = 0; at(2.9, () => say(AL_AIRE, 3.4)) // cuando se va el rótulo
-        setBanner({ i: p, name: '¡ERA EMBOLIOMAN!', desc: 'El ex del grupo... ¡y se mete en una arteria!' }); setTimeout(() => setBanner(null), 3200)
+        setBanner({ i: p, name: '¡ERA EMBOLIOMAN!', desc: 'Debajo de la capucha… otra. ¡Y se mete en una arteria!' }); setTimeout(() => setBanner(null), 3200)
       } else { say(SAY.phase[p], 3); setBanner({ i: p, name: PHASES[p].name, desc: PHASES[p].desc }); setTimeout(() => setBanner(null), 2300) }
       onParte?.(p)
     }
@@ -470,7 +470,7 @@ export default function Embolio({ seed, theme, onFinish, onParte, tapado = false
         if (mk < 0.5) { set = art.boss[m.from]; rageImg = m.rage }
         ctx.fillStyle = `rgba(255,255,255,${0.35 * (1 - Math.abs(mk - 0.5) * 2)})`; ctx.beginPath(); ctx.arc(B.x, B.y, bw * (0.4 + mk * 0.5), 0, 6.28); ctx.fill()
       }
-      if (S.oculto || (S.capa && mk < 0.5)) set = { normal: art.capucha.normal, hurt: art.capucha.hurt, rage: art.capucha.normal }
+      if (tapado) set = { normal: art.capucha.normal, hurt: art.capucha.hurt, rage: art.capucha.normal }
       const img = S.won ? set.hurt : rageImg ? set.rage : S.t < S.hurtFace ? set.hurt : set.normal
       let x = B.x, y = B.y, sc = 1
       const bump = 1 + 0.05 * Math.max(0, 1 - (S.t - S.bump) / 0.08)
@@ -587,7 +587,7 @@ export default function Embolio({ seed, theme, onFinish, onParte, tapado = false
       const c = S.t - S.superAt - CINE.credits
       if (c < 0) return
       if (tapado) {
-        caida(ctx, { W, H, c, barY, malo: art.vencido })
+        caida(ctx, { W, H, c, barY, malo: art.capucha.hurt })
         const n = S.golpe || 0
         if (c >= GOLPES[n]) {
           S.golpe = n + 1
@@ -1010,7 +1010,7 @@ export default function Embolio({ seed, theme, onFinish, onParte, tapado = false
 
   if (!started) return (
     <Ready title={theme.gameName || `La venganza de ${tapado ? '???' : 'Embolioman'}`} icon={theme.icon || '🦹'} variant="night" music="mangas" stay={false} cover={tapado ? PORTADA_TAPADO : PORTADA} onGo={() => setStarted(true)}>
-      {tapado ? <p><b>???</b> se ha llevado <b>los regalos del podio</b>. Gánale la primera fase y <b>verás quién hay debajo de la capucha</b>. Piñita sola no puede con él…</p>
+      {tapado ? <p><b>???</b> se ha llevado <b>los regalos del podio</b>. Gánale la primera fase y <b>sabrás quién es</b>. Piñita sola no puede con él…</p>
         : <p><b>Embolioman</b>, el ex del grupo, ha vuelto y se ha llevado <b>los regalos del podio</b>. Piñita sola no puede con él…</p>}
       <p><b>Arrastra el dedo</b> para moverte. Tus bolas de nieve casi no le hacen nada: <b>coge a los 14 del Team Piñita</b> cuando caigan. Cada uno tiene su habilidad.</p>
       <p>Con los 14 reunidos y él al borde, se desbloquea el <b>SÚPER ATAQUE TEAM PIÑITA</b>. {tapado ? '¡Recupera los regalos!' : '¡Salva la Navidad!'}</p>
