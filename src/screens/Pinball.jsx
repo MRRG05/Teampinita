@@ -10,6 +10,7 @@ import { sfx } from '../games/sfx'
 import { TIPOS, dibujoDe, guarda, lee } from '../pinball/bolas'
 import { MANOS, robot } from '../pinball/bot'
 import { Dmd } from '../pinball/dmd'
+import { Charla } from '../pinball/frases'
 import { AMIGOS, BOLAS, GOLPES, MISIONES, Mesa } from '../pinball/mesa'
 import { ESCALONES, FICHAS, cobro, siguiente } from '../pinball/premios'
 import { Son, libera, prepara, suelto } from '../pinball/son'
@@ -21,8 +22,6 @@ import './pinball.css'
 
 const miles = (n) => n.toLocaleString('es-ES'), DPR = () => window.devicePixelRatio || 1
 const sinPrisas = () => matchMedia('(prefers-reduced-motion: reduce)').matches, conTeclas = () => matchMedia('(hover: hover) and (pointer: fine)').matches, ancha = () => matchMedia('(min-aspect-ratio: 23/20) and (min-width: 640px)').matches
-// Lo poco que Don Piña dice por escrito en el marcador; el resto lo cuenta con la voz y los dibujos
-const DICE = { flojo: ['Con más ganas, que no muerde.', 'harto'], empujon: ['Se había dormido la bola. La he empujado yo.', 'guino'] }
 const FRENO = { vencido: 0.5, foto: 0.9, todas: 0.9, rebujito: 0.35, barcofin: 0.4, gordo: 0.18, amigo: 0.16, extra: 0.3 } // cámara lenta, en segundos
 
 // La partida en marcha se apunta en el móvil: si se corta la app o la conexión, se cobra al volver
@@ -45,12 +44,12 @@ function EligeBola({ taller }) {
 function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
   const todo = useRef(null), caja = useRef(null), dm = useRef(null), regla = useRef(null), mio = useRef(null), M = useRef(null), parada = useRef(false), hecho = useRef({ vencidos: 0, misiones: 0, amigos: 0, barcos: 0 })
   const gente = useMemo(() => d.gente.slice(0, AMIGOS), []), otros = useMemo(() => (rank || []).filter((r) => r.id !== me.id).sort((a, b) => b.puntos - a.puntos), [])
-  const [nivel, setNivel] = useState(0), [pausa, setPausa] = useState(null), [pista, setPista] = useState(() => jugadas() < 3), [delante, setDelante] = useState(otros.length), teclas = useMemo(conTeclas, [])
+  const [nivel, setNivel] = useState(0), [pausa, setPausa] = useState(null), [pista, setPista] = useState(() => jugadas() < 3), [delante, setDelante] = useState(otros.length), [dice, setDice] = useState(null), teclas = useMemo(conTeclas, [])
   parada.current = !!pausa
   useWakeLock(true)
   useAtras(true, () => setPausa((p) => p || 'salir'))
   useEffect(() => {
-    const quieto = sinPrisas(), dmd = new Dmd(dm.current, dibujos(gente)), son = new Son(gente.map((p) => p.name)), dedos = new Map()
+    const quieto = sinPrisas(), dmd = new Dmd(dm.current, dibujos(gente)), son = new Son(), charla = new Charla(setDice), dedos = new Map()
     let vivo = true, raf = 0, antes = 0, apuntado = 0, visto = -1, tier = 0, freno = 0, batido = !mejor, empujo = 0
     const yo = gente.findIndex((p) => p.id === me.id), orden = gente.map((_, i) => i).filter((i) => i !== yo).sort(() => Math.random() - 0.5)
     const porPasar = otros.filter((r) => r.puntos > mejor).reverse(), cola = []
@@ -58,7 +57,7 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
     dmd.teclas = teclas; jugadas(true); M.current = null
     const avisa = (q, x = {}) => {
       if (q === 'fin') x = { bien: cobro(m.puntos, stake) > stake }
-      taller.p?.evento(q, x, m); son.evento(q, x, m); dmd.evento(q, x, m); if (DICE[q]) dmd.dice(...DICE[q]); if (!quieto) freno = Math.max(freno, FRENO[q] || 0)
+      taller.p?.evento(q, x, m); son.evento(q, x, m); dmd.evento(q, x, m); charla.evento(q, x, m); if (!quieto) freno = Math.max(freno, FRENO[q] || 0)
       if (q === 'lanza') setPista(false)
       if (q === 'vencido') hecho.current.vencidos++
       if (q === 'mision') hecho.current.misiones++
@@ -89,7 +88,7 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
       if (!taller.p) { dmd.espera(dt); return }
       if (parada.current) { son.reposa(); return }
       if (deja && window.__pbBot) window.__pbBot(m)
-      freno = Math.max(0, freno - dt); m.avanza(freno > 0 ? dt * 0.3 : dt); if (m.puntos !== visto) marca()
+      freno = Math.max(0, freno - dt); charla.avanza(dt); m.avanza(freno > 0 ? dt * 0.3 : dt); if (m.puntos !== visto) marca()
       const r = porPasar[0]; dmd.rival = r ? { nombre: corto(quien(d, r.id).name), falta: r.puntos - visto } : null
       son.marcha(m, taller.p.piso === 1); dmd.pinta(m, dt); taller.p.pinta(m, dt); taller.ritmo(real)
       if (t - apuntado > 1500) { apuntado = t; nota.pon({ id, de: me.id, n: m.puntos }) }
@@ -114,6 +113,7 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
     return () => { vivo = false; cancelAnimationFrame(raf); ro.disconnect(); son.para(); taller.quita(caja.current); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); document.removeEventListener('visibilitychange', oculta); window.removeEventListener('blur', para) }
   }, [])
   useEffect(() => { if (pausa) M.para?.() }, [pausa])
+  useEffect(() => { if (!dice) return; const q = setTimeout(() => setDice(null), dice.dura * 1000); return () => clearTimeout(q) }, [dice])
   const filas = [...otros]; filas.splice(delante, 0, { id: me.id, yo: true }); const desde = Math.max(0, Math.min(filas.length - 6, delante - 3))
   return (
     <div className="pb" role="dialog" aria-modal="true" aria-label="Piñaball" ref={todo}>
@@ -121,6 +121,7 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
         <div className="pb-marco"><canvas ref={dm} role="img" aria-label="Marcador" /></div>
         <div className="pb-regla" aria-hidden="true">{[null, regla].map((r, k) => <div key={k} ref={r} className={r ? 'va' : ''}>{ESCALONES.map((e, i) => <span key={i} className={i === nivel - 1 ? 'si' : ''}>{cobro(e.p, stake)}</span>)}</div>)}</div>
         <ol className="pb-hoy"><li className="t">Hoy</li>{filas.slice(desde, desde + 6).map((r, i) => { const p = quien(d, r.id); return <li key={r.id} className={r.yo ? 'yo' : ''}><b>{desde + i + 1}</b><Avatar name={p.name} emoji={p.emoji} size={30} mood={r.yo ? 'happy' : 'idle'} /><span className="n">{r.yo ? 'Ahora' : corto(p.name)}</span><em ref={r.yo ? mio : null}>{r.yo ? '0' : miles(r.puntos)}</em></li> })}</ol>
+        {dice && !pausa && <p className="pb-dice" key={dice.n}><img src={crupierSrc(dice.cara)} alt="Don Piña" /><span>{dice.s}</span></p>}
       </div>
       <div className="pb-caja" ref={caja} />
       <div className="pb-bts"><MuteBtn className="pb-bt" /><button className="pb-bt" aria-label="Salir" onClick={() => setPausa('salir')}>✕</button></div>

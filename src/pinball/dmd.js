@@ -55,8 +55,6 @@ export class Dmd {
   }
   calla() { this.esc = null; this.cola = [] }
   evento(q, d, m) { const e = ESCENAS[q]; if (!e) return; const [dura, pri, f, si] = e; if (!si || si(d, m, this)) this.pon(f, { ...d }, dura, pri) }
-  dice(s, cara) { this.pon(HABLA, { s, cara, l: this.parte(s, 92) }, 1.1 + s.length * 0.045, 1.5) }
-  parte(s, w) { const l = ['']; for (const p of s.split(' ')) { const q = l[l.length - 1] ? `${l[l.length - 1]} ${p}` : p; if (ancho('t', q) > w) l.push(p); else l[l.length - 1] = q } return l }
 
   pinta(m, dt) {
     this.t += dt; this.ac += dt; if (this.ac < 1 / 32 || !this.k) return
@@ -98,9 +96,6 @@ export class Dmd {
   }
 }
 
-const HABLA = function (g, t, d) { // Don Piña suelta una de las suyas, letra a letra
-  this.don(d.cara || 'normal', -3, Math.floor(t * 8) % 2 && t < d.s.length * 0.03 ? 1 : 0); let n = Math.floor(t * 42); const y0 = 16 - (d.l.length * 8) / 2 + 2; d.l.forEach((l, i) => { this.T('t', l.slice(0, Math.max(0, n)), 35, y0 + i * 8, '#ffe9b0'); n -= l.length })
-}
 const letras = (l, on, c, tam = 'm') => function (x0, paso, y, t) { l.forEach((s, i) => this.T(tam, s, x0 + i * paso, y - (on(i) === 2 && t < 0.5 ? Math.abs(Math.sin(t * 14)) * 4 : 0), on(i) ? (Array.isArray(c[0]) ? c[i % c.length] : c) : '#3a2f48', 'c')) }
 const mision = (m) => m.mision.t
 
