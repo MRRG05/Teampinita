@@ -42,6 +42,28 @@ const TRACKS = {
   // piezas propias: sin melodía escrita, improvisan sobre los acordes
   estudio: { bpm: 74, bar: 8, beat: 2, key: 0, lead: 'piano', alt: 'marimba', drums: 'lofi', chords: 'Am7|Dm7|G7|Cmaj7|Fmaj7|Dm7|E7|Am7', gen: 0.42 },
   misterio: { bpm: 66, bar: 8, beat: 2, key: -3, lead: 'marimba', alt: 'flauta', drums: 'suave', chords: 'Am7|Am7|Fmaj7|E7|Dm7|Am7|Fmaj7|E7', gen: 0.34 },
+  cuaderno: { bpm: 138, bar: 8, beat: 2, key: -3, lead: 'piano', alt: 'caja', drums: 'marcha', // Cosas de Mario: épica de madrugada
+    mel: 'A4 E5 A5 E5 C5 E5 A4 E5 A4 E5 A5 E5 B4 E5 C5 E5 F4 C5 F5 C5 A4 C5 F4 C5 G4 D5 G5 D5 B4 D5 G4 D5 A4 E5 A5 E5 C6:2 B5:2 A5:2 E5:2 C5:2 E5:2 D5 F5 A5 F5 D5:2 F5:2 E5:2 G#5:2 B5:4',
+    chords: 'Am|Am|F|G|Am|Am|Dm|E' },
+  santuario: { bpm: 104, bar: 8, beat: 2, key: 0, lead: 'marimba', alt: 'piano', drums: 'bossa', chords: 'Dm7|G7|Cmaj7|Am7|Dm7|G7|Cmaj7|E7', gen: 0.5 },
+  diana: { bpm: 118, bar: 8, beat: 2, key: -2, lead: 'flauta', alt: 'chip', drums: 'marcha', // marcha propia, con aire de corneta
+    mel: 'C5:2 C5 C5 E5:2 C5:2 G5:3 E5 G5:4 F5:2 F5 F5 D5:2 B4:2 C5:3 D5 E5:4 C5:2 C5 C5 E5:2 C5:2 A5:3 G5 F5:2 E5:2 D5 E5 F5 D5 B4:2 G4:2 C5:4 -:2 G4 G4 '
+      + 'E5:2 D5 C5 G4:2 G4:2 A4 B4 C5 A4 G4:4 A4:2 C5:2 F5:3 E5 D5:4 -:2 G4 G4 E5:2 D5 C5 G4:2 G5:2 A5 G5 F5 E5 D5:2 A5:2 G5:2 F5 E5 D5:2 B4:2 C5:4 G4:2 C5:2',
+    chords: 'C|C|G|C|C|F|G|C|C|F C|F|G|C|F Dm|G|C' },
+  sigilo: { bpm: 96, bar: 8, beat: 2, key: -5, lead: 'caja', alt: 'marimba', drums: 'puntillas', // de puntillas por la base del becario
+    mel: 'A4 -:2 A4 C5 -:3 E5 -:2 D5 C5:2 -:2 A4 -:2 A4 C5 -:3 D#5:2 D5:2 -:4 F4 -:2 F4 A4 -:3 C5 -:2 B4 A4:2 -:2 E5 -:2 D#5 E5 -:3 B4:2 G#4:2 -:4',
+    chords: 'Am|Am|Am|Dm|F|F|E|E' },
+  asalto: { bpm: 152, bar: 8, beat: 2, key: 0, lead: 'metal', alt: 'chip', drums: 'galope', fuerte: 1, // se acabó el sigilo
+    mel: 'A4 A4 C5 A4 D5 A4 E5:2 A4 A4 C5 A4 G5 E5 D5:2 F4 F4 A4 F4 C5 F4 F5:2 G4 G4 B4 G4 D5 G4 G5:2 A5:2 G5 E5 D5:2 E5:2 C5:2 D5 E5 A4:4 F5:2 E5 D5 C5:2 D5:2 E5 E5 G#5 E5 B5:4 '
+      + 'A5:3 B5 C6:2 A5:2 G5:3 A5 B5:2 G5:2 F5:3 G5 A5:2 C6:2 B5:2 G#5:2 E5:4 A5 A5 E5 A5 C6 A5 E6:2 D6:2 C6 B5 A5:2 G5:2 F5 A5 C6 A5 D6:2 C6:2 B5 B5 G#5 B5 E5:4',
+    chords: 'Am|Am|F|G|Am|C|Dm|E|Am|G|F|E|Am|G|F|E' },
+  jefe: { bpm: 160, bar: 8, beat: 2, key: -2, lead: 'metal', alt: 'metal', drums: 'guerra', fuerte: 1, // el tanque del becario
+    mel: 'A4 -:1 A4 A4 C5 -:1 B4 A4 G#4 -:1 G#4 G#4 B4 -:1 A4 G#4 A4 -:1 A4 C5 E5 -:1 D#5 E5 F5:2 E5:2 D5:2 B4:2 A4 A5 -:1 A5 G5 -:1 F5 E5 F5 F5 -:1 E5 D5 -:1 C5 D5 E5:2 G#5:2 B5:2 G#5:2 A5:4 E5:2 A4:2 '
+      + 'A4 A5 A4 G#5 A4 G5 A4 F#5 F5 A4 E5 A4 D#5:2 E5:2 D4 D5 D4 C#5 D4 C5 D4 B4 A#4 D4 A4 D4 G#4:2 A4:2 F5:2 F5 E5 D5:2 C5:2 B4:2 C5 D5 E5:4 F5 F5 E5 F5 G#5:2 A5:2 B5:2 C6 B5 G#5:2 E5:2',
+    chords: 'Am|E|Am|Dm|Am|F|E|Am|Am|F|Dm|E7|F|E|Dm|E7' },
+  valquirias: { bpm: 168, bar: 18, beat: 6, key: 2, lead: 'metal', alt: 'metal', drums: 'valquiria', fuerte: 1, // Wagner, la cabalgata: para cuando llega un helicóptero
+    mel: 'A4:3 E4 A4:2 C5:6 A4:6 C5:3 A4 C5:2 E5:6 C5:6 E5:3 C5 E5:2 G5:6 G4:6 C5:3 G4 C5:2 E5:12 E5:3 C5 E5:2 G5:6 E5:6 G5:3 E5 G5:2 B5:6 G5:6 B5:3 G5 B5:2 D6:6 D5:6 G5:3 D5 G5:2 B5:12',
+    chords: 'Am|Am|C|C|C|Em|G|G' },
   tablao: { bpm: 116, bar: 6, beat: 2, key: 0, lead: 'piano', alt: 'marimba', drums: 'vals2', chords: 'Am|Am|G|G|F|F|E|E', gen: 0.62 }, // cadencia andaluza en tres por cuatro
   aventura: { bpm: 112, bar: 8, beat: 2, key: 2, lead: 'marimba', alt: 'caja', drums: 'salto', chords: 'C|G|Am|F|C|G|F G|C', gen: 0.55 },
   // batalla y carreras: clásicos de dominio público. fuerte: melodía siempre, bajo a cada pulso y percusión marcada
@@ -64,7 +86,7 @@ const TRACKS = {
 }
 const DRUMS = { // k bombo suave · s escobilla · h cascabel · un carácter por paso del compás
   lofi: 'k-s-kks-', bossa: 'k-hkh-kh', marcha: 'k-s-khsh', salto: 'khshkhsh', suave: 'h---h---', vals: 'k---h---h---', vals2: 'k-h-h-', nieve: 'k--h--s--h--',
-  galope: 'khshkhsh', guerra: 'k-skk-sk',
+  galope: 'khshkhsh', guerra: 'k-skk-sk', puntillas: 'k--h--s-', valquiria: 'k--hs-k--hs-k-khss',
 }
 
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
@@ -127,7 +149,7 @@ function step(A, c, t) {
     k = Math.max(0, Math.min(pool.length - 1, k)); c.last = k
     VOICE[pass ? T.alt : T.lead](A, 60 + pool[k] + T.key, t, dt * 2, VOL * 0.85)
   }
-  if (T.fuerte && s % 2 === 0) osc(A, hz(36 + ch.root + T.key + (ch.root < 5 ? 12 : 0) + (s % 4 ? 12 : 0)), t, dt * 1.7, 'sawtooth', VOL * 0.55, { a: 0.006 })
+  if (T.fuerte && s % 2 === 0) osc(A, hz(36 + ch.root + T.key + (ch.root < 5 ? 12 : 0) + (s % (T.bar === 18 ? 6 : 4) ? 12 : 0)), t, dt * 1.7, 'sawtooth', VOL * 0.55, { a: 0.006 })
   // bajo, arpegio y colchón
   if (s === 0 || (s === half && T.bar % 3)) osc(A, hz(36 + ch.root + T.key + (ch.root < 5 ? 12 : 0)), t, dt * half * 0.95, 'triangle', VOL * 1.15, { a: 0.012 })
   const every = T.bar === 12 ? 2 : 1
