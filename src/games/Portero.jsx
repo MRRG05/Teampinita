@@ -4,7 +4,7 @@ import { Ready, HUD, Scene, Summary, Burst } from './common'
 import { sfx, audioCtx, isMusicOff } from './sfx'
 import { genteSrc, fotoSrc, parpadoSrc, bocaSrc, pegaSrc } from './porteroGente'
 import { botaSrc, bolaNieveSrc, cafeSrc, calleSrc, ceniceroSrc, cerasSrc, clubSrc, cordonSrc, fachadaSrc, guirnaldaSrc, hologramaSrc, lacreSrc, papel, selloSrc, timbreSrc, tintaSrc } from './porteroEscena'
-import { AUDIO_CORTO, AUDIO_LARGO, BAD, BIZUM_NO, BIZUM_SI, CHAINS, COLADOS, COSQUILLAS, DENTRO, DOS_MIL_26, EXCUSAS, FAKE_SIGNERS, FUERA, GOOD, GUESTS, IMPOSTOR_NO, JOBS, LENTO, LEO, MEMBERS, PABLO, PHASES, RULES, STICKERS, STRANGERS, TIMBRE, TOCAR_PABLO, VISITAS, VISITA_CHAT, miembro } from './porteroDatos'
+import { AUDIO_CORTO, AUDIO_LARGO, BAD, BIZUM_NO, BIZUM_SI, CHAINS, COLADOS, COSQUILLAS, DENTRO, DOS_MIL_26, EXCUSAS, FAKE_SIGNERS, FUERA, GOOD, GUESTS, IMPOSTOR_NO, JOBS, LENTO, LEO, MEMBERS, PABLO, PHASES, RULES, STICKERS, STRANGERS, TIMBRE, TOCAR_PABLO, VISITAS, VISITA_CHAT, VUELVE, miembro } from './porteroDatos'
 import { NOCHE_DE_PAZ } from './sound'
 import './portero.css'
 
@@ -95,9 +95,9 @@ function visitaCase(r, e, t0, mal) {
   else if (mal) e.falla(c, r, t0)
   return c
 }
-function fileCase(r, m, flawP) {
+function fileCase(r, m, flawP, otra) {
   const c = { kind: 'out', tag: 'member', person: m, face: m.look, hi: r.pick(EXCUSAS), docs: {}, bad: [], why: '' }
-  const okAudio = r.next() < 0.45
+  const okAudio = r.next() < 0.45 || otra // si ya ha salido su mensaje, ahora es un audio
   const x = { name: m.name, look: m.look, msg: okAudio ? { type: 'audio', d: r.pick([r.int(5, 170), r.int(150, 180)]), t: r.pick(AUDIO_CORTO) } : { type: 'text', t: m.msg }, biz: true, conc: r.pick(BIZUM_SI) }
   c.docs.file = x
   if (r.next() < flawP) {
@@ -118,16 +118,33 @@ function normalCase(r, de, t0) {
   return c
 }
 
+// Un mazo: reparte a todos una vez y, cuando se acaba, se vuelve a barajar. El último tercio en salir no vuelve enseguida.
+function mazo(r, cartas) {
+  let m = cartas, k = 0, vuelta = 0
+  const q = Math.ceil(cartas.length / 3)
+  return () => {
+    if (k === m.length) {
+      const a = r.shuffle(m.slice(0, -q))
+      if (a[0] === m[0]) a.push(a.shift()) // ni empieza por el mismo
+      m = [...a.slice(0, q), ...r.shuffle([...a.slice(q), ...m.slice(-q)])]; k = 0; vuelta++
+    }
+    return [m[k++], vuelta]
+  }
+}
+const COLA = 90 // gente preparada por turno: más de la que da tiempo a atender, para que nadie vuelva con los mismos papeles
+
 function buildPhase(seed, ph, t0) {
-  const r = makeRng(seed * 7 + ph * 1013 + 5)
-  const out = [], mem = r.shuffle(MEMBERS), guests = r.shuffle(GUESTS), strangers = r.shuffle(STRANGERS)
-  let gi = 0, si = 0, mi = 0
-  const otro = (a, k) => a[k % a.length]
-  const extrano = (inv) => strangerCase(r, otro(strangers, ph * 5 + si++), t0, inv)
-  const deCasa = (flaws) => memberCase(r, otro(mem, mi++), t0, r.next() < 0.45 ? flaws : null)
+  const r = makeRng(seed * 7 + ph * 1013 + 5), r2 = makeRng(seed * 7 + ph * 1013 + 90001) // r2 solo baraja de nuevo: el principio de cada turno no cambia
+  const out = [], mem = mazo(r2, r.shuffle(MEMBERS)), guests = mazo(r2, r.shuffle(GUESTS)), forasteros = r.shuffle(STRANGERS), strangers = mazo(r2, [...forasteros.slice(ph * 5), ...forasteros.slice(0, ph * 5)])
+  const extrano = (inv) => strangerCase(r, strangers()[0], t0, inv)
+  const deCasa = (flaws) => {
+    const [m, vuelta] = mem(), c = memberCase(r, m, t0, r.next() < 0.45 ? flaws : null)
+    if (vuelta) c.hi = r2.pick(VUELVE) // ya había pasado por aquí
+    return c
+  }
   if (ph === 0) {
-    for (let i = 0; i < 24; i++) {
-      if (i === 0) out.push(memberCase(r, otro(mem, mi++), t0, null))
+    for (let i = 0; i < COLA; i++) {
+      if (i === 0) out.push(memberCase(r, mem()[0], t0, null))
       else if (i === 4) out.push(strangerCase(r, DOS_MIL_26, t0, false))
       else if (i > 2 && r.next() < 0.22) out.push(extrano(false))
       else out.push(deCasa(['name', 'exp', 'photo', 'photo']))
@@ -138,12 +155,12 @@ function buildPhase(seed, ph, t0) {
   const sitio = {}
   for (const e of VISITAS) if (e.turno === ph) sitio[e.sitio] = visitaCase(r, e, t0, r.next() < 0.5)
   if (ph === 1) sitio[2] = leoCase() // Leo llega a todo el mundo, el 3º del turno 2
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < COLA; i++) {
     if (sitio[i]) { out.push(sitio[i]); continue }
-    if (ph === 2 && (i < 11 ? i % 2 === 0 : r.next() < 0.5)) { out.push(fileCase(r, otro(mem, mi++), 0.5)); continue }
+    if (ph === 2 && (i < 11 ? i % 2 === 0 : r.next() < 0.5)) { const [m, vuelta] = mem(); out.push(fileCase(r, m, 0.5, vuelta > 0)); continue }
     const k = r.next()
     if (i === 0 || k < 0.42) out.push(deCasa(['name', 'exp', 'photo', 'job', 'job']))
-    else if (k < 0.76) out.push(guestCase(r, otro(guests, gi++), t0, 0.5))
+    else if (k < 0.76) out.push(guestCase(r, guests()[0], t0, 0.5))
     else out.push(extrano(r.next() < 0.6))
   }
   return out
@@ -355,7 +372,7 @@ function RuleBook({ ph, onClose }) {
 const NAME_COL = ['#d0263d', '#1f8a4c', '#2f6fe8', '#b8860b', '#9b5de5', '#e8590c', '#0b7a75', '#c2255c']
 const nameCol = (n) => NAME_COL[[...n].reduce((a, ch) => a + ch.charCodeAt(0), 0) % NAME_COL.length]
 function buildChat(log, acc, max = 19) {
-  const bloques = [], fuera = []
+  const bloques = [], fuera = [], dicho = new Set()
   log.forEach(({ c, allow, ok }, i) => {
     const P = c.person, name = P.apodo || P.name, b = []
     const say = (who, t, extra = {}) => b.push({ who: who.name, look: who.look, t, ...extra }), sys = (t) => b.push({ sys: t })
@@ -385,7 +402,8 @@ function buildChat(log, acc, max = 19) {
       } else if (allow) { pri = 0; say(P, X.msg.type === 'text' ? X.msg.t : '👍') }
       else { pri = ok ? 2 : 3; sys(`Pablo eliminó a ${P.name}`); if (!ok) say(PABLO, `Perdón, ${P.name}… ha sido el portero 🙈`) }
     }
-    bloques.push({ i, pri, b })
+    const clave = b.map((m) => `${m.who}${m.t}${m.sys}`).join()
+    if (!dicho.has(clave)) { dicho.add(clave); bloques.push({ i, pri, b }) } // quien ha entrado dos veces no dice lo mismo dos veces
   })
   // primero lo importante, luego algo de vida normal; siempre en orden de llegada y sin cortar una conversación por la mitad
   let quedan = max
