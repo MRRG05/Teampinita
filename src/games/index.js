@@ -37,6 +37,7 @@ const Paula = game(() => import('./Paula'))
 const Racha = game(() => import('./Racha'))
 const Jamon = game(() => import('./Jamon'))
 const Laberinto = game(() => import('./Laberinto'))
+const Mario = game(() => import('./Mario'))
 
 export const GAMES = {
   cabalgata: { name: 'La cabalgata de Reyes', icon: '👑', C: Cabalgata, unit: 'pts', partes: ['👑 Melchor', '👵 Gaspar y la señora', '☂️ El paraguas gigante', '🎉 Baltasar', '🏁 Los últimos segundos'], how: 'El juego de Alvarito y Carmen: recoge con el paraguas del revés los caramelos que tiran los tres Reyes y esquiva el carbón. 2:30 min.' },
@@ -64,6 +65,7 @@ export const GAMES = {
   paula: { name: 'Miss Paula', icon: '👩‍🏫', C: Paula, unit: 'pts', how: 'El juego de Paula en 3 fases (3:45 min): pilla las trastadas de sus alumnos sin tocar a los que se portan bien, contesta sus dudas de inglés y haz caso a la pizarra, sirve a los guiris en un chiringuito de Torre del Mar y ayuda a Mario a atrapar los antojos de Paula.' },
   racha: { name: 'Que no se rompa la racha', icon: '🔥', C: Racha, unit: 'pts', partes: ['📱 El móvil de Miguel', '🍍 Activa Team Piñita', '👀 ¿Quién se apunta?', '🏃‍♀️ La carrera de la llama', '😮‍💨 El Bajón', '🌧️ Lluvia de dopamina', '🎬 El final'], how: 'El juego de la racha de Miguel y Claudia, en cuatro partes que se juegan distinto: reparte vídeos y tuits con el dedo, toca a quien esté escribiendo en Team Piñita, corre y salta un año entero con la llama y rebota vídeos con una manta contra El Bajón. Unos 3:30 min.' },
   jamon: { name: 'Loncha a loncha', icon: '🍖', C: Jamon, unit: 'pts', partes: ['🔪 El primer plato', '🦴 Cerca del hueso', '🍽️ El jamonero cojo'], how: 'Corta jamón siguiendo la línea con el cuchillo: cuanto más cerca, más fina sale la loncha. Luego arrastra cada una a su hueco del plato. Rodea el hueso y dale un manotazo a quien venga a picar. 3 partes, 3 min.' },
+  mario: { name: 'Cosas de Mario', icon: '🪖', C: Mario, unit: 'pts', partes: ['📓 Cae el cuaderno', '✍️ La muletilla definitiva', '📜 La herencia y la Regla de Oro', '🍺 El Santuario', '🎉 La inauguración', '📻 La radio', '🥷 La infiltración', '🔫 El asalto: el almacén', '🏭 El asalto: la cadena de montaje', '❄️ El asalto: el patio', '🚁 El asalto: el helicóptero', '🪖 El tanque del becario', '🚩 Izar la bandera', '👶 El saludo a Leo'], how: 'El juego de Mario en 3 partes (unos 14 min): junta en orden los trozos de sus muletillas, contrata al personal de su pub (recuerda la Regla de Oro) y, el 1 de enero, cuélate en la base del becario sin que te vean y recupera los churros a tiros de polvorón, en primera persona y moviéndote por donde quieras, hasta dar con su tanque. Si ves un Tinotaki, tócalo.' },
 }
 
 // Juegos cedidos por los alumnos de Miguel (se cargan en un iframe desde /alumnos)
