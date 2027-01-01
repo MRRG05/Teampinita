@@ -46,7 +46,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); if (!gl
  vec3 l = mix(uSuelo, uCielo, N.y * 0.5 + 0.5) + uSolC * to;
  vec3 o = base * l;
  float fr = 1.0 - max(dot(N, V), 0.0), lado = smoothstep(-0.25, 0.75, dot(N, uRimD)); o += (uRim * (base * 0.8 + 0.1) * smoothstep(0.52, 0.72, fr) * lado + uRim2 * (base * 0.7 + 0.07) * smoothstep(0.58, 0.7, fr) * smoothstep(0.0, 0.7, dot(N, uRimD2))) * uRimK * rimK;
- if (uLinK.z > 0.001) { vec3 d = vW - uLinP; float di = length(d); d /= di; float c = dot(d, uLinD), co = smoothstep(uLinK.y, uLinK.x, c); float a = uLinK.z / (1.0 + di * di * 0.0045), f = max(dot(N, -d), 0.0); o += (base * 0.94 + 0.035) * uLinC * co * a * (0.3 + 0.35 * smoothstep(0.02, 0.1, f) + 0.5 * smoothstep(0.42, 0.52, f)); }
+ if (uLinK.z > 0.001) { vec3 d = vW - uLinP; float di = length(d); d /= di; float c = dot(d, uLinD), co = smoothstep(uLinK.y, uLinK.x, c); float a = uLinK.z / (1.0 + di * di * 0.0045), f = max(dot(N, -d), 0.0); o += (base * 0.94 + 0.012) * uLinC * co * a * (0.3 + 0.35 * smoothstep(0.02, 0.1, f) + 0.5 * smoothstep(0.42, 0.52, f)); }
  if (lustre > 0.0) { vec3 H = normalize(uSol + V); float s = pow(max(dot(N, H), 0.0), 60.0); o += (vec3(1.0, 0.72, 0.76) * smoothstep(0.5, 0.62, s) + base * 1.6 * smoothstep(0.08, 0.16, s)) * lustre; }
  o = mix(o, base, clamp(e, 0.0, 1.0)) + brilla; ${extra}
  float ni = smoothstep(uNieD.x, uNieD.y, distance(vW, cameraPosition)) * uNieD.z; o = mix(o, uNieC, ni * (1.0 - 0.45 * clamp(e, 0.0, 1.0))); o += uFlash * vec3(0.75, 0.8, 1.0) * (0.35 + 0.65 * max(nl, 0.0)) * (base * 0.7 + 0.1) ; o = mix(o, vec3(1.25, 1.1, 1.05), clamp(uBlanco + vL, 0.0, 0.94));

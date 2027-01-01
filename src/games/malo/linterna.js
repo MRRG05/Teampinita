@@ -96,7 +96,7 @@ export function linterna(K) {
   }
   function final(a, dt) { // vuelve la luz… y estaba delante
     S.luz = clamp(S.luz + dt * 0.8, 0, 1); if (a > 0.5) { mezcla(S.luz); for (const l of P.luces) l.off = 0 } S.enc = a < 1 ? 1 : 0
-    if (!S.cara && a > 1.5) { S.cara = 1; F.R.visible = true; const d = 1.05; F.R.position.set(-Math.sin(S.yaw) * d, -0.55, -Math.cos(S.yaw) * d); F.R.rotation.y = S.yaw; F.pose('quieto', 30); F.planta(); F.ojos({ a: 0.02 }); dedo = null; S.vy = 0; son.toca('acorde', { v: 0.9 }); K.musica(null) }
+    if (!S.cara && a > 1.5) { S.cara = 1; F.R.visible = true; const d = 1.2; F.R.position.set(-Math.sin(S.yaw) * d, -0.58, -Math.cos(S.yaw) * d); F.R.rotation.y = S.yaw; F.pose('quieto', 30); F.planta(); F.ojos({ a: 0.02 }); dedo = null; S.vy = 0; son.toca('acorde', { v: 0.9 }); K.musica(null) }
     if (S.cara) { S.pit = lerp(S.pit, 0.12, 0.2); const q = a - 1.5; if (q > 0.5) F.ojos({ a: clamp((q - 0.5) * 3, 0.02, 1.6), ang: -0.4, w: 1.1 }); if (q > 0.55 && !S.ch) { S.ch = 1; son.toca('susto', { v: 0.8 }); K.tiembla(4) } if (q > 1.9) ph.done = true }
   }
   return ph

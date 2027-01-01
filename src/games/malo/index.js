@@ -10,7 +10,7 @@ import { bajaCaja, creaVoz } from '../marioVoz'
 import { MAS } from './sonido'
 import { DICE } from './guion'
 import { LUZ } from './tinta'
-import { NOMBRE, sueltaGente } from './gente'
+import { NOMBRE, PANDA, sueltaGente } from './gente'
 import { entrada } from './entrada'
 import { linterna } from './linterna'
 import { duelo } from './duelo'
@@ -54,6 +54,7 @@ export function arranca({ gl, cv, seed, desde = 0, tope, onHud, onLetrero, onPar
 
   // ---------- quién habla: el retrato y su cartel ----------
   const RET = {}; function retrato(q, x, y, r, ring, mood) {
+    if (q === 'todos') { const l = ['mabel', 'antonio', 'pablo']; l.forEach((w, i) => K.caras.face(ctx, w, x + (i - 1) * r * 0.62, y + (i % 2 ? r * 0.25 : -r * 0.25), r * 0.66, { mood: 'shout', ring, at: Math.round(22 * k) })); return }
     if (q !== 'malo' && q !== 'becario' && q !== 'cara') { if (q === 'pina') { const c = (RET.pina ||= (() => { const i = new Image(); i.src = pinaUri(); return i })()); ctx.fillStyle = '#5a2c8a'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); if (c.complete && c.naturalWidth) ctx.drawImage(c, x - r * 0.72, y - r * 0.95, r * 1.44, (r * 1.44 * c.naturalHeight) / c.naturalWidth) } else K.caras.face(ctx, q, x, y, r, { mood, ring, at: Math.round(22 * k) }); return }
     ctx.fillStyle = q === 'becario' ? '#123a2a' : '#08030c'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill()
     if (q === 'becario') { ctx.save(); ctx.beginPath(); ctx.arc(x, y, r - 1, 0, TAU); ctx.clip(); drawBecario(ctx, x, y + r * 1.55, r * 0.033, real, 'risa'); ctx.restore() } else { const h = 0.75 + 0.25 * Math.sin(real * 9) * (K.habla > 0 ? 1 : 0); for (const d of [-1, 1]) { ctx.save(); ctx.translate(x + d * r * 0.34, y - r * 0.02); ctx.rotate(d * -0.3); ctx.fillStyle = '#ff2a1e'; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.27, r * 0.11 * h, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffd9a0'; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.14, r * 0.05 * h, 0, 0, TAU); ctx.fill(); ctx.restore() } }
@@ -61,8 +62,8 @@ export function arranca({ gl, cv, seed, desde = 0, tope, onHud, onLetrero, onPar
   }
   function cartel() {
     if (!sub) return; const a = real - sub.at; if (a < 0) return; if (a > sub.d) { sub = null; return }
-    const z = 15.5 * k, r = 21 * k, w = Math.min(W - 20, 430), x = (W - w) / 2, q = sub.q, c = COLOR[q] || '#ff9a4a', nom = q === 'malo' && K.sabe ? 'Embolioman' : NOMBRE[q] || q; ctx.font = `700 ${z}px system-ui, sans-serif`; if (!sub.l) { sub.l = ['']; for (const p of sub.t.split(' ')) { const u = sub.l.at(-1), n = u ? u + ' ' + p : p; if (ctx.measureText(n).width > w - r * 2 - 34 * k && u) sub.l.push(p); else sub.l[sub.l.length - 1] = n } }
-    const h = Math.max(r * 2 + 12 * k, sub.l.length * z * 1.25 + 20 * k), y = sub.arr ? top + 20 * k : H - h - (ph?.bajo ?? 12) * k, op = clamp(Math.min(a * 9, (sub.d - a) * 6), 0, 1); ctx.save(); ctx.globalAlpha = op; ctx.translate(0, (1 - op) * 8)
+    const z = 15.5 * k, r = 21 * k, w = Math.min(W - 20, 430), x = (W - w) / 2, q = sub.q, c = COLOR[q] || '#ff9a4a', nom = q === 'malo' && K.sabe ? 'Embolioman' : q === 'todos' ? 'Todos' : NOMBRE[q] || q; ctx.font = `700 ${z}px system-ui, sans-serif`; if (!sub.l) { sub.l = ['']; for (const p of sub.t.split(' ')) { const u = sub.l.at(-1), n = u ? u + ' ' + p : p; if (ctx.measureText(n).width > w - r * 2 - 34 * k && u) sub.l.push(p); else sub.l[sub.l.length - 1] = n } }
+    const h = Math.max(r * 2 + 12 * k, sub.l.length * z * 1.25 + 20 * k), y = sub.arr ? top + 58 * k : H - h - (ph?.bajo ?? 12) * k, op = clamp(Math.min(a * 9, (sub.d - a) * 6), 0, 1); ctx.save(); ctx.globalAlpha = op; ctx.translate(0, (1 - op) * 8)
     K.caja(x, y, w, h, 13 * k, 'rgba(10,8,24,.86)', c, 2); retrato(q, x + 10 * k + r, y + h / 2, r, c, 'shout'); ctx.font = `900 ${12 * k}px Lilita, system-ui`; const nw = ctx.measureText(nom).width + 16 * k; K.caja(x + r * 2 + 18 * k, y - 10 * k, nw, 19 * k, 7 * k, c); ctx.fillStyle = '#12061e'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(nom, x + r * 2 + 18 * k + nw / 2, y)
     let n = Math.floor(a * 42); ctx.font = `700 ${z}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; sub.l.forEach((l, i) => { const s = l.slice(0, Math.max(0, n)); n -= l.length; ctx.fillText(s, x + r * 2 + 20 * k, y + h / 2 + (i - (sub.l.length - 1) / 2) * z * 1.25 + 2 * k) }); ctx.restore()
   }
@@ -90,7 +91,7 @@ export function arranca({ gl, cv, seed, desde = 0, tope, onHud, onLetrero, onPar
   }
   function pinta(dtr) {
     if (!ph) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); return } const c = ph.cam, x = c.position.x, y = c.position.y, rz = c.rotation.z, s = tiembla * 0.045 * (ph.escala || 1); if (tiembla > 0.02) { c.position.x += (Math.random() - 0.5) * s; c.position.y += (Math.random() - 0.5) * s; c.rotation.z += (Math.random() - 0.5) * tiembla * 0.012 }
-    R.render(ph.esc, c); c.position.x = x; c.position.y = y; c.rotation.z = rz
+    if (ph.render) ph.render(R, c); else R.render(ph.esc, c); c.position.x = x; c.position.y = y; c.rotation.z = rz
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); if (rojo > 0.02) { const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, H * 0.72); g.addColorStop(0, 'rgba(160,0,20,0)'); g.addColorStop(1, `rgba(190,0,24,${Math.min(0.85, rojo)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
     try { ph.draw?.(ctx, T(), dtr) } catch (e) { console.warn(e) }
     const v = ctx.createLinearGradient(0, 0, 0, top + 16); v.addColorStop(0, 'rgba(8,4,20,.6)'); v.addColorStop(1, 'rgba(8,4,20,0)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, top + 16)
@@ -101,7 +102,7 @@ export function arranca({ gl, cv, seed, desde = 0, tope, onHud, onLetrero, onPar
   const loop = () => { if (muerto) return; const n = performance.now(), dtr = Math.min(0.05, (n - ant) / 1000); ant = n; if (!document.hidden) { paso(dtr); pinta(dtr); if (dtr < 0.049) { lentos += dtr; if (++nl >= 70) { if (lentos / nl > 0.0235 && pr > 0.9) { pr = Math.max(0.9, pr - 0.25); R.setPixelRatio(pr); R.setSize(W, H, false) } lentos = nl = 0 } } } raf = requestAnimationFrame(loop) }
   const perdido = (e) => e.preventDefault(); gl.addEventListener('webglcontextlost', perdido)
   const prueba = new URLSearchParams(location.search).has('bot'); if (prueba) window.__ml = { K, G, get ph() { return ph }, get t() { return T() }, paso(s, d = 1 / 30) { for (let i = 0; i < s / d; i++) paso(d) }, pinta: () => pinta(0.016), para: () => { cancelAnimationFrame(raf) }, sigue: () => { ant = performance.now(); raf = requestAnimationFrame(loop) } } // solo para las pruebas automáticas
-  pasa(); raf = requestAnimationFrame(loop)
+  K.caras.preload(PANDA, ['shout', 'happy']); pasa(); raf = requestAnimationFrame(loop)
   return { fin() { muerto = true; cancelAnimationFrame(raf); try { ph?.fin?.() } catch {} if (ph) limpia(ph.esc); voz.fin(); vozP.fin(); son.fin(); for (const [a, f] of OY) cv.removeEventListener(a, f); window.removeEventListener('keydown', tecla); window.removeEventListener('keyup', tecla); gl.removeEventListener('webglcontextlost', perdido); sueltaGente(); R.dispose(); delete window.__ml } }
 }
 import { pinaSVG } from '../jefeArt'

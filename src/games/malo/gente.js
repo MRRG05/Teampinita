@@ -2,6 +2,7 @@
 import { Mesh, PlaneGeometry, CanvasTexture, SRGBColorSpace } from 'three'
 import { headSrc, maneSrc, shirtOf } from '../paulaArt'
 import { pinaSVG } from '../jefeArt'
+import { drawBecario } from '../cuartelArt'
 import { junta, LUZ, prim, tinta } from './tinta'
 
 const TAU = Math.PI * 2, PIEL = '#f6cfac'
@@ -55,6 +56,8 @@ export function recorte(k, postura = 'pie', cara = 'idle', z = 3) {
   const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const gt = t.getContext('2d'); gt.scale(z, z); gt.translate(OX, OY); pinta(gt); const sil = (col) => { const s = document.createElement('canvas'); s.width = c.width; s.height = c.height; const h = s.getContext('2d'); h.drawImage(t, 0, 0); h.globalCompositeOperation = 'source-in'; h.fillStyle = col; h.fillRect(0, 0, s.width, s.height); return s }, neg = sil('#120a1c'), bla = sil('#fffaf0')
   g.setTransform(1, 0, 0, 1, 0, 0); for (const [s, r] of [[neg, 3.1], [bla, 2.1]]) for (let i = 0; i < 20; i++) { const a = (i / 20) * TAU; g.drawImage(s, Math.cos(a) * r * z, Math.sin(a) * r * z) } g.drawImage(t, 0, 0); done.set(id, c); return c
 }
+// El becario, también recortado
+export function becario(mood = 'risa', { alto = 1.2, calzon } = {}) { const id = `becario|${mood}|${!!calzon}`; let t = tex.get(id); if (!t) { const z = 2.6, c = document.createElement('canvas'), m = document.createElement('canvas'); c.width = m.width = 130 * z; c.height = m.height = 130 * z; const g = m.getContext('2d'); g.scale(z, z); drawBecario(g, 55, 124, 1.15, 0.4, mood, { calzon }); const s = (col) => { const q = document.createElement('canvas'); q.width = c.width; q.height = c.height; const h = q.getContext('2d'); h.drawImage(m, 0, 0); h.globalCompositeOperation = 'source-in'; h.fillStyle = col; h.fillRect(0, 0, q.width, q.height); return q }, h = c.getContext('2d'); for (const [q, r] of [[s('#120a1c'), 3], [s('#fffaf0'), 2]]) for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU; h.drawImage(q, Math.cos(a) * r * z, Math.sin(a) * r * z) } h.drawImage(m, 0, 0); t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; tex.set(id, t) } const g = new PlaneGeometry(1.3, 1.3); g.translate(0.1, 0.61, 0); const o = new Mesh(junta(prim(g, '#ffffff')), tinta({ mapa: t, corte: 0.5, doble: true })); o.scale.setScalar(alto); return o }
 // El recortable, en el mundo: mide «alto» metros y mira a la cámara (gira solo en vertical) salvo que se pida fijo
 const geo = (() => { let g = null; return () => { if (!g) { const p = new PlaneGeometry(BW / 100, BH / 100); p.translate(0, BH / 200 - (BH - OY) / 100, 0); g = junta(prim(p, '#ffffff')) } return g } })()
 const tex = new Map()
