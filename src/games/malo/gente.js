@@ -59,8 +59,8 @@ export function recorte(k, postura = 'pie', cara = 'idle', z = 3) {
 const geo = (() => { let g = null; return () => { if (!g) { const p = new PlaneGeometry(BW / 100, BH / 100); p.translate(0, BH / 200 - (BH - OY) / 100, 0); g = junta(prim(p, '#ffffff')) } return g } })()
 const tex = new Map()
 export function munecoTex(k, po, ca, z) { const id = `${k}|${po}|${ca}|${z}`; if (tex.has(id)) return tex.get(id); const c = recorte(k, po, ca, z); if (!c) return null; const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; tex.set(id, t); return t }
-export function persona(k, po = 'pie', ca = 'idle', { alto = 1.5, fijo, z = 3, luz = 0 } = {}) {
-  const t = munecoTex(k, po, ca, z), m = new Mesh(geo(), tinta({ mapa: t, corte: 0.5, doble: true, f: `e = ${luz.toFixed(2)};` })); m.scale.setScalar(alto / 0.9); m.k = k
+export function persona(k, po = 'pie', ca = 'idle', { alto = 1.5, fijo, z = 3, luz = 0, mate = 1 } = {}) {
+  const t = munecoTex(k, po, ca, z), m = new Mesh(geo(), tinta({ mapa: t, corte: 0.5, doble: true, f: `e = ${luz.toFixed(2)}; base *= ${mate.toFixed(2)};` })); m.scale.setScalar(alto / 0.9); m.k = k
   m.cara = (p2, c2 = 'idle') => { const n = munecoTex(k, p2, c2, z); if (n) m.material.uniforms.map.value = n }
   if (!fijo) m.onBeforeRender = (r, e, cam) => { const ry = Math.atan2(cam.position.x - m.matrixWorld.elements[12], cam.position.z - m.matrixWorld.elements[14]); m.rotation.y = ry; m.updateMatrixWorld() }
   return m

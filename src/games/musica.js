@@ -84,6 +84,7 @@ const TRACKS = {
     mel: 'E5:2 E5:2 F5:2 G5:2 G5:2 F5:2 E5:2 D5:2 C5:2 C5:2 D5:2 E5:2 E5:3 D5 D5:4 E5:2 E5:2 F5:2 G5:2 G5:2 F5:2 E5:2 D5:2 C5:2 C5:2 D5:2 E5:2 D5:3 C5 C5:4',
     chords: 'C|G|C|G|C|G|C|G C' },
 }
+export const anotaMusica = (o) => Object.assign(TRACKS, o) // piezas que trae un juego en su propio archivo
 const DRUMS = { // k bombo suave · s escobilla · h cascabel · un carácter por paso del compás
   lofi: 'k-s-kks-', bossa: 'k-hkh-kh', marcha: 'k-s-khsh', salto: 'khshkhsh', suave: 'h---h---', vals: 'k---h---h---', vals2: 'k-h-h-', nieve: 'k--h--s--h--',
   galope: 'khshkhsh', guerra: 'k-skk-sk', puntillas: 'k--h--s-', valquiria: 'k--hs-k--hs-k-khss',
@@ -127,6 +128,7 @@ const VOICE = {
   marimba: (A, m, t, d, v) => { const f = hz(m); osc(A, f, t, 0.42, 'sine', v * 1.35, { a: 0.004, echo: 1 }); osc(A, f * 4, t, 0.07, 'sine', v * 0.25, { a: 0.002 }) },
   flauta: (A, m, t, d, v) => { const f = hz(m); osc(A, f, t, d * 1.02 + 0.08, 'triangle', v * 0.85, { a: 0.045, echo: 1 }); osc(A, f * 2.003, t, d * 0.8, 'sine', v * 0.14, { a: 0.05 }) },
   metal: (A, m, t, d, v) => { const f = hz(m), l = Math.max(0.16, d * 0.95); osc(A, f, t, l, 'sawtooth', v * 0.42, { a: 0.012, echo: 1 }); osc(A, f * 1.006, t, l, 'sawtooth', v * 0.3, { a: 0.012 }); osc(A, f / 2, t, l, 'square', v * 0.2, { a: 0.012 }) },
+  organo: (A, m, t, d, v) => { const f = hz(m), l = Math.max(0.2, d); for (const [k, g] of [[0.5, 0.4], [1, 0.55], [2, 0.34], [3, 0.16], [4, 0.14]]) osc(A, f * k, t, l, 'sine', v * g, { a: 0.02, echo: k === 1 }); osc(A, f * 1.004, t, l, 'triangle', v * 0.3, { a: 0.02 }) },
   chip: (A, m, t, d, v) => { osc(A, hz(m), t, Math.min(0.24, d), 'square', v * 0.36, { a: 0.004, echo: 1 }) },
 }
 function hit(A, k, t, v) {
