@@ -6,7 +6,7 @@ const veces = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
 export const boletos = (x) => (x.what === 'dorado' ? 'un rasca dorado' : x.what === 'traga' ? veces(x.n, 'tirada', 'tiradas') : veces(x.n, 'rasca', 'rascas'))
 export const PORQUE = { juego: 'por jugar a los juegos del día', trivial: 'por tus aciertos en el trivial', marca: 'por batir tu marca en el Salón', racha: 'por tu racha de días jugando', podio: 'por quedar en el podio', rescate: 'porque te has quedado a dos velas' }
 export const GANAR = [
-  { k: 'juego', icon: '🎮', da: '1 rasca y 5 tiradas', por: 'por cada juego del día que juegues', va: (e) => (e.dejuegos ? `Hoy llevas ${e.juegos} de ${e.dejuegos}` : null) },
+  { k: 'juego', icon: '🎮', da: Date.now() < Date.parse('2026-12-31T22:00:00+01:00') ? '1 rasca y 5 tiradas' : '50 piñitas, 1 rasca y 5 tiradas', por: 'por cada juego del día que juegues', va: (e) => (e.dejuegos ? `Hoy llevas ${e.juegos} de ${e.dejuegos}` : null) },
   { k: 'marca', icon: '🕹️', da: '1 rasca', por: 'cada vez que batas tu marca en un juego del Salón', va: (e) => `Hoy llevas ${e.marcas} de 3` },
   { k: 'trivial', icon: '🧠', da: '1 rasca', por: 'por cada acierto en el trivial, cuando salen los resultados' },
   { k: 'racha', icon: '🔥', da: '10 tiradas y un rasca dorado', por: 'si juegas todos los juegos 3 días seguidos, y el dorado a los 5', va: (e) => `Llevas ${veces(e.racha, 'día', 'días')}` },
@@ -33,14 +33,17 @@ export const fmtCuota = (n) => `x${String(n).replace('.', ',')}`
 export const ANYO_DESDE = Date.parse('2026-12-30T22:00:00+01:00'), ANYO_HASTA = Date.parse('2027-01-06T22:00:00+01:00')
 export const ANYO = { 'gorro-diadema': 'gorro', 'gorro-cava': 'gorro', 'gorro-reloj': 'gorro', 'ropa-uvas': 'ropa', 'ropa-campanadas': 'ropa', 'ropa-discoteca': 'ropa', 'trono-fuegos': 'trono', 'marco-uvas': 'marco', 'marco-anyo': 'marco', 'marco-fuegos': 'marco', 't-gimnasio': 'titulo', 't-tercera': 'titulo', 't-veintiseis': 'titulo', 't-mismacara': 'titulo', 't-churros': 'titulo', 't-anazo': 'titulo', 'muro-cava': 'muro', 'muro-fuegos': 'muro', 'baraja-nochevieja': 'baraja', 'moneda-anyo': 'moneda' }
 export const ANYO_GRUPOS = [['Para tu muñeco', ['gorro', 'ropa', 'trono']], ['Marcos', ['marco']], ['Títulos', ['titulo']], ['Mensajes del muro', ['muro']], ['Para jugar', ['baraja', 'moneda']]]
+// Las cinco barajas del 31-dic: en la tienda desde esta hora
+export const BARAJAS_DESDE = Date.parse('2026-12-31T22:00:00+01:00')
+const BARAJAS_NUEVAS = ['baraja-pixel', 'baraja-espanola', 'baraja-negra', 'baraja-feria', 'baraja-leyenda', 'baraja-superpina', 'baraja-bandolero', 'baraja-equipo']
 let ensayoAnyo = false
 export const abreAnyo = () => { ensayoAnyo = true } // en los ensayos se ve a cualquier hora
-export const enVenta = (id) => !(ANYO[id] || id === 'corchazo') || ensayoAnyo || (Date.now() >= ANYO_DESDE && Date.now() < ANYO_HASTA)
+export const enVenta = (id) => ensayoAnyo || (BARAJAS_NUEVAS.includes(id) ? Date.now() >= BARAJAS_DESDE : !(ANYO[id] || id === 'corchazo') || (Date.now() >= ANYO_DESDE && Date.now() < ANYO_HASTA))
 
 export const TIENDA = {
   anyo: { name: '2027', icon: '🎆', items: { 'gorro-diadema': 'Diadema de 2027', 'gorro-cava': 'Botella descorchada', 'gorro-reloj': 'Reloj de las campanadas', 'ropa-uvas': 'Racimo de uvas', 'ropa-campanadas': 'Capa de las campanadas', 'ropa-discoteca': 'Bola de discoteca', 'trono-fuegos': 'Medianoche en Sevilla', 'marco-uvas': 'Las doce uvas', 'marco-anyo': 'Globos de 2027', 'marco-fuegos': 'Fuegos artificiales', 't-gimnasio': 'Me apunto al gimnasio', 't-tercera': 'Cayó en la tercera uva', 't-veintiseis': 'Sigue en 2026', 't-mismacara': 'Año nuevo, misma cara', 't-churros': 'Del cotillón al churro', 't-anazo': 'Se viene añazo', 'muro-cava': 'Burbujas de cava', 'muro-fuegos': 'Cielo de fuegos', 'baraja-nochevieja': 'Nochevieja 2027', 'moneda-anyo': 'Moneda de 2027' } },
   lujo: { name: 'Lujo', icon: '💎', items: { ventisca: 'Marco de ventisca', tapete: 'Tapete de póker propio', magnate: 'Magnate de la piñita', 'marco-aurora': 'Marco de aurora boreal', 't-mito': 'Leyenda de Team Piñita', alfombra: 'Alfombra roja', diamantes: 'Corona de diamantes', trono: 'Trono de oro', 'trono-fuegos': 'Medianoche en Sevilla', 'marco-dragon': 'Marco del dragón de oro' } },
-  baraja: { name: 'Barajas', icon: '🃏', items: { 'baraja-elegante': 'Royal elegante', 'baraja-retro': 'Retro Casino', 'baraja-neon': 'Neón Casino', 'baraja-fiesta': 'Piñita Fiesta', 'baraja-lujosa': 'Royal lujosa', 'baraja-barroca': 'Royal barroca', 'baraja-nochevieja': 'Nochevieja 2027' } },
+  baraja: { name: 'Barajas', icon: '🃏', items: { 'baraja-elegante': 'Royal elegante', 'baraja-retro': 'Retro Casino', 'baraja-neon': 'Neón Casino', 'baraja-fiesta': 'Piñita Fiesta', 'baraja-lujosa': 'Royal lujosa', 'baraja-barroca': 'Royal barroca', 'baraja-nochevieja': 'Nochevieja 2027', 'baraja-pixel': 'Píxel', 'baraja-espanola': 'Española', 'baraja-negra': 'Royal negra', 'baraja-feria': 'Feria de Sevilla', 'baraja-leyenda': 'Leyenda Piña', 'baraja-superpina': 'Súper Piña', 'baraja-bandolero': 'Bandolero', 'baraja-equipo': 'Team Piñita' } },
   piezas: { name: 'Piezas', icon: '♟️', items: { 'piezas-navidad': 'De Navidad', 'piezas-neon': 'Tubos de neón', 'piezas-careto': 'Con tu careto', 'piezas-oro': 'Oro y obsidiana' } },
   tablero: { name: 'Tableros', icon: '🏁', items: { 'tablero-verde': 'De torneo', 'tablero-hielo': 'Pista de hielo', 'tablero-caramelo': 'Bastón de caramelo', 'tablero-neon': 'Discoteca', 'tablero-marmol': 'Mármol y oro' } },
   gorro: { name: 'Gorros', icon: '🎩', items: { santa: 'Papá Noel', reno: 'Rodolfo', cotillon: 'Cotillón', elfo: 'Elfo currante', gafas: 'Me da igual', cordobes: 'Señorito', pina: 'Piña entera', corona: 'Corona', 'gorro-diadema': 'Diadema de 2027', 'gorro-cava': 'Botella descorchada', 'gorro-reloj': 'Reloj de las campanadas' } },
@@ -54,7 +57,7 @@ export const TIENDA = {
 }
 // Lo de lujo va junto en su sección, pero cada cosa se lleva puesta en su sitio
 export const LUJO = { ventisca: 'marco', tapete: 'tapete', magnate: 'titulo', alfombra: 'entrada', diamantes: 'gorro', trono: 'trono', 'trono-fuegos': 'trono', 'marco-aurora': 'marco', 't-mito': 'titulo', 'marco-dragon': 'marco' }
-export const LUCE = { ventisca: 'En tu cara, en toda la app', tapete: 'Lo ves siempre, y toda la mesa cuando repartes tú', magnate: 'Título negro y oro junto a tu nombre', 'marco-aurora': 'Se mueve alrededor de tu cara, en toda la app', 't-mito': 'Título de aurora junto a tu nombre', 'marco-dragon': 'Un dragón enroscado en tu cara, en toda la app', alfombra: 'Te anuncian al sentarte al póker y tu placa va de rojo y oro', diamantes: 'Brilla en tu cara, en toda la app', trono: 'Detrás de ti en el podio, los duelos y tu perfil', 'trono-fuegos': 'Fuegos y la Giralda detrás de ti en el podio, los duelos y tu perfil', 'gorro-cava': 'Se descorcha sola', 'gorro-reloj': 'La bola baja y da las doce', 'gorro-diadema': 'Con muelles', 'marco-uvas': 'Una por campanada', 'marco-fuegos': 'Estallan alrededor de tu cara', 'baraja-nochevieja': 'La uva, la copa y el reloj', 'moneda-anyo': 'Para rascar', 'ropa-campanadas': 'Con broches de reloj', 'ropa-discoteca': 'Brilla sola' }
+export const LUCE = { ventisca: 'En tu cara, en toda la app', tapete: 'Lo ves siempre, y toda la mesa cuando repartes tú', magnate: 'Título negro y oro junto a tu nombre', 'marco-aurora': 'Se mueve alrededor de tu cara, en toda la app', 't-mito': 'Título de aurora junto a tu nombre', 'marco-dragon': 'Un dragón enroscado en tu cara, en toda la app', alfombra: 'Te anuncian al sentarte al póker y tu placa va de rojo y oro', diamantes: 'Brilla en tu cara, en toda la app', trono: 'Detrás de ti en el podio, los duelos y tu perfil', 'trono-fuegos': 'Fuegos y la Giralda detrás de ti en el podio, los duelos y tu perfil', 'gorro-cava': 'Se descorcha sola', 'gorro-reloj': 'La bola baja y da las doce', 'gorro-diadema': 'Con muelles', 'marco-uvas': 'Una por campanada', 'marco-fuegos': 'Estallan alrededor de tu cara', 'baraja-nochevieja': 'La uva, la copa y el reloj', 'baraja-pixel': 'Doce videojuegos de siempre y, en los números, los de la app', 'baraja-espanola': 'Oros, copas, espadas y bastos, con sota, caballo y rey', 'baraja-negra': 'La de la casa, en negro y oro', 'baraja-feria': 'El guiri, la flamenca y el rey de la caseta', 'baraja-leyenda': 'La piña de héroe, su princesa y una gallina con muy mal genio', 'baraja-superpina': 'La piña fontanera, Don Pepino y el dragón del castillo', 'baraja-bandolero': 'Homenaje a los dibujos de Canal Sur, con Tragabuche, Rosita y Flaco', 'baraja-equipo': 'Los catorce, con lo que llevéis puesto, Don Piña y ???', 'moneda-anyo': 'Para rascar', 'ropa-campanadas': 'Con broches de reloj', 'ropa-discoteca': 'Brilla sola' }
 // Lo que no se vende: se gana (supabase/180_premios.sql). En la tienda solo le sale a quien ya lo tiene
 export const GANADO = ['marco-gala', 't-jurado']
 export const tituloDe = (k) => TIENDA.titulo.items[k] || (LUJO[k] === 'titulo' ? TIENDA.lujo.items[k] : undefined)
@@ -85,6 +88,9 @@ export const paga = (k) => (/^\d+$/.test(k) ? 36 : k[0] === 'd' ? 3 : 2)
 
 // Tragaperras: [símbolo, cuántas veces se cobra lo apostado con tres iguales, con dos, cuántas casillas ocupa en cada rodillo de 20]
 export const TRAGA = [['pina', 50, 5, 2], ['cara', 20, 3, 3], ['estrella', 12, 2, 4], ['regalo', 10, 2, 4], ['campana', 8, 1, 4], ['carbon', 0, 0, 3]]
+// Desde el 31-dic a las 22:00, dos estrellas y dos campanas pagan una vez más (201_ganar_mas.sql)
+export const GANAR_MAS = Date.parse('2026-12-31T22:00:00+01:00')
+export const tragaPremios = () => (Date.now() < GANAR_MAS ? TRAGA : TRAGA.map(([k, tres, dos, n]) => [k, tres, dos + (k === 'estrella' || k === 'campana'), n]))
 export const TIRADAS = 25 // al día; el tope de verdad lo pone tp_traga en la base de datos
 export const RODILLO = TRAGA.flatMap(([k, , , n]) => Array(n).fill(k))
 // Con la ronda bonus encendida: tres BONUS abren la ronda y dos devuelven lo puesto (mismas cuentas que play_tragaperras)
@@ -92,7 +98,7 @@ export const RODILLO_B = [['pina', 2], ['cara', 2], ['estrella', 3], ['regalo', 
 export const GRATIS = 6
 // La misma cuenta que tp_traga_paga en la base de datos: { veces, k: el símbolo que paga, n: cuántos hay }
 export function premioTraga(r) {
-  const k = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : null, n = r.filter((x) => x === k).length, t = k === 'bonus' ? [k, 0, 1] : TRAGA.find((x) => x[0] === k)
+  const k = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : null, n = r.filter((x) => x === k).length, t = k === 'bonus' ? [k, 0, 1] : tragaPremios().find((x) => x[0] === k)
   return { veces: t ? t[n === 3 ? 1 : 2] : 0, k, n }
 }
 

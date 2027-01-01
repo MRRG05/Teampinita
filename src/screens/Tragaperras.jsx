@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from '../caras'
-import { GRATIS, RODILLO, RODILLO_B, TIRADAS, TRAGA, corto, marcar, premioTraga, quien } from '../casino'
+import { GRATIS, RODILLO, RODILLO_B, TIRADAS, corto, marcar, premioTraga, quien, tragaPremios } from '../casino'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
 import { Titulo } from '../games/portada'
@@ -139,7 +139,7 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
         <h3>Lo que paga por {stake}</h3>
         <table className="tg-tabla"><thead><tr><th /><th>Tres iguales</th><th>Dos iguales</th></tr></thead><tbody>
           {bonus && <tr><td><Simbolo k="bonus" p={me} /><span>Bonus</span></td><td><b className="tb-gratis">{GRATIS} tiradas gratis</b></td><td><Pin n={stake} /></td></tr>}
-          {TRAGA.map(([k, tres, dos]) => <tr key={k}><td><Simbolo k={k} p={me} /><span>{NOMBRE[k][0].toUpperCase() + NOMBRE[k].slice(1)}</span></td><td>{tres ? <Pin n={tres * stake} /> : 'Nada'}</td><td>{dos ? <Pin n={dos * stake} /> : 'Nada'}</td></tr>)}
+          {tragaPremios().map(([k, tres, dos]) => <tr key={k}><td><Simbolo k={k} p={me} /><span>{NOMBRE[k][0].toUpperCase() + NOMBRE[k].slice(1)}</span></td><td>{tres ? <Pin n={tres * stake} /> : 'Nada'}</td><td>{dos ? <Pin n={dos * stake} /> : 'Nada'}</td></tr>)}
         </tbody></table>
         <p className="hint">Cuenta la fila del centro y da igual el orden. Puedes tirar {TIRADAS} veces al día, y las tiradas extra que ganes no caducan.</p>
         {bonus && <p className="hint">En la ronda bonus todo paga el doble. El cofre se llena con {bonus.tope} tiradas, no se vacía de un día para otro y da entre 2 y 10 veces lo que apuestes de media.</p>}

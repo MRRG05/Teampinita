@@ -12,7 +12,10 @@ import './comodin.css'
 const pts = (n) => `${n} ${n === 1 ? 'punto' : 'puntos'}`
 const titulo = (j) => j.title || gameFor(j.key, j.slot)?.name || 'Juego'
 
-// Pantalla del comodín: uno gratis y otro comprado, para jugar lo que no se jugó o, con todo jugado, mejorar un juego
+const ORDEN = ['', 'primero', 'segundo', 'tercero', 'cuarto'], CUANTOS = ['', 'un comodín', 'dos comodines', 'tres comodines', 'cuatro comodines']
+const enumera = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : `${l[0]}`)
+
+// Pantalla del comodín: uno gratis y los demás comprados, para jugar lo que no se jugó o mejorar un juego
 export default function Comodin({ A, reloadCasino, onClose, goSalon }) {
   const [x, setX] = useState(() => A.visto?.('get_comodin') || null)
   const [err, setErr] = useState('')
@@ -41,6 +44,7 @@ export default function Comodin({ A, reloadCasino, onClose, goSalon }) {
   const mio = (j) => x.mios.find((c) => c.day === j.day && c.slot === j.slot)
   const libres = x.juegos.filter((j) => !mio(j)), faltan = libres.filter((j) => !j.jugado)
   const lista = x.precio == null ? [] : libres.slice().sort((a, b) => a.puntos - b.puntos) // primero, los que no se jugaron y donde más se puede ganar
+  const precios = x.precios || (x.caro == null ? [0] : [0, x.caro]), total = precios.length
   const llega = x.precio === 0 || x.saldo >= x.precio
 
   async function juega(j) {
@@ -86,14 +90,14 @@ export default function Comodin({ A, reloadCasino, onClose, goSalon }) {
       <div className="co-hero">
         <h2>Comodín</h2>
         <p>{x.precio == null ? 'Ya no te quedan más.' : faltan.length ? 'Recupera un juego que no jugaste o mejora tu puntuación en otro.' : 'Repite un juego de otro día para mejorar tu puntuación.'}</p>
-        <div className={`co-cartas ${x.caro == null ? 'una' : ''}`}>
-          {(x.caro == null ? [1] : [1, 2]).map((n) => {
-            const c = x.mios.find((m) => m.n === n), j = c && x.juegos.find((g) => g.day === c.day && g.slot === c.slot), toca = x.usados + 1 === n
+        <div className={`co-cartas ${total === 1 ? 'una' : total > 2 ? 'muchas' : ''}`}>
+          {precios.map((precio, i) => {
+            const n = i + 1, c = x.mios.find((m) => m.n === n), j = c && x.juegos.find((g) => g.day === c.day && g.slot === c.slot), toca = x.usados + 1 === n
             return (
               <div key={n} className={`co-carta ${c ? 'usada' : toca ? 'toca' : 'luego'}`}>
                 <img src={COMODIN} alt="" />
                 {c ? <><b>{c.mejor?.pts ? `+${c.mejor.pts}` : c.quedan ? 'A medias' : '+0'}</b><small>{j ? titulo(j) : 'Gastado'}</small>{c.mejor?.pts > 0 && <small>{c.sumado >= c.mejor.pts ? 'Ya está en el ranking' : 'Se suma en la gala'}</small>}</>
-                  : n === 1 ? <><b>Gratis</b><small>Para todos</small></> : <><b><Pin n={x.caro} /></b><small>{toca ? `Tienes ${num(x.saldo)}` : 'Al gastar el gratis'}</small></>}
+                  : n === 1 ? <><b>Gratis</b><small>Para todos</small></> : <><b><Pin n={precio} /></b><small>{toca ? `Tienes ${num(x.saldo)}` : n === 2 ? 'Al gastar el gratis' : `Al gastar el ${ORDEN[n - 1]}`}</small></>}
               </div>
             )
           })}
@@ -121,14 +125,15 @@ export default function Comodin({ A, reloadCasino, onClose, goSalon }) {
         <div className="panel">
           <h3>Elige un juego</h3>
           {lista.length > 0 && <p className="co-nota">Tienes un solo intento. Puedes practicar antes todo lo que quieras en el <button className="co-link" onClick={goSalon}>Salón</button>.</p>}
-          {!llega && <p className="co-aviso">Te faltan <Pin n={x.precio - x.saldo} /> para el segundo comodín.</p>}
+          {!llega && <p className="co-aviso">Te faltan <Pin n={x.precio - x.saldo} /> para el siguiente comodín.</p>}
           {lista.length ? <div className="co-lista">{lista.map(fila)}</div> : <p className="hint">Todavía no hay ningún juego que rehacer.</p>}
         </div>
       ) : null}
 
       <div className="panel rules">
         <h3>¿Cómo funciona?</h3>
-        <p>Cada uno tiene un comodín gratis en toda la liga{x.caro == null ? '' : x.caro ? ` y puede comprar otro por ${num(x.caro)} piñitas` : ' y otro más después'}. Vale para un juego de un día que ya haya pasado por la gala, con un solo intento.</p>
+        <p>Cada uno puede usar {CUANTOS[total]} en toda la liga. {total > 1 ? `El primero es gratis y ${total > 2 ? `los demás cuestan ${enumera(precios.slice(1).map(num))}` : `el segundo cuesta ${num(precios[1])}`} piñitas.` : 'Es gratis.'}</p>
+        <p>{total > 1 ? 'Cada comodín vale para un juego distinto' : 'Vale para un juego'} de un día que ya haya pasado por la gala, con un solo intento.</p>
         <p>Te llevas los puntos del puesto que habrías sacado aquel día con tu marca nueva. Si ya lo habías jugado, se suma solo la diferencia: de 7 puntos a 17 son 10 más. Si sale peor, no pierdes nada.</p>
         <p>A los demás no se les quita ni un punto ni un puesto de aquel día.</p>
         <p>Los puntos se suman en la gala de esa noche. Se puede usar hasta el {new Date(x.hasta).toLocaleString('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' })} a las {new Date(x.hasta).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })}.</p>
