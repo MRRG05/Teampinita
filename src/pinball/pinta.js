@@ -2,6 +2,7 @@
 import { ALTO, ARCO, AMIGOS, BARCO, BOVEDA, CARRILES, CASETA, CIFRAS, DIANAS, FAROLES, GOLPES, GOMAS, GRITO, H, JEFE, LETRAS, MARTILLO, MOLINO, NORIA, OLE, PAREDES, R, RAILES, TOPES, TORRE, W } from './mesa.js'
 import { CASETA_SVG, FERIA, FONDO, GIRALDA, MAQUINA, MARTILLO_SVG, RODILLOS, VENTANAS } from './arte.js'
 import { MALO, PINITA, simboloSrc } from '../tiendaArt'
+import { TIPOS, pintada } from './bolas.js'
 import { BICHO } from './dmdLetras.js'
 
 const TAU = Math.PI * 2, LETRA = "'Lilita', system-ui, sans-serif"
@@ -25,7 +26,7 @@ export class Pintor {
     this.caras = caras.map((x) => ({ idle: foto(x.idle), happy: foto(x.happy || x.idle) }))
     this.im = { fondo: foto(FONDO), torre: foto(GIRALDA), maquina: foto(MAQUINA), feria: foto(FERIA), caseta: foto(CASETA_SVG), martillo: foto(MARTILLO_SVG), malo: foto(MALO), pinita: foto(PINITA) }
     for (const k of new Set(Object.values(ICONO).filter(Boolean))) this.im[k] = foto(simboloSrc(k))
-    this.memo = {}; this.brillos = {}
+    this.memo = {}; this.brillos = {}; this.tipo = TIPOS[0]
     this.limpia()
   }
   limpia() {
@@ -310,9 +311,10 @@ export class Pintor {
   bola(b, dt) {
     const g = this.g; let l = this.colas.get(b.id); if (!l) this.colas.set(b.id, (l = []))
     l.push([b.x, b.y]); if (l.length > 9) l.shift(); if (this.colas.size > 12) this.colas.delete(this.colas.keys().next().value)
-    if (Math.hypot(b.x - l[0][0], b.y - l[0][1]) > 40 && Math.hypot(b.x - l[0][0], b.y - l[0][1]) < 260) l.forEach(([x, y], i) => { g.globalAlpha = (i / l.length) * 0.22; g.fillStyle = '#cfe4ff'; g.beginPath(); g.arc(x, y, R * (0.4 + (0.6 * i) / l.length), 0, TAU); g.fill() })
+    if (Math.hypot(b.x - l[0][0], b.y - l[0][1]) > 40 && Math.hypot(b.x - l[0][0], b.y - l[0][1]) < 260) l.forEach(([x, y], i) => { g.globalAlpha = (i / l.length) * 0.4; g.fillStyle = this.tipo.luz; g.beginPath(); g.arc(x, y, R * (0.4 + (0.6 * i) / l.length), 0, TAU); g.fill() })
     g.globalAlpha = 1
-    this.pon(this.hecho('bola', 22, 22, (h) => { const c = h.createRadialGradient(8, 7, 0.5, 11, 11, R + 1); c.addColorStop(0, '#fff'); c.addColorStop(0.25, '#e8eef8'); c.addColorStop(0.6, '#8d9bb8'); c.addColorStop(0.85, '#38425f'); c.addColorStop(1, '#7f8fb5'); h.fillStyle = c; h.beginPath(); h.arc(11, 11, R, 0, TAU); h.fill(); h.strokeStyle = 'rgba(255,190,90,.55)'; h.lineWidth = 1.4; h.beginPath(); h.arc(11, 11, R - 2, 0.5, 2.3); h.stroke(); h.fillStyle = '#fff'; h.beginPath(); h.ellipse(8, 7.4, 2.6, 1.8, -0.6, 0, TAU); h.fill() }), b.x, b.y)
+    const r = R * 1.24; g.globalAlpha = 0.34; g.fillStyle = this.tipo.luz; g.beginPath(); g.arc(b.x, b.y, r + 4, 0, TAU); g.fill(); g.globalAlpha = 1
+    g.drawImage(pintada(this.tipo.k), b.x - r, b.y - r, r * 2, r * 2); g.strokeStyle = 'rgba(8,6,20,.75)'; g.lineWidth = 1.3; g.beginPath(); g.arc(b.x, b.y, r - 0.3, 0, TAU); g.stroke()
   }
   pala(p) {
     const L = p.l, s = this.hecho(`pala${L}`, 96, 44, (h) => {

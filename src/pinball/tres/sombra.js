@@ -1,5 +1,5 @@
 // Cómo se pinta cada cosa de la mesa: un solo juego de luces para todo, hecho a medida para que vaya ligero en el móvil.
-import { AdditiveBlending, DoubleSide, ShaderMaterial, Vector3, Vector4 } from 'three'
+import { AdditiveBlending, Color, DoubleSide, ShaderMaterial, Vector3, Vector4 } from 'three'
 
 export const LUCES = 8
 // Lo que comparten todos: el reloj, el cielo que se refleja, la luz general y ocho luces que se encienden y apagan con la partida
@@ -59,14 +59,26 @@ void main() {
   gl_FragColor = vec4(c, 1.); ${SALE} }`,
 })
 
-// La bola: cromo. Lo que mira hacia abajo refleja el dibujo del suelo de verdad
+// La bola: cromo, que por debajo refleja el dibujo del suelo de verdad, o pintada con uno de los dibujos de ../bolas.js
 export const bolaMat = (a, b) => new ShaderMaterial({
-  uniforms: { ...comun, mapaA: { value: a }, mapaB: { value: b }, alto: { value: 0 }, arriba: { value: 0 }, calor: { value: new Vector3() } },
-  vertexShader: `varying vec3 vN, vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: `varying vec3 vN, vP; uniform sampler2D mapaA, mapaB; uniform float alto, arriba; uniform vec3 calor; ${BASE}
-uniform vec4 cajaA, cajaB;
+  transparent: true, // tapa del todo, pero así se pinta después de los resplandores y no le quitan el color
+  uniforms: { ...comun, mapaA: { value: a }, mapaB: { value: b }, alto: { value: 0 }, arriba: { value: 0 }, calor: { value: new Vector3() }, tA: { value: new Color('#fff') }, tB: { value: new Color('#fff') }, dib: { value: -1 }, propia: { value: 0 } },
+  vertexShader: `varying vec3 vN, vP, vL; void main() { vL = position; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vN, vP, vL; uniform sampler2D mapaA, mapaB; uniform float alto, arriba, dib, propia; uniform vec3 calor, tA, tB; ${BASE}
+float pinta(vec3 q) {
+  if (dib < .5) return 0.;
+  if (dib < 1.5) return 1. - smoothstep(.07, .13, abs(q.z - 2.4 * q.x * q.y));
+  if (dib < 2.5) { vec3 a = abs(q); return smoothstep(.925, .945, max(dot(a, vec3(0., .5257, .8507)), max(dot(a, vec3(.5257, .8507, 0.)), dot(a, vec3(.8507, 0., .5257))))); }
+  vec2 g = vec2(atan(q.z, q.x) * 1.27324, q.y * 2.8), e = abs(fract(vec2(g.x + g.y, g.x - g.y)) - .5); return smoothstep(.42, .48, max(e.x, e.y));
+}
 void main() {
   vec3 n = normalize(vN), v = normalize(cameraPosition - vP), r = reflect(-v, n), c; float cerca = max(0., -n.y);
+  if (dib > -.5) { // pintada: con luz propia, para que no se pierda ni con la mesa a oscuras, y un cerco oscuro que la separa del suelo
+    vec3 a = mix(tA, tB, pinta(normalize(vL))); float nv = max(dot(n, v), 0.), f = pow(1. - nv, 4.);
+    c = a * (propia * (.62 + .5 * n.y) + (1. - propia) * (difusa(n) * .8 + lucesEn(vP, n) * .5)) * mix(.3, 1., smoothstep(.08, .46, nv));
+    c += alCielo(r, 2.5) * tono * (.05 + .35 * f) + calor * .6 + vec3(1.6) * pow(max(dot(n, normalize(vec3(-.28, 1., .42))), 0.), 60.);
+    gl_FragColor = vec4(c, 1.); ${SALE} return;
+  }
   vec3 arr = alCielo(r, 1.) * 1.3 * tono;
   if (r.y < .02) {
     float t = (vP.y - alto) / max(.02, -r.y); vec2 q = vP.xz + r.xz * t, u; vec3 s;

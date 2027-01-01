@@ -2,12 +2,14 @@
 // Medidas de la mesa: (x, y) de mesa.js son (X = x - 210, Z = y). La Feria está ALZA por encima de Triana.
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DynamicDrawUsage, EquirectangularReflectionMapping, GreaterDepth, Group, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, PerspectiveCamera, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, Scene, ShapeUtils, SphereGeometry, Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderTarget, WebGLRenderer } from 'three'
 import { ALTO, AMIGOS, BARCO, BOVEDA, CARRILES, CASETA, CIFRAS, COCHES, DIANAS, FAROLES, GOLPES, GOMAS, GRITO, H, JEFE, LETRAS, MARTILLO, MOLINO, NORIA, OLE, PAREDES, R, RAILES, TOPES, TORRE, TRAGA } from '../mesa.js'
+import { TIPOS } from '../bolas.js'
 import { MALO, PINITA, simboloSrc } from '../../tiendaArt'
 import { BOMBILLAS, FER, PARED_PORTADA, PORTADA, SUELO_FERIA, SUELO_TRIANA, TRI, pintaCielo } from './arte3d.js'
 import { Obra, X0, arco } from './geo.js'
 import { ACERO, ORO, R_NORIA, TIRA, barco, cabina, campana, carrete, caseta, coche, dibuja, disco, giralda, guia, letra, malo, martillo, moneda, pala, pieNoria, ruedaNoria, tragaperras } from './piezas.js'
 import { LUCES, bolaMat, brilloMat, bulto, comun, luzMat, sueloMat } from './sombra.js'
 
+const GORDA = 1.24 // la bola se pinta algo más grande de lo que es en las reglas, para que se vea bien en el móvil
 const TAU = Math.PI * 2, LETRA = "'Lilita', system-ui, sans-serif", PI = Math.PI
 export const ALZA = 64, MURO = 19
 const foto = (src) => { const i = new Image(); i.src = src; return i }
@@ -137,7 +139,7 @@ export const hayWebGL = () => { try { const c = document.createElement('canvas')
 
 export class Pintor3D {
   constructor(canvas, caras, quieto = false) {
-    this.c = canvas; this.quieto = quieto; this.srcs = caras; this.calidad = 2
+    this.c = canvas; this.quieto = quieto; this.srcs = caras; this.calidad = 2; this.tipo = TIPOS[0]
     this.limpia()
   }
   limpia() {
@@ -188,7 +190,7 @@ export class Pintor3D {
     this.guia = pon(guia(), B, 1); this.guia.layers.set(0); this.guia.visible = false
     this.mon = inst(moneda(r), 40, 1); this.pap = inst(new Obra().de('#ffffff', { rug: 0.6, luz: 0.5 }).cara([-2.4, -1.6, 0], [2.4, -1.6, 0], [2.4, 1.6, 0], [-2.4, 1.6, 0], [0, 0, 1]).geometria(), 140, 2); this.pap.instanceColor = new InstancedBufferAttribute(new Float32Array(420), 3); this.mon.count = this.pap.count = 0
     // bolas: la de cromo, su silueta cuando algo la tapa y su sombra
-    const ge = new SphereGeometry(R + 0.9, 28, 20), cajas = {}; this.bolaM = Array.from({ length: 4 }, () => { const b = new Mesh(ge, bolaMat(mT, mF)), s = new Mesh(ge, new MeshBasicMaterial({ color: '#dfe9ff', transparent: true, opacity: 0.3, depthFunc: GreaterDepth, depthWrite: false })); b.layers.enable(1); b.layers.enable(2); s.renderOrder = 8; b.visible = s.visible = false; esc.add(b, s); return { b, s } }); void cajas
+    const ge = new SphereGeometry(R + 0.9, 28, 20), cajas = {}; this.bolaM = Array.from({ length: 4 }, () => { const b = new Mesh(ge, bolaMat(mT, mF)), s = new Mesh(ge, new MeshBasicMaterial({ color: '#dfe9ff', transparent: true, opacity: 0.45, depthFunc: GreaterDepth, depthWrite: false })); b.renderOrder = 10; b.scale.setScalar(GORDA); s.scale.setScalar(GORDA); b.layers.enable(1); b.layers.enable(2); s.renderOrder = 8; b.visible = s.visible = false; esc.add(b, s); return { b, s } }); void cajas
     // luces del tablero
     const L = (this.L = []), q = new PlaneGeometry(1, 1).rotateX(-PI / 2), luz = (id, x, y, w, h, t, color, a = 0) => { L.push({ id, x, y, w, h, t, color, a: 0, giro: a }); return L.length - 1 }
     CARRILES.forEach((c, i) => luz(`cifra${i}`, c.x, c.y + 31, 21, 21, r[`l${CIFRAS[i]}`], '#ffe27a')); OLE.forEach((c, i) => luz(`ole${i}`, c.x, c.y, 21, 21, r[`l${GRITO[i]}`], '#ffe27a')); LETRAS.forEach((l, i) => luz(`letra${i}`, l.x, l.y + 21, 17, 17, r[`l${l.l}`], '#ffcf3a'))
@@ -248,12 +250,12 @@ export class Pintor3D {
   }
   camara(m, dt) {
     this.asoma = Math.max(0, this.asoma - dt); this.enfoca(m)
-    const ancha = this.cam.aspect > 0.9, a = this.piso ? this.encuadre(ancha ? 30 : 110, ALZA, ancha ? 50 : 62, 210, ancha ? 700 : 560) : this.encuadre(778, 0, ancha ? 54 : 58, 212, ancha ? 800 : 640)
-    const libres = m.bolas.filter((b) => !b.muelle), b = libres.length === 1 ? libres[0] : null
+    const ancha = this.cam.aspect > 0.9, a = this.piso ? this.encuadre(ancha ? 14 : 44, ALZA, ancha ? 50 : 60, 184, ancha ? 606 : 560) : this.encuadre(758, 0, ancha ? 54 : 58, 180, ancha ? 700 : 640)
+    const libres = m.bolas.filter((b) => !b.muelle), b = libres.length === 1 ? libres[0] : m.bolas.length === 1 ? m.bolas[0] : null
     let { p, t } = a, rapido = 5
     if (this.libre) { p = new Vector3(...this.libre.p); t = new Vector3(...this.libre.t) } else if (b && !this.quieto) {
       // la cámara acompaña un poco a la bola y se acerca a la noria y a la tragaperras mientras la bola no se puede tocar
-      const x = (b.x - X0) * 0.07; p = p.clone(); t = t.clone(); p.x += x; t.x += x * 1.3
+      const x = (b.x - X0) * 0.13, z = this.piso ? Math.max(-34, Math.min(0, (b.y + 250) * 0.14)) : Math.max(ancha ? -58 : -44, Math.min(0, (b.y - 400) * 0.18)); p = p.clone(); t = t.clone(); p.x += x; t.x += x * 1.2; p.z += z; t.z += z
       const cerca = b.noria ? [NORIA.x - X0, ALZA + 58, NORIA.y, 400, 0.5] : b.hoyo != null && b.gira && b.hoyo > 0.75 ? [TRAGA.x - X0, MURO + 34, 280, 330, 0.72] : null
       if (cerca) { const o = new Vector3(cerca[0], cerca[1], cerca[2]), d = p.clone().sub(t).normalize(), e = cerca[4], q = o.clone().addScaledVector(d, cerca[3] / Math.min(1, this.cam.aspect * 1.25)); p.lerp(q, e); t.lerp(o, e); rapido = 4 }
     }
@@ -326,6 +328,10 @@ export class Pintor3D {
     else if (q === 'falta') { dest(0.9, '#ff2a2a'); this.empuja(260, 120) }
   }
 
+  viste(o) { // la bola que ha elegido quien juega
+    if (o.k === this.tipo.k) return
+    const q = this.tipo, u = o.b.material.uniforms; o.k = q.k; u.tA.value.set(q.a); u.tB.value.set(q.b); u.dib.value = q.d; u.propia.value = q.propia; o.s.material.color.set(q.luz)
+  }
   // Por dónde va cada bola en el aire
   situa(b, m, dt) {
     let s = this.bolas.get(b.id); if (!s) this.bolas.set(b.id, (s = { h: suelo(b.x, b.y) + R, vh: 0, mez: 0, est: 'm', rot: new Quaternion(), ras: [], x: b.x - X0, z: b.y }))
@@ -422,10 +428,10 @@ export class Pintor3D {
     const vivas = new Set(m.bolas.map((b) => b.id)); for (const k of this.bolas.keys()) if (!vivas.has(k)) this.bolas.delete(k)
     this.bolaM.forEach((o) => (o.b.visible = o.s.visible = false))
     m.bolas.slice(0, 4).forEach((b, i) => {
-      const s = this.situa(b, m, dt), o = this.bolaM[i], v = Math.hypot(b.vx || 0, b.vy || 0), ar = s.h > ALZA * 0.9 + R; o.b.visible = o.s.visible = s.ve; if (!s.ve) return
-      o.b.position.set(s.x, s.h, s.z); o.b.quaternion.copy(s.rot); o.s.position.copy(o.b.position); const u = o.b.material.uniforms; u.alto.value = s.piso; u.arriba.value = b.y < 10 ? 1 : 0; u.calor.value.set(0, 0, 0); if (m.salva > 0 && !b.muelle) u.calor.value.set(0.02, 0.16 + 0.1 * late(8), 0.1)
-      const al = Math.max(0, s.h - R - s.piso); sombra(s.x + 3 + al * 0.42, s.piso, s.z + 3 + al * 0.38, 28 + al * 0.25, 26 + al * 0.25, 0.95 / (1 + al * 0.03)); this.brillo(s.x + X0, s.h, s.z, 21, '#cfe2ff', 0.16); void ar
-      if (v > 260 || b.via === 'petardo') s.ras.forEach((p, j) => j > 1 && this.brillo(p[0], p[1], p[2], (R + 2) * (1 - j / 11), b.via === 'petardo' && b.rail != null ? '#ffb04a' : m.por > 1 ? '#ffd98a' : '#9fc8ff', (b.rail != null ? 0.55 : 0.3) * (1 - j / 9) * Math.min(1, v / 900 + 0.25)))
+      const s = this.situa(b, m, dt), o = this.bolaM[i], lz = this.tipo.luz, v = Math.hypot(b.vx || 0, b.vy || 0), ar = s.h > ALZA * 0.9 + R; o.b.visible = o.s.visible = s.ve; if (!s.ve) return
+      o.b.position.set(s.x, s.h + (GORDA - 1) * R, s.z); o.b.quaternion.copy(s.rot); this.viste(o); o.s.position.copy(o.b.position); const u = o.b.material.uniforms; u.alto.value = s.piso; u.arriba.value = b.y < 10 ? 1 : 0; u.calor.value.set(0, 0, 0); if (m.salva > 0 && !b.muelle) u.calor.value.set(0.02, 0.16 + 0.1 * late(8), 0.1)
+      const al = Math.max(0, s.h - R - s.piso); sombra(s.x + 3 + al * 0.42, s.piso, s.z + 3 + al * 0.38, 35 + al * 0.25, 32 + al * 0.25, 1 / (1 + al * 0.03)); this.brillo(s.x + X0, s.h, s.z, 31, lz, 0.3); void ar
+      if (v > 200 || b.via === 'petardo') s.ras.forEach((p, j) => j > 1 && this.brillo(p[0], p[1], p[2], (R + 4) * (1 - j / 12), b.via === 'petardo' && b.rail != null ? '#ffb04a' : lz, (b.rail != null ? 0.6 : 0.42) * (1 - j / 10) * Math.min(1, v / 800 + 0.3)))
       if (b.via === 'petardo' && b.rail != null) { this.foco(b.x, s.h, b.y, 120, '#ff9a3c', 2); if (!this.quieto && this.chispas.length < 220) this.chispas.push({ x: b.x, h: s.h, y: b.y + 6, vx: (Math.random() - 0.5) * 90, vh: 30 + Math.random() * 60, vy: 120, t: 0, d: 0.5, c: ['#ff9a3c', '#ffd45a', '#fff'][Math.floor(Math.random() * 3)], r: 3.4, g: 300 }) }
     }); this.sombras.geometry.instanceCount = si; this.So.needsUpdate = this.Sc.needsUpdate = true
 

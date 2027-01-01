@@ -7,6 +7,7 @@ import { crupierSrc } from '../crupier'
 import { MuteBtn } from '../games/portada'
 import { musica } from '../games/musica'
 import { sfx } from '../games/sfx'
+import { TIPOS, dibujoDe, guarda, lee } from '../pinball/bolas'
 import { MANOS, robot } from '../pinball/bot'
 import { Dmd } from '../pinball/dmd'
 import { AMIGOS, BOLAS, GOLPES, MISIONES, Mesa } from '../pinball/mesa'
@@ -29,6 +30,16 @@ const NOTA = 'tp_pinaball', VISTAS = 'tp_pb2'
 const nota = { lee: () => { try { return JSON.parse(localStorage.getItem(NOTA)) } catch { return null } }, pon: (x) => { try { if (x) localStorage.setItem(NOTA, JSON.stringify(x)); else localStorage.removeItem(NOTA) } catch { /* sin almacenamiento */ } } }
 const jugadas = (suma) => { try { const n = +(localStorage.getItem(VISTAS) || 0); if (suma) localStorage.setItem(VISTAS, n + 1); return n } catch { return 0 } }
 const dibujos = (gente) => ({ caras: gente.map((p) => ({ idle: faceSrc(p.name) || crupierSrc(), happy: faceSrc(p.name, 'happy') })), don: (k) => crupierSrc(k), simbolo: simboloSrc, malo: MALO, moneda: PINITA, nombres: gente.map((p) => corto(p.name)), quieto: sinPrisas() })
+
+// Qué bola se usa. Se cambia antes de jugar o en la pausa, y cada móvil se acuerda de la suya
+function EligeBola({ taller }) {
+  const [k, setK] = useState(() => taller?.bola.k || lee())
+  return (
+    <div className="pb-bolas" role="group" aria-label="Elige tu bola">
+      {TIPOS.map((t) => <button key={t.k} className={t.k === k ? 'on' : ''} aria-pressed={t.k === k} onClick={() => { sfx.tap(); guarda(t.k); setK(t.k); taller?.cambiaBola(t.k) }}><img src={dibujoDe(t.k)} alt="" draggable="false" />{t.n}</button>)}
+    </div>
+  )
+}
 
 // La máquina a pantalla completa. Juega sola con las reglas de mesa.js y avisa al acabar
 function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
@@ -61,7 +72,7 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
     const retrato = () => { try { taller.p.pinta(m, 0); const c = document.createElement('canvas'), v = taller.cv; c.width = 240; c.height = Math.round((240 * v.height) / v.width); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7) } catch { return null } } // la mesa como ha quedado, para el fondo del final
     M.acaba = acaba
     cola.forEach(([q, x]) => avisa(q, x))
-    const medidas = (en3d) => { const w = caja.current.clientWidth, h = caja.current.clientHeight; return en3d ? [w, h, DPR(), ancha() ? w * 0.045 : 0] : [w, h, Math.min(2.5, DPR())] }
+    const medidas = (en3d) => { const w = caja.current.clientWidth, h = caja.current.clientHeight; return en3d ? [w, h, DPR(), ancha() ? w * 0.07 : 0] : [w, h, Math.min(2.5, DPR())] }
     const mide = () => { if (!dm.current) return; dmd.medida(dm.current.parentNode.clientWidth, DPR()); taller.mide() }, ro = new ResizeObserver(mide); ro.observe(caja.current); ro.observe(dm.current.parentNode)
     const marca = () => { // a quién se va pasando, cuándo se empieza a cobrar…
       visto = m.puntos; if (mio.current) mio.current.textContent = miles(visto); setDelante(otros.filter((r) => r.puntos > visto).length)
@@ -127,6 +138,7 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
         <div className="pb-ventana" role="dialog" aria-modal="true" aria-label={pausa === 'salir' ? '¿Lo dejas?' : 'En pausa'}><div className="cs-felt">
           <h2>{pausa === 'salir' ? '¿Lo dejas?' : 'En pausa'}</h2>
           <p>{pausa === 'salir' ? 'Se cobra lo que lleves hasta ahora y la partida se acaba.' : 'La bola te espera donde estaba.'}</p>
+          <p className="pb-cual">Tu bola</p><EligeBola taller={taller} />
           <button className="cs-go" onClick={() => { sfx.tap(); setPausa(null) }}>Seguir jugando</button>
           <button className="pb-otra" onClick={() => { sfx.tap(); M.acaba?.() }}>Acabar la partida</button>
         </div></div>
@@ -245,6 +257,7 @@ export default function Pinball({ A, me, d, reload, ve = null, trucos = null }) 
         <p className="cs-ask">Cuantos más puntos, más cobras</p>
         <ul className="pb-esc">{esc.map((e) => <li key={e.p} className={e.v === 1 ? 'si' : ''}><b>{e.n}</b>{e.p < 1e6 ? `${e.p / 1000} mil` : `${(e.p / 1e6).toLocaleString('es-ES')} mill.`}</li>)}</ul>
         <div className="cs-fichas">{FICHAS.map((n) => <button key={n} className={`fi f${n === 20 ? 25 : n} ${stake === n ? 'on' : ''}`} aria-pressed={stake === n} aria-label={`Apostar ${n}`} onClick={() => { sfx.tap(); setStake(n) }}>{n}</button>)}</div>
+        <p className="cs-ask pb-cual">Elige tu bola</p><EligeBola taller={taller} />
         <button className="cs-go" disabled={!!no} onClick={empieza}>{no || <>Jugar por {stake}<small>{BOLAS} bolas, todas las partidas que quieras</small></>}</button>
       </div>
       {x && (

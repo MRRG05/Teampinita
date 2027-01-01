@@ -13,6 +13,11 @@
 .pb-ayer { margin: 0 0 10px; font-size: 14px; font-weight: 600; opacity: .85; }
 .pb-como { margin: 0; padding-left: 20px; } .pb-como li { margin-bottom: 6px; }
 
+.pb-bolas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin: 0 0 14px; }
+.pb-bolas button { display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 7px 0 6px; border: 0; border-radius: 14px; background: rgba(0,0,0,.28); color: #d9f2e4; font: 700 clamp(11px, 3.1vw, 12.5px)/1.1 system-ui; } .pb-bolas img { width: 36px; height: 36px; display: block; filter: drop-shadow(0 3px 3px rgba(0,0,0,.45)); }
+.pb-bolas .on { background: #ffe27a; color: #4a2607; } .pb-bolas button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+.pb-cual, .pb-ventana .pb-cual { margin: 12px 0 7px; }
+
 .pb { position: fixed; inset: 0; z-index: 210; display: flex; flex-direction: column; align-items: center; background: #0a0410; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
 .pb * { -webkit-tap-highlight-color: transparent; }
 .pb-panel { position: relative; z-index: 2; flex: none; width: 100%; max-width: 560px; padding-top: env(safe-area-inset-top); background: #050208; box-shadow: 0 3px 0 #f2b52e, 0 10px 18px rgba(0,0,0,.45); }
