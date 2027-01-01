@@ -1,4 +1,4 @@
-// ???, en 3D. Con capucha: un hueco negro con dos brasas. Sin ella: una cabeza de sangre cuajada, con grietas que arden y una sonrisa que no le cabe.
+// ???, en 3D. Siempre con la capucha puesta: un hueco negro con dos brasas (Miguel, 1-ene: nunca se le ve la cara). Habla con los ojos.
 // Debajo sigue llevando las zapatillas de reno. Mide 2,8 m con la capucha puesta, mira hacia +z y tiene los pies en y = 0.
 import { AdditiveBlending, CatmullRomCurve3, ConeGeometry, Color, CylinderGeometry, Euler, Group, LatheGeometry, Matrix4, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3, Vector4 } from 'three'
 import { borde, junta, LUZ, malla, manto, prim, RUIDO, tinta } from './tinta'
@@ -105,7 +105,7 @@ export function creaMalo({ tinte = 1, garras = false } = {}) {
   const halo = new Mesh(new PlaneGeometry(1.9, 0.9), new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { ...cu, k: { value: 1 }, uT: LUZ.uT }, vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec4 uOj; uniform vec3 uMi; uniform float k, uT; varying vec2 v; void main(){ float y = v.y - 0.045 - uMi.z; float a = exp(-length(vec2(v.x - 0.118, y) / vec2(0.1, 0.055))) * uOj.x + exp(-length(vec2(v.x + 0.118, y) / vec2(0.1, 0.055))) * uOj.y; float f = exp(-abs(y) * 90.0) * exp(-v.x * v.x * 5.5) * 0.55 * max(uOj.x, uOj.y); float e = (a * 0.5 + f) * k * (0.92 + 0.08 * sin(uT * 3.0)); gl_FragColor = vec4(vec3(1.0, 0.07, 0.03) * e, 1.0); }' })); halo.position.set(0, 0, 0.37); halo.renderOrder = 4; cab.add(halo)
   const emb = new Group(), pis = malla(g.piston, met, bLisa), ast = malla(g.astas, lisa, bLisa), vid = new Mesh(new CylinderGeometry(0.137, 0.137, 0.6, 26, 1, true), new ShaderMaterial({ transparent: true, depthWrite: false, side: 2, uniforms: { ...LUZ }, vertexShader: 'varying vec3 n, w; void main(){ n = normalize(mat3(modelMatrix) * normal); vec4 q = modelMatrix * vec4(position, 1.0); w = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }', fragmentShader: 'varying vec3 n, w; void main(){ float f = 1.0 - abs(dot(normalize(n), normalize(cameraPosition - w))); gl_FragColor = vec4(vec3(0.6, 0.75, 1.0) * (0.35 + f), 0.12 + 0.55 * f * f); }' })); vid.rotation.x = Math.PI / 2; vid.position.z = 0.41; emb.add(malla(g.embolo, met, bLisa), pis, vid); emb.visible = ast.visible = false; T.add(emb); cab.add(ast)
   const mano = (b, k) => { if (b.k === k) return; if (b.manos[b.k]) b.manos[b.k].visible = false; b.k = k; if (!b.manos[k]) { const q = `${k}${b.l}${F.garras}`; b.manos[k] = malla((g.mano[q] ||= gMano(b.l, k, F.garras)), F.garras ? carne : lisa, bLisa); b.m.add(b.manos[k]) } b.manos[k].visible = true }
-  const S = { y: 0, l: 0, g: 0, c: 0, cg: 0, cl: 0, b1: [0, 0, 0, 0], b2: [0, 0, 0, 0] }, D = { ...POSES.quieto }; let va = 9
+  let oj = [1, 1], hb = 0, hs = 0; const S = { y: 0, l: 0, g: 0, c: 0, cg: 0, cl: 0, b1: [0, 0, 0, 0], b2: [0, 0, 0, 0] }, D = { ...POSES.quieto }; let va = 9
   const F = {
     R, T, cab, emb, pis, u, cu, halo, B, garras, pies, S, cap1, cap2, cue, car, cre, tun,
     pose(p, v = 9) { Object.assign(D, { y: 0, l: 0, g: 0, c: 0, cg: 0, cl: 0 }, typeof p === 'string' ? POSES[p] : p); va = v; mano(B[0], D.m1 || 'abre'); mano(B[1], D.m2 || 'abre') },
@@ -115,11 +115,12 @@ export function creaMalo({ tinte = 1, garras = false } = {}) {
     moda(n) { u.uModa.value = n; ast.visible = n === 2 }, // 0 la negra · 1 de lunares · 2 de reno
     cara(si = 1) { cu.uAsoma.value = si; u.uRota.value = si ? 1 : 0; cap1.borde.visible = !si; cre.visible = !!si }, // la capucha rota y la cara dentro
     conEmbolo(si) { emb.visible = si },
-    ojos({ a = 1, b = a, ang = -0.32, w = 1, red = 0 } = {}) { cu.uOj.value.set(a, b, ang, w); cu.uRed.value = red },
+    ojos({ a = 1, b = a, ang = -0.32, w = 1, red = 0 } = {}) { oj = [a, b]; cu.uOj.value.set(a, b, ang, w); cu.uRed.value = red }, // a y b: cuánto abre cada ojo · ang: el ceño · red: 1 = ojos redondos, de susto
+    habla(v) { hb = v }, // 0 callado, hasta 1: los ojos laten y cabecea con lo que dice
     boca(ab = 0.04, cur = 1, an = 1, lad = 0) { cu.uBo.value.set(ab, cur, an, lad) },
     paso(dt, t) {
       const q = 1 - Math.exp(-va * dt); for (const k in S) if (Array.isArray(S[k])) for (let i = 0; i < 4; i++) S[k][i] += (D[k][i] - S[k][i]) * q; else S[k] += ((D[k] || 0) - S[k]) * q
-      const re = Math.sin(t * 1.7) * 0.012; T.position.y = S.y; T.rotation.set(S.l, S.g, 0); T.scale.set(1 + re * 0.3, 1 + re, 1 + re * 0.5); cab.rotation.set(S.c + Math.sin(t * 1.1) * 0.02, S.cg, S.cl + Math.sin(t * 0.8) * 0.02); cab.position.y = 2.24 + re
+      const re = Math.sin(t * 1.7) * 0.012; T.position.y = S.y; T.rotation.set(S.l, S.g, 0); T.scale.set(1 + re * 0.3, 1 + re, 1 + re * 0.5); hs += (hb - hs) * (1 - Math.exp(-20 * dt)); cu.uOj.value.x = oj[0] * (1 + hs * 0.3); cu.uOj.value.y = oj[1] * (1 + hs * 0.3); cu.uHabla.value = hs; halo.material.uniforms.k.value = 1 + hs * 0.9; cab.rotation.set(S.c + Math.sin(t * 1.1) * 0.02 + hs * 0.07, S.cg, S.cl + Math.sin(t * 0.8) * 0.02); cab.position.y = 2.24 + re
       B.forEach((b, i) => { const a = i ? S.b2 : S.b1, l = b.l; b.h.rotation.set(a[0] + Math.sin(t * 1.5 + i) * 0.03, l * a[2], l * a[1]); b.c.rotation.set(a[3], 0, 0) })
     },
     fin() {},
