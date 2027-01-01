@@ -6,7 +6,7 @@ const C = (c) => ({ value: new Color(c) })
 // Lo que comparten todos los materiales. sol: hacia dónde está la luz; lin: la linterna (sitio, dirección, [dentro, fuera, fuerza] del cono)
 export const LUZ = {
   uT: { value: 0 }, uSol: { value: new Vector3(-0.45, 0.7, 0.55).normalize() }, uSolC: C('#b9b4ff'), uCielo: C('#2a2a66'), uSuelo: C('#3a1530'), uRim: C('#ff5a3c'), uRimD: { value: new Vector3(0.6, 0.25, -0.7).normalize() }, uRimK: { value: 1 }, uRim2: C('#7f8cff'), uRimD2: { value: new Vector3(-0.75, 0.35, -0.5).normalize() },
-  uLinP: { value: new Vector3() }, uLinD: { value: new Vector3(0, 0, -1) }, uLinK: { value: new Vector3(0.97, 0.9, 0) }, uLinC: C('#fff0c4'), uNieC: C('#1a1440'), uNieD: { value: new Vector3(14, 60, 1) }, uFlash: { value: 0 },
+  uLinP: { value: new Vector3() }, uLinD: { value: new Vector3(0, 0, -1) }, uLinK: { value: new Vector3(0.97, 0.9, 0) }, uLinC: C('#fff0c4'), uNieC: C('#1a1440'), uNieD: { value: new Vector3(14, 60, 1) }, uFlash: { value: 0 }, uCurva: { value: new Vector2() }, // uCurva: el mundo se dobla a lo lejos (la arteria)
 }
 export const RUIDO = `
 vec3 h3(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
@@ -14,7 +14,7 @@ vec4 nd(vec3 x){ vec3 i = floor(x), f = fract(x), u = f*f*(3.-2.*f), du = 6.*f*(
   float a=h3(i).x,b=h3(i+vec3(1,0,0)).x,c=h3(i+vec3(0,1,0)).x,d=h3(i+vec3(1,1,0)).x,e=h3(i+vec3(0,0,1)).x,g=h3(i+vec3(1,0,1)).x,h=h3(i+vec3(0,1,1)).x,k=h3(i+vec3(1,1,1)).x;
   float k0=a,k1=b-a,k2=c-a,k3=e-a,k4=a-b-c+d,k5=a-c-e+h,k6=a-b-e+g,k7=-a+b+c-d+e-g-h+k;
   return vec4(k0+k1*u.x+k2*u.y+k3*u.z+k4*u.x*u.y+k5*u.y*u.z+k6*u.z*u.x+k7*u.x*u.y*u.z, du*vec3(k1+k4*u.y+k6*u.z+k7*u.y*u.z, k2+k5*u.z+k4*u.x+k7*u.z*u.x, k3+k6*u.x+k5*u.y+k7*u.x*u.y)); }`
-const VERT = (pre, def) => `attribute vec3 ns; attribute float tin; varying vec3 vN, vW, vC, vO; varying vec2 vU; varying float vE; uniform float uT; ${pre}
+const VERT = (pre, def) => `attribute vec3 ns; attribute float tin; varying vec3 vN, vW, vC, vO; varying vec2 vU; varying float vE; uniform float uT; uniform vec2 uCurva; ${pre}
 #ifdef USE_INSTANCING
 attribute float luz;
 #endif
@@ -31,7 +31,7 @@ void main(){ vec3 p = position, n = normal; vO = position; vU = uv; vE = tin; vL
 #ifdef USE_INSTANCING_COLOR
  vC *= instanceColor;
 #endif
- w = modelMatrix * w; vW = w.xyz; vN = normalize(mat3(modelMatrix) * n); gl_Position = projectionMatrix * viewMatrix * w; }`
+ w = modelMatrix * w; vW = w.xyz; vN = normalize(mat3(modelMatrix) * n); vec4 q = viewMatrix * w; q.xy += uCurva * q.z * q.z; gl_Position = projectionMatrix * q; }`
 const FRAG = (pre, color, extra) => `uniform float uT, uRimK, uFlash, uBlanco, uAlfa; uniform vec3 uSol, uSolC, uCielo, uSuelo, uRim, uRimD, uRim2, uRimD2, uLinP, uLinD, uLinK, uLinC, uNieC, uNieD; varying vec3 vN, vW, vC, vO; varying vec2 vU; varying float vE, vL;
 #ifdef CON_MAPA
 uniform sampler2D map; uniform vec2 uRep;
@@ -63,11 +63,11 @@ export function tinta({ mapa = null, corte = 0.5, doble, lustre = 0, transp, vp 
 // La línea de tinta: la misma malla, del revés y un poco más gorda. Con vp/v se deforma igual que el dibujo que bordea
 export const borde = (g = 1, c = '#0a0410', { vp = '', v = '', u = {} } = {}) => new ShaderMaterial({
   side: BackSide, uniforms: { ...LUZ, c: C(c), g: { value: g }, ...u },
-  vertexShader: `attribute vec3 ns; uniform float g, uT; varying vec3 vW; ${vp} void main(){ vec3 p = position, n = ns; ${v} vec4 w = vec4(p, 1.0);
+  vertexShader: `attribute vec3 ns; uniform float g, uT; uniform vec2 uCurva; varying vec3 vW; ${vp} void main(){ vec3 p = position, n = ns; ${v} vec4 w = vec4(p, 1.0);
 #ifdef USE_INSTANCING
  w = instanceMatrix * w; n = mat3(instanceMatrix) * n;
 #endif
- w = modelMatrix * w; vW = w.xyz; vec4 q = viewMatrix * w; vec3 k = normalize(mat3(viewMatrix) * mat3(modelMatrix) * n); q.xyz += k * g * clamp(0.004 + 0.0021 * -q.z, 0.0, 0.12); gl_Position = projectionMatrix * q; }`,
+ w = modelMatrix * w; vW = w.xyz; vec4 q = viewMatrix * w; q.xy += uCurva * q.z * q.z; vec3 k = normalize(mat3(viewMatrix) * mat3(modelMatrix) * n); q.xyz += k * g * clamp(0.004 + 0.0021 * -q.z, 0.0, 0.12); gl_Position = projectionMatrix * q; }`,
   fragmentShader: `uniform vec3 c, uNieC, uNieD; varying vec3 vW; void main(){ gl_FragColor = vec4(mix(c, uNieC, smoothstep(uNieD.x, uNieD.y, distance(vW, cameraPosition)) * uNieD.z), 1.0);
 #include <colorspace_fragment>
 }`,
