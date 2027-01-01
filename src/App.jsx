@@ -41,6 +41,7 @@ const ComodinesLigaDemo = lazy(() => import('./screens/ComodinesLigaDemo')) // e
 const ComodinDemo = lazy(() => import('./screens/ComodinDemo')) // ensayo con datos inventados: /?comodin=1
 const Premios = perezoso(() => import('./screens/Premios'))
 const PremiosDemo = lazy(() => import('./screens/PremiosDemo')) // ensayo de los Premios Team Piñita: /?premios=1
+const PolvoronesDemo = lazy(() => import('./screens/PolvoronesDemo')) // ensayo de Pólvora y polvorones, artillería por turnos: /?polvorones=1
 const CasinoDemo = lazy(() => import('./screens/CasinoDemo')) // ensayo con datos inventados: /?casino=1 (o /?muneco=1, directo al editor del muñeco, y /?blackjack=1, /?poker=1 o /?ajedrez=1, a esas mesas)
 const FutbolDemo = lazy(() => import('./screens/FutbolDemo')) // ensayo con datos inventados: /?futbol=1
 const GranPremioDemo = lazy(() => import('./screens/GranPremioDemo')) // ensayo del Gran Premio diario: /?carreras=gp
@@ -179,6 +180,7 @@ export default function App() {
   if (q.get('anyo')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="tienda" anyo={q.get('anyo')} /></Suspense>
   if (q.get('poker')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="poker" /></Suspense>
   if (q.get('blackjack')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="blackjack" /></Suspense>
+  if (q.get('polvorones')) return <Suspense fallback={<div className="loading">Cargando…</div>}><PolvoronesDemo /></Suspense>
   if (q.get('ajedrez')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="ajedrez" /></Suspense>
   if (q.get('futbol')) return <Suspense fallback={<div className="loading">Cargando…</div>}><FutbolDemo /></Suspense>
   if (q.get('carreras') === 'gp') return <Suspense fallback={<div className="loading">Cargando…</div>}><GranPremioDemo /></Suspense>
