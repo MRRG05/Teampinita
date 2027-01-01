@@ -1,15 +1,16 @@
-// Pinta la mesa de Piñaball en un canvas. No decide nada: mira la mesa (mesa.js) y pone luces, chispas y carteles con lo que esta avisa.
-import { ALTO, ARCO, AMIGOS, BOLAS, BOVEDA, CARRILES, CASETA, CIFRAS, DIANAS, FAROLES, GOLPES, GOMAS, GRITO, H, JEFE, LETRAS, MARTILLO, MOLINO, NORIA, OLE, PAREDES, R, RAILES, TOPES, TORRE, W } from './mesa.js'
+// La mesa plana de Piñaball, en un canvas, para los aparatos que no pueden con la de 3D (tres/escena.js). No decide nada: mira la mesa (mesa.js) y pone luces y chispas con lo que esta avisa. Lo que se dice sale en el marcador (dmd.js).
+import { ALTO, ARCO, AMIGOS, BARCO, BOVEDA, CARRILES, CASETA, CIFRAS, DIANAS, FAROLES, GOLPES, GOMAS, GRITO, H, JEFE, LETRAS, MARTILLO, MOLINO, NORIA, OLE, PAREDES, R, RAILES, TOPES, TORRE, W } from './mesa.js'
 import { CASETA_SVG, FERIA, FONDO, GIRALDA, MAQUINA, MARTILLO_SVG, RODILLOS, VENTANAS } from './arte.js'
 import { MALO, PINITA, simboloSrc } from '../tiendaArt'
+import { TIPOS, pintada } from './bolas.js'
+import { BICHO } from './dmdLetras.js'
 
 const TAU = Math.PI * 2, LETRA = "'Lilita', system-ui, sans-serif"
 const foto = (src) => { const i = new Image(); i.src = src; return i }
 const lista = (i) => i && i.complete && i.naturalWidth > 0
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c }
 const miles = (n) => n.toLocaleString('es-ES')
-export const ICONO = { mil: 'pina', diezmil: 'estrella', multi: 'campana', doble: 'regalo', salva: 'bonus', amigo: null }
-export const DICE = { mil: '+5.000', diezmil: '+10.000', multi: '¡Otra bola!', doble: '¡Todo vale doble!', salva: '¡Bola a salvo!', amigo: '¡Un amigo más!' }
+const ICONO = { mil: 'pina', diezmil: 'estrella', multi: 'campana', doble: 'regalo', salva: 'bonus', amigo: null, video: null }
 // El óvalo con los 14 del grupo: se encienden según se van juntando
 const SITIOS = Array.from({ length: AMIGOS }, (_, i) => { const a = -Math.PI / 2 + (i / AMIGOS) * TAU; return [196 + Math.cos(a) * 88, 470 + Math.sin(a) * 58] })
 const FLECHAS = [[30, 352, 0, '#ff8a3c'], [103, 376, -0.32, '#ffc93a'], [289, 376, 0.32, '#ff6f91'], [362, 352, 0, '#5ad1ff']]
@@ -25,11 +26,11 @@ export class Pintor {
     this.caras = caras.map((x) => ({ idle: foto(x.idle), happy: foto(x.happy || x.idle) }))
     this.im = { fondo: foto(FONDO), torre: foto(GIRALDA), maquina: foto(MAQUINA), feria: foto(FERIA), caseta: foto(CASETA_SVG), martillo: foto(MARTILLO_SVG), malo: foto(MALO), pinita: foto(PINITA) }
     for (const k of new Set(Object.values(ICONO).filter(Boolean))) this.im[k] = foto(simboloSrc(k))
-    this.memo = {}; this.brillos = {}
+    this.memo = {}; this.brillos = {}; this.tipo = TIPOS[0]
     this.limpia()
   }
   limpia() {
-    this.t = 0; this.chispas = []; this.textos = []; this.cartel = null; this.tiembla = 0; this.flash = 0; this.colas = new Map(); this.sale = 0; this.bate = LETRAS.map(() => 0); this.luz = {}; this.monedas = []; this.gira = null; this.cam = ARRIBA; this.piso = 1; this.asoma = 0
+    this.t = 0; this.chispas = []; this.textos = []; this.tiembla = 0; this.flash = 0; this.colas = new Map(); this.sale = 0; this.bate = LETRAS.map(() => 0); this.luz = {}; this.monedas = []; this.gira = null; this.cam = ARRIBA; this.piso = 1; this.asoma = 0
   }
   listo() { return Promise.all([document.fonts?.load(`20px ${LETRA}`).catch(() => {}), ...[...Object.values(this.im), ...this.caras.flatMap((x) => [x.idle, x.happy])].map((i) => (i.decode ? i.decode().catch(() => {}) : null))]).then(() => { this.memo = {}; this.fijo = null }) }
   medida(w, h, dpr, minimo = VISTO) { // a lo ancho; si la pantalla es baja, más pequeña para que se vea lo bastante. El resto lo enseña la cámara
@@ -108,45 +109,44 @@ export class Pintor {
   evento(q, d, m) {
     const punto = (n, x, y, grande) => n && this.textos.push({ s: miles(n), x: Math.max(40, Math.min(350, x)), y, t: 0, g: grande })
     const lluvia = (x, y, n, v, colores) => { if (this.quieto) n = Math.ceil(n / 4); for (let i = 0; i < n && this.chispas.length < 160; i++) { const a = Math.random() * TAU, u = v * (0.3 + Math.random()); this.chispas.push({ x, y, vx: Math.cos(a) * u, vy: Math.sin(a) * u - v * 0.3, t: 0, d: 0.35 + Math.random() * 0.4, c: colores[i % colores.length], r: 1.2 + Math.random() * 2 }) } }
-    const cartel = (s, sub, dura = 1.5, color = '#ffd45a') => { this.cartel = { s, sub, t: 0, dura, color } }
     const COLORES = ['#ff4d6d', '#ffd45a', '#3fc1a0', '#5ad1ff', '#fff'], oro = ['#ffd45a', '#fff', '#ff9a3c'], golpe = (f) => { if (!this.quieto) this.tiembla = Math.max(this.tiembla, f) }
     if (q === 'tope') { golpe(1.6); lluvia(d.x, d.y, 5, 130, oro); if (m.doble > 0 || m.mult > 1 || Math.random() < 0.34) punto(d.n, d.x, d.y - 12) }
     else if (q === 'goma') { golpe(1); lluvia(d.x, d.y, 3, 90, ['#ff8fa8', '#fff']) }
     else if (q === 'pared') { if (d.f > 420) lluvia(d.x, d.y, 2, 70, ['#cfe4ff']) }
     else if (q === 'letra') { this.bate[d.i] = 1; punto(d.n, d.x, d.y + 20); lluvia(d.x, d.y, 6, 110, oro) }
-    else if (q === 'malo') { cartel('¡Es «???»!', 'Dale hasta que suelte el saco', 2, '#ff6a5a'); this.sale = 0; golpe(4); this.flash = 0.5 }
+    else if (q === 'malo') { this.sale = 0; golpe(4); this.flash = 0.5 }
     else if (q === 'daño') { punto(d.n, d.x, d.y, true); golpe(4); lluvia(d.x, d.y, 14, 190, ['#ff4a3a', '#ffd45a', '#fff']) }
-    else if (q === 'vencido') { cartel('¡A la calle!', `«???» suelta ${miles(d.n)}`, 2.2); golpe(9); this.flash = 0.8; lluvia(d.x, d.y, 40, 300, ['#ffd45a', '#ff4a3a', '#fff', '#5ad1ff']); this.tira(d.x, d.y, 12) }
-    else if (q === 'multi') { if (this.cartel?.t < 0.6) this.cartel.sub = '¡Multibola!'; else cartel('¡Multibola!', 'La Giralda y la tragaperras dan el gordo', 2, '#5ad1ff') }
-    else if (q === 'amigo') { cartel(`${m.nombre?.(d.quien) || ''}`, d.van < AMIGOS ? `Ya sois ${d.van} para la foto` : '¡Estáis todos!', 1.4); punto(d.n, d.x, d.y - 26, true); lluvia(d.x, d.y, 20, 210, oro); this.tira(d.x, d.y, 4) }
-    else if (q === 'foto') { cartel('¡Foto de grupo!', `Los catorce: ${miles(d.n)}`, 3); this.flash = 1; golpe(8); this.tira(196, 470, 22) }
-    else if (q === 'torre') { cartel(d.k > 1 ? `¡Giralda x${d.k}!` : '¡A la Giralda!', miles(d.n), 1.3); lluvia(d.x, d.y - 50, 16, 160, oro) }
-    else if (q === 'gordo') { cartel('¡El gordo!', miles(d.n), 1.6, '#ff8fd0'); this.flash = 0.5; golpe(5); this.tira(d.x, d.y, 8) }
+    else if (q === 'vencido') { punto(d.n, d.x, d.y - 20, true); golpe(9); this.flash = 0.8; lluvia(d.x, d.y, 40, 300, ['#ffd45a', '#ff4a3a', '#fff', '#5ad1ff']); this.tira(d.x, d.y, 12) }
+    else if (q === 'amigo') { punto(d.n, d.x, d.y - 26, true); lluvia(d.x, d.y, 20, 210, oro); this.tira(d.x, d.y, 4) }
+    else if (q === 'foto') { this.flash = 1; golpe(8); this.tira(196, 470, 22) }
+    else if (q === 'torre') { punto(d.n, d.x, d.y - 30, true); lluvia(d.x, d.y - 50, 16, 160, oro) }
+    else if (q === 'gordo') { punto(d.n, d.x, d.y, true); this.flash = 0.5; golpe(5); this.tira(d.x, d.y, 8) }
     else if (q === 'tragaperras') { this.gira = { k: d.k, t: 0 } }
-    else if (q === 'premio') { cartel(DICE[d.k], d.k === 'doble' ? 'Durante 20 segundos' : d.k === 'salva' ? 'Si se cuela, vuelve' : 'Premio de la tragaperras', 1.7, '#ff8fa8'); lluvia(d.x, d.y, 18, 170, oro) }
+    else if (q === 'premio') { punto(d.n, d.x, d.y, true); lluvia(d.x, d.y, 18, 170, oro) }
     else if (q === 'carril') punto(d.n, d.x, d.y + 26)
-    else if (q === 'mult') { cartel(`¡${d.que}! Todo x${d.m}`.replace('¡¡', '¡').replace('!!', '!'), d.m < 3 ? 'Hasta que se cuele la bola' : 'Es lo máximo', 1.6, '#8affc8') }
-    else if (q === 'punteria') { cartel('¡Puntería!', miles(d.n), 1.3) }
+    else if (q === 'punteria') { punto(d.n, d.x, d.y, true); lluvia(d.x, d.y, 14, 160, ['#8affc8', '#fff']) }
     else if (q === 'orbita') { punto(d.n, d.x < 200 ? 60 : 330, d.y, true) }
     else if (q === 'diana') { lluvia(d.x, d.y, 6, 110, ['#8affc8', '#fff']) }
-    else if (q === 'salvabolas') cartel('Red puesta', 'Si se cuela, vuelve', 1.2, '#8affc8')
-    else if (q === 'salvada') { cartel('¡Salvada!', 'Don Piña te la devuelve', 1.2, '#8affc8') }
-    else if (q === 'pierde') { cartel(d.quedan ? 'Se coló' : 'Se acabó', d.bonus ? `Por amigos y torres: ${miles(d.bonus)}` : d.quedan ? `Te ${d.quedan === 1 ? 'queda 1 bola' : `quedan ${d.quedan} bolas`}` : '', 1.8, '#ff9a8a') }
-    else if (q === 'bola') { this.colas.clear(); this.asoma = 1.3; cartel(`Bola ${d.n} de ${BOLAS}`, `Mantén pulsado y suelta. Apunta a la ${GRITO[m.objetivo] === '!' ? 'exclamación' : GRITO[m.objetivo]}`, 2.4) }
+    else if (q === 'salvada') lluvia(d.x, 736, 16, 200, ['#8affc8', '#fff'])
+    else if (q === 'cae') lluvia(d.x, 748, 20, 200, ['#bfe9ff', '#7fd6ff', '#fff'])
+    else if (q === 'bola') { this.colas.clear(); this.asoma = 1.3 }
     else if (q === 'coche') { golpe(1.6); lluvia(d.x, d.y, 5, 130, oro); if (m.por > 1 || Math.random() < 0.34) punto(d.n, d.x, d.y - 12) }
     else if (q === 'farol') { punto(d.n, d.x, d.y - 18); lluvia(d.x, d.y, 8, 90, COLORES) }
-    else if (q === 'feria') { cartel('¡Estamos de Feria!', 'Todo vale el doble 25 segundos', 2.2, '#ff8fd0'); this.flash = 0.6; for (const f of FAROLES) lluvia(f.x, f.y, 10, 200, COLORES) }
-    else if (q === 'finferia') cartel('Se apagan los farolillos', '', 1.1, '#ffd45a')
-    else if (q === 'noria') { cartel('¡A la noria!', miles(d.n), 1.3, '#5ad1ff'); lluvia(d.x, d.y + NORIA.r, 10, 120, COLORES) }
+    else if (q === 'feria') { this.flash = 0.6; for (const f of FAROLES) lluvia(f.x, f.y, 10, 200, COLORES) }
+    else if (q === 'noria') { punto(d.n, d.x, d.y, true); lluvia(d.x, d.y + NORIA.r, 10, 120, COLORES) }
     else if (q === 'martillo') punto(d.n, d.x - 20, d.y - 14, d.k > 3)
-    else if (q === 'campana') { cartel('¡Campanazo!', miles(d.n), 1.3); golpe(5); lluvia(d.x, d.y, 24, 220, oro); this.tira(d.x, d.y, 5); this.toque = 1 }
-    else if (q === 'caseta') cartel(d.van === 1 ? 'Un rebujito en la caseta' : '¡Otro rebujito!', d.van === 1 ? 'Dos más y hay fiesta' : 'Uno más y hay fiesta', 1.5, '#8affc8')
-    else if (q === 'rebujito') { cartel('¡Fiesta en la caseta!', 'Tres bolas a la vez', 2.2, '#8affc8'); this.flash = 0.7; golpe(6); this.tira(d.x, d.y, 8) }
-    else if (q === 'petardo') { cartel('¡Petardo a la Feria!', miles(d.n), 1.2, '#ff9a3c'); golpe(5); lluvia(30, 215, 26, 230, ['#ff9a3c', '#ffd45a', '#fff']) }
-    else if (q === 'mision') { cartel('¡Misión cumplida!', miles(d.n), 1.9, '#8affc8'); this.flash = 0.4; this.tira(196, this.cam + this.va * 0.5, 8) }
-    else if (q === 'extra') { if (this.cartel) this.cartel.sub = '¡Y bola extra!'; else cartel('¡Bola extra!', '', 1.6, '#8affc8') }
-    else if (q === 'todas') { cartel('¡Todas las misiones!', miles(d.n), 3); this.flash = 1; golpe(9); this.tira(196, this.cam + this.va * 0.5, 24) }
+    else if (q === 'campana') { punto(d.n, d.x, d.y - 10, true); golpe(5); lluvia(d.x, d.y, 24, 220, oro); this.tira(d.x, d.y, 5); this.toque = 1 }
+    else if (q === 'caseta') punto(d.n, d.x, d.y, true)
+    else if (q === 'rebujito') { this.flash = 0.7; golpe(6); this.tira(d.x, d.y, 8) }
+    else if (q === 'petardo') { punto(d.n, d.x, d.y, true); golpe(5); lluvia(30, 215, 26, 230, ['#ff9a3c', '#ffd45a', '#fff']) }
+    else if (q === 'mision') { this.flash = 0.4; this.tira(196, this.cam + this.va * 0.5, 8) }
+    else if (q === 'todas') { this.flash = 1; golpe(9); this.tira(196, this.cam + this.va * 0.5, 24) }
     else if (q === 'escupe') lluvia(d.x, d.y, 8, 120, oro)
+    else if (q === 'barco') lluvia(d.x, d.y, 16, 150, ['#bfe9ff', '#fff'])
+    else if (q === 'barcotoca') { punto(d.n, d.x, d.y - 24, true); golpe(4); lluvia(d.x, d.y, 14, 180, ['#fff', '#7fd6ff', '#ffd45a']) }
+    else if (q === 'barcofin') { punto(d.n, d.x, d.y - 24, true); this.flash = 0.6; golpe(7); lluvia(d.x, d.y, 34, 260, ['#bfe9ff', '#fff', '#ffd45a']); this.tira(d.x, d.y, 10) }
+    else if (q === 'empuja') golpe(5)
+    else if (q === 'falta') { golpe(9); this.flash = 0.7 }
   }
   tira(x, y, n) { if (this.quieto) return; for (let i = 0; i < n; i++) this.monedas.push({ x, y, vx: (Math.random() - 0.5) * 320, vy: -160 - Math.random() * 260, t: 0, a: Math.random() * 6 }) }
 
@@ -201,6 +201,12 @@ export class Pintor {
       this.texto(l.l, l.x, l.y + 17, 14, arriba ? '#7f8fd0' : '#ffe27a')
     })
 
+    const ba = m.barco; if (ba) { // el barco cruza de lado a lado; a la tercera se hunde
+      const u = ba.hundido || 0, a = Math.max(0, Math.min(1, ba.t / 0.7, (ba.s > 0 ? BARCO.a - ba.x : ba.x - BARCO.de) / 12)) * (1 - u), to = Math.max(0, ba.toque || 0); if (!u) for (let i = 0; i < 3; i++) { g.fillStyle = i < ba.vidas ? '#8affc8' : '#20404a'; g.beginPath(); g.arc(ba.x - 9 + i * 9, BARCO.y + 18, 2.8, 0, TAU); g.fill() }
+      g.save(); g.globalAlpha = Math.max(0, a); g.translate(ba.x + Math.sin(t * 50) * 3 * to, BARCO.y + Math.sin(t * 2.6) * 1.2 + u * 9); g.scale(ba.s > 0 ? 1 : -1, 1); g.rotate(Math.sin(t * 1.7) * 0.05 - u * 0.5); g.fillStyle = 'rgba(190,233,255,.5)'; g.beginPath(); g.ellipse(-4, 8, 30, 5, 0, 0, TAU); g.fill()
+      const pieza = (c, l) => { g.fillStyle = c; g.beginPath(); l.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...q)); g.closePath(); g.fill() }; pieza('#c81d38', [[-22, 0], [25, 0], [17, 10], [-18, 10]]); pieza('#f2f6ff', [[-23, -5], [30, -5], [25, 1], [-22, 1]]); pieza('#ffe9c0', [[-14, -14], [10, -14], [13, -5], [-14, -5]]); pieza('#ff3a5f', [[-8, -23], [0, -23], [0, -14], [-8, -14]]); g.fillStyle = '#3f6fb8'; for (let i = 0; i < 3; i++) g.fillRect(-10 + i * 7, -11.500, 4, 4); g.restore()
+    }
+
     // topes con las caras
     m.topes.forEach((p, i) => {
       const { x, y } = TOPES[i], l = Math.max(0, p.luz), q = p.amigo, e = 1 + l * 0.14
@@ -238,8 +244,8 @@ export class Pintor {
     g.restore()
     // si hay una bola donde no se ve, una flecha en el borde
     for (const b of m.bolas) if (!b.muelle && b.hoyo == null) { const l = b.y < cam - 6 ? 1 : b.y > cam + this.va + 6 ? -1 : 0, y = l > 0 ? cam + 16 : cam + this.va - 16; if (l) { g.fillStyle = '#0a1236cc'; g.beginPath(); g.arc(b.x, y, 13, 0, TAU); g.fill(); g.fillStyle = '#ffe27a'; g.beginPath(); g.moveTo(b.x, y - 8 * l); g.lineTo(b.x - 7, y + 5 * l); g.lineTo(b.x + 7, y + 5 * l); g.fill() } }
+    this.sombra = (this.sombra || 0) + ((m.falta ? 0.62 : m.video ? 0.5 : 0) - (this.sombra || 0)) * Math.min(1, dt * 5); if (this.sombra > 0.02) { g.fillStyle = `rgba(4,2,12,${this.sombra})`; g.fillRect(0, cam, W, this.va) } // con falta o con el minijuego, se apagan las luces
     if (this.flash) { g.fillStyle = `rgba(255,240,190,${this.flash * 0.3})`; g.fillRect(0, cam, W, this.va) }
-    this.letrero(dt, cam + this.va * 0.53)
   }
   redonda(x, y, s, a, c = '#ffe27a', r = 10) { // luz redonda con su letra
     const g = this.g
@@ -262,7 +268,6 @@ export class Pintor {
       this.pon(this.hecho(`farol${i}${on ? 1 : 0}`, 32, 38, (h) => { h.fillStyle = '#0006'; h.beginPath(); h.ellipse(18, 22, 13, 14, 0, 0, TAU); h.fill(); h.fillStyle = on ? c : '#4a3558'; h.beginPath(); h.ellipse(16, 19, 13, 14, 0, 0, TAU); h.fill(); h.strokeStyle = on ? '#ffffffa0' : '#ffffff30'; h.lineWidth = 1.2; for (const y of [12, 19, 26]) { h.beginPath(); h.moveTo(16 - (y === 19 ? 13 : 11), y); h.lineTo(16 + (y === 19 ? 13 : 11), y); h.stroke() } h.fillStyle = on ? '#fff3b0' : '#a08a5a'; h.fillRect(10, 3, 12, 4); h.fillRect(10, 31, 12, 4) }), f.x, f.y)
       this.texto(f.l, f.x, f.y + 0.500, 17, on ? '#fff' : '#d8c4e4', '#2a0d12')
     })
-    if (this.cartel) return
     if (m.feria > 0) { this.brillo(196, 470 - ALTO, 50, '#ff6f91', 0.3 + 0.3 * late(6)); this.texto(`FERIA x2: ${Math.ceil(m.feria)} s`, 196, 468 - ALTO, 19, '#ffe27a', '#4a1238') } else if (m.por > 1) this.texto(`x${m.por}`, 196, 470 - ALTO, 30, '#b9ffe0', '#0a1236')
   }
   coches(m) { // coches de choque, cada uno con alguien al volante
@@ -303,19 +308,13 @@ export class Pintor {
     if (borde) { g.lineJoin = 'round'; g.lineWidth = Math.max(3, tam * 0.2); g.strokeStyle = borde; g.strokeText(s, x, y) }
     g.fillStyle = color; g.fillText(s, x, y)
   }
-  letrero(dt, y) {
-    const c = this.cartel
-    if (!c || (c.t += dt) > c.dura) return (this.cartel = null)
-    const g = this.g, e = this.quieto ? 1 : c.t < 0.16 ? 0.6 + (c.t / 0.16) * 0.5 : c.t < 0.24 ? 1.1 - ((c.t - 0.16) / 0.08) * 0.1 : 1
-    g.save(); g.globalAlpha = Math.min(1, (c.dura - c.t) * 5); g.translate(196, y); g.scale(e, e); g.font = `38px ${LETRA}`; const a = Math.min(1, 330 / g.measureText(c.s).width)
-    this.texto(c.s, 0, 0, 38 * a, c.color, '#0a1236'); if (c.sub) { g.font = `17px ${LETRA}`; this.texto(c.sub, 0, 29, 17 * Math.min(1, 330 / g.measureText(c.sub).width), '#fff', '#0a1236') } g.restore()
-  }
   bola(b, dt) {
     const g = this.g; let l = this.colas.get(b.id); if (!l) this.colas.set(b.id, (l = []))
     l.push([b.x, b.y]); if (l.length > 9) l.shift(); if (this.colas.size > 12) this.colas.delete(this.colas.keys().next().value)
-    if (Math.hypot(b.x - l[0][0], b.y - l[0][1]) > 40 && Math.hypot(b.x - l[0][0], b.y - l[0][1]) < 260) l.forEach(([x, y], i) => { g.globalAlpha = (i / l.length) * 0.22; g.fillStyle = '#cfe4ff'; g.beginPath(); g.arc(x, y, R * (0.4 + (0.6 * i) / l.length), 0, TAU); g.fill() })
+    if (Math.hypot(b.x - l[0][0], b.y - l[0][1]) > 40 && Math.hypot(b.x - l[0][0], b.y - l[0][1]) < 260) l.forEach(([x, y], i) => { g.globalAlpha = (i / l.length) * 0.4; g.fillStyle = this.tipo.luz; g.beginPath(); g.arc(x, y, R * (0.4 + (0.6 * i) / l.length), 0, TAU); g.fill() })
     g.globalAlpha = 1
-    this.pon(this.hecho('bola', 22, 22, (h) => { const c = h.createRadialGradient(8, 7, 0.5, 11, 11, R + 1); c.addColorStop(0, '#fff'); c.addColorStop(0.25, '#e8eef8'); c.addColorStop(0.6, '#8d9bb8'); c.addColorStop(0.85, '#38425f'); c.addColorStop(1, '#7f8fb5'); h.fillStyle = c; h.beginPath(); h.arc(11, 11, R, 0, TAU); h.fill(); h.strokeStyle = 'rgba(255,190,90,.55)'; h.lineWidth = 1.4; h.beginPath(); h.arc(11, 11, R - 2, 0.5, 2.3); h.stroke(); h.fillStyle = '#fff'; h.beginPath(); h.ellipse(8, 7.4, 2.6, 1.8, -0.6, 0, TAU); h.fill() }), b.x, b.y)
+    const r = R * 1.24; g.globalAlpha = 0.34; g.fillStyle = this.tipo.luz; g.beginPath(); g.arc(b.x, b.y, r + 4, 0, TAU); g.fill(); g.globalAlpha = 1
+    g.drawImage(pintada(this.tipo.k), b.x - r, b.y - r, r * 2, r * 2); g.strokeStyle = 'rgba(8,6,20,.75)'; g.lineWidth = 1.3; g.beginPath(); g.arc(b.x, b.y, r - 0.3, 0, TAU); g.stroke()
   }
   pala(p) {
     const L = p.l, s = this.hecho(`pala${L}`, 96, 44, (h) => {
@@ -338,7 +337,7 @@ export class Pintor {
     RODILLOS.forEach(([x, y], i) => {
       const ks = Object.keys(ICONO), para = q ? q.t > 0.7 + i * 0.45 : true, k = q ? (para ? q.k : ks[Math.floor(q.t * 18 + i * 2) % ks.length]) : ['mil', 'multi', 'diezmil'][i], s = 13.5
       const dy = para ? 0 : ((q.t * 18 + i * 2) % 1) * 10 - 5
-      if (k === 'amigo') this.pon(this.cara(m.topes.find((z) => z.amigo != null)?.amigo ?? 0, 13, 'happy'), x, y + dy); else if (lista(this.im[ICONO[k]])) g.drawImage(this.im[ICONO[k]], x - s / 2, y - s / 2 + dy, s, s)
+      if (k === 'amigo') this.pon(this.cara(m.topes.find((z) => z.amigo != null)?.amigo ?? 0, 13, 'happy'), x, y + dy); else if (k === 'video') { g.fillStyle = '#7a3fe0'; BICHO.forEach((f, j) => [...f].forEach((v, n) => v === '1' && g.fillRect(x - 5.4 + n * 1.2, y - 4.2 + j * 1.2 + dy, 1.3, 1.3))) } else if (lista(this.im[ICONO[k]])) g.drawImage(this.im[ICONO[k]], x - s / 2, y - s / 2 + dy, s, s)
     })
     if (q && q.t > 3) this.gira = null
     for (let i = 0; i < 7; i++) { const a = Math.PI + (i / 6) * Math.PI, on = q || fiesta ? late(14, i * 1.7) > 0.5 : (i + Math.floor(this.t * 3)) % 3 === 0, x = 301 + Math.cos(a) * 24, y = 229 + Math.sin(a) * 26; g.fillStyle = on ? '#fff6c8' : '#a5700f'; g.beginPath(); g.arc(x, y, 2, 0, TAU); g.fill(); if (on) this.brillo(x, y, 9, '#ffc93a', 0.8) }
