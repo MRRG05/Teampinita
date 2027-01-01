@@ -5,10 +5,10 @@ import { clamp, lerp, suave } from './piezas'
 
 export function creaMandos(K, k, accion) {
   const { W, H } = K, cv = K.ctx.canvas, R = 50 * k, tactil = window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 1
-  const D = { mx: 0, my: 0, gx: 0, gy: 0, px: 0, py: 0, vel: 0, palo: null, dedo: null, gat: null, tiro: false, fuego: false, agacha: false, preso: false, tactil, uso: -1, mira: -9, mueve: -9, t: 0, toques: [], hundido: {}, tecla: {}, pc: !tactil, get botones() { return D.pc ? TECLAS : DEDOS }, get arma() { return D.pc ? CAJA[0] : CAJA[1] }, get boton() { return !D.pc && !D.preso } }
-  const B = (id, x, y, r, q) => ({ id, x: W - x * k, y: H - y * k, r: r * k, q }), TECLAS = [B('rueda', 45, 50, 33, 'Espacio'), B('mandarina', 43, 124, 28, 'G'), B('grito', 43, 192, 28, 'F')], DEDOS = [B('rueda', 143, 46, 29), B('mandarina', 43, 163, 27), B('grito', 43, 229, 27), B('fuego', 61, 72, 46)]
+  const D = { mx: 0, my: 0, gx: 0, gy: 0, px: 0, py: 0, vel: 0, palo: null, dedo: null, gat: null, tiro: false, fuego: false, agacha: false, preso: false, montado: false, tactil, uso: -1, mira: -9, mueve: -9, t: 0, toques: [], hundido: {}, tecla: {}, pc: !tactil, get botones() { return D.pc ? TECLAS : DEDOS }, get arma() { return D.pc ? CAJA[0] : CAJA[1] }, get boton() { return !D.pc && !D.preso } }
+  const B = (id, x, y, r, q) => ({ id, x: W - x * k, y: H - y * k, r: r * k, q }), TECLAS = [B('rueda', 45, 50, 33, 'Espacio'), B('mandarina', 43, 124, 28, 'G'), B('grito', 43, 192, 28, 'F'), B('recarga', W / 2 / k - 93, 32, 19, 'R')], DEDOS = [B('rueda', 143, 46, 29), B('mandarina', 43, 163, 27), B('grito', 43, 229, 27), B('recarga', 132, 118, 20), B('fuego', 61, 72, 46)]
   const caja = (x, y) => ({ x, y, w: 132 * k, h: 44 * k }), CAJA = [caja(W / 2, H - 30 * k), W < 350 ? caja(74 * k, H - 178 * k) : caja(Math.min(W / 2, W - 245 * k), H - 30 * k)] // el arma, entre los dos pulgares
-  const bot = (x, y) => D.botones.find((b) => Math.hypot(x - b.x, y - b.y) < b.r + 6 * k) || (Math.abs(x - D.arma.x) < D.arma.w / 2 && Math.abs(y - D.arma.y) < D.arma.h / 2 + 6 ? { id: 'arma' } : null)
+  const bot = (x, y) => D.botones.find((b) => (!D.montado || b.id === 'rueda' || b.id === 'fuego') && Math.hypot(x - b.x, y - b.y) < b.r + (b.id === 'recarga' ? 10 : 6) * k) || (Math.abs(x - D.arma.x) < D.arma.w / 2 && Math.abs(y - D.arma.y) < D.arma.h / 2 + 6 ? { id: 'arma' } : null)
 
   // ---------- dedos ----------
   function down(x, y, id, t, e) {

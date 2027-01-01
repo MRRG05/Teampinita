@@ -21,7 +21,7 @@ import './mario.css'
 // El Tinotaki (alguien muy random, según Miguel) se asoma una vez en cada parte jugable. No se explica.
 const PARTES = [cuaderno, muletilla, herencia, santuario, apertura, radio, sigilo, (K) => (K.tresd ? K.tresd.tiros(K) : asalto(K)), izada, casa] // sin 3D en el móvil, el asalto de siempre, en 2D
 const TIROS = 7 // el asalto, dentro de PARTES
-const MENU = [0, 1, 2, 3, 4, 5, 6, TIROS, TIROS + 0.1, TIROS + 0.2, TIROS + 0.3, 8, 9] // el menú de los ensayos (partes, en index.js): el asalto se puede empezar por cualquiera de sus zonas
+const MENU = [0, 1, 2, 3, 4, 5, 6, TIROS, TIROS + 0.1, TIROS + 0.2, TIROS + 0.4, TIROS + 0.3, 8, 9] // el menú de los ensayos (partes, en index.js): el asalto se puede empezar por cualquiera de sus zonas (la azotea, 0.4, se juega antes que la plaza, 0.3)
 const JUEGO = [1, 3, 6, TIROS]
 const LEAD = 2, TINO = 1.9
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -87,7 +87,7 @@ export default function Mario({ seed, theme = {}, onFinish, onParte }) {
     function acaba() {
       if (hecho) return; hecho = true; ph = null; if (G.tinos === JUEGO.length) G.score += 300
       const total = Math.round(G.score)
-      setEnd({ total, title: G.mule ? `¡${G.mule}!` : '¡A sus órdenes!', rows: [['📓 Muletillas pegadas', G.muletillas], ['🍺 Aciertos en el Santuario', G.fichados], ['🥖 Churros recuperados', `${G.churros}/9`], ['🔫 Elfos fuera', G.elfos], ['🙌 Rehenes a salvo', G.rescatados || 0], ['💥 Tanque de cartón', G.tanque ? 'destruido' : 'se escapó'], ['🐟 Tinotakis', `${G.tinos}/${JUEGO.length}`], ['⚡ Mejor racha', G.mejor]] })
+      setEnd({ total, title: G.mule ? `¡${G.mule}!` : '¡A sus órdenes!', rows: [['📓 Muletillas pegadas', G.muletillas], ['🍺 Aciertos en el Santuario', G.fichados], ['🥖 Churros recuperados', `${G.churros}/9`], ['🔫 Elfos fuera', G.elfos], ['🙌 Rehenes a salvo', G.rescatados || 0], ['🚁 Helicóptero', G.heli ? 'derribado' : 'se estampó solo'], ['💥 Tanque de cartón', G.tanque ? 'destruido' : 'se escapó'], ['🐟 Tinotakis', `${G.tinos}/${JUEGO.length}`], ['⚡ Mejor racha', G.mejor]] })
     }
 
     // ---------- el Tinotaki ----------
@@ -140,7 +140,7 @@ export default function Mario({ seed, theme = {}, onFinish, onParte }) {
       <p><b>1 · La muletilla definitiva.</b> De madrugada, Mario crea. <b>Memoriza la palabra</b> y toca sus trozos <b>en orden</b>. Si aparece <b>P</b>, disimula: no toques nada.</p>
       <p><b>2 · El Santuario.</b> Mario hereda el Dr Daniels y le toca <b>contratar al personal</b>: a la derecha entra, a la izquierda «ya te llamamos». Tú solo <b>recuerda la Regla de Oro</b>.</p>
       <p><b>3 · Operación Resaca.</b> 1 de enero: el becario ha robado los churros. <b>Arrastra el dedo</b> para moverte, y a la guardia, <b>por la espalda</b>. Se despista si <b>silbas</b> o si le tiras un <b>churro</b>. Dentro de la <b>caja</b>, quieto, no existes.</p>
-      <p><b>4 · El asalto, en primera persona.</b> El pulgar izquierdo <b>te mueve</b> y el <b>botón rojo dispara</b>: sin soltarlo, arrastra para apuntar. Suelta a los rehenes, <b>esquiva</b> las bolas y, con el megáfono cargado, <b>grita tu muletilla</b>. En el ordenador, WASD y ratón.</p>
+      <p><b>4 · El asalto, en primera persona.</b> El pulgar izquierdo <b>te mueve</b> y el <b>botón rojo dispara</b>: sin soltarlo, arrastra para apuntar. El verde <b>recarga</b>. Suelta a los rehenes, <b>esquiva</b> las bolas y, con el megáfono cargado, <b>grita tu muletilla</b>. En el ordenador, WASD y ratón.</p>
       <p>Si ves un <b>Tinotaki</b>, tócalo. No preguntes.</p>
     </Ready>
   )
@@ -161,7 +161,7 @@ export default function Mario({ seed, theme = {}, onFinish, onParte }) {
 }
 
 // ---------- portada ----------
-const PORTADA = { bg: (g, w, h) => paintCuartel(g, { W: w, H: h, hy: h * 0.42 }, { mastil: false }), tint: ['#ffe066', '#3f5a2a'], time: '12 min', props: ['📓', '🍺', '🐟'] }
+const PORTADA = { bg: (g, w, h) => paintCuartel(g, { W: w, H: h, hy: h * 0.42 }, { mastil: false }), tint: ['#ffe066', '#3f5a2a'], time: '14 min', props: ['📓', '🍺', '🐟'] }
 const GENTE = TROPA.slice(0, 6), caras = (l = TROPA) => [...l, 'mario'].every((w) => listo(w, 'shout') && listo(w, 'happy') && listo(w, 'sleep'))
 function usePortada(off) { // Mario con el megáfono, el cuaderno, el Tinotaki y parte de la tropa
   const [src, setSrc] = useState(null)

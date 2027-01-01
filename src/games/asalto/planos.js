@@ -4,6 +4,7 @@
 //   e  estantería         x  columna                     -  cinta transportadora   C  regalo gigante con sorpresa
 //   n  murete de nieve    N  bloque de hielo             T  pino              t  garita (2x2)
 //   D  puerta de los elfos   S  salida   M  aquí aparece Mario   R  rehén   A  arma   v  algo para reponerse
+//   en la azotea: _  pretil   H  caseta de la escalera   h  chimenea   a  aparato de aire
 export const CASILLA = 1.25, ANCHO = 17
 export const ZONAS = [
   { id: 'almacen', nombre: 'EL ALMACÉN', nota: 'Aquí guardan los regalos sin entregar', dentro: true, mapa: [
@@ -112,4 +113,27 @@ export const ZONAS = [
     '=...............=',
     '=T.............T=',
   ] },
+  { id: 'azotea', nombre: 'LA AZOTEA', nota: 'Con vistas. Y con vecino', dentro: false, alto: true, mapa: [
+    '_________________',
+    '_..............._',
+    '_..............._',
+    '_..............._',
+    '_.o...........o._',
+    '_..............._',
+    '_a.............a_',
+    '_.....n...n....._',
+    '_v.............v_',
+    '_...#.......#..._',
+    '_..............._',
+    '_......o.o......_',
+    '_h.............h_',
+    '_...n.......n..._',
+    '_..............._',
+    '_.v...o...o...v._',
+    '_..............._',
+    '_.a...........a._',
+    '_.......M......._',
+    '______HHHHH______',
+  ] },
 ]
+export const SIGUE = [1, 2, 4, null, 3] // de qué zona se pasa a cuál: la azotea (la última en hacerse) va entre el patio y la plaza

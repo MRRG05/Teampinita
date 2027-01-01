@@ -11,3 +11,11 @@
 .mr-skip { position: absolute; left: 0; right: 0; bottom: 7px; z-index: 2; text-align: center; font-size: 12.5px; font-weight: 700; opacity: .8; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
 
 .mr-wrap .phase-banner { background: rgba(18, 8, 40, .74); padding: 12px 14px 14px; }
+/* la tarjeta del final, con el móvil tumbado: en dos columnas, para que quepa el botón */
+@media (max-height: 520px) and (orientation: landscape) {
+  .mr-wrap .summary { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: center; width: min(94%, 640px); max-height: 96%; padding: 10px 20px 14px; }
+  .mr-wrap .summary h3 { grid-column: 1 / -1; font-size: 22px; margin: 0 0 2px; }
+  .mr-wrap .sum-row { padding: 5px 0; font-size: 14.5px; }
+  .mr-wrap .sum-total { grid-column: 1; padding-top: 6px; }
+  .mr-wrap .sum-go { grid-column: 2; margin-top: 8px; padding: 9px; }
+}
