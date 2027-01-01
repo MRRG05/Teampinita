@@ -8,6 +8,7 @@ const h = (d, f, g = 1, at = 0) => (o) => { let y = 0, i0 = at * SR, N = Math.mi
 const s = (d, f0, f1, g = 1, at = 0, w = 0) => (o) => { let p = 0, i0 = at * SR, N = Math.min(o.length, i0 + d * SR * 5); for (let i = i0 | 0; i < N; i++) { const t = (i - i0) / SR, f = f1 + (f0 - f1) * ex((-t * 5) / d); p += (TAU * f) / SR; const v = Math.sin(p); o[i] += (w === 1 ? Math.sign(v) * 0.6 : w === 2 ? (((p / TAU) % 1) * 2 - 1) * 0.7 : v) * g * ex((-t * 4) / d) * Math.min(1, t * 700) } } // tono
 const u = (d, f0, f1, g = 1, at = 0, w = 0, vib = 0) => (o) => { let p = 0, i0 = at * SR, N = Math.min(o.length, i0 + d * SR); for (let i = i0 | 0; i < N; i++) { const q = (i - i0) / (d * SR), t = q * d; p += (TAU * (f0 * (f1 / f0) ** q) * (1 + vib * Math.sin(t * 60))) / SR; const v = Math.sin(p); o[i] += (w === 1 ? Math.sign(v) * 0.6 : w === 2 ? (((p / TAU) % 1) * 2 - 1) * 0.7 : v) * g * Math.min(1, q * 12, (1 - q) * 6) } } // tono sostenido
 const b = (d, f0, f1, res, g = 1, at = 0) => (o) => { let lo = 0, ba = 0, i0 = at * SR, N = Math.min(o.length, i0 + d * SR); for (let i = i0 | 0; i < N; i++) { const q = (i - i0) / (d * SR), f = 2 * Math.sin((Math.PI * (f0 * (f1 / f0) ** q)) / SR), hi = R() - lo - res * ba; ba += f * hi; lo += f * ba; o[i] += ba * g * Math.sin(Math.PI * Math.min(1, q)) } } // soplido que barre
+export const RUIDOS = { n, h, s, u, b } // para quien quiera fabricar los suyos (La venganza de ???)
 const REC = {
   tiro: [0.26, 2.2, h(0.012, 3000, 0.7), s(0.06, 420, 95, 1), n(0.05, 3200, 500, 1.5), n(0.2, 900, 200, 0.4)],
   escopeta: [0.6, 2.6, h(0.016, 2600, 0.8), s(0.15, 230, 42, 1.2), n(0.1, 2600, 400, 2.2), n(0.42, 1000, 120, 1.2)],
@@ -43,17 +44,19 @@ const REC = {
 }
 const REP = { tiro: 0.05, uva: 0.045, carton: 0.035, golpe: 0.03, nieve: 0.05, ko: 0.05, cae: 0.05, paso: 0.12, lanza: 0.04, campana: 0.05, explosion: 0.05, rompe: 0.04 } // cada cuánto se puede repetir
 
-export function creaSonido(J) {
-  const bufs = {}, ult = {}; let A = null, bus, eco, voz, vivos = 0, bucles = {}
+// Con voces, música y golpes a la vez, la suma se pasaba del máximo y chasqueaba: esto la sujeta antes de salir
+const tope = (A) => { const l = A.createDynamicsCompressor(), g = A.createGain(); l.threshold.value = -9; l.knee.value = 0; l.ratio.value = 20; l.attack.value = 0.001; l.release.value = 0.12; g.gain.value = 0.72; l.connect(g).connect(A.destination); return l }
+export function creaSonido(J, mas) { // mas: ruidos propios de otro juego
+  const REC1 = mas ? { ...REC, ...mas } : REC, bufs = {}, ult = {}; let A = null, bus, eco, voz, vivos = 0, bucles = {}
   function monta() {
-    const a = rawCtx(); if (!a) return null; if (A === a) return A; A = a; bus = A.createGain(); bus.gain.value = 0.62; const c = A.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; c.attack.value = 0.002; c.release.value = 0.14; bus.connect(c).connect(A.destination); voz = A.createGain(); voz.gain.value = 1; voz.connect(A.destination)
+    const a = rawCtx(); if (!a) return null; if (A === a) return A; A = a; bus = A.createGain(); bus.gain.value = 0.62; const c = A.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; c.attack.value = 0.002; c.release.value = 0.14; const sale = mas ? tope(A) : A.destination; bus.connect(c).connect(sale); voz = A.createGain(); voz.gain.value = 1; voz.connect(sale)
     try { const l = Math.floor(SR * 0.7), ir = A.createBuffer(1, l, SR), d = ir.getChannelData(0); for (let i = 0; i < l; i++) d[i] = R() * (1 - i / l) ** 3.2 * (i < 240 ? 0.2 : 1); const cv = A.createConvolver(); cv.buffer = ir; eco = A.createGain(); eco.gain.value = 0.2; eco.connect(cv).connect(bus) } catch { eco = null } return A
   }
-  const hazlo = (k) => { const [d, dr, ...f] = REC[k], N = Math.ceil(d * SR), B = A.createBuffer(1, N, SR), o = B.getChannelData(0); for (const g of f) g(o); let m = 0; for (let i = 0; i < N; i++) { o[i] = Math.tanh(o[i] * dr); m = Math.max(m, Math.abs(o[i])) } const F = Math.min(N, 400); for (let i = 0; i < N; i++) o[i] *= (0.9 / (m || 1)) * (k === 'motor' || k === 'heli' ? 1 : Math.min(1, (N - i) / F)); return (bufs[k] = B) }
+  const hazlo = (k) => { const [d, dr, ...f] = REC1[k], N = Math.ceil(d * SR), B = A.createBuffer(1, N, SR), o = B.getChannelData(0); for (const g of f) g(o); let m = 0; for (let i = 0; i < N; i++) { o[i] = Math.tanh(o[i] * dr); m = Math.max(m, Math.abs(o[i])) } const F = Math.min(N, 400); for (let i = 0; i < N; i++) o[i] *= (0.9 / (m || 1)) * (k === 'motor' || k === 'heli' ? 1 : Math.min(1, (N - i) / F)); return (bufs[k] = B) }
   const mudo = () => isMuted() || document.hidden
   const SO = {
     toca(k, { x, z, v = 1, r = 1, pan = 0, tarda = 0 } = {}) {
-      if (mudo() || !REC[k] || !monta()) return; const t = A.currentTime; if (vivos > 26 || t - (ult[k] ?? -9) < (REP[k] || 0.02)) return; ult[k] = t; let g = v; if (x != null) { const dx = x - J.x, dz = z - J.z, d = Math.hypot(dx, dz); g = v / (1 + d * 0.09 + d * d * 0.004); pan = d < 0.6 ? 0 : ((dx * Math.cos(J.yaw) - dz * Math.sin(J.yaw)) / d) * 0.75 } if (g < 0.02) return
+      if (mudo() || !REC1[k] || !monta()) return; const t = A.currentTime; if (vivos > 26 || t - (ult[k] ?? -9) < (REP[k] || 0.02)) return; ult[k] = t; let g = v; if (x != null) { const dx = x - J.x, dz = z - J.z, d = Math.hypot(dx, dz); g = v / (1 + d * 0.09 + d * d * 0.004); pan = d < 0.6 ? 0 : ((dx * Math.cos(J.yaw) - dz * Math.sin(J.yaw)) / d) * 0.75 } if (g < 0.02) return
       try { const q = A.createBufferSource(), ga = A.createGain(); q.buffer = bufs[k] || hazlo(k); q.playbackRate.value = r * (0.96 + Math.random() * 0.08); ga.gain.value = g; let o = q.connect(ga); if (pan && A.createStereoPanner) { const p = A.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); o = o.connect(p) } o.connect(bus); if (eco && SO.eco) o.connect(eco); vivos++; q.onended = () => { vivos-- }; q.start(t + tarda) } catch {}
     },
     bucle(k, v, r = 1) { // un sonido continuo: v = 0 lo para
@@ -61,7 +64,7 @@ export function creaSonido(J) {
     },
     get ctx() { return monta() }, get voz() { monta(); return voz }, mudo, eco: true,
     baja(q) { if (A && bus) bus.gain.setTargetAtTime(q ? 0.4 : 0.62, A.currentTime, 0.08) }, // cuando alguien habla, el resto baja un poco
-    prepara() { if (!monta()) return; const l = Object.keys(REC); let i = 0; const sig = () => { if (SO.muerto) return; const f = performance.now(); while (i < l.length && performance.now() - f < 5) { if (!bufs[l[i]]) try { hazlo(l[i]) } catch {} i++ } if (i < l.length) setTimeout(sig, 16) }; sig() }, // los fabrica poco a poco, sin dar tirones
+    prepara() { if (!monta()) return; const l = Object.keys(REC1); let i = 0; const sig = () => { if (SO.muerto) return; const f = performance.now(); while (i < l.length && performance.now() - f < 5) { if (!bufs[l[i]]) try { hazlo(l[i]) } catch {} i++ } if (i < l.length) setTimeout(sig, 16) }; sig() }, // los fabrica poco a poco, sin dar tirones
     fin() { SO.muerto = true; for (const k in bucles) SO.bucle(k, 0); try { setTimeout(() => { bus?.disconnect(); voz?.disconnect(); eco?.disconnect() }, 900) } catch {} },
   }
   return SO

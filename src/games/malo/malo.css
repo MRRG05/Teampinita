@@ -1,0 +1,7 @@
+.ml-wrap { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; background: #050208; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ml-gl { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ml-canvas { position: relative; flex: 1; width: 100%; min-height: 0; touch-action: none; display: block; }
+.ml-wrap .hud2 { padding-bottom: 5px; }
+.ml-skip { position: absolute; left: 0; right: 0; top: 14px; z-index: 2; text-align: center; font-size: 12.5px; font-weight: 700; opacity: .85; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+.ml-letrero { background: rgba(8, 3, 16, .78); padding: 12px 14px 14px; color: #ffdde2; }
+.ml-letrero small { color: #ff4d6d; }

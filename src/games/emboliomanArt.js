@@ -2,7 +2,7 @@
 // SVG cargados como <img> para pintarlos en canvas (el modo oscuro del móvil no los toca).
 
 // phase 0 = el ladrón de regalos, 1 = el trombo (dentro de la arteria), 2 = EMBOLIOMAN FINAL (con la estrella del árbol)
-export function emboliomanSVG(phase = 0, mood = 'normal') {
+export function emboliomanSVG(phase = 0, mood = 'normal', saco = true) {
   const rage = mood === 'rage', hurt = mood === 'hurt'
   const body = rage ? ['#ff9a6a', '#d0180f', '#4a0006'] : phase === 1 ? ['#ff6b7f', '#a50d26', '#3d0010'] : ['#ff7a8a', '#c8102e', '#5e0014']
   const cape = ['#4b1a7a', '#2a1a4a', '#3a0f5c'][phase]
@@ -52,13 +52,31 @@ export function emboliomanSVG(phase = 0, mood = 'normal') {
   ${lights}
   ${head}
   <path d="M150 150 Q170 150 172 134" stroke="${body[1]}" stroke-width="14" fill="none" stroke-linecap="round"/>
-  ${sack}
+  ${saco ? sack : ''}
   <ellipse cx="80" cy="182" rx="14" ry="7" fill="${body[2]}"/><ellipse cx="120" cy="182" rx="14" ry="7" fill="${body[2]}"/>
+</svg>`
+}
+
+// Antes de descubrirse: la túnica negra con dos ojos rojos (como en «Equipaje perdido») y el mismo saco. 'vacia' es la capucha suelta, al caerse.
+export function capuchaSVG(mood = 'normal') {
+  const ojos = mood === 'hurt'
+    ? '<path d="M72 74 L88 90 M88 74 L72 90 M112 74 L128 90 M128 74 L112 90" stroke="#ff3b30" stroke-width="5" stroke-linecap="round"/>'
+    : `<g fill="#ff2b22" opacity=".28"><ellipse cx="80" cy="82" rx="24" ry="16"/><ellipse cx="120" cy="82" rx="24" ry="16"/></g>
+       <path d="M96 90 Q84 68 62 70 Q74 98 96 90 Z M104 90 Q116 68 138 70 Q126 98 104 90 Z" fill="#ff2b22"/><ellipse cx="79" cy="82" rx="3" ry="7" fill="#ffd9a0"/><ellipse cx="121" cy="82" rx="3" ry="7" fill="#ffd9a0"/>`
+  const saco = `<g transform="rotate(-10 160 150)"><path d="M140 132 Q130 176 150 186 L184 186 Q200 176 188 132 Q164 122 140 132 Z" fill="#8a5a2b" stroke="#5c3616" stroke-width="3"/>
+       <path d="M142 132 Q164 142 186 132" stroke="#5c3616" stroke-width="4" fill="none"/><circle cx="164" cy="160" r="12" fill="#ffd23f" stroke="#c98a00" stroke-width="2.5"/>
+       <text x="164" y="165" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="13" fill="#8a5a00">1</text>
+       <rect x="150" y="116" width="14" height="14" rx="2" fill="#ff5a6e"/><rect x="155" y="116" width="4" height="14" fill="#ffe066"/><rect x="166" y="112" width="16" height="18" rx="2" fill="#7fd3ff"/><rect x="172" y="112" width="4" height="18" fill="#fff"/></g>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400">
+  <path d="M100 8 C158 12 168 66 168 100 Q176 150 194 186 Q180 172 164 188 Q148 172 132 190 Q116 174 100 190 Q84 174 68 190 Q52 172 36 188 Q20 172 6 186 Q24 150 32 100 C32 66 42 12 100 8 Z" fill="#0b0914" stroke="#8fa6ff" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M56 118 Q50 150 40 172 M144 118 Q150 146 158 168 M100 140 L100 178" stroke="#241d3c" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="100" cy="80" rx="46" ry="50" fill="${mood === 'vacia' ? '#1c1730' : '#000'}"/>
+  ${mood === 'vacia' ? '' : ojos + saco}
 </svg>`
 }
 
 const toImg = (svg) => { const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return i }
 
 export function loadEmbolioArt() {
-  return { boss: [0, 1, 2].map((p) => ({ normal: toImg(emboliomanSVG(p, 'normal')), hurt: toImg(emboliomanSVG(p, 'hurt')), rage: toImg(emboliomanSVG(p, 'rage')) })) }
+  return { vencido: toImg(emboliomanSVG(0, 'hurt', false)), capucha: { normal: toImg(capuchaSVG()), hurt: toImg(capuchaSVG('hurt')), vacia: toImg(capuchaSVG('vacia')) }, boss: [0, 1, 2].map((p) => ({ normal: toImg(emboliomanSVG(p, 'normal')), hurt: toImg(emboliomanSVG(p, 'hurt')), rage: toImg(emboliomanSVG(p, 'rage')) })) }
 }

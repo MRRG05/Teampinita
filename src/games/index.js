@@ -31,6 +31,8 @@ const Plaza = game(() => import('./Plaza'))
 const Portero = game(() => import('./Portero'))
 const Jefe = game(() => import('./Jefe'))
 const Embolio = game(() => import('./Embolio'))
+const Malo = game(() => import('./Malo'))
+const Cabalgata = game(() => import('./Cabalgata'))
 const Paula = game(() => import('./Paula'))
 const Racha = game(() => import('./Racha'))
 const Jamon = game(() => import('./Jamon'))
@@ -39,6 +41,7 @@ const Mario = game(() => import('./Mario'))
 const Mabel = game(() => import('./Mabel'))
 
 export const GAMES = {
+  cabalgata: { name: 'La cabalgata de Reyes', icon: '👑', C: Cabalgata, unit: 'pts', partes: ['👑 Melchor', '👵 Gaspar y la señora', '☂️ El paraguas gigante', '🎉 Baltasar', '🏁 Los últimos segundos'], how: 'El juego de Alvarito y Carmen: recoge con el paraguas del revés los caramelos que tiran los tres Reyes y esquiva el carbón. 2:30 min.' },
   uvas: { name: 'Las 12 uvas', icon: '🍇', C: Uvas, unit: 'pts', how: 'El juego de Alvarito y Carmen: come las uvas al ritmo de las campanadas tocando su lado de la pantalla, sin comerte los cuartos. Feria, Madrugá y doble Nochevieja en Ayamonte (España y Portugal). Unos 2:20 min.' },
   dosis: { name: 'Dosis perfecta', icon: '💉', C: Dosis, unit: 'pts', how: 'El juego de Andrea: para la aguja en la zona verde para dormir a cada paciente (ni poco ni mucho) y al final mantén dormido a Papá Noel mientras lo operan. 3 fases, 2:30 min.' },
   reflejos: { name: 'Reflejos', icon: '⚡', C: Reflejos, unit: 'pts' },
@@ -58,6 +61,7 @@ export const GAMES = {
   portero: { name: 'El portero del grupo', icon: '🚪', C: Portero, unit: 'pts', partes: ['🚪 Todos fuera', '🎩 Visitas raras', '🧹 Limpieza del grupo', '💬 El chat del final'], how: 'El juego de Pablo, gestor del grupo: nos ha echado a todos sin querer y tú decides quién vuelve a entrar revisando carnés, invitaciones y permisos. Se presenta hasta una uva. Al final, expedientes para echar a los de los audios largos. 3 turnos, unos 6 min.' },
   jefe: { name: 'El examen final de Miguel', icon: '👑', C: Jefe, unit: 'pts' },
   embolio: { name: 'La venganza de Embolioman', icon: '🦹', C: Embolio, unit: 'pts' },
+  malo: { name: 'La venganza de ???', icon: '🦹', C: Malo, unit: 'pts', partes: ['🌙 El tejado', '🔦 A oscuras', '🥊 Cara a cara', '🩸 Cae la capucha', '🫀 Por dentro de Antonio', '🏰 TROMBO TOTAL', '🌟 El súper ataque', '🎬 El final'] },
   laberinto: { name: 'Andrea entre dos tierras', icon: '💉', C: Laberinto, unit: 'pts', partes: ['⛪ Barcelona', '💃 Sevilla', '🤝 Catalanes contra andaluces'], how: 'El juego de Andrea: recorre el laberinto deslizando el dedo, recoge las piñitas y que no te pillen. La jeringa los duerme. Barcelona, Sevilla y, al final, los dos bandos a la vez: cuando discutan, pasa por en medio y pon paz. 3 min.' },
   paula: { name: 'Miss Paula', icon: '👩‍🏫', C: Paula, unit: 'pts', how: 'El juego de Paula en 3 fases (3:45 min): pilla las trastadas de sus alumnos sin tocar a los que se portan bien, contesta sus dudas de inglés y haz caso a la pizarra, sirve a los guiris en un chiringuito de Torre del Mar y ayuda a Mario a atrapar los antojos de Paula.' },
   racha: { name: 'Que no se rompa la racha', icon: '🔥', C: Racha, unit: 'pts', partes: ['📱 El móvil de Miguel', '🍍 Activa Team Piñita', '👀 ¿Quién se apunta?', '🏃‍♀️ La carrera de la llama', '😮‍💨 El Bajón', '🌧️ Lluvia de dopamina', '🎬 El final'], how: 'El juego de la racha de Miguel y Claudia, en cuatro partes que se juegan distinto: reparte vídeos y tuits con el dedo, toca a quien esté escribiendo en Team Piñita, corre y salta un año entero con la llama y rebota vídeos con una manta contra El Bajón. Unos 3:30 min.' },

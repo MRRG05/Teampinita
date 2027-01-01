@@ -1,0 +1,4 @@
+.scene.cb-scene { background: #3a2370; }
+.cb-scene .sc-garland, .cb-scene .sc-snow { display: none; }
+.cb-scene .sc-back { z-index: 0; }
+.scene.cb-scene::before { content: ''; position: absolute; inset: 0 0 auto; height: 96px; z-index: 1; pointer-events: none; background: linear-gradient(#0c1038e6, #0c1038b0 60%, #0c103800); }
