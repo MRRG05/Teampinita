@@ -40,3 +40,35 @@ export function pintada(k) {
   g.putImageData(im, 0, 0); return c
 }
 export const dibujoDe = (k) => pintada(k).toDataURL()
+
+// La bola rodando de verdad, para la mesa en 2D: el dibujo le da la vuelta a la esfera según avanza
+const NB = 64
+let ESF = null
+const esfera = () => (ESF ||= (() => { // de cada punto de la bola: dónde cae en la esfera, cuánta luz le da y su brillo
+  const l = []
+  for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) {
+    const x = ((i + 0.5) * 2) / NB - 1, y = 1 - ((j + 0.5) * 2) / NB, r = Math.hypot(x, y) / 0.97; if (r > 1.03) continue
+    const z = Math.sqrt(Math.max(0, 1 - r * r)), sol = Math.max(0, -0.42 * x + 0.66 * y + 0.62 * z), br = Math.pow(Math.max(0, -0.36 * x + 0.5 * y + 0.79 * z), 50), ca = 0.35 + 0.65 * Math.min(1, z * 2.2)
+    l.push(x / 0.97, y / 0.97, z, (0.5 + 0.55 * sol) * ca, 255 * br, 255 * Math.min(1, Math.max(0, (1.03 - r) * 20)), (j * NB + i) * 4)
+  }
+  return new Float32Array(l)
+})())
+export class Rodante {
+  constructor() { this.c = document.createElement('canvas'); this.c.width = this.c.height = NB; this.g = this.c.getContext('2d'); this.im = this.g.createImageData(NB, NB); this.m = [1, 0, 0, 0, 0.9, -0.43, 0, 0.43, 0.9]; this.k = null; this.va = 1; this.n = 0 }
+  rueda(dx, dy) { // lo que ha avanzado, en radios
+    const d = Math.hypot(dx, dy); if (d < 1e-3) return
+    const a = Math.min(0.8, d), s = Math.sin(a), c = Math.cos(a), x = dy / d, y = dx / d, C = 1 - c, M = this.m, R = [c + x * x * C, x * y * C, y * s, x * y * C, c + y * y * C, -x * s, -y * s, x * s, c]
+    this.m = [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => R[i * 3] * M[j] + R[i * 3 + 1] * M[3 + j] + R[i * 3 + 2] * M[6 + j])); this.va += a
+    if (++this.n % 120 === 0) { const q = this.m, n = (v) => { const h = Math.hypot(...v); return v.map((w) => w / h) }, u = n(q.slice(0, 3)), p = u[0] * q[3] + u[1] * q[4] + u[2] * q[5], v = n([0, 1, 2].map((i) => q[3 + i] - p * u[i])); this.m = [...u, ...v, u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]] } // que no se deforme con tanta vuelta
+  }
+  dibuja(t) {
+    if (t.d <= 0) return pintada(t.k)
+    if (this.k === t.k && this.va < 0.04) return this.c
+    this.k = t.k; this.va = 0; const E = esfera(), D = this.im.data, M = this.m, A = rgb(t.a), B = rgb(t.b)
+    for (let n = 0; n < E.length; n += 7) {
+      const x = E[n], y = E[n + 1], z = E[n + 2], q = dibujo(t.d, M[0] * x + M[3] * y + M[6] * z, M[1] * x + M[4] * y + M[7] * z, M[2] * x + M[5] * y + M[8] * z) ? B : A, s = E[n + 3], b = E[n + 4], o = E[n + 6]
+      D[o] = q[0] * s + b; D[o + 1] = q[1] * s + b; D[o + 2] = q[2] * s + b; D[o + 3] = E[n + 5]
+    }
+    this.g.putImageData(this.im, 0, 0); return this.c
+  }
+}

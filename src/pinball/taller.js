@@ -10,12 +10,17 @@ export const pantalla = () => Math.max(1, Math.min(3, window.devicePixelRatio ||
 const pasos = () => { const t = pantalla(); return [...PASOS.filter((x) => x < t * 0.92), t] }
 const lee = () => { try { const [n, t, fijo] = localStorage.getItem(CLAVE).split('|').map(Number); if (Date.now() - t < (n < 0 ? DIA / 2 : DIA * 3)) return [Math.min(n, pantalla()), !!fijo] } catch { /* la primera vez, o sin almacenamiento */ } return [Math.min(2, pantalla()), false] }
 
-// Qué mesa quiere cada uno: la de 3D o la 2D de siempre (clasica/). Se guarda en el aparato
+// Qué mesa quiere cada uno: la de 3D o la de 2D. Se guarda en el aparato
 const MESA = 'tp_pbmesa'
 export const mesaElegida = () => { try { return localStorage.getItem(MESA) === '2d' ? '2d' : '3d' } catch { return '3d' } }
 
+// Si el móvil no aguanta la de 3D y la app se cierra de golpe, sin salirse ni pasar a otra cosa, se queda puesta esta marca: la próxima vez se abre en 2D, que va en cualquiera.
+// Devuelve si ha hecho falta, para contarlo
+const GOLPE = 'tp_pb3x', marca = (si) => { try { if (si) localStorage.setItem(GOLPE, 1); else localStorage.removeItem(GOLPE) } catch { /* sin almacenamiento */ } }
+export const seCayo = () => { try { const se = !!localStorage.getItem(GOLPE) && mesaElegida() === '3d'; marca(false); if (se) localStorage.setItem(MESA, '2d'); return se } catch { return false } }
+
 export class Taller {
-  constructor(caras, quieto) { this.caras = caras; this.quieto = quieto; this.bola = tipoDe(leeBola()); [this.n, this.fijo] = lee(); this.tic = 99; this.espera = 0; this.castigo = 15e3; this.p = null; this.cv = null; this.caja = null; this.nuevo = null; this.turno = 0; this.modo = mesaElegida(); this.olvida(); this.listo = this.abre() }
+  constructor(caras, quieto) { this.caras = caras; this.quieto = quieto; this.bola = tipoDe(leeBola()); [this.n, this.fijo] = lee(); this.tic = 99; this.espera = 0; this.castigo = 15e3; this.p = null; this.cv = null; this.caja = null; this.nuevo = null; this.turno = 0; this.modo = mesaElegida(); this.olvida(); this.vela = () => marca(!!this.tres && !this.cerrado && document.visibilityState === 'visible'); document.addEventListener('visibilitychange', this.vela); this.sale = () => marca(false); window.addEventListener('pagehide', this.sale); this.listo = this.abre() }
   olvida() { this.l = []; this.s = this.malas = this.lentas = this.bien = 0; this.calma = 1.5; this.prueba = null }
   vale(z) { return !this.cerrado && z === this.turno } // si entretanto ha cambiado de idea, lo que estaba cargando se tira
   async abre() {
@@ -23,6 +28,7 @@ export class Taller {
     if (this.modo === '3d' && this.n >= 0) try {
       const { Pintor3D, hayWebGL } = await import('./tres/escena.js')
       if (this.vale(z) && hayWebGL()) {
+        this.tres = true; this.vela()
         const cv = document.createElement('canvas'), p = new Pintor3D(cv, this.caras, this.quieto); await p.listo()
         if (!this.vale(z)) return p.libera()
         cv.addEventListener('webglcontextlost', () => { clearTimeout(this.tm); this.tm = setTimeout(() => this.p === p && !this.cerrado && this.plana(), 1800) }); cv.addEventListener('webglcontextrestored', () => clearTimeout(this.tm)) // si el móvil le quita la memoria y no se la devuelve
@@ -31,7 +37,7 @@ export class Taller {
     } catch (e) { console.warn('Piñaball sin 3D:', e?.message) }
     if (this.vale(z)) await this.plana()
   }
-  async plana() { const z = ++this.turno, cv = document.createElement('canvas'), p = new Pintor(cv, this.caras, this.quieto); await p.listo(); if (this.vale(z)) this.estrena(cv, p, false) }
+  async plana() { const z = ++this.turno, cv = document.createElement('canvas'), p = new Pintor(cv, this.caras, this.quieto); await p.listo(); if (this.vale(z)) { this.estrena(cv, p, false); this.tres = false; this.vela() } }
   cambiaMesa(k) { // en la portada: de 2D a 3D o al revés
     if (k === this.modo) return
     this.modo = k; try { localStorage.setItem(MESA, k) } catch { /* sin almacenamiento */ }
@@ -41,14 +47,15 @@ export class Taller {
   }
   estrena(cv, p, en3d) { const v = this.p; this.cv?.remove(); this.cv = cv; this.p = p; this.afina(); p.tipo = this.bola; this.en3d = en3d; if (this.caja) this.caja.append(cv); this.mide(); this.nuevo?.(p); v?.libera?.(); this.avisa?.(en3d) }
   // de la portada a la partida y vuelta: se lleva el lienzo y empieza de limpio
-  coloca(caja, medidas, nuevo) { this.caja = caja; this.medidas = medidas; this.nuevo = nuevo; this.olvida(); if (this.p) { caja.append(this.cv); this.p.limpia?.(); this.p.libre = null; this.p.quieta = false; this.mide(); nuevo?.(this.p) } }
+  coloca(caja, medidas, nuevo) { this.caja = caja; this.medidas = medidas; this.nuevo = nuevo; this.olvida(); if (this.p) { caja.append(this.cv); this.p.limpia?.(); this.p.libre = null; this.p.quieta = this.p.sigue = false; this.mide(); nuevo?.(this.p) } }
   cambiaBola(k) { this.bola = tipoDe(k); if (this.p) this.p.tipo = this.bola }
   quita(caja) { if (this.caja === caja) { this.caja = this.nuevo = null; this.cv?.remove() } }
   mide() { if (this.p && this.caja?.clientWidth) this.p.medida(...this.medidas(this.en3d)) }
   paso(d) { const l = pasos(), i = this.n ? l.findIndex((x) => x > this.n - 0.01) : -1, j = (this.n && i < 0 ? l.length - 1 : i) + d; return j < 0 ? 0 : l[Math.min(j, l.length - 1)] }
   // Lo que tarda cada imagen, en milisegundos: se mira la mediana de un rato, que un tirón suelto no dice nada. Devuelve si ha cambiado la nitidez, que borra el lienzo y hay que pintarlo otra vez
   ritmo(ms, jugando = true) {
-    if (!this.en3d || window.__pbVer) return false
+    if (window.__pbVer) return false
+    if (!this.en3d) { if (jugando) this.p.ritmo(ms); return false } // la plana se ajusta ella sola
     if (this.calma > 0) { this.calma -= ms / 1000; return false }
     this.l.push(ms); this.s += ms; if (this.l.length < 45 && (this.l.length < 6 || this.s < 2500)) return false
     const l = this.l.sort((a, b) => a - b), m = (this.va = l[l.length >> 1]), a = this.prueba, ya = performance.now(); this.tic = Math.min(this.tic, l[l.length >> 2]); this.l = []; this.s = 0; this.prueba = null
@@ -74,5 +81,5 @@ export class Taller {
   cambia(n) { if (n === this.n) return false; this.n = n; this.afina(); if (!this.prueba?.sube) this.guarda(n); this.mide(); this.calma = 0.6; return true }
   afina() { this.p.nitidez = this.n || 1; this.p.espejo = this.n > 0 }
   guarda(n) { try { localStorage.setItem(CLAVE, `${n}|${Date.now()}|${this.fijo ? 1 : 0}`) } catch { /* sin almacenamiento */ } }
-  cierra() { this.cerrado = true; clearTimeout(this.tm); this.cv?.remove(); this.p?.libera?.(); this.p = null }
+  cierra() { this.cerrado = true; this.vela(); document.removeEventListener('visibilitychange', this.vela); window.removeEventListener('pagehide', this.sale); clearTimeout(this.tm); this.cv?.remove(); this.p?.libera?.(); this.p = null }
 }

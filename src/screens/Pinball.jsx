@@ -9,13 +9,13 @@ import { musica } from '../games/musica'
 import { sfx } from '../games/sfx'
 import { TIPOS, dibujoDe, guarda, lee } from '../pinball/bolas'
 import { MANOS, robot } from '../pinball/bot'
+import { FERIA, FONDO } from '../pinball/arte'
 import { Dmd } from '../pinball/dmd'
-import Clasica from '../pinball/clasica/Clasica'
 import { Charla } from '../pinball/frases'
 import { AMIGOS, BOLAS, GOLPES, MISIONES, Mesa } from '../pinball/mesa'
 import { ESCALONES, FICHAS, cobro, siguiente } from '../pinball/premios'
 import { Son, libera, prepara, suelto } from '../pinball/son'
-import { Taller, mesaElegida, pantalla } from '../pinball/taller'
+import { Taller, mesaElegida, pantalla, seCayo } from '../pinball/taller'
 import { MALO, PINITA, simboloSrc } from '../tiendaArt'
 import { notify, useAtras, useOcupado, useWakeLock } from '../ui'
 import { Pin } from './CasinoHoy'
@@ -41,37 +41,41 @@ function EligeBola({ taller }) {
   )
 }
 
-// La mesa de 3D o la 2D de siempre. Las dos cobran igual y van a la misma clasificación
-function EligeMesa({ mesa, elige, puede }) {
+// La mesa de 2D o la de 3D. Es el mismo juego: mismas reglas, mismos premios y misma clasificación
+function EligeMesa({ mesa, elige, puede, cayo }) {
   return (
     <>
       <div className="pb-mesas" role="group" aria-label="Elige la mesa">
-        {[['2d', '2D', 'La de siempre'], ['3d', '3D', 'La nueva']].map(([k, t, s]) => <button key={k} className={k === mesa ? 'on' : ''} aria-pressed={k === mesa} onClick={() => { sfx.tap(); elige(k) }}><b>{t}</b>{s}</button>)}
+        {[['2d', '2D', 'La de siempre, mejorada'], ['3d', '3D', 'La nueva']].map(([k, t, s]) => <button key={k} className={k === mesa ? 'on' : ''} aria-pressed={k === mesa} onClick={() => { sfx.tap(); elige(k) }}><b>{t}</b>{s}</button>)}
       </div>
       {mesa === '3d' && !puede && <p className="pb-aviso">Este aparato no puede con la de 3D, así que la verás plana.</p>}
+      {mesa === '2d' && cayo && <p className="pb-aviso">La última vez se cerró de golpe con la de 3D, así que te pongo la de 2D. Si quieres volver a probarla, toca 3D.</p>}
     </>
   )
 }
 
-// La máquina a pantalla completa. Juega sola con las reglas de mesa.js y avisa al acabar
-function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
-  const todo = useRef(null), caja = useRef(null), dm = useRef(null), regla = useRef(null), mio = useRef(null), M = useRef(null), parada = useRef(false), hecho = useRef({ vencidos: 0, misiones: 0, amigos: 0, barcos: 0 })
+const MUDO = { evento() {}, pinta() {}, medida() {}, espera() {} } // en 2D no hay marcador: lo cuentan la cabecera y los carteles de la mesa
+
+// La máquina a pantalla completa. Juega sola con las reglas de mesa.js y avisa al acabar. En 3D lleva arriba el marcador de puntos de luz; en 2D, a Don Piña con los puntos y la misión
+function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, en2d, alAcabar }) {
+  const todo = useRef(null), caja = useRef(null), dm = useRef(null), regla = useRef(null), mio = useRef(null), tantos = useRef(null), pide = useRef(null), M = useRef(null), parada = useRef(false), hecho = useRef({ vencidos: 0, misiones: 0, amigos: 0, barcos: 0 })
   const gente = useMemo(() => d.gente.slice(0, AMIGOS), []), otros = useMemo(() => (rank || []).filter((r) => r.id !== me.id).sort((a, b) => b.puntos - a.puntos), [])
-  const [nivel, setNivel] = useState(0), [pausa, setPausa] = useState(null), [pista, setPista] = useState(() => jugadas() < 3), [delante, setDelante] = useState(otros.length), [dice, setDice] = useState(null), teclas = useMemo(conTeclas, [])
+  const [nivel, setNivel] = useState(0), [pausa, setPausa] = useState(null), [pista, setPista] = useState(() => jugadas() < 3), [delante, setDelante] = useState(otros.length), [dice, setDice] = useState(null), teclas = useMemo(conTeclas, []), [quedan, setQuedan] = useState([1, 0]), [piso, setPiso] = useState(0)
   parada.current = !!pausa
   useWakeLock(true)
   useAtras(true, () => setPausa((p) => p || 'salir'))
   useEffect(() => {
-    const quieto = sinPrisas(), dmd = new Dmd(dm.current, dibujos(gente)), son = new Son(), charla = new Charla(setDice), dedos = new Map()
-    let vivo = true, raf = 0, antes = 0, apuntado = 0, visto = -1, tier = 0, freno = 0, batido = !mejor, empujo = 0
+    const quieto = sinPrisas(), dmd = en2d ? MUDO : new Dmd(dm.current, dibujos(gente)), son = new Son(), charla = new Charla(setDice), dedos = new Map()
+    let vivo = true, raf = 0, antes = 0, apuntado = 0, visto = -1, tier = 0, freno = 0, batido = !mejor, empujo = 0, rodado = 0, esperando = 0, linea = '', reloj = 0, donde = 0
     const yo = gente.findIndex((p) => p.id === me.id), orden = gente.map((_, i) => i).filter((i) => i !== yo).sort(() => Math.random() - 0.5)
     const porPasar = otros.filter((r) => r.puntos > mejor).reverse(), cola = []
     const deja = trucos || import.meta.env.DEV // las pruebas manejan la partida desde fuera; en la app de verdad, no
-    dmd.teclas = teclas; jugadas(true); M.current = null
+    if (!en2d) dmd.teclas = teclas; jugadas(true); M.current = null
     const avisa = (q, x = {}) => {
       if (q === 'fin') x = { bien: cobro(m.puntos, stake) > stake }
       taller.p?.evento(q, x, m); son.evento(q, x, m); dmd.evento(q, x, m); charla.evento(q, x, m); if (!quieto) freno = Math.max(freno, FRENO[q] || 0)
       if (q === 'lanza') setPista(false)
+      if (q === 'bola' || q === 'extra') setQuedan([m.bola, m.extra])
       if (q === 'vencido') hecho.current.vencidos++
       if (q === 'mision') hecho.current.misiones++
       if (q === 'amigo') hecho.current.amigos++
@@ -84,8 +88,8 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
     const retrato = () => { try { taller.p.pinta(m, 0); const c = document.createElement('canvas'), v = taller.cv; c.width = 240; c.height = Math.round((240 * v.height) / v.width); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7) } catch { return null } } // la mesa como ha quedado, para el fondo del final
     M.acaba = acaba
     cola.forEach(([q, x]) => avisa(q, x))
-    const medidas = (en3d) => { const w = caja.current.clientWidth, h = caja.current.clientHeight; return en3d ? [w, h, DPR(), ancha() ? w * 0.045 : 0] : [w, h, Math.min(2.5, DPR())] }
-    const mide = () => { if (!dm.current) return; dmd.medida(dm.current.parentNode.clientWidth, DPR()); taller.mide() }, ro = new ResizeObserver(mide); ro.observe(caja.current); ro.observe(dm.current.parentNode)
+    const medidas = (en3d) => { const w = caja.current.clientWidth, h = caja.current.clientHeight; return en3d ? [w, h, DPR(), ancha() ? w * 0.045 : 0] : [w, h, DPR()] }
+    const mide = () => { if (dm.current) dmd.medida(dm.current.parentNode.clientWidth, DPR()); if (caja.current) taller.mide() }, ro = new ResizeObserver(mide); ro.observe(caja.current); if (dm.current) ro.observe(dm.current.parentNode)
     const marca = () => { // a quién se va pasando, cuándo se empieza a cobrar…
       visto = m.puntos; if (mio.current) mio.current.textContent = miles(visto); setDelante(otros.filter((r) => r.puntos > visto).length)
       const n = ESCALONES.filter((e) => visto >= e.p).length, a = n ? ESCALONES[n - 1].p : 0, b = ESCALONES[n]?.p, sube = n > tier; tier = n; if (sube) setNivel(n)
@@ -93,6 +97,13 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
       let paso = null; while (porPasar.length && visto > porPasar[0].puntos) paso = porPasar.shift()
       if (paso && !porPasar.length) avisa('lider', { yo }); else if (paso) avisa('adelanta', { quien: gente.findIndex((p) => p.id === paso.id), yo }); else if (!batido && visto > mejor) avisa('record'); else if (sube) avisa('cobra', { paga: cobro(visto, stake) })
       if (paso) taller.p?.cohete?.(3); if (visto > mejor) batido = true
+    }
+    const cabecera = (dt) => { // en 2D: los puntos ruedan hasta su sitio y debajo se turnan la misión y a quién se persigue
+      if (rodado !== m.puntos && tantos.current) { rodado = m.puntos - rodado < 12 ? m.puntos : Math.ceil(rodado + (m.puntos - rodado) * Math.min(1, dt * 11)); tantos.current.textContent = miles(rodado); tantos.current.className = rodado >= 1e6 ? 'mil' : '' }
+      reloj += dt; esperando = m.enMuelle && !m.enMuelle.auto && !m.tirador ? esperando + dt : 0
+      const mi = m.mision, r = porPasar[0], caza = r && !m.enMuelle && reloj % 9 > 5.5, s = esperando > 3.5 ? (teclas ? 'Mantén Espacio y suelta' : 'Mantén pulsado y suelta') : caza ? `A ${miles(r.puntos - visto)} de ${corto(quien(d, r.id).name)}` : `${mi.t}${mi.n > 1 ? `, ${m.van} de ${mi.n}` : ''}`, e = pide.current
+      if (e && s !== linea) { const igual = linea.split(/[,\d]/)[0] === s.split(/[,\d]/)[0]; linea = s; e.textContent = s; e.className = caza ? 'caza' : ''; if (!quieto) e.animate?.(igual ? [{ transform: 'scale(1.06)' }, { transform: 'none' }] : [{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'none' }], 200) }
+      if (taller.p.piso !== donde) setPiso((donde = taller.p.piso))
     }
     const vuelta = (t) => {
       if (!vivo) return
@@ -103,10 +114,10 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
       if (deja && window.__pbBot) window.__pbBot(m)
       freno = Math.max(0, freno - dt); charla.avanza(dt); m.avanza(freno > 0 ? dt * 0.3 : dt); if (m.puntos !== visto) marca()
       const r = porPasar[0]; dmd.rival = r ? { nombre: corto(quien(d, r.id).name), falta: r.puntos - visto } : null
-      son.marcha(m, taller.p.piso === 1); dmd.pinta(m, dt); taller.ritmo(real); taller.p.pinta(m, dt)
+      son.marcha(m, taller.p.piso === 1); dmd.pinta(m, dt); taller.ritmo(real); taller.p.pinta(m, dt); if (en2d) cabecera(dt)
       if (t - apuntado > 1500) { apuntado = t; nota.pon({ id, de: me.id, n: m.puntos }) }
     }
-    taller.coloca(caja.current, medidas); mide(); raf = requestAnimationFrame(vuelta); musica.stop(0)
+    taller.coloca(caja.current, medidas, (p) => { if (!taller.en3d) { if (en2d) p.conCarteles(); else p.carteles = null } }); mide(); raf = requestAnimationFrame(vuelta); musica.stop(0)
     // mandos: media pantalla para cada pala; con la bola en el muelle, cualquier dedo tira de él; y un deslizón rápido empuja la máquina
     const pulsa = (k, lado) => { if (parada.current) return; if (m.enMuelle && !m.enMuelle.auto) { dedos.set(k, 'm'); m.carga(true) } else { dedos.set(k, lado); m.pala(lado, true) } }
     const suelta = (k) => { const l = dedos.get(k); if (l == null) return; dedos.delete(k); if (l === 'm') m.carga(false); else if (![...dedos.values()].includes(l)) m.pala(l, false) }
@@ -122,19 +133,30 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
     el.addEventListener('pointerdown', abajo); el.addEventListener('pointermove', mueve); for (const e of ['pointerup', 'pointercancel']) el.addEventListener(e, arriba)
     for (const e of ['touchstart', 'touchmove', 'contextmenu']) el.addEventListener(e, nada, { passive: false })
     window.addEventListener('keydown', kd); window.addEventListener('keyup', ku); document.addEventListener('visibilitychange', oculta); window.addEventListener('blur', para)
-    if (deja && window.__pbVer) window.__pbVer(m, taller, son, dmd)
+    if (deja && window.__pbVer) window.__pbVer(m, taller, son, en2d ? null : dmd)
     return () => { vivo = false; cancelAnimationFrame(raf); ro.disconnect(); son.para(); taller.quita(caja.current); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); document.removeEventListener('visibilitychange', oculta); window.removeEventListener('blur', para) }
   }, [])
   useEffect(() => { if (pausa) M.para?.() }, [pausa])
   useEffect(() => { if (!dice) return; const q = setTimeout(() => setDice(null), dice.dura * 1000); return () => clearTimeout(q) }, [dice])
+  const bolita = useMemo(() => dibujoDe(taller.bola.k), [taller.bola.k])
   const filas = [...otros]; filas.splice(delante, 0, { id: me.id, yo: true }); const desde = Math.max(0, Math.min(filas.length - 6, delante - 3))
   return (
-    <div className="pb" role="dialog" aria-modal="true" aria-label="Piñaball" ref={todo}>
+    <div className={`pb ${en2d ? 'dos' : ''}`} role="dialog" aria-modal="true" aria-label="Piñaball" ref={todo}>
+      {en2d && <div className="pb-tras" aria-hidden="true"><i style={{ backgroundImage: `url("${FONDO}")` }} /><i className={piso ? 'si' : ''} style={{ backgroundImage: `url("${FERIA}")` }} /></div>}
       <div className="pb-panel">
-        <div className="pb-marco"><canvas ref={dm} role="img" aria-label="Marcador" /></div>
+        {en2d ? (
+          <div className="pb-hud">
+            <img className={dice ? 'habla' : ''} src={crupierSrc(dice?.cara || 'normal')} alt="" draggable="false" />
+            <div>
+              <div className="pb-tantos"><strong ref={tantos}>0</strong><span role="img" aria-label={`Bola ${quedan[0]} de ${BOLAS}`}>{Array.from({ length: BOLAS + quedan[1] }, (_, i) => <i key={i} className={i >= BOLAS ? 'si mas' : i >= quedan[0] - 1 ? 'si' : ''} style={i >= quedan[0] - 1 ? { backgroundImage: `url("${bolita}")` } : undefined} />)}</span></div>
+              {dice && <p className="di" key={dice.n}>{dice.s}</p>}
+              <p className="mi" hidden={!!dice}><b ref={pide} /></p>
+            </div>
+          </div>
+        ) : <div className="pb-marco"><canvas ref={dm} role="img" aria-label="Marcador" /></div>}
         <div className="pb-regla" aria-hidden="true">{[null, regla].map((r, k) => <div key={k} ref={r} className={r ? 'va' : ''}>{ESCALONES.map((e, i) => <span key={i} className={i === nivel - 1 ? 'si' : ''}>{cobro(e.p, stake)}</span>)}</div>)}</div>
         <ol className="pb-hoy"><li className="t">Hoy</li>{filas.slice(desde, desde + 6).map((r, i) => { const p = quien(d, r.id); return <li key={r.id} className={r.yo ? 'yo' : ''}><b>{desde + i + 1}</b><Avatar name={p.name} emoji={p.emoji} size={30} mood={r.yo ? 'happy' : 'idle'} /><span className="n">{r.yo ? 'Ahora' : corto(p.name)}</span><em ref={r.yo ? mio : null}>{r.yo ? '0' : miles(r.puntos)}</em></li> })}</ol>
-        {dice && !pausa && <p className="pb-dice" key={dice.n}><img src={crupierSrc(dice.cara)} alt="Don Piña" /><span>{dice.s}</span></p>}
+        {dice && !en2d && !pausa && <p className="pb-dice" key={dice.n}><img src={crupierSrc(dice.cara)} alt="Don Piña" /><span>{dice.s}</span></p>}
       </div>
       <div className="pb-caja" ref={caja} />
       <div className="pb-bts"><MuteBtn className="pb-bt" /><button className="pb-bt" aria-label="Salir" onClick={() => setPausa('salir')}>✕</button></div>
@@ -143,7 +165,7 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
       {pausa === 'atajos' && (
         <div className="pb-ventana" role="dialog" aria-modal="true" aria-label="Atajos del ensayo"><div className="cs-felt">
           <h2>Atajos del ensayo</h2><p>Para ver cada cosa sin tener que conseguirla. En el juego de verdad no salen.</p>
-          <p><small>{taller.en3d ? `Mesa en 3D, nitidez al ${Math.round((100 * taller.p.pr) / pantalla())} %` : 'Mesa plana: este aparato va justo para la de 3D'}{taller.va ? `, a ${Math.round(1000 / taller.va)} imágenes por segundo` : ''}</small></p>
+          <p><small>{taller.en3d ? `Mesa en 3D, nitidez al ${Math.round((100 * taller.p.pr) / pantalla())} %` : en2d ? `Mesa en 2D, nitidez al ${Math.round((100 * taller.p.k) / (taller.p.e * pantalla()))} %` : 'Mesa plana: este aparato va justo para la de 3D'}{(taller.en3d ? taller.va : taller.p.ms) ? `, a ${Math.round(1000 / (taller.en3d ? taller.va : taller.p.ms))} imágenes por segundo` : ''}</small></p>
           <div className="pb-trucos">{trucos.map(([t, f]) => <button key={t} onClick={() => { sfx.tap(); setPausa(null); f(M.current) }}>{t}</button>)}</div>
           <button className="pb-otra" onClick={() => setPausa(null)}>Seguir jugando</button>
         </div></div>
@@ -200,19 +222,20 @@ const PLANOS = [
 function Portada({ taller, gente, x, mesa }) {
   const caja = useRef(null), dm = useRef(null), D = useRef(null)
   useEffect(() => {
-    const quieto = sinPrisas(), dmd = (D.current = new Dmd(dm.current, dibujos(gente))); dmd.carteles = [{ marca: 1 }]
-    let vivo = true, raf = 0, antes = 0, resto = 0, se = true, m = null, bot = null, pl = 0, tp = 0
-    const nueva = () => { m = null; let yo = null; yo = new Mesa((q, e) => { if (m === yo) taller.p?.evento(q, e || {}, m) }); m = yo; bot = robot(m, MANOS.normal) }, mide = () => { if (!dm.current) return; dmd.medida(dm.current.parentNode.clientWidth, DPR()); taller.mide() }
+    const quieto = sinPrisas(), dmd = (D.current = dm.current ? new Dmd(dm.current, dibujos(gente)) : MUDO); if (dm.current) dmd.carteles = [{ marca: 1 }]
+    let vivo = true, raf = 0, antes = 0, resto = 0, se = true, m = null, bot = null, pl = 0, tp = 0, sucio = true
+    const nueva = () => { m = null; let yo = null; yo = new Mesa((q, e) => { if (m && m === yo) taller.p?.evento(q, e || {}, m) }); m = yo; bot = robot(m, MANOS.normal) }, mide = () => { if (dm.current) dmd.medida(dm.current.parentNode.clientWidth, DPR()); if (caja.current) taller.mide(); sucio = true }
     nueva(); const ro = new ResizeObserver(mide), io = new IntersectionObserver((l) => { se = l[l.length - 1].isIntersecting }); ro.observe(caja.current); io.observe(caja.current)
-    const lista = (p) => { p.quieta = true; p.piso = 1; if (!taller.en3d) { m.bolas = []; m.salva = 0; m.juntos = [0, 3, 5, 8, 11]; m.ole = [true, false, true, true]; m.faroles = [true, false, true, true, false]; m.enCaseta = 2 } if (quieto) { p.libre = null; p.pinta(m, 0.1) } }
+    const lista = (p) => { p.quieta = taller.en3d || quieto; p.sigue = !p.quieta; p.piso = 1; if (!taller.en3d) p.carteles = null; if (quieto) { if (!taller.en3d) { m.bolas = []; m.salva = 0; m.juntos = [0, 3, 5, 8, 11]; m.ole = [true, false, true, true]; m.faroles = [true, false, true, true, false]; m.enCaseta = 2 } p.libre = null; sucio = true } }
     taller.coloca(caja.current, (en3d) => (en3d ? [caja.current.clientWidth, caja.current.clientHeight, DPR()] : [caja.current.clientWidth, caja.current.clientHeight, Math.min(2, DPR()), 0]), lista); mide()
     const vuelta = (t) => {
       if (!vivo) return
       raf = requestAnimationFrame(vuelta); resto += Math.min(0.1, (t - (antes || t)) / 1000); if (antes && se && taller.ritmo(t - antes, false)) resto = 1; antes = t; if (resto < 1 / 33) return // a 30 por segundo va de sobra
       const dt = Math.min(0.07, resto), p = taller.p; resto = 0; if (!se) return
-      dmd.pinta(m, dt); if (!p || quieto) return
-      if (!taller.en3d) { m.coches.forEach((c) => (c.x = 196 + Math.sin(p.t * c.v + c.f) * c.a)); m.noria.a += dt / 2; p.pinta(m, dt); return }
-      bot(); m.avanza(dt / 2); bot(); m.avanza(dt / 2); if (m.fin) nueva()
+      dmd.pinta(m, dt); if (!p) return
+      if (quieto) { if (sucio) p.pinta(m, 0.1); sucio = false; return } // una sola imagen, y otra si cambia de tamaño
+      bot(); m.avanza(dt / 2); bot(); m.avanza(dt / 2); if (m.fin) { nueva(); if (!taller.en3d) p.limpia() }
+      if (!taller.en3d) { p.pinta(m, dt); return }
       tp += dt; if (tp > PLANOS[pl][0]) { tp = 0; pl = (pl + 1) % PLANOS.length; p.camP = null }
       const [s, piso, a, b, c, e] = PLANOS[pl], u = tp / s, mez = (q, w) => q.map((v, i) => v + (w[i] - v) * u); p.piso = piso; p.libre = { p: mez(a, b), t: mez(c, e) }; p.pinta(m, dt)
     }
@@ -224,16 +247,16 @@ function Portada({ taller, gente, x, mesa }) {
     const l = [{ marca: 1 }], r = x?.rank?.[0], i = r ? gente.findIndex((p) => p.id === r.id) : -1
     if (i >= 0) l.push({ quien: i, t: miles(r.puntos), s: `Hoy manda ${corto(gente[i].name)}` })
     if (x?.bote) l.push({ sim: 'moneda', t: `BOTE: ${x.bote}`, s: 'Para la mejor marca', c: 'v' })
-    l.push({ don: 'guino', t: '¿JUEGAS?', s: 'Tres bolas y mucha cara', c: 'r' }); if (D.current) D.current.carteles = l
+    l.push({ don: 'guino', t: '¿JUEGAS?', s: 'Tres bolas y mucha cara', c: 'r' }); if (D.current && D.current !== MUDO) D.current.carteles = l
   }, [x])
   return (
-    <div className="pb-cartel"><div className="pb-marco"><canvas ref={dm} aria-hidden="true" /></div><div className="pb-escena" ref={caja} aria-hidden="true" /><div className="pb-rotulo">Piñaball<i>{mesa === '2d' ? '2D' : '3D'}</i></div></div>
+    <div className={`pb-cartel ${mesa === '2d' ? 'dos' : ''}`}>{mesa === '3d' && <div className="pb-marco"><canvas ref={dm} aria-hidden="true" /></div>}<div className="pb-escena" ref={caja} aria-hidden="true" /><div className="pb-rotulo">Piñaball<i>{mesa === '2d' ? '2D' : '3D'}</i></div></div>
   )
 }
 
 export default function Pinball({ A, me, d, reload, ve = null, trucos = null }) {
   const [x, setX] = useState(ve), [stake, setStake] = useState(20), [juego, setJuego] = useState(null), [fin, setFin] = useState(null)
-  const gente = useMemo(() => d.gente.slice(0, AMIGOS), [d.gente]), [taller, setTaller] = useState(null), [mesa, setMesa] = useState(mesaElegida), [puede, setPuede] = useState(true)
+  const gente = useMemo(() => d.gente.slice(0, AMIGOS), [d.gente]), [taller, setTaller] = useState(null), [cayo] = useState(seCayo), [mesa, setMesa] = useState(mesaElegida), [puede, setPuede] = useState(true)
   useEffect(() => { const t = new Taller(dibujos(d.gente.slice(0, AMIGOS)).caras, sinPrisas()); t.avisa = (en3d) => setPuede(en3d || t.modo === '2d'); setTaller(t); prepara(); return () => { t.cierra(); libera() } }, [])
   const lee = useCallback(() => A.pinball().then(setX).catch((e) => notify(e.message)), [A])
   // Lo que se quedara a medias se cobra al entrar. Repetirlo no cobra dos veces
@@ -254,7 +277,7 @@ export default function Pinball({ A, me, d, reload, ve = null, trucos = null }) 
   async function empieza() {
     if (ocupada.current) return
     ocupada.current = true; sfx.tap()
-    try { const r = await A.pinballEmpieza(stake); setFin(null); setJuego({ id: r.id, stake, mesa }); reload() } catch (e) { ocupada.current = false; notify(e.message) }
+    try { const r = await A.pinballEmpieza(stake); nota.pon({ id: r.id, de: me.id, n: 0 }); setFin(null); setJuego({ id: r.id, stake, mesa }); reload() } catch (e) { ocupada.current = false; notify(e.message) }
   }
   async function acaba(r) {
     ocupada.current = false; const mejor = x?.mejor || 0, k = juego.id
@@ -266,8 +289,8 @@ export default function Pinball({ A, me, d, reload, ve = null, trucos = null }) 
   const no = !x ? 'Encendiendo…' : saldo < stake ? 'No te llegan las piñitas' : null
   return (
     <>
-      <EligeMesa mesa={mesa} puede={puede} elige={(k) => { setMesa(k); taller?.cambiaMesa(k) }} />
-      {taller && !juego && !fin ? <Portada taller={taller} gente={gente} x={x} mesa={mesa} /> : <div className="pb-cartel"><div className="pb-marco" /><div className="pb-escena" /></div>}
+      <EligeMesa mesa={mesa} puede={puede} cayo={cayo} elige={(k) => { setMesa(k); taller?.cambiaMesa(k) }} />
+      {taller && !juego && !fin ? <Portada key={mesa} taller={taller} gente={gente} x={x} mesa={mesa} /> : <div className={`pb-cartel ${mesa === '2d' ? 'dos' : ''}`}>{mesa === '3d' && <div className="pb-marco" />}<div className="pb-escena" /></div>}
       <div className="cs-felt">
         <p className="cs-ask">Cuantos más puntos, más cobras</p>
         <ul className="pb-esc">{esc.map((e) => <li key={e.p} className={e.v === 1 ? 'si' : ''}><b>{e.n}</b>{e.p < 1e6 ? `${e.p / 1000} mil` : `${(e.p / 1e6).toLocaleString('es-ES')} mill.`}</li>)}</ul>
@@ -287,20 +310,19 @@ export default function Pinball({ A, me, d, reload, ve = null, trucos = null }) 
         <h3>¿Cómo va?</h3>
         <ul className="pb-como">
           <li>Toca el lado izquierdo o el derecho de la pantalla para mover cada pala. Para sacar, mantén pulsado y suelta. En el ordenador, las flechas y el espacio.</li>
-          <li>Las dos mesas tienen los mismos premios y van a la misma clasificación. La de 3D añade un barco, un minijuego y los empujones.</li>
-          <li>En 3D, si deslizas rápido el dedo, le das un empujón a la máquina. Salva bolas, pero a la cuarta seguida es falta y pierdes la bola.</li>
+          <li>En 2D o en 3D es el mismo juego: las mismas reglas, los mismos premios y la misma clasificación.</li>
+          <li>Si deslizas rápido el dedo, le das un empujón a la máquina. Salva bolas, pero a la cuarta seguida es falta y pierdes la bola.</li>
           <li>La mesa tiene dos pisos y cada uno sus palas: arriba, la Feria; abajo, Triana. Si se te cuela arriba, caes abajo. Si se te cuela abajo, pierdes la bola.</li>
           <li>Para volver a la Feria, sube la bola por el carril de la izquierda y sale en petardo.</li>
           <li>En la Feria, enciende los cinco farolillos y todo vale el doble. Tres rebujitos en la caseta son tres bolas a la vez. Y dale fuerte al martillo, a ver si suena la campana.</li>
           <li>En Triana, dale {GOLPES} veces a una cara y esa persona entra en la foto. Si juntas a los catorce, premio gordo.</li>
           <li>Tira las letras de PIÑAS y sale «???». A los cuatro golpes suelta el saco y otra bola.</li>
-          <li>En 3D, de vez en cuando cruza el río un barco. Con tres golpes se va al fondo.</li>
-          <li>La tragaperras da puntos, bolas y otros premios. En 3D, también un minijuego en el marcador: las palas mueven a Don Piña para coger regalos.</li>
+          <li>De vez en cuando cruza el río un barco. Con tres golpes se va al fondo.</li>
+          <li>La tragaperras da puntos, bolas y otros premios. A veces, un minijuego: las palas mueven a Don Piña para que coja los regalos.</li>
           <li>Hay {MISIONES.length} misiones, de una en una. La flecha verde dice dónde es la que toca. A la tercera te llevas una bola extra, y si las haces todas, premio gordo.</li>
         </ul>
       </div>
-      {juego?.mesa === '2d' && taller && createPortal(<Clasica key={juego.id} id={juego.id} d={d} me={me} stake={juego.stake} nota={nota} taller={taller} Bolas={EligeBola} pruebas={trucos || import.meta.env.DEV} alAcabar={acaba} />, document.body)}
-      {juego?.mesa === '3d' && taller && createPortal(<Maquina key={juego.id} id={juego.id} d={d} me={me} stake={juego.stake} rank={x?.rank} mejor={x?.mejor || 0} taller={taller} trucos={trucos} alAcabar={acaba} />, document.body)}
+      {juego && taller && createPortal(<Maquina key={juego.id} en2d={juego.mesa === '2d'} id={juego.id} d={d} me={me} stake={juego.stake} rank={x?.rank} mejor={x?.mejor || 0} taller={taller} trucos={trucos} alAcabar={acaba} />, document.body)}
       {fin && createPortal(<Final key={fin.puntos} r={fin} d={d} me={me} stake={fin.stake} mejor={fin.mejor} rank={fin.rank} saldo={saldo} onOtra={empieza} onSalir={() => { sfx.tap(); setFin(null) }} />, document.body)}
     </>
   )
