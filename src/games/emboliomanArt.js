@@ -2,7 +2,7 @@
 // SVG cargados como <img> para pintarlos en canvas (el modo oscuro del móvil no los toca).
 
 // phase 0 = el ladrón de regalos, 1 = el trombo (dentro de la arteria), 2 = EMBOLIOMAN FINAL (con la estrella del árbol)
-export function emboliomanSVG(phase = 0, mood = 'normal') {
+export function emboliomanSVG(phase = 0, mood = 'normal', saco = true) {
   const rage = mood === 'rage', hurt = mood === 'hurt'
   const body = rage ? ['#ff9a6a', '#d0180f', '#4a0006'] : phase === 1 ? ['#ff6b7f', '#a50d26', '#3d0010'] : ['#ff7a8a', '#c8102e', '#5e0014']
   const cape = ['#4b1a7a', '#2a1a4a', '#3a0f5c'][phase]
@@ -52,7 +52,7 @@ export function emboliomanSVG(phase = 0, mood = 'normal') {
   ${lights}
   ${head}
   <path d="M150 150 Q170 150 172 134" stroke="${body[1]}" stroke-width="14" fill="none" stroke-linecap="round"/>
-  ${sack}
+  ${saco ? sack : ''}
   <ellipse cx="80" cy="182" rx="14" ry="7" fill="${body[2]}"/><ellipse cx="120" cy="182" rx="14" ry="7" fill="${body[2]}"/>
 </svg>`
 }
@@ -78,5 +78,5 @@ export function capuchaSVG(mood = 'normal') {
 const toImg = (svg) => { const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return i }
 
 export function loadEmbolioArt() {
-  return { capucha: { normal: toImg(capuchaSVG()), hurt: toImg(capuchaSVG('hurt')), vacia: toImg(capuchaSVG('vacia')) }, boss: [0, 1, 2].map((p) => ({ normal: toImg(emboliomanSVG(p, 'normal')), hurt: toImg(emboliomanSVG(p, 'hurt')), rage: toImg(emboliomanSVG(p, 'rage')) })) }
+  return { vencido: toImg(emboliomanSVG(0, 'hurt', false)), capucha: { normal: toImg(capuchaSVG()), hurt: toImg(capuchaSVG('hurt')), vacia: toImg(capuchaSVG('vacia')) }, boss: [0, 1, 2].map((p) => ({ normal: toImg(emboliomanSVG(p, 'normal')), hurt: toImg(emboliomanSVG(p, 'hurt')), rage: toImg(emboliomanSVG(p, 'rage')) })) }
 }

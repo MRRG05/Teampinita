@@ -5,7 +5,7 @@ import { makeRng } from './rng'
 import { Ready, HUD, Summary } from './common'
 import { sfx, synth, isMusicOff } from './sfx'
 import { capuchaSVG, emboliomanSVG, loadEmbolioArt } from './emboliomanArt'
-import { caida, creditos } from './creditos'
+import { CAIDA, GOLPES, caida, creditos } from './creditos'
 import { pinaSVG, miguelSVG } from './jefeArt'
 import { bustSrc } from './paulaArt'
 
@@ -332,7 +332,7 @@ export default function Embolio({ seed, theme, onFinish, onParte, tapado = false
     // El súper ataque: cinemática final (unos 16 s). Etapas, en segundos desde que se pulsa:
     // 0-0.6 oscurece · 0.6-2.6 llegan los 14 · 2.6-5.6 carga a toques · 5.6-7.8 choque de rayos · 7.8 ¡BOOM!
     // 7.8-11.5 la estrella vuelve al árbol y llueven regalos al podio · 11.5-16 créditos
-    const CINE = { fly: 0.6, charge: 2.6, clash: 5.6, boom: 7.8, credits: 11.5, end: 16.5 }
+    const CINE = { fly: 0.6, charge: 2.6, clash: 5.6, boom: 7.8, credits: 11.5, end: tapado ? 11.5 + CAIDA : 16.5 }
     const NOTES = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5, 1174.66, 1318.51, 1396.91, 1567.98, 1760, 1975.53]
     superRef.current = () => {
       if (!S.superReady || S.superAt || S.done) return
@@ -586,7 +586,17 @@ export default function Embolio({ seed, theme, onFinish, onParte, tapado = false
       if (!S.superAt) return
       const c = S.t - S.superAt - CINE.credits
       if (c < 0) return
-      if (tapado) caida(ctx, { W, H, c, barY })
+      if (tapado) {
+        caida(ctx, { W, H, c, barY, malo: art.vencido })
+        const n = S.golpe || 0
+        if (c >= GOLPES[n]) {
+          S.golpe = n + 1
+          if (n === 0) { synth.tone(220, 0.18, 'square', 0.05); synth.tone(165, 0.3, 'square', 0.05, null, 0.18) }
+          if (n === 1) { synth.noise(1.6, 0.4, 260, 40); synth.tone(70, 1.6, 'sawtooth', 0.07); synth.tone(74, 1.6, 'sawtooth', 0.05) }
+          if (n === 2) { synth.tone(1318, 0.12, 'triangle', 0.06); synth.tone(1760, 0.35, 'triangle', 0.06, null, 0.12) }
+          if (n === 3) for (let i = 0; i < 6; i++) synth.noise(0.05, 0.14, 1400, 300, i * 0.11)
+        }
+      }
       else creditos(ctx, { W, H, c, barY, gente: ALLIES.map((a) => a.who), caras })
     }
 

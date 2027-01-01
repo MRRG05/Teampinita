@@ -33,7 +33,6 @@ const Jefe = game(() => import('./Jefe'))
 const Embolio = game(() => import('./Embolio'))
 const Malo = game(() => import('./Malo'))
 const Cabalgata = game(() => import('./Cabalgata'))
-const Mabel = game(() => import('./Mabel'))
 const Paula = game(() => import('./Paula'))
 const Racha = game(() => import('./Racha'))
 const Jamon = game(() => import('./Jamon'))
@@ -61,7 +60,6 @@ export const GAMES = {
   jefe: { name: 'El examen final de Miguel', icon: '👑', C: Jefe, unit: 'pts' },
   embolio: { name: 'La venganza de Embolioman', icon: '🦹', C: Embolio, unit: 'pts' },
   malo: { name: 'La venganza de ???', icon: '🦹', C: Malo, unit: 'pts', partes: ['🎭 ??? en los tejados', '🩸 Cae la capucha', '🎄 En lo alto del árbol', '🌟 El súper ataque', '🎬 El final'] },
-  mabel: { name: 'Que no se despierte Mabel', icon: '😴', C: Mabel, unit: 'pts', partes: ['🍕 El picoteo', '🤫 Callar a los ruidosos', '🛏️ Todos a la cama', '⏰ El final'], how: 'Fiesta en el campo a las tantas y Mabel durmiendo: arrastra para moverte (poco, de puntillas; mucho, corriendo) y suelta para quedarte de estatua cuando se asome. 3 fases: llevar el picoteo a la hoguera, callar a los ruidosos y meter a todos en la cama. 3 min.' },
   laberinto: { name: 'Andrea entre dos tierras', icon: '💉', C: Laberinto, unit: 'pts', partes: ['⛪ Barcelona', '💃 Sevilla', '🤝 Catalanes contra andaluces'], how: 'El juego de Andrea: recorre el laberinto deslizando el dedo, recoge las piñitas y que no te pillen. La jeringa los duerme. Barcelona, Sevilla y, al final, los dos bandos a la vez: cuando discutan, pasa por en medio y pon paz. 3 min.' },
   paula: { name: 'Miss Paula', icon: '👩‍🏫', C: Paula, unit: 'pts', how: 'El juego de Paula en 3 fases (3:45 min): pilla las trastadas de sus alumnos sin tocar a los que se portan bien, contesta sus dudas de inglés y haz caso a la pizarra, sirve a los guiris en un chiringuito de Torre del Mar y ayuda a Mario a atrapar los antojos de Paula.' },
   racha: { name: 'Que no se rompa la racha', icon: '🔥', C: Racha, unit: 'pts', partes: ['📱 El móvil de Miguel', '🍍 Activa Team Piñita', '👀 ¿Quién se apunta?', '🏃‍♀️ La carrera de la llama', '😮‍💨 El Bajón', '🌧️ Lluvia de dopamina', '🎬 El final'], how: 'El juego de la racha de Miguel y Claudia, en cuatro partes que se juegan distinto: reparte vídeos y tuits con el dedo, toca a quien esté escribiendo en Team Piñita, corre y salta un año entero con la llama y rebota vídeos con una manta contra El Bajón. Unos 3:30 min.' },
