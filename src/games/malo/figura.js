@@ -93,6 +93,12 @@ export const POSES = {
   tapa: { l: 0.25, c: 0.35, b1: [-2.1, 0.1, 0.5, -1.9], b2: [-2.1, 0.1, -0.5, -1.9], m1: 'abre', m2: 'abre' },
   vuela: { l: 1.05, c: -0.75, b1: [-2.5, 0.3, 0, -0.3], b2: [0.5, 0.35, 0, -0.2], m1: 'garra', m2: 'puno' },
 }
+// Las tonterías que le dan de repente (de ahí le viene el mote): una postura por golpe de ritmo
+const BAILE = [
+  { g: 0.3, cl: 0.24, l: -0.05, b1: [-0.1, 0.6, 0, -1.9], b2: [-2.7, 0.65, 0, -0.1], m1: 'puno', m2: 'senala' }, { g: -0.3, cl: -0.24, l: -0.05, b1: [-2.7, 0.65, 0, -0.1], b2: [-0.1, 0.6, 0, -1.9], m1: 'senala', m2: 'puno' },
+  { l: 0.2, y: -0.18, b1: [-0.35, 1.35, 0, -2.3], b2: [-0.35, 1.35, 0, -2.3], m1: 'puno', m2: 'puno' }, { l: -0.05, y: 0.1, b1: [-0.35, 0.5, 0, -2.3], b2: [-0.35, 0.5, 0, -2.3], m1: 'puno', m2: 'puno' }, { l: 0.2, y: -0.18, b1: [-0.35, 1.35, 0, -2.3], b2: [-0.35, 1.35, 0, -2.3], m1: 'puno', m2: 'puno' },
+  { cl: 0.3, b1: [-1.5, 1.2, 0, -1.5], b2: [0.9, 1.1, 0, -1.4], m1: 'abre', m2: 'abre' }, { cl: -0.3, b1: [0.9, 1.1, 0, -1.4], b2: [-1.5, 1.2, 0, -1.5], m1: 'abre', m2: 'abre' }, { l: -0.25, c: -0.35, b1: [-2.5, 0.9, 0, -0.3], b2: [-2.5, 0.9, 0, -0.3], m1: 'abre', m2: 'abre' },
+]
 export function creaMalo({ tinte = 1, garras = false } = {}) {
   const g = geos(), u = { uTira: { value: new Vector4() }, uAire: { value: new Vector3() }, uCuerpo: { value: 1 }, uRota: { value: 0 }, uModa: { value: 0 } }, cu = { uOj: { value: new Vector4(1, 1, -0.32, 1) }, uBo: { value: new Vector4(0.04, 1, 1, 0) }, uMi: { value: new Vector3() }, uAsoma: { value: 0 }, uGrieta: { value: 1 }, uRed: { value: 0 }, uHabla: { value: 0 } }; void tinte
   const tela = tinta({ vp: VP, v: VTELA, u, doble: true }), bTela = borde(1, '#07030c', { vp: VP, v: VTELA, u }), lisa = tinta({ doble: true }), bLisa = borde(1, '#07030c'), tCap = tinta({ vp: VP, v: VCAP, u, doble: true, fp: ROTA, f: ROTAF }), bCap = borde(1, '#07030c', { vp: VP, v: VCAP, u }), met = tinta({ lustre: 0.9 }), carne = coagulo(7, { uGrieta: cu.uGrieta })
@@ -117,6 +123,7 @@ export function creaMalo({ tinte = 1, garras = false } = {}) {
     conEmbolo(si) { emb.visible = si },
     ojos({ a = 1, b = a, ang = -0.32, w = 1, red = 0 } = {}) { oj = [a, b]; cu.uOj.value.set(a, b, ang, w); cu.uRed.value = red }, // a y b: cuánto abre cada ojo · ang: el ceño · red: 1 = ojos redondos, de susto
     habla(v) { hb = v }, // 0 callado, hasta 1: los ojos laten y cabecea con lo que dice
+    tonteria(t, f = 3.3) { const q = (t * f) % BAILE.length, i = Math.floor(q); if (i !== F.ib) { F.ib = i; F.pose(BAILE[i], 20) } return { i, y: Math.abs(Math.sin(t * f * Math.PI)) * 0.2, x: Math.sin(t * f * Math.PI * 0.5) * 0.35, ry: q > 5 && q < 7 ? ((q - 5) / 2) * Math.PI * 2 : 0 } }, // baila: devuelve el compás, el bote, el vaivén y la vuelta
     boca(ab = 0.04, cur = 1, an = 1, lad = 0) { cu.uBo.value.set(ab, cur, an, lad) },
     paso(dt, t) {
       const q = 1 - Math.exp(-va * dt); for (const k in S) if (Array.isArray(S[k])) for (let i = 0; i < 4; i++) S[k][i] += (D[k][i] - S[k][i]) * q; else S[k] += ((D[k] || 0) - S[k]) * q

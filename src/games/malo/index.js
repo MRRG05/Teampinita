@@ -10,7 +10,7 @@ import { bajaCaja, creaVoz } from '../marioVoz'
 import { MAS } from './sonido'
 import { DICE } from './guion'
 import { LUZ } from './tinta'
-import { NOMBRE, PANDA, sueltaGente } from './gente'
+import { NOMBRE, PANDA, pintaProfe, sueltaGente } from './gente'
 import { entrada } from './entrada'
 import { linterna } from './linterna'
 import { duelo } from './duelo'
@@ -22,7 +22,7 @@ export { cargaGente, genteLista } from './gente'
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2
 const PARTES = [entrada, linterna, duelo, arteria, gigante, epilogo]
 export const MENU = [0, 1, 2, 2.5, 3, 4, 4.5, 5] // el menú de los ensayos: parte y, con decimales, a mitad de ella (2,5 la cara · 4,5 el súper ataque)
-const COLOR = { malo: '#ff2a3a', mini: '#ff2a3a', becario: '#3ecf7a', pina: '#ffd45a' }
+const COLOR = { malo: '#ff2a3a', mini: '#ff2a3a', becario: '#3ecf7a', pina: '#ffd45a', profe: '#c9a06a' }
 export const bajaVoces = () => bajaCaja('malo')
 export const puede3d = () => { try { const c = document.createElement('canvas'), g = c.getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g } catch { return false } }
 
@@ -55,6 +55,7 @@ export function arranca({ gl, cv, seed, desde = 0, tope, onHud, onLetrero, onPar
   // ---------- quién habla: el retrato y su cartel ----------
   const RET = {}; function retrato(q, x, y, r, ring, mood) {
     if (q === 'todos') { const l = ['mabel', 'antonio', 'pablo']; l.forEach((w, i) => K.caras.face(ctx, w, x + (i - 1) * r * 0.62, y + (i % 2 ? r * 0.25 : -r * 0.25), r * 0.66, { mood: 'shout', ring, at: Math.round(22 * k) })); return }
+    if (q === 'profe') { ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = '#2b4a6b'; ctx.fill(); ctx.clip(); ctx.translate(x, y + r * 2.72); ctx.scale(r * 0.0355, r * 0.0355); pintaProfe(ctx, K.habla > 0.6 ? 'habla' : 'serio'); ctx.restore(); ctx.strokeStyle = ring; ctx.lineWidth = 2.4 * k; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); return }
     if (q !== 'malo' && q !== 'mini' && q !== 'becario' && q !== 'cara') { if (q === 'pina') { const c = (RET.pina ||= (() => { const i = new Image(); i.src = pinaUri(); return i })()); ctx.fillStyle = '#5a2c8a'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); if (c.complete && c.naturalWidth) ctx.drawImage(c, x - r * 0.72, y - r * 0.95, r * 1.44, (r * 1.44 * c.naturalHeight) / c.naturalWidth) } else K.caras.face(ctx, q === 'defensa' ? 'antonio' : q, x, y, r, { mood, ring, at: Math.round(22 * k) }); return }
     ctx.fillStyle = q === 'becario' ? '#123a2a' : '#08030c'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill()
     if (q === 'becario') { ctx.save(); ctx.beginPath(); ctx.arc(x, y, r - 1, 0, TAU); ctx.clip(); drawBecario(ctx, x, y + r * 1.55, r * 0.033, real, 'risa'); ctx.restore() } else { const h = 0.75 + 0.25 * Math.sin(real * 9) * (K.habla > 0 ? 1 : 0); for (const d of [-1, 1]) { ctx.save(); ctx.translate(x + d * r * 0.34, y - r * 0.02); ctx.rotate(d * -0.3); ctx.fillStyle = '#ff2a1e'; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.27, r * 0.11 * h, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffd9a0'; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.14, r * 0.05 * h, 0, 0, TAU); ctx.fill(); ctx.restore() } }

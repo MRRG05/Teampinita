@@ -58,7 +58,7 @@ export function arteria(K) {
 
   const ph = {
     nombre: null, dur: 95, esc, cam, S, M, L, F, bajo: 12, escala: 1.6,
-    empieza() { K.sabe = 1; K.musica('ml_moscardon', 0.75); K.letrero(SITIO[0].l); K.luego(1.2, () => K.di('a1')); K.luego(4.2, () => K.di('a2')); K.luego(7.6, () => K.di('a3')) },
+    empieza() { K.sabe = 1; K.musica('ml_moscardon', 0.75); K.letrero(SITIO[0].l); K.luego(1.2, () => K.di('a1')); K.luego(3.8, () => K.di('a2')); K.luego(6.2, () => K.di('a2b')); K.luego(9.6, () => K.di('a3')) },
     fin() { LUZ.uCurva.value.set(0, 0); LUZ.uRim.value.set('#ff5a3c'); LUZ.uRim2.value.set('#7f8cff'); LUZ.uRimK.value = 1 },
     down(x, y, id, t) { S.d = { id, x, y, x0: x, y0: y, t, ox: S.ox, oy: S.oy } }, move(x, y, id) { const d = S.d; if (d?.id !== id) return; const u = (RM * 2.5) / Math.min(W, 420); S.ox = clamp(d.ox + (x - d.x) * u, -RM, RM); S.oy = clamp(d.oy - (y - d.y) * u, -RM, RM); const l = Math.hypot(S.ox, S.oy); if (l > RM) { S.ox *= RM / l; S.oy *= RM / l; d.ox = S.ox; d.oy = S.oy; d.x = x; d.y = y } }, up(x, y, id, t) { const d = S.d; if (d?.id !== id) return; if (Math.hypot(x - d.x0, y - d.y0) < 14 * k && t - d.t < 0.35) embiste(); S.d = null },
     tecla(c, si) { const e = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, 1], KeyS: [0, -1] }[c]; if (e) { (S.k ||= {})[c] = si ? e : null; return true } if ((c === 'Space' || c === 'Enter') && si) { embiste(); return true } },
