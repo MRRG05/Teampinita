@@ -1,4 +1,5 @@
 -- Piñaball, el pinball del casino (Miguel, 31-dic: «Yo lo pondría hoy a las 20:00 como regalo de fin de año»).
+-- Desde el 1-ene ya no hay tope de partidas: pinball_empieza vigente, en 235_pinball_sin_tope.sql.
 -- Solo añade: no redefine ninguna función ni toca partidas, puntos de la liga ni mensajes.
 --  - 10, 20 o 50 piñitas por partida, 10 partidas por día de juego. Se cobra según los puntos (pb_veces, igual que ESCALONES en src/pinball/premios.js).
 --  - El 10 % de lo apostado cada día va al bote del día, que se lleva la mejor marca. Lo pone la casa: no se descuenta de lo que se cobra.
