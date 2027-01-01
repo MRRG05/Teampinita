@@ -10,7 +10,7 @@ import { musica } from '../games/musica'
 import { sfx } from '../games/sfx'
 import { AMIGOS, BOLAS, GOLPES, MISIONES, Mesa } from '../pinball/mesa'
 import { Pintor } from '../pinball/pinta'
-import { AL_DIA, ESCALONES, FICHAS, cobro, siguiente } from '../pinball/premios'
+import { ESCALONES, FICHAS, cobro, siguiente } from '../pinball/premios'
 import { musiquilla, suena } from '../pinball/son'
 import { notify, useAtras, useOcupado, useWakeLock } from '../ui'
 import { Pin } from './CasinoHoy'
@@ -126,7 +126,7 @@ function Maquina({ d, me, stake, id, alAcabar }) {
   )
 }
 
-function Final({ r, stake, mejor, saldo, quedan, onOtra, onSalir }) {
+function Final({ r, stake, mejor, saldo, onOtra, onSalir }) {
   const paga = cobro(r.puntos, stake), s = siguiente(r.puntos), gana = paga > stake, record = r.puntos > mejor
   useEffect(() => { if (gana || record) fanfarria.tachan(paga >= stake * 4); else if (paga) sfx.good(); else sfx.bad() }, [])
   return (
@@ -137,7 +137,7 @@ function Final({ r, stake, mejor, saldo, quedan, onOtra, onSalir }) {
       {record && <p>⭐ Tu mejor marca de hoy</p>}
       <p>Cobras <Pin n={paga} /> por {stake} apostadas{s && <><br /><small>Te han faltado {miles(s.p - r.puntos)} puntos para cobrar {cobro(s.p, stake)}</small></>}</p>
       <div className="pb-datos"><span><b>{r.amigos}</b>{r.amigos === 1 ? 'amigo' : 'amigos'}</span><span><b>{r.misiones}</b>{r.misiones === 1 ? 'misión' : 'misiones'}</span><span><b>{r.vencidos}</b>{r.vencidos === 1 ? 'vez' : 'veces'} a «???»</span></div>
-      <button className="cs-go" disabled={saldo < stake || quedan < 1} onClick={onOtra}>{quedan < 1 ? 'Mañana, más' : saldo < stake ? 'No te llegan las piñitas' : <>Otra por {stake}<small>Te {quedan === 1 ? 'queda 1 partida' : `quedan ${quedan} partidas`} hoy</small></>}</button>
+      <button className="cs-go" disabled={saldo < stake} onClick={onOtra}>{saldo < stake ? 'No te llegan las piñitas' : `Otra por ${stake}`}</button>
       <button className="pb-otra" onClick={onSalir}>Salir</button>
     </div></div>{gana && <Confeti power={150} y={0.35} />}</div>
   )
@@ -172,7 +172,7 @@ export default function Pinball({ A, me, d, reload, ve = null }) {
     })
     return () => { vivo = false; clearTimeout(t) }
   }, [juego, fin])
-  const quedan = x ? AL_DIA - x.hoy : 0, saldo = d.yo.saldo
+  const saldo = d.yo.saldo
   async function empieza() {
     sfx.tap()
     try { const r = await A.pinballEmpieza(stake); setFin(null); setJuego({ id: r.id, stake }); reload() } catch (e) { notify(e.message) }
@@ -184,7 +184,7 @@ export default function Pinball({ A, me, d, reload, ve = null }) {
     await reload(); lee()
   }
   const esc = useMemo(() => ESCALONES.map((e) => ({ ...e, n: cobro(e.p, stake) })), [stake])
-  const no = !x ? 'Encendiendo…' : quedan < 1 ? 'Por hoy ya está' : saldo < stake ? 'No te llegan las piñitas' : null
+  const no = !x ? 'Encendiendo…' : saldo < stake ? 'No te llegan las piñitas' : null
   return (
     <>
       <div className="pb-cartel"><canvas ref={cv} aria-hidden="true" /><div className="pb-rotulo">Piñaball</div></div>
@@ -192,7 +192,7 @@ export default function Pinball({ A, me, d, reload, ve = null }) {
         <p className="cs-ask">Cuantos más puntos, más cobras</p>
         <ul className="pb-esc">{esc.map((e) => <li key={e.p} className={e.v === 1 ? 'si' : ''}><b>{e.n}</b>{e.p < 1e6 ? `${e.p / 1000} mil` : `${(e.p / 1e6).toLocaleString('es-ES')} mill.`}</li>)}</ul>
         <div className="cs-fichas">{FICHAS.map((n) => <button key={n} className={`fi f${n === 20 ? 25 : n} ${stake === n ? 'on' : ''}`} aria-pressed={stake === n} aria-label={`Apostar ${n}`} onClick={() => { sfx.tap(); setStake(n) }}>{n}</button>)}</div>
-        <button className="cs-go" disabled={!!no} onClick={empieza}>{no || <>Jugar por {stake}<small>{BOLAS} bolas. Te {quedan === 1 ? 'queda 1 partida' : `quedan ${quedan} partidas`} hoy</small></>}</button>
+        <button className="cs-go" disabled={!!no} onClick={empieza}>{no || <>Jugar por {stake}<small>{BOLAS} bolas, todas las partidas que quieras</small></>}</button>
       </div>
       {x && (
         <div className="panel">
@@ -215,7 +215,7 @@ export default function Pinball({ A, me, d, reload, ve = null }) {
         </ul>
       </div>
       {juego && createPortal(<Maquina key={juego.id} id={juego.id} d={d} me={me} stake={juego.stake} alAcabar={acaba} />, document.body)}
-      {fin && createPortal(<Final r={fin} stake={fin.stake} mejor={fin.mejor} saldo={saldo} quedan={quedan} onOtra={empieza} onSalir={() => { sfx.tap(); setFin(null) }} />, document.body)}
+      {fin && createPortal(<Final r={fin} stake={fin.stake} mejor={fin.mejor} saldo={saldo} onOtra={empieza} onSalir={() => { sfx.tap(); setFin(null) }} />, document.body)}
     </>
   )
 }
