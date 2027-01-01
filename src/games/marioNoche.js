@@ -16,10 +16,14 @@ const frase = (l) => { const s = l.join('').toLowerCase(); return s[0].toUpperCa
 export function muletilla(K) {
   const { ctx, W, H, G } = K, r = K.rng(1), k = clamp(Math.min(H / 600, W / 370), 0.74, 1.25), dy = H * 0.46, m = { W, H, dy, K: k }
   const fondo = K.hoja((g) => paintDespacho(g, m)), fondoR = K.hoja((g) => paintDespacho(g, m, true)), mesa = K.hoja((g) => paintMesa(g, m), true), mesaR = K.hoja((g) => paintMesa(g, m, true), true)
-  const pocas = MULETILLAS.length < 7, base = pocas ? MULETILLAS : r.shuffle(MULETILLAS).slice(0, 9)
+  const pocas = MULETILLAS.length < 7, base = pocas ? MULETILLAS : r.shuffle(MULETILLAS)
   const lista = [...base].sort((a, b) => a.p.length - b.p.length).concat(pocas ? r.shuffle(COMBOS) : [])
   const S = { st: 'nada', at: 0, i: 0, trozos: [], puestos: [], fallo: 0, polvo: false, visita: 0, pillado: 0, drama: DRAMA[0], rod: null }
   const dur = 68, grande = makeTropa(K.dpr, 2.8), y0 = dy + 66 * k, y1 = H - 14
+  const rotulo = (s, x, y, max, c, o, lw, z = 1, f = 1.55) => { // en una línea o, si se queda enana, en dos
+    let i = 0; if ((W * f) / s.length < 24 * k) for (let j = 0; j < s.length; j++) if (s[j] === ' ' && Math.abs(j - s.length * 0.42) < Math.abs(i - s.length * 0.42)) i = j
+    const l = i ? [s.slice(0, i), s.slice(i + 1)] : [s], p = Math.min((i ? 0.8 : 1) * max * k, (W * f) / Math.max(...l.map((q) => q.length))) * z; l.forEach((q, j) => K.txt(q, x, y + (j - (l.length - 1) / 2) * p * 0.96, p, c, o, lw))
+  }
   const papel = (n) => clamp(Math.min((y1 - y0) / (Math.ceil(n / 3) * 48), W / 330), 0.7, 1.3)
   function ronda(t) {
     const q = lista[S.i % lista.length], extra = Math.min(5, 9 - q.p.length, 2 + Math.floor(S.i * 0.6)); S.q = q; S.st = 'vision'; S.at = t; S.puestos = []; S.fallo = 0
@@ -78,11 +82,11 @@ export function muletilla(K) {
       const top = K.top + 21 * k
       if (S.st === 'vision') { // la idea
         const a = clamp((t - S.at) / 0.18, 0, 1), z = 1.5 - 0.5 * a; ctx.globalAlpha = 0.18 * (1 - clamp((t - S.at) / 0.35, 0, 1)); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1
-        K.txt('¡Una idea!', W / 2, y0 + (y1 - y0) * 0.2, 17 * k, '#cfc4ff', '#1a1030', 5); K.txt(S.q.t, W / 2, y0 + (y1 - y0) * 0.5, Math.min(46 * k, (W * 1.55) / S.q.t.length) * z, '#ffe066', '#3a0a2a', 9)
+        K.txt('¡Una idea!', W / 2, y0 + (y1 - y0) * 0.2, 17 * k, '#cfc4ff', '#1a1030', 5); rotulo(S.q.t, W / 2, y0 + (y1 - y0) * 0.5, 46, '#ffe066', '#3a0a2a', 9, z)
         const q = 1 - (t - S.at) / visto(); box(ctx, W / 2 - 60 * k, y0 + (y1 - y0) * 0.78, 120 * k, 6, 3, 'rgba(255,255,255,.2)'); box(ctx, W / 2 - 60 * k, y0 + (y1 - y0) * 0.78, Math.max(6, 120 * k * q), 6, 3, '#ffe066')
       }
       if (S.st === 'juego' || S.st === 'pausa' || S.st === 'vision' || S.st === 'p') { // huecos
-        const n = S.q.p.length, w = Math.min(62 * k, (W - 24) / n - 6); for (let i = 0; i < n; i++) { const x = W / 2 + (i - (n - 1) / 2) * (w + 6), p = S.puestos[i], sig = i === S.puestos.length && S.st === 'juego'; box(ctx, x - w / 2, top - 19 * k, w, 38 * k, 7, p ? '#fffaf0' : 'rgba(10,6,26,.62)'); ctx.lineWidth = 2.4; ctx.strokeStyle = p ? '#ffd23f' : sig ? `rgba(255,224,102,${0.6 + 0.4 * Math.sin(t * 8)})` : 'rgba(255,255,255,.35)'; rr(ctx, x - w / 2, top - 19 * k, w, 38 * k, 7); ctx.stroke(); if (p) { const s = Math.min(20 * k, (w * 1.45) / Math.max(2, p.length)); K.txt(p, x, top + 1, s, '#1b1638', '#fffaf0', 0) } }
+        const n = S.q.p.length, w = Math.min(Math.max(62, ...S.q.p.map((s) => s.length * 9.2)) * k, (W - 24) / n - 6); for (let i = 0; i < n; i++) { const x = W / 2 + (i - (n - 1) / 2) * (w + 6), p = S.puestos[i], sig = i === S.puestos.length && S.st === 'juego'; box(ctx, x - w / 2, top - 19 * k, w, 38 * k, 7, p ? '#fffaf0' : 'rgba(10,6,26,.62)'); ctx.lineWidth = 2.4; ctx.strokeStyle = p ? '#ffd23f' : sig ? `rgba(255,224,102,${0.6 + 0.4 * Math.sin(t * 8)})` : 'rgba(255,255,255,.35)'; rr(ctx, x - w / 2, top - 19 * k, w, 38 * k, 7); ctx.stroke(); if (p) { const s = Math.min(20 * k, (w * 1.45) / Math.max(2, p.length)); K.txt(p, x, top + 1, s, '#1b1638', '#fffaf0', 0) } }
       }
       if (S.st === 'juego' || S.st === 'pausa') for (const p of S.trozos) if (!p.usado) { const mal = p.mal && t - p.mal < 0.4; drawPapel(ctx, p.x + Math.sin(t * 1.3 + p.f) * 7 + (mal ? Math.sin(t * 60) * 5 : 0), p.y + Math.cos(t * 1.7 + p.f) * 5, S.ps, p.t, p.rot + Math.sin(t * 1.1 + p.f) * 0.05, mal ? 'mal' : '') }
       if (esc && t - S.at < 0.62) { // viñeta: la cara de loco, media en rojo y media en sombra
@@ -90,7 +94,7 @@ export function muletilla(K) {
         grande(ctx, 'mario', 'idle', 'shout', W / 2 + (0.5 - a) * 14, y + 176 * k, 3.5 * k); ctx.fillStyle = 'rgba(10,0,8,.5)'; ctx.fillRect(0, 0, W / 2, dy * 1.4); ctx.restore(); line(ctx, 0, y - h / 2 + f, W, y - h / 2 - f, '#fff', 3); line(ctx, 0, y + h / 2 + f, W, y + h / 2 - f, '#fff', 3)
       }
       if (esc) { // ¡lo escribe! y se le pega al grupo
-        const a = t - S.at, z = a < 0.15 ? 2.2 - a * 8 : 1; ctx.save(); ctx.translate(W / 2, K.top + 26 * k); ctx.rotate(-0.07); K.txt(`¡${S.q.t.replace(/^¿|\?$/g, '')}!`, 0, 0, Math.min(48 * k, (W * 1.45) / (S.q.t.length + 1)) * z, '#fff', '#5a0416', 10); ctx.restore()
+        const a = t - S.at, z = a < 0.15 ? 2.2 - a * 8 : 1; ctx.save(); ctx.translate(W / 2, K.top + 26 * k); ctx.rotate(-0.07); rotulo(`¡${S.q.t.replace(/^¿|\?$/g, '')}!`, 0, 0, 48, '#fff', '#5a0416', 10, z, 1.45); ctx.restore()
         const cols = 6, R = Math.min(24 * k, W / 15); for (let i = 0; i < 12; i++) { const x = W / 2 + ((i % cols) - 2.5) * (W / 6.4), y = y0 + 22 * k + Math.floor(i / cols) * (R * 2 + 26 * k), on = i < S.pega && a > 0.25 + i * 0.05, p = on ? 1 + Math.max(0, 0.35 - (a - 0.25 - i * 0.05)) : 1; if (!on) ctx.globalAlpha = 0.35; K.caras.face(ctx, S.quien[i], x, y + (on ? Math.sin(t * 12 + i) * 3 : 0), R * p, { at: R, mood: on ? 'happy' : 'idle', ring: on ? '#ffe066' : '#8a7a9a' }); ctx.globalAlpha = 1; if (on) { box(ctx, x - R * 1.05, y - R - 15 * k, R * 2.1, 14 * k, 6, '#fff'); K.txt(S.q.p[0].replace(/[¿,]/g, '').toLowerCase() + '…', x, y - R - 8 * k, 10.5 * k, '#1b1638', '#fff', 0) } }
         K.txt(`A los 40 segundos la dicen ${S.pega} de 12`, W / 2, Math.min(H - 18, y0 + 22 * k + R * 4 + 62 * k), 19 * k, '#ffe066', '#3a0a2a', 6)
       }
@@ -114,7 +118,7 @@ export function muletilla(K) {
         })
         if (S.fin != null) { const a = t - S.fin, z = a < 0.2 ? 2 - a * 5 : 1 + Math.sin(t * 9) * 0.03, s = `¡¡${G.mule.toUpperCase()}!!`; ctx.save(); ctx.translate(W / 2, K.top + 28 * k); ctx.rotate(-0.06); K.txt(s, 0, 0, Math.min(52 * k, (W * 1.45) / s.length) * z, '#ffe066', '#5a0416', 12); ctx.restore(); K.txt('Se queda en el grupo para siempre', W / 2, H - 18, 17 * k, '#fff', '#3a0a2a', 6) }
       }
-      if (S.st === 'juego' && t - S.at < visto() + 2.2) K.bocadillo(W * 0.5 + 30 * k, dy - 74 * k, S.drama, { s: 12.5 * k, bg: '#efeaff' })
+      if (S.st === 'juego' && t - S.at < visto() + 2.2) K.bocadillo(W / 2 + (W > H * 1.3 ? 150 : 30) * k, dy - (W > H * 1.3 ? 20 : 74) * k, S.drama, { s: 12.5 * k, bg: '#efeaff' })
     },
   }
 }

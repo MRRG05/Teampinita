@@ -54,9 +54,9 @@ export function drawCuaderno(g, x, y, s, rot = 0) { // el cuaderno negro, cerrad
   g.restore()
 }
 export function drawPapel(g, x, y, s, t, rot, estado = '') { // trocito de papel con una sílaba. x, y = centro
-  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.font = '900 25px Lilita, system-ui'; const w = Math.max(56, g.measureText(t).width + 26) / 2, c = estado === 'mal' ? '#ffb3b8' : estado === 'bien' ? '#c9ffd9' : '#fffaf0'
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.font = '900 25px Lilita, system-ui'; const an = g.measureText(t).width, z = Math.min(25, (25 * 84) / an), w = Math.max(56, Math.min(84, an) + 26) / 2, c = estado === 'mal' ? '#ffb3b8' : estado === 'bien' ? '#c9ffd9' : '#fffaf0'
   const p = (o) => { g.beginPath(); g.moveTo(-w, -20 + o); for (let i = 1; i <= 8; i++) g.lineTo(-w + (w * 2 * i) / 8, -21 + (i % 2) * 3 + o); g.lineTo(w - 2, 20 + o); for (let i = 7; i >= 0; i--) g.lineTo(-w + (w * 2 * i) / 8, 21 - (i % 2) * 3 + o); g.closePath() }
-  g.fillStyle = 'rgba(0,0,0,.4)'; p(4); g.fill(); g.fillStyle = c; p(0); g.fill(); g.strokeStyle = 'rgba(110,130,190,.35)'; g.lineWidth = 1; for (const b of [-10, 0, 10]) { g.beginPath(); g.moveTo(-w + 3, b); g.lineTo(w - 3, b); g.stroke() } word(g, t, 0, 1.5, 25, estado === 'mal' ? '#a5122c' : '#1b1638'); g.restore()
+  g.fillStyle = 'rgba(0,0,0,.4)'; p(4); g.fill(); g.fillStyle = c; p(0); g.fill(); g.strokeStyle = 'rgba(110,130,190,.35)'; g.lineWidth = 1; for (const b of [-10, 0, 10]) { g.beginPath(); g.moveTo(-w + 3, b); g.lineTo(w - 3, b); g.stroke() } word(g, t, 0, 1.5, z, estado === 'mal' ? '#a5122c' : '#1b1638'); g.restore()
   return w * s
 }
 export function rayos(g, x, y, R, t, c, n = 26) { // líneas de velocidad

@@ -7,7 +7,7 @@ import { makeSellos, drawCaja, drawMarioEspalda } from './resacaArt'
 import { corazon, drawRendija, plastico, hazSello } from './sigiloArt'
 import { sfx, synth } from './sfx'
 import { musica } from './musica'
-import { RADIO, SALAS, PILLADO, CAJA_DICE, SILBO, NADA, INTRUSO, DORMIR, ENTRO, HUELLA, POMPA, RICO, OTRO, TOMA, RANGOS } from './marioDatos'
+import { RADIO, SALAS, PILLADO, CAJA_DICE, MI_CAJA, SILBO, NADA, INTRUSO, DORMIR, ENTRO, HUELLA, POMPA, RICO, OTRO, TOMA, RANGOS } from './marioDatos'
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, q) => a + (b - a) * q
 const box = (g, x, y, w, h, r, c) => { g.fillStyle = c; rr(g, x, y, w, h, Math.min(r, w / 2, h / 2)); g.fill() }
@@ -132,8 +132,8 @@ export function sigilo(K) {
   }
 
   // en el ordenador, también con el teclado
-  const TK = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd' }, mete = () => { if (S.fin || S.pillado || S.sale) return; S.caja = !S.caja; S.tut.caja = 1; synth.noise(0.12, 0.25, S.caja ? 900 : 1800, 250) }
-  const kd = (e) => { if (e.ctrlKey || e.metaKey) return; if (TK[e.code]) { teclas.add(TK[e.code]); e.preventDefault() } else if (e.code === 'Space' || e.code === 'KeyC') { e.preventDefault(); if (!e.repeat) mete() } else if (e.code === 'KeyE' || e.code === 'KeyF') { if (!e.repeat) silba(S.t ?? -1) } else if (e.code === 'KeyQ' && !e.repeat) tira(S.t ?? -1) }, ku = (e) => teclas.delete(TK[e.code]), bl = () => teclas.clear()
+  const TK = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd' }, mete = (t) => { if (S.fin || S.pillado || S.sale) return; S.caja = !S.caja; synth.noise(0.12, 0.25, S.caja ? 900 : 1800, 250); if (!S.tut.caja) { S.tut.caja = 1; S.dice2 = [t, MI_CAJA]; K.voz.di('quiet.0', { v: 1.15, tarda: 0.15 }) } }
+  const kd = (e) => { if (e.ctrlKey || e.metaKey) return; if (TK[e.code]) { teclas.add(TK[e.code]); e.preventDefault() } else if (e.code === 'Space' || e.code === 'KeyC') { e.preventDefault(); if (!e.repeat) mete(S.t ?? -1) } else if (e.code === 'KeyE' || e.code === 'KeyF') { if (!e.repeat) silba(S.t ?? -1) } else if (e.code === 'KeyQ' && !e.repeat) tira(S.t ?? -1) }, ku = (e) => teclas.delete(TK[e.code]), bl = () => teclas.clear()
 
   // ---------- la noche ----------
   const LZ = 4, som = document.createElement('canvas'), lg = som.getContext('2d'); som.width = Math.ceil(W / LZ); som.height = Math.ceil(H / LZ)
@@ -175,7 +175,7 @@ export function sigilo(K) {
       if (S.alerta && !S.g.some((g) => g.st === 'alerta')) { S.alerta = 0; musica.hurry(false); K.float(W / 2, H * 0.4, 'Los has despistado', '#7dffb0', 19); sfx.good() }
       if (m.y < 0.75 && s.mapa[0][Math.floor(m.x)] === 'E') { S.sale = t; S.joy = null; sfx.level(); const q = S.veces ? 'pollo' : S.visto ? 'elefante' : S.fritos >= S.g.filter((g) => !v0(g)).length ? 'nana' : S.fritos ? 'zorro' : 'fantasma'; S.rango = { r: RANGOS.find((o) => o.id === q), ya: 0 }; S.rango.s = hazSello(S.rango.r, k, dpr); if (!S.visto) G.fantasma = (G.fantasma || 0) + 1 }
     },
-    down(x, y, id, t) { if (S.fin || S.pillado || S.sale) return; if (Math.hypot(x - bt.x, y - bt.y) < bt.r * 1.25) { S.caja = !S.caja; S.tut.caja = 1; synth.noise(0.12, 0.25, S.caja ? 900 : 1800, 250); return } if (Math.hypot(x - bs.x, y - bs.y) < bs.r * 1.25) return silba(t); if ((S.mano || S.cebo) && Math.hypot(x - bc.x, y - bc.y) < bc.r * 1.25) return tira(t); S.joy = { id, x, y, dx: 0, dy: 0 } },
+    down(x, y, id, t) { if (S.fin || S.pillado || S.sale) return; if (Math.hypot(x - bt.x, y - bt.y) < bt.r * 1.25) return mete(t); if (Math.hypot(x - bs.x, y - bs.y) < bs.r * 1.25) return silba(t); if ((S.mano || S.cebo) && Math.hypot(x - bc.x, y - bc.y) < bc.r * 1.25) return tira(t); S.joy = { id, x, y, dx: 0, dy: 0 } },
     move(x, y, id) { const j = S.joy; if (!j || j.id !== id) return; j.dx = x - j.x; j.dy = y - j.y; const l = Math.hypot(j.dx, j.dy), R = 44 * k; if (l > R) { j.x += (j.dx * (l - R)) / l; j.y += (j.dy * (l - R)) / l; j.dx *= R / l; j.dy *= R / l } },
     up(id) { if (S.joy?.id === id) S.joy = null },
     draw(t) {

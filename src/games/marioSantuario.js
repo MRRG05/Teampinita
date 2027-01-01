@@ -147,10 +147,10 @@ export function apertura(K) {
   const staff = [0, 1, 2].map((i) => G.plantilla[i] || nuevaCara(r)), pro = G.pro || nuevaBarra(r, 'ella'), cl = r.shuffle(TROPA).slice(0, 6), beat = {}, once = (id, t, a, f) => { if (!beat[id] && t > a) { beat[id] = 1; f() } }
   const frases = [[0.5, 1, '¿Esto se enchufa?'], [1.5, 0, '¡Sale todo espuma!'], [2.5, 2, 'Yo solo vine a sonreír']]
   return {
-    id: 'apertura', dur: 10.5, escena: true, musica: 'santuario',
+    id: 'apertura', dur: 11.2, escena: true, musica: 'santuario',
     update(dt, t) {
       for (let i = 0; i < 9; i++) once('f' + i, t, 1 + i * 0.36, () => synth.noise(0.35, 0.14, 4000, 900)); once('c1', t, 1.9, () => { sfx.boom(); K.shake(9) }); once('c2', t, 3.3, () => { sfx.boom(); K.shake(12) }); once('n', t, 4.9, () => { sfx.level(); K.shake(6) }); for (let i = 0; i < 6; i++) once('g' + i, t, 6.3 + i * 0.16, () => synth.tone(1200 + i * 130, 0.18, 'sine', 0.08))
-      frases.forEach(([a], i) => once(`voz${i}`, t, a, () => K.voz.di(`pub.${i}`))); once('ay', t, 3.85, () => K.voz.di('bar.d7', { v: 1.1 })); once('prim', t, 5.15, () => K.voz.di('pub.3')); once('coro', t, 6.2, () => coro()); once('fin', t, 7.7, () => { sfx.star(); for (let i = 0; i < 3; i++) K.burst(W * (0.25 + i * 0.25), H * 0.25, ['#ffe066', '#ff5a6e', '#7fd3ff', '#7dffb0', '#fff'], 24, 1.6) })
+      frases.forEach(([a], i) => once(`voz${i}`, t, a, () => K.voz.di(`pub.${i}`))); once('ay', t, 3.85, () => K.voz.di('bar.d7', { v: 1.1 })); once('prim', t, 5.15, () => K.voz.di('pub.3')); once('coro', t, 6.2, () => coro()); once('humilde', t, 8.2, () => K.voz.di('m_tocho.0', { v: 1.1 })); once('fin', t, 7.7, () => { sfx.star(); for (let i = 0; i < 3; i++) K.burst(W * (0.25 + i * 0.25), H * 0.25, ['#ffe066', '#ff5a6e', '#7fd3ff', '#7dffb0', '#fff'], 24, 1.6) })
     },
     draw(t) {
       ctx.drawImage(fondo, 0, 0, W, H); const sal = t > 4.9, ok = t > 6.2, br = ok ? clamp((t - 6.2) / 0.3, 0, 1) : 0; if (br) { ctx.globalAlpha = br * 0.85; ctx.drawImage(luz, 0, 0, W, H); ctx.globalAlpha = 1; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, by); ctx.clip(); gloria(ctx, W / 2, by - 70 * k, by, t, 0.2 * br); ctx.restore() } guirnalda(ctx, W, y0 - 6 * k, k, t); drawNeon(ctx, W / 2, K.top + 23 * k, k, t)
@@ -162,10 +162,14 @@ export function apertura(K) {
       if (!sal) { for (let i = 0; i < 3; i++) { const q = clamp((t - 0.8 - i * 0.35) / 1.2, 0, 1); drawCana(ctx, W * (0.2 + i * 0.3) + 24 * k, by - 6 * k, 1.05 * k, 0.3 + q * 0.7) } const e = clamp((t - 1.4) / 3, 0, 1); ctx.fillStyle = '#fffdf4'; for (let i = 0; i < 26; i++) { const x = ((i + 0.5) * W) / 26, h = e * (50 + 46 * Math.sin(i * 1.7) ** 2) * k; circ(ctx, x, by - 2 * k - h * 0.35, (6 + 17 * e) * (0.7 + 0.5 * Math.abs(Math.sin(i * 2.7))) * k, '#fffdf4'); if (i % 4 === 1) { ctx.fillStyle = '#fffdf4'; rr(ctx, x - 7 * k, by - 4, 14 * k, 20 * k + h * 1.3, 7 * k); ctx.fill() } } for (const [i, a] of [[0, 1.9], [1, 3.3]]) { const q = t - a; if (q > -0.5 && q < 1) for (let j = 0; j < 4; j++) drawCana(ctx, W * (0.3 + i * 0.42) + j * 15 * k + q * 60 * (i ? -1 : 1), by - 90 * k - Math.sin((q + 0.5) * 2) * 40 * k + q * q * 160, 0.9 * k, 0.5, q * 4 + j) } }
       if (ok) for (let i = 0; i < 6; i++) { const q = clamp((t - 6.2 - i * 0.16) / 0.4, 0, 1); drawCana(ctx, W / 2 + (W * (0.09 + i * 0.164) - W / 2) * q, by - 4 * k - Math.sin(q * Math.PI) * 60 * k, 1.05 * k, 0.24) }
       cl.forEach((c, i) => K.tropa(ctx, c, ok ? 'arriba' : 'idle', ok ? 'happy' : t > 1.6 ? 'oops' : 'idle', W * (0.09 + i * 0.164), H * 0.9 + (i % 2) * 14 * k + (ok ? -Math.abs(Math.sin(t * 7 + i)) * 9 : 0), 0.92 * k))
-      K.tropa(ctx, 'mario', t < 1.6 ? 'jarras' : ok ? 'arriba' : 'idle', t < 1.6 ? 'happy' : ok ? 'happy' : 'dizzy', W * 0.9, by + 50 * k, 0.95 * k)
+      K.tropa(ctx, 'mario', t < 1.6 || t > 8.1 ? 'jarras' : ok ? 'arriba' : 'idle', t < 1.6 || ok ? 'happy' : 'dizzy', W * 0.9, by + 50 * k, 0.95 * k)
       if (t < 4.7) for (const [a, i, s] of frases) if (t > a && t < a + 1.35) K.bocadillo(W * (0.2 + i * 0.3), by - 118 * k, s, { s: 13.5 * k })
       if (t > 3.85 && t < 4.8) K.bocadillo(px + 10 * u, py + 12 * u, `«${DANIELS.ay}»`, { s: 13 * k, bg: '#ffe9a8' })
       if (t > 5.1 && t < 7.4) K.bocadillo(W / 2, by - 140 * k, 'Quita, prim. Que llevo 20 años tirando cañas', { s: 14 * k, bg: '#ffe066' })
+      if (t > 8.1) { // lo dice Mario, con los brazos en jarras: el bocadillo va a su lado, por debajo de la barra, para no tapar a nadie
+        const q = clamp((t - 8.1) / 0.16, 0, 1), z = 15 * k, h = 31 * k, y = by + 9 * k; ctx.save(); ctx.font = `800 ${z}px system-ui`; const s = 'Este es mi humilde estándar', w = ctx.measureText(s).width + 26 * k, x = W * 0.9 - 30 * k; ctx.translate(x, y + h / 2); ctx.scale(q, q); ctx.translate(-x, -y - h / 2)
+        for (const [d, c] of [[3, 'rgba(0,0,0,.35)'], [0, '#ffe066']]) { box(ctx, x - w, y + d, w, h, 14 * k, c); ctx.beginPath(); ctx.moveTo(x - 3, y + d + h / 2 - 7 * k); ctx.lineTo(x + 10 * k, y + d + h / 2 - 2 * k); ctx.lineTo(x - 3, y + d + h / 2 + 7 * k); ctx.fillStyle = c; ctx.fill() } ctx.fillStyle = '#2a2140'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, x - w / 2, y + h / 2 + 0.5); ctx.restore()
+      }
       if (t < 1.4) K.cartel('Nochevieja, 23:40', 'Gran inauguración del Santuario', t, Math.max(H * 0.17, y0 + 24 * k)); if (t > 7.6) K.cartel('Igual la regla no era tan de oro…', 'Moraleja del Santuario', t - 7.6, Math.max(H * 0.17, y0 + 24 * k))
     },
   }
