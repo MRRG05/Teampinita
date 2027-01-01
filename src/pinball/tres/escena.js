@@ -143,7 +143,7 @@ export class Pintor3D {
     this.limpia()
   }
   limpia() {
-    this.t = 0; this.chispas = []; this.textos = []; this.monedas = []; this.papeles = []; this.luz ||= {}; this.golpe = { x: 0, z: 0, vx: 0, vz: 0 }; this.destello = 0; this.colorDestello = new Color('#fff0c0'); this.piso = 1; this.asoma = 0
+    this.t = 0; this.chispas = []; this.textos = []; this.monedas = []; this.papeles = []; this.luz ||= {}; this.golpe = { x: 0, z: 0, vx: 0, vz: 0 }; this.destello = 0; this.fogon = -9; this.colorDestello = new Color('#fff0c0'); this.piso = 1; this.asoma = 0
     this.sale = 0; this.gira = null; this.tocado = 0; this.bolas = new Map(); this.camP = null; this.letra = LETRAS.map(() => 0); this.topeSube = [0, 0, 0]; this.fuegos = []; this.placaV = null; this.calma = 0; this.rot?.forEach((r) => { r.v = null; r.s.visible = false })
   }
   async listo() {
@@ -275,16 +275,16 @@ export class Pintor3D {
   }
   lluvia(x, h, y, n, v, colores, o = {}) { if (this.quieto) n = Math.ceil(n / 4); for (let i = 0; i < n && this.chispas.length < 240; i++) { const a = Math.random() * TAU, e = Math.random() * 1.1 + 0.15, u = v * (0.35 + Math.random() * 0.8); this.chispas.push({ x, h, y, vx: Math.cos(a) * Math.cos(e) * u, vh: Math.sin(e) * u * 1.1, vy: Math.sin(a) * Math.cos(e) * u, t: 0, d: (o.dura || 0.5) * (0.6 + Math.random() * 0.7), c: colores[i % colores.length], r: (o.r || 2.6) * (0.7 + Math.random() * 0.7), g: o.g ?? 520 }) } }
   tira(x, h, y, n) { if (this.quieto) return; for (let i = 0; i < n && this.monedas.length < 40; i++) this.monedas.push({ x: x - X0, h, y, vx: (Math.random() - 0.5) * 300, vh: 170 + Math.random() * 190, vy: (Math.random() - 0.4) * 220, t: 0, a: Math.random() * 6, w: 6 + Math.random() * 9 }) }
-  papel(n, y0 = -560, y1 = 0, h = ALZA + 230) { if (this.quieto) return; for (let i = 0; i < n && this.papeles.length < 140; i++) this.papeles.push({ x: (Math.random() - 0.5) * 430, h: h + Math.random() * 120, y: y0 + Math.random() * (y1 - y0), t: 0, a: Math.random() * 6, w: 2 + Math.random() * 6, c: FAROL[i % 5] }) }
-  cohete(n = 1) { if (!this.quieto) for (let i = 0; i < n; i++) this.fuegos.push({ en: i * 0.28 + Math.random() * 0.1, x: 40 + Math.random() * 340, h: ALZA + 200 + Math.random() * 110, y: this.zP - 30, c: FAROL[Math.floor(Math.random() * 5)] }) }
-  empuja(dx, dz) { if (!this.quieto) { this.golpe.vx += dx; this.golpe.vz += dz } }
+  papel(n, y0 = -560, y1 = 0, h = ALZA + 230) { if (this.quieto) return; for (let i = 0; i < n && this.papeles.length < 90; i++) this.papeles.push({ x: (Math.random() - 0.5) * 430, h: h + Math.random() * 120, y: y0 + Math.random() * (y1 - y0), t: 0, a: Math.random() * 6, w: 2 + Math.random() * 6, c: FAROL[i % 5] }) }
+  cohete(n = 1) { if (!this.quieto) for (let i = 0; i < n; i++) this.fuegos.push({ en: i * 0.45 + Math.random() * 0.1, x: 40 + Math.random() * 340, h: ALZA + 200 + Math.random() * 110, y: this.zP - 30, c: FAROL[Math.floor(Math.random() * 5)] }) }
+  empuja(dx, dz, k = 0.5) { if (!this.quieto) { this.golpe.vx += dx * k; this.golpe.vz += dz * k } }
   punto(s, x, h, y, grande, color = '#fff2b8') {
     const r = this.rot.reduce((a, b) => (!a.v ? a : !b.v || b.v.t > a.v.t ? b : a)), g = r.c.getContext('2d'); g.clearRect(0, 0, 256, 72); g.font = `400 ${grande ? 56 : 44}px ${LETRA}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 11; g.strokeStyle = '#1a0830'; g.strokeText(s, 128, 39); g.fillStyle = color; g.fillText(s, 128, 39); r.t.needsUpdate = true
     r.v = { x: Math.max(46, Math.min(350, x)) - X0, h, y, t: 0, g: grande ? 1.35 : 1 }; r.s.visible = true
   }
   evento(q, d, m) {
     if (!this.R) return
-    const oro = ['#ffd45a', '#fff6c8', '#ff9a3c'], h0 = d.y < 10 ? ALZA : 0, n = d.n ? miles(d.n) : '', dest = (f, c = '#fff0c0') => { this.destello = Math.max(this.destello, f); this.colorDestello.set(c) }
+    const oro = ['#ffd45a', '#fff6c8', '#ff9a3c'], h0 = d.y < 10 ? ALZA : 0, n = d.n ? miles(d.n) : '', dest = (f, c = '#fff0c0') => { if (this.t - this.fogon < 0.9) return; this.fogon = this.t; this.destello = Math.min(1, f); this.colorDestello.set(c) } // un resplandor suave y, como mucho, uno por segundo: los fogonazos seguidos molestan
     if (q === 'tope') { this.topeSube[d.i] = 1; this.empuja((d.x - TOPES[d.i].x) * -3, (d.y - TOPES[d.i].y) * -3); this.lluvia(d.x, 18, d.y, 6, 150, [NEON[d.i], '#fff']); if (m.por > 1 || Math.random() < 0.3) this.punto(n, TOPES[d.i].x, 46, TOPES[d.i].y) }
     else if (q === 'coche') { this.empuja((Math.random() - 0.5) * 50, 30); this.lluvia(d.x, ALZA + 16, d.y, 7, 160, ['#7fe0ff', '#fff', '#ffd45a']); if (m.por > 1 || Math.random() < 0.3) this.punto(n, d.x, ALZA + 42, d.y) }
     else if (q === 'goma') { this.lluvia(d.x, 9, d.y, 4, 110, ['#ff8fa8', '#fff']) }
@@ -318,13 +318,13 @@ export class Pintor3D {
     else if (q === 'petardo') { this.punto(n, 60, 60, 220); this.empuja(0, 110); dest(0.4, '#ff9a3c'); this.lluvia(30, 12, 232, 34, 250, ['#ff9a3c', '#ffd45a', '#fff']) }
     else if (q === 'mision') { dest(0.7, '#8affc8'); this.tira(196, (this.piso ? ALZA : 0) + 30, this.piso ? -240 : 430, 14); this.cohete(3) }
     else if (q === 'extra') this.cohete(3)
-    else if (q === 'todas') { dest(1.4); this.empuja(0, 170); this.tira(196, 60, this.piso ? -240 : 430, 40); this.papel(140, this.piso ? -560 : 100, this.piso ? 0 : 760, this.piso ? ALZA + 230 : 260); this.cohete(10) }
+    else if (q === 'todas') { dest(1.4); this.empuja(0, 170); this.tira(196, 60, this.piso ? -240 : 430, 40); this.papel(140, this.piso ? -560 : 100, this.piso ? 0 : 760, this.piso ? ALZA + 230 : 260); this.cohete(6) }
     else if (q === 'escupe') this.lluvia(d.x, 10, d.y, 10, 140, oro)
     else if (q === 'lanza') { this.empuja(0, 40 + 60 * (d.f || 0)) }
     else if (q === 'barco') this.lluvia(d.x, 4, d.y, 26, 170, ['#bfe9ff', '#7fd6ff', '#fff'], { dura: 0.7 })
     else if (q === 'barcotoca') { this.punto(n, d.x, 52, d.y, true); this.empuja((Math.random() - 0.5) * 80, 60); this.lluvia(d.x, 14, d.y, 20, 200, ['#fff', '#7fd6ff', '#ffd45a']) }
     else if (q === 'barcofin') { this.punto(n, d.x, 64, d.y, true, '#8affc8'); dest(0.8, '#8fd8ff'); this.empuja(0, 130); this.lluvia(d.x, 14, d.y, 46, 270, ['#bfe9ff', '#fff', '#ffd45a'], { dura: 0.9 }); this.tira(d.x, 24, d.y, 16); this.cohete(2) }
-    else if (q === 'empuja') this.empuja(d.x * 260, d.y * 260)
+    else if (q === 'empuja') this.empuja(d.x * 260, d.y * 260, 1)
     else if (q === 'falta') { dest(0.9, '#ff2a2a'); this.empuja(260, 120) }
   }
 
@@ -350,10 +350,10 @@ export class Pintor3D {
   pinta(m, dt) {
     if (!this.R || !this.w) return
     this.t += dt; const t = this.t, late = (v = 5, f = 0) => 0.5 + 0.5 * Math.sin(t * v + f), fiesta = m.multi && !m.enMuelle ? 1 : 0, L = this.luz, feria = m.feria > 0
-    comun.reloj.value = t; this.kB = 0; this.focos = []; this.destello = Math.max(0, this.destello - dt * 2.2); this.camara(m, dt)
+    comun.reloj.value = t; this.kB = 0; this.focos = []; this.destello = Math.max(0, this.destello - dt * 1.7); this.camara(m, dt)
     // luz general: baja con ??? en la mesa, sube con la fiesta
     const malo3 = m.malo ? 1 : 0, falta = m.falta ? 1 : 0, T = comun.tono.value; this.calma += ((falta ? 0.3 : m.video ? 0.4 : malo3 ? 0.62 : 1) - this.calma) * Math.min(1, dt * 4); if (this.t < 0.2) this.calma = 1
-    const k0 = this.calma, d0 = this.destello * 0.9, cd = this.colorDestello; T.set(k0 * (malo3 ? 1.05 : 1) + cd.r * d0, k0 * (malo3 ? 0.82 : 1) + cd.g * d0, k0 * (malo3 ? 0.95 : 1) + cd.b * d0)
+    const k0 = this.calma, d0 = this.destello * 0.3 * Math.min(1, (t - this.fogon) / 0.12), cd = this.colorDestello; T.set(k0 * (malo3 ? 1.05 : 1) + cd.r * d0, k0 * (malo3 ? 0.82 : 1) + cd.g * d0, k0 * (malo3 ? 0.95 : 1) + cd.b * d0)
     if (feria) T.multiply(V.set(1.08, 0.98 + 0.06 * late(8), 1.04))
 
     // palas
@@ -377,7 +377,7 @@ export class Pintor3D {
     this.molino.rotation.x = -m.molino.a; if (Math.abs(m.molino.w) > 3) this.brillo(MOLINO.x, 14, MOLINO.y, 30, '#ff6f91', 0.5)
     const tr = m.enMuelle && !m.enMuelle.auto ? m.tirador : 0; this.tirador.position.z = 700 + tr * 26 + 2; this.resorte.position.z = 708 + tr * 26; this.resorte.scale.z = 52 - tr * 26; if (tr > 0.02) this.brillo(392, 12, 690 + tr * 26, 30 + tr * 20, tr > 0.85 ? '#ff5a3a' : '#ffd45a', tr)
     this.rueda.rotation.z = m.noria.a; const quien = m.bolas.find((b) => b.noria)
-    for (let i = 0; i < 8; i++) { const a = m.noria.a + (i / 8) * TAU; M.makeTranslation(NORIA.x - X0 + Math.cos(a) * R_NORIA, ALZA + 60 + Math.sin(a) * R_NORIA, NORIA.y + 6); this.cabinas.setMatrixAt(i, M); for (const z of [-9, 9]) { const on = (i + Math.floor(t * (quien ? 12 : 4))) % 2; this.brillo(NORIA.x + Math.cos(a + 0.39) * 43, ALZA + 60 + Math.sin(a + 0.39) * 43, NORIA.y + 6 + z, on ? 7 : 4, CAB[i % 4], on ? 0.9 : 0.4, 0.9) } } this.cabinas.instanceMatrix.needsUpdate = true
+    for (let i = 0; i < 8; i++) { const a = m.noria.a + (i / 8) * TAU; M.makeTranslation(NORIA.x - X0 + Math.cos(a) * R_NORIA, ALZA + 60 + Math.sin(a) * R_NORIA, NORIA.y + 6); this.cabinas.setMatrixAt(i, M); for (const z of [-9, 9]) { const on = (i + Math.floor(t * (quien ? 5 : 3))) % 2; this.brillo(NORIA.x + Math.cos(a + 0.39) * 43, ALZA + 60 + Math.sin(a + 0.39) * 43, NORIA.y + 6 + z, on ? 7 : 4, CAB[i % 4], on ? 0.9 : 0.4, 0.9) } } this.cabinas.instanceMatrix.needsUpdate = true
     this.foco(NORIA.x, ALZA + 50, NORIA.y + 30, 110, ['#ff5a8a', '#ffd45a', '#5ad1ff'][Math.floor(t * 1.2) % 3], quien ? 1.3 : 0.5); this.brillo(NORIA.x, ALZA + 60, NORIA.y + 20, 13, '#fff0c0', 0.8)
     // campana y escala del martillo
     this.tocado = Math.max(0, this.tocado - dt * 1.1); this.campana.rotation.z = Math.sin(t * 26) * 0.45 * this.tocado; if (this.tocado) { this.brillo(MARTILLO.x, ALZA + 138, -298, 70 * this.tocado, '#ffe27a', this.tocado); this.foco(MARTILLO.x, ALZA + 130, -280, 190, '#ffd45a', this.tocado * 2) }
@@ -387,7 +387,7 @@ export class Pintor3D {
     const g = this.gira; let giro = [0, 0, 0]
     if (g) { g.t += dt; const k = TIRA.indexOf({ mil: 'pina', diezmil: 'estrella', multi: 'campana', doble: 'regalo', salva: 'bonus', amigo: 'cara', video: 'video' }[g.k] || 'pina'); giro = [0, 1, 2].map((i) => { const fin = 0.85 + i * 0.32, meta = ((k + 0.5) / TIRA.length) * TAU, q = Math.max(0, fin - g.t); return meta + q * q * 9 + q * 7 }); this.g0 = giro; if (g.t > 3) this.gira = null } else giro = this.g0 || [0.52, 1.57, 2.62]
     giro.forEach((a, i) => { M.compose(V.set(TRAGA.x - X0 + (i - 1) * 13.2, MURO + 27.500, 272), Q.setFromAxisAngle(EX, -a + 0.75), S.setScalar(1)); this.carretes.setMatrixAt(i, M) }); this.carretes.instanceMatrix.needsUpdate = true
-    const tira = g && g.t < 0.7 ? Math.sin((g.t / 0.7) * PI) : 0; this.palanca.rotation.x = tira * 1.5; if (g) { this.foco(TRAGA.x, 70, 310, 130, '#ffd45a', 1.4 + late(20)); this.brillo(TRAGA.x, 62, 296, 46, '#ffe9a0', 0.35 + 0.3 * late(18)) } else this.foco(TRAGA.x, 60, 312, 74, '#ff5a8a', 0.6)
+    const tira = g && g.t < 0.7 ? Math.sin((g.t / 0.7) * PI) : 0; this.palanca.rotation.x = tira * 1.5; if (g) { this.foco(TRAGA.x, 70, 310, 130, '#ffd45a', 1.5 + 0.5 * late(9)); this.brillo(TRAGA.x, 62, 296, 46, '#ffe9a0', 0.35 + 0.25 * late(9)) } else this.foco(TRAGA.x, 60, 312, 74, '#ff5a8a', 0.6)
     const sb = m.bolas.find((b) => b.via === 'torre' && b.rail != null && b.rail < 120); this.foco(TORRE.x, sb ? 70 : 12, 326, sb ? 130 : 60, '#ffc45a', sb ? 1.9 : 0.6 + fiesta * late(12)); if (sb || fiesta) for (const h of [30, 42]) this.brillo(TORRE.x, MURO + h, 290, 26, '#ffd45a', sb ? 0.9 : 0.5 * late(12, h))
     this.brillo(TORRE.x, MURO + 62, 284, 24, '#ffcf6a', 0.4)
 
@@ -414,13 +414,14 @@ export class Pintor3D {
     const pide = m.mision?.k, MI = { torre: 1, tragaperras: 2, noria: 5, campana: 6 }; FLECHAS.forEach((_, i) => { const es = MI[pide] === i, gordo = fiesta && (i === 1 || i === 2 || i === 4); on(`flecha${i}`, es ? 0.3 + late(10) : gordo ? late(12, i) * 1.1 : 0.25 + 0.3 * late(3, i), es ? '#7dffc0' : FLECHAS[i][3]) })
     const juntos = new Set(m.juntos), dentro = new Set(m.topes.map((x) => x.amigo)); let cambia = 0
     SITIOS.forEach((_, i) => { const si = juntos.has(i), l = L[`cara${i}`]; on(`cara${i}`, si ? 0.34 : dentro.has(i) ? 0.1 + 0.12 * late(4, i) : 0.0); if (l.si !== si) { l.si = si; this.Lt.setXYZW(this.L.indexOf(l), ...this.A.r[`${si ? 'f' : 'c'}${i}`]); cambia = 1 } if (si) for (let j = 0; j < 8; j++) this.brillo(l.x + Math.cos(j * 0.785 + t) * 14.5, 2, l.y + Math.sin(j * 0.785 + t) * 14.5, 4, '#ffd45a', 0.7, 1) }); if (cambia) this.Lt.needsUpdate = true
-    on('salvo', m.salva > 0 && !m.enMuelle ? (m.salva < 2.5 ? late(16) : 1) : 0); for (const k of [0, 1]) for (const s of [0, 1]) on(`pasillo${k}${s}`, k ? 0.3 + 0.2 * late(2, s) : m.salva > 0 ? 1 : 0.12)
+    on('salvo', m.salva > 0 && !m.enMuelle ? (m.salva < 2.5 ? late(11) : 1) : 0); for (const k of [0, 1]) for (const s of [0, 1]) on(`pasillo${k}${s}`, k ? 0.3 + 0.2 * late(2, s) : m.salva > 0 ? 1 : 0.12)
     this.L.forEach((l, i) => this.Lc.setXYZW(i, l.c.r, l.c.g, l.c.b, l.id === 'salvo' && l.a < 0.03 ? 0.0 : l.a)); this.Lc.needsUpdate = true; this.placa(m)
 
     // bombillas: corren por la portada y los arcos
-    let kb = 0; const rap = fiesta || feria || this.destello > 0.2 ? 14 : 4; this.bom.forEach((l, j) => l.forEach((p, i) => { const e = j === 3 && g ? 18 : rap, o = (i + Math.floor(t * e)) % (j ? 3 : 4) === 0 || (feria && j === 0 && late(12, i) > 0.5); co.set(j === 4 ? '#ffe9b0' : ['#ffd98a', '#ffd98a', '#ffd98a', '#fff0b0'][j]).multiplyScalar(falta ? 0.15 : o ? 1.15 : 0.34); this.bombi.setColorAt(kb++, co); if (o && !falta && (j || i % 2 === 0)) this.brillo(p[0] + X0, p[1], p[2] + 2, j ? 9 : 11, '#ffc95a', 0.55) })); this.bombi.instanceColor.needsUpdate = true
+    let kb = 0; const rap = fiesta || feria ? 7 : 3; this.bom.forEach((l, j) => l.forEach((p, i) => { const e = j === 3 && g ? 8 : rap, o = Math.max(0, 1 - Math.abs(((i + t * e) % (j ? 3 : 4)) - 1)); // cada una se enciende y se apaga poco a poco
+      co.set(j === 4 ? '#ffe9b0' : ['#ffd98a', '#ffd98a', '#ffd98a', '#fff0b0'][j]).multiplyScalar(falta ? 0.15 : 0.34 + 0.81 * o); this.bombi.setColorAt(kb++, co); if (!falta && (j || i % 2 === 0)) this.brillo(p[0] + X0, p[1], p[2] + 2, j ? 9 : 11, '#ffc95a', 0.55 * o) })); this.bombi.instanceColor.needsUpdate = true
     for (const x of [-160, -112, 84, 146]) this.brillo(x + X0, 45, 728, 24, '#ffdf9a', 0.6)
-    this.foco(196, ALZA + 90, -520, 260, feria ? ['#ff5a8a', '#ffd45a', '#5ad1ff'][Math.floor(t * 4) % 3] : '#ffb45a', feria ? 1.2 : 0.55)
+    this.foco(196, ALZA + 90, -520, 260, feria ? ['#ff5a8a', '#ffd45a', '#5ad1ff'][Math.floor(t * 1.2) % 3] : '#ffb45a', feria ? 1.1 : 0.55)
 
     // la bola
     let si = 0; const sombra = (x, h, y, w, d, a) => { if (si > 11) return; M.makeScale(w, 1, d).setPosition(x, h + 0.7, y).toArray(this.So.array, si * 16); this.Sc.setW(si++, a) }
@@ -439,7 +440,7 @@ export class Pintor3D {
     const A3 = this.apunta(m); this.guia.visible = !!A3 && !this.quieta && !falta; if (this.guia.visible) { const bo = Math.abs(Math.sin(t * 4.2)) * 11; this.guia.position.set(A3[0] - X0, A3[1] + bo, A3[2]); this.guia.rotation.y = Math.sin(t * 2.1) * 0.5; const e = A3[3] || 1; this.guia.scale.setScalar(e); this.brillo(A3[0], A3[1] + 14 * e + bo, A3[2], 24 * e, '#5affb0', 0.4) }
 
     // chispas, monedas, papelillos, cohetes y puntos
-    for (const f of this.fuegos) if (f.en > 0 && (f.en -= dt) <= 0) { this.lluvia(f.x, f.h, f.y, 42, 190, [f.c, '#fff', f.c], { dura: 1.3, r: 5, g: 110 }); this.foco(f.x, f.h, f.y + 60, 400, f.c, 2) } this.fuegos = this.fuegos.filter((f) => f.en > 0)
+    for (const f of this.fuegos) if (f.en > 0 && (f.en -= dt) <= 0) { this.lluvia(f.x, f.h, f.y, 42, 190, [f.c, '#fff', f.c], { dura: 1.3, r: 5, g: 110 }) } this.fuegos = this.fuegos.filter((f) => f.en > 0)
     this.chispas = this.chispas.filter((p) => (p.t += dt) < p.d); for (const p of this.chispas) { p.vh -= p.g * dt; p.x += p.vx * dt; p.h += p.vh * dt; p.y += p.vy * dt; const s0 = p.y < 10 && p.y > -560 ? ALZA + 1 : 1; if (p.h < s0 && p.y > -560) { p.h = s0; p.vh *= -0.4 } const a = 1 - p.t / p.d; this.brillo(p.x, p.h, p.y, p.r * (0.6 + a), p.c, a * 1.2, 1) }
     this.monedas = this.monedas.filter((p) => (p.t += dt) < 1.9); this.monedas.forEach((p, i) => { p.vh -= 560 * dt; p.x += p.vx * dt; p.h += p.vh * dt; p.y += p.vy * dt; const s0 = (p.y < 10 ? ALZA : 0) + 3; if (p.h < s0) { p.h = s0; p.vh = Math.abs(p.vh) * 0.45; p.vx *= 0.7; p.vy *= 0.7; p.w *= 0.6 } M.compose(V.set(p.x, p.h, p.y), Q.setFromAxisAngle(S.set(0.8, 0.3, 0.52).normalize(), p.a + p.t * p.w), S.setScalar(Math.min(1, (1.9 - p.t) * 4))); this.mon.setMatrixAt(i, M) }); this.mon.count = this.monedas.length; this.mon.instanceMatrix.needsUpdate = true
     this.papeles = this.papeles.filter((p) => (p.t += dt) < 4 && p.h > (p.y < 10 ? ALZA : 0) + 1); this.papeles.forEach((p, i) => { p.h -= (70 + 20 * Math.sin(p.a)) * dt; p.x += Math.sin(p.t * 3 + p.a) * 34 * dt; M.compose(V.set(p.x, p.h, p.y), Q.setFromAxisAngle(S.set(Math.sin(p.a), 0.4, Math.cos(p.a)).normalize(), p.t * p.w), S.setScalar(1.5)); this.pap.setMatrixAt(i, M); co.set(p.c); this.pap.instanceColor.setXYZ(i, co.r, co.g, co.b) }); this.pap.count = this.papeles.length; this.pap.instanceMatrix.needsUpdate = this.pap.instanceColor.needsUpdate = true
