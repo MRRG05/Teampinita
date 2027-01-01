@@ -135,11 +135,11 @@ const COLA = 90 // gente preparada por turno: más de la que da tiempo a atender
 
 function buildPhase(seed, ph, t0) {
   const r = makeRng(seed * 7 + ph * 1013 + 5), r2 = makeRng(seed * 7 + ph * 1013 + 90001) // r2 solo baraja de nuevo: el principio de cada turno no cambia
-  const out = [], mem = mazo(r2, r.shuffle(MEMBERS)), guests = mazo(r2, r.shuffle(GUESTS)), forasteros = r.shuffle(STRANGERS), strangers = mazo(r2, [...forasteros.slice(ph * 5), ...forasteros.slice(0, ph * 5)])
+  const out = [], mem = mazo(r2, r.shuffle(MEMBERS)), guests = mazo(r2, r.shuffle(GUESTS)), forasteros = r.shuffle(STRANGERS), strangers = mazo(r2, [...forasteros.slice(ph * 5), ...forasteros.slice(0, ph * 5)]), saludos = mazo(r2, r2.shuffle(VUELVE))
   const extrano = (inv) => strangerCase(r, strangers()[0], t0, inv)
   const deCasa = (flaws) => {
     const [m, vuelta] = mem(), c = memberCase(r, m, t0, r.next() < 0.45 ? flaws : null)
-    if (vuelta) c.hi = r2.pick(VUELVE) // ya había pasado por aquí
+    if (vuelta) c.hi = saludos()[0] // ya había pasado por aquí
     return c
   }
   if (ph === 0) {
