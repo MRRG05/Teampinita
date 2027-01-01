@@ -12,27 +12,27 @@ export const OLEADAS = [
     { si: { q: 0, t: 24 }, dice: 'b_carretilla', hace: 'carretilla', saca: [['soldado', ['puerta', 2], { tarda: 2.5 }], ['soldado', ['puerta', 3], { tarda: 3.2 }]] },
   ],
   [ // la cadena de montaje
-    { saca: [['soldado', ['sitio', 6, 7], { yaw: 0.8 }], ['soldado', ['sitio', 10, 7], { yaw: -0.8 }], ['veterano', ['sitio', 8, 9], { yaw: 0 }]] },
+    { saca: [['soldado', ['sitio', 6, 8], { yaw: 0.8 }], ['soldado', ['sitio', 10, 8], { yaw: -0.8 }], ['veterano', ['sitio', 8, 10], { yaw: 0 }]] },
     { si: { q: 1, t: 12, f: 4 }, hace: 'regalo', dice: 'b_regalo', dentro: ['soldado', 'petardero', 'soldado'] },
     { si: { q: 1, t: 16, f: 8 }, dice: 'p_escudo', saca: [['escudo', ['puerta', 0]], ['escudo', ['puerta', 1], { tarda: 0.8 }], ['soldado', ['puerta', 2], { tarda: 0.6 }], ['soldado', ['puerta', 3], { tarda: 1.2 }]] },
     { si: { q: 1, t: 19, f: 12 }, hace: 'apagon', dice: 'b_apagon', saca: [['petardero', ['puerta', 2], { tarda: 1.4 }], ['petardero', ['puerta', 3], { tarda: 2.6 }], ['veterano', ['cuerda', 6, 16], { tarda: 2 }], ['veterano', ['cuerda', 10, 16], { tarda: 2.4 }], ['petardero', ['puerta', 2], { tarda: 5 }], ['petardero', ['puerta', 3], { tarda: 6 }]] },
-    { si: { q: 0, t: 21 }, hace: 'regalo2', dice: 'p_cohetes', dentro: ['soldado', 'cohetero', 'soldado'], saca: [['cohetero', ['cuerda', 8, 21], { tarda: 1.5 }]] },
+    { si: { q: 0, t: 21 }, hace: 'regalo2', dice: 'p_cohetes', dentro: ['soldado', 'cohetero', 'soldado'], saca: [['cohetero', ['cuerda', 8, 20], { tarda: 1.5 }]] },
     { si: { q: 0, t: 22 }, hace: 'sargento', dice: 'b_sargento', saca: [['soldado', ['puerta', 2], { tarda: 3 }], ['soldado', ['puerta', 3], { tarda: 3.6 }]] },
   ],
   [ // el patio, con las garitas
     { saca: [['soldado', ['sitio', 6, 7], { yaw: 1 }], ['soldado', ['sitio', 10, 7], { yaw: -1 }], ['veterano', ['sitio', 8, 10], { yaw: 0.2 }], ['tirador', ['torre', 0]]] },
     { si: { q: 2, t: 12, f: 5 }, dice: 'b_llueve', saca: [['soldado', ['para', 5, 9]], ['veterano', ['para', 8, 12], { tarda: 0.6 }], ['soldado', ['para', 11, 9], { tarda: 1.1 }], ['tirador', ['torre', 1]]] },
     { si: { q: 2, t: 17, f: 10 }, saca: [['cohetero', ['caja', 0, 16, 3, 16]], ['cohetero', ['caja', 16, 16, 13, 16], { tarda: 0.8 }], ['petardero', ['caja', 0, 13, 2, 13], { tarda: 2 }], ['escudo', ['caja', 16, 18, 13, 18], { tarda: 1.4 }]] },
-    { si: { q: 1, t: 18, f: 12 }, saca: [['tirador', ['torre', 2]], ['tirador', ['torre', 3], { tarda: 0.6 }], ['soldado', ['para', 4, 16], { tarda: 0.5 }], ['escudo', ['para', 8, 18], { tarda: 1.5 }], ['soldado', ['para', 12, 16], { tarda: 1 }]] },
-    { si: { q: 1, t: 20, f: 13 }, hace: 'muneco', dice: 'p_muneco', saca: [['petardero', ['caja', 0, 14, 2, 14], { tarda: 4 }], ['petardero', ['caja', 16, 14, 14, 14], { tarda: 5 }]] },
+    { si: { q: 1, t: 18, f: 12 }, saca: [['tirador', ['torre', 2]], ['tirador', ['torre', 3], { tarda: 0.6 }], ['soldado', ['para', 4, 16], { tarda: 0.5 }], ['escudo', ['para', 8, 19], { tarda: 1.5 }], ['soldado', ['para', 12, 16], { tarda: 1 }]] },
+    { si: { q: 1, t: 20, f: 13 }, hace: 'muneco', dice: 'p_muneco', saca: [['petardero', ['caja', 0, 13, 2, 13], { tarda: 4 }], ['petardero', ['caja', 16, 13, 14, 13], { tarda: 5 }]] },
     { si: { q: 0, t: 26 }, hace: 'torreta', dice: 'b_todos' },
   ],
 ]
 export const RAMBO = { dura: 12.5, hp: 0.6, sitios: [[6, 14], [10, 14], [7, 16], [9, 16], [6, 19], [10, 19]], // tras el momento Rambo: los que se llevan el susto y los que van llegando: [segundo, tipo, por dónde]
   saca: [[0.8, 'petardero', ['puerta', 2]], [1.1, 'petardero', ['puerta', 3]], [1.7, 'soldado', ['cuerda', 6, 15]], [2, 'soldado', ['cuerda', 10, 15]], [2.7, 'petardero', ['puerta', 2]], [3.1, 'escudo', ['puerta', 3]], [3.7, 'veterano', ['cuerda', 8, 16]], [4.3, 'petardero', ['puerta', 3]], [4.7, 'petardero', ['puerta', 2]], [5.3, 'soldado', ['cuerda', 5, 16]], [5.6, 'soldado', ['cuerda', 11, 16]], [6.3, 'escudo', ['puerta', 2]], [6.8, 'petardero', ['puerta', 3]], [7.4, 'petardero', ['puerta', 2]], [7.9, 'soldado', ['cuerda', 7, 14]], [8.2, 'soldado', ['cuerda', 9, 14]], [8.8, 'petardero', ['puerta', 3]], [9.4, 'petardero', ['puerta', 2]]] }
 export const HORDA = [ // para la torreta: [segundo, tipo, columna de salida]
-  [0, 'petardero', 5], [0.5, 'petardero', 11], [1.2, 'soldado', 7], [1.9, 'petardero', 8], [2.6, 'petardero', 3], [3, 'petardero', 13], [3.6, 'veterano', 9], [4.4, 'cohetero', 4], [4.9, 'petardero', 6], [5.4, 'petardero', 10], [6, 'cohetero', 12], [6.6, 'petardero', 8], [7.2, 'escudo', 7],
-  [7.9, 'petardero', 5], [8.3, 'petardero', 11], [9, 'veterano', 6], [9.5, 'petardero', 9], [10.1, 'petardero', 3], [10.5, 'petardero', 13], [11.3, 'cohetero', 8], [11.9, 'petardero', 7], [12.3, 'petardero', 10], [13, 'petardero', 5], [13.3, 'petardero', 12], [13.8, 'petardero', 8],
+  [0, 'petardero', 5], [0.5, 'petardero', 11], [1.2, 'soldado', 7], [1.9, 'petardero', 8], [2.6, 'petardero', 4], [3, 'petardero', 12], [3.6, 'veterano', 9], [4.4, 'cohetero', 4], [4.9, 'petardero', 6], [5.4, 'petardero', 10], [6, 'cohetero', 12], [6.6, 'petardero', 8], [7.2, 'escudo', 7],
+  [7.9, 'petardero', 5], [8.3, 'petardero', 11], [9, 'veterano', 6], [9.5, 'petardero', 9], [10.1, 'petardero', 4], [10.5, 'petardero', 12], [11.3, 'cohetero', 8], [11.9, 'petardero', 7], [12.3, 'petardero', 10], [13, 'petardero', 5], [13.3, 'petardero', 12], [13.8, 'petardero', 8],
 ]
 void T
 
