@@ -39,7 +39,7 @@ void T
 // ---------- los regalos de entre zonas: se elige uno de tres ----------
 export const REGALOS = {
   cafe: ['CAFÉ DOBLE', '+1 corazón y te cura entero', '☕'], relleno: ['POLVORÓN RELLENO', 'La Estepeña pega un 50 % más', '🍪'], zapas: ['ZAPATILLAS DE REYES', 'Corres más y ruedas el doble', '👟'], cargador: ['CARGADOR FAMILIAR', 'El doble de polvorones por carga', '📦'],
-  huerta: ['MANDARINAS DE LA HUERTA', '+3 y revientan más fuerte', '🍊'], voz: ['VOZ DE CAPITÁN', 'El grito se carga el doble de rápido', '📣'], ojo: ['OJO DE MADRE', 'En la cabeza, el doble de daño', '👁️'], armario: ['FONDO DE ARMARIO', 'Munición a tope de todo', '🎒'],
+  huerta: ['MANDARINAS DE LA HUERTA', '+3 y revientan más fuerte', '🍊'], voz: ['VOZ DE CAPITÁN', 'El grito se carga más rápido', '📣'], ojo: ['OJO DE MADRE', 'En la cabeza, el doble de daño', '👁️'], armario: ['FONDO DE ARMARIO', 'Munición a tope de todo', '🎒'],
 }
 
 // ---------- lo que se dice ----------
