@@ -1,5 +1,5 @@
 // La mesa pintada. Hay una sola para la portada y las partidas, que va cambiando de sitio: así la máquina no se vuelve a montar cada vez.
-// En 3D si el aparato puede con ella, tan nítida como aguante; si no puede, la mesa plana de siempre.
+// Cada cual elige 2D o 3D. En 3D, tan nítida como aguante el aparato; si no puede con ella, la plana.
 import { lee as leeBola, tipoDe } from './bolas.js'
 import { Pintor } from './pinta.js'
 
@@ -10,23 +10,36 @@ export const pantalla = () => Math.max(1, Math.min(3, window.devicePixelRatio ||
 const pasos = () => { const t = pantalla(); return [...PASOS.filter((x) => x < t * 0.92), t] }
 const lee = () => { try { const [n, t, fijo] = localStorage.getItem(CLAVE).split('|').map(Number); if (Date.now() - t < (n < 0 ? DIA / 2 : DIA * 3)) return [Math.min(n, pantalla()), !!fijo] } catch { /* la primera vez, o sin almacenamiento */ } return [Math.min(2, pantalla()), false] }
 
+// Qué mesa quiere cada uno: la de 3D o la 2D de siempre (clasica/). Se guarda en el aparato
+const MESA = 'tp_pbmesa'
+export const mesaElegida = () => { try { return localStorage.getItem(MESA) === '2d' ? '2d' : '3d' } catch { return '3d' } }
+
 export class Taller {
-  constructor(caras, quieto) { this.caras = caras; this.quieto = quieto; this.bola = tipoDe(leeBola()); [this.n, this.fijo] = lee(); this.tic = 99; this.espera = 0; this.castigo = 15e3; this.p = null; this.cv = null; this.caja = null; this.nuevo = null; this.olvida(); this.listo = this.abre() }
+  constructor(caras, quieto) { this.caras = caras; this.quieto = quieto; this.bola = tipoDe(leeBola()); [this.n, this.fijo] = lee(); this.tic = 99; this.espera = 0; this.castigo = 15e3; this.p = null; this.cv = null; this.caja = null; this.nuevo = null; this.turno = 0; this.modo = mesaElegida(); this.olvida(); this.listo = this.abre() }
   olvida() { this.l = []; this.s = this.malas = this.lentas = this.bien = 0; this.calma = 1.5; this.prueba = null }
+  vale(z) { return !this.cerrado && z === this.turno } // si entretanto ha cambiado de idea, lo que estaba cargando se tira
   async abre() {
-    if (this.n >= 0) try {
+    const z = ++this.turno
+    if (this.modo === '3d' && this.n >= 0) try {
       const { Pintor3D, hayWebGL } = await import('./tres/escena.js')
-      if (hayWebGL()) {
+      if (this.vale(z) && hayWebGL()) {
         const cv = document.createElement('canvas'), p = new Pintor3D(cv, this.caras, this.quieto); await p.listo()
-        if (this.cerrado) return p.libera()
+        if (!this.vale(z)) return p.libera()
         cv.addEventListener('webglcontextlost', () => { clearTimeout(this.tm); this.tm = setTimeout(() => this.p === p && !this.cerrado && this.plana(), 1800) }); cv.addEventListener('webglcontextrestored', () => clearTimeout(this.tm)) // si el móvil le quita la memoria y no se la devuelve
         return this.estrena(cv, p, true)
       }
     } catch (e) { console.warn('Piñaball sin 3D:', e?.message) }
-    if (!this.cerrado) await this.plana()
+    if (this.vale(z)) await this.plana()
   }
-  async plana() { const cv = document.createElement('canvas'), p = new Pintor(cv, this.caras, this.quieto); await p.listo(); if (!this.cerrado) this.estrena(cv, p, false) }
-  estrena(cv, p, en3d) { const v = this.p; this.cv?.remove(); this.cv = cv; this.p = p; this.afina(); p.tipo = this.bola; this.en3d = en3d; if (this.caja) this.caja.append(cv); this.mide(); this.nuevo?.(p); v?.libera?.() }
+  async plana() { const z = ++this.turno, cv = document.createElement('canvas'), p = new Pintor(cv, this.caras, this.quieto); await p.listo(); if (this.vale(z)) this.estrena(cv, p, false) }
+  cambiaMesa(k) { // en la portada: de 2D a 3D o al revés
+    if (k === this.modo) return
+    this.modo = k; try { localStorage.setItem(MESA, k) } catch { /* sin almacenamiento */ }
+    if (this.p && this.en3d === (k === '3d')) { this.turno++; this.avisa?.(this.en3d); return } // ya está puesta: o no le ha dado tiempo a cambiar, o era la plana
+    if (k === '3d' && this.n < 0) this.n = 1 // este aparato no pudo la otra vez: si la pide, se prueba de nuevo
+    this.olvida(); this.listo = this.abre()
+  }
+  estrena(cv, p, en3d) { const v = this.p; this.cv?.remove(); this.cv = cv; this.p = p; this.afina(); p.tipo = this.bola; this.en3d = en3d; if (this.caja) this.caja.append(cv); this.mide(); this.nuevo?.(p); v?.libera?.(); this.avisa?.(en3d) }
   // de la portada a la partida y vuelta: se lleva el lienzo y empieza de limpio
   coloca(caja, medidas, nuevo) { this.caja = caja; this.medidas = medidas; this.nuevo = nuevo; this.olvida(); if (this.p) { caja.append(this.cv); this.p.limpia?.(); this.p.libre = null; this.p.quieta = false; this.mide(); nuevo?.(this.p) } }
   cambiaBola(k) { this.bola = tipoDe(k); if (this.p) this.p.tipo = this.bola }
