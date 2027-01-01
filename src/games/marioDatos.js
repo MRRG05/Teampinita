@@ -11,6 +11,10 @@ export const MULETILLAS = [
   { t: '¿Qué dice mi pana?', p: ['¿QUÉ', 'DICE', 'MI', 'PANA?'] },
   { t: 'Pastorear a las niñas', p: ['PASTO', 'REAR', 'A LAS', 'NIÑAS'] },
   { t: 'Huele a Pila Alcalina', p: ['HUELE', 'A', 'PILA', 'ALCA', 'LINA'] },
+  { t: 'Quiet Poberty', p: ['QUIET', 'PO', 'BERTY'] }, // por el «Quiet Luxury», pero en cutre (Miguel, 1-ene; se escribe así)
+  { t: 'Este es mi humilde estándar', p: ['ESTE ES', 'MI HUMILDE', 'ESTÁNDAR'] }, // cuando algo es muy tocho
+  { t: 'TESLA he explicado', p: ['TESLA', 'HE EXPLI', 'CADO'] }, // «te la he explicado» (Miguel, 1-ene; con TESLA en mayúsculas)
+  { t: 'La España que nos robaron', p: ['LA ESPAÑA', 'QUE NOS', 'ROBARON'] },
 ]
 export const COMBOS = [
   { t: '¿Qué pasa, Tsuneo?', p: ['¿QUÉ', 'PASA,', 'TSU', 'NEO?'] },
@@ -76,6 +80,8 @@ export const SALAS = [
     guardias: [{ p: [[1, 13], [9, 13]], espera: 0.6, tipo: 1 }, { p: [[5, 10]], tipo: 'v', mira: [90, 0, 90, 180], cada: 1.9 }, { p: [[2, 7], [8, 7]], espera: 0.7, tipo: 2 }, { p: [[3, 3]], tipo: 'v', mira: [0, 90], cada: 2.4 }, { p: [[9, 1], [1, 1]], espera: 0.8 }] },
 ]
 export const PILLADO = ['¿A dónde vas con esos galones?', '¡Eh! ¡Esa caja tiene patas!', 'El de los churros. Fuera.', 'Te he oído pensar desde aquí.', '¡Que venga el becario!']
+export const MI_CAJA = 'Quiet Poberty…' // Mario, la primera vez que se mete en la caja
+export const MI_CHURRO = 'La España que nos robaron…' // y cuando recupera el primer churro
 export const CAJA_DICE = ['¿Esta caja estaba aquí?', 'Pone que no hay nadie.', 'Bah, será del becario.', 'Qué caja más guapa.']
 // cuando Mario silba van a mirar, y si no encuentran nada se vuelven; DORMIR y ENTRO los dice él por lo bajo
 export const SILBO = ['¿Quién silba?', '¿Eso ha sido un pájaro?', '¿Hola? ¿Hay alguien?', 'Voy a mirar…']

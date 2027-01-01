@@ -16,6 +16,7 @@ export const TORRE = { x: 91, y: 318 }, TRAGA = { x: esp(91), y: 318 }
 export const DIANAS = [{ x: 40, y: 432 }, { x: esp(40), y: 432 }]
 export const GOMAS = [[[72, 534], [72, 588], [103, 612]], [[esp(72), 534], [esp(72), 588], [esp(103), 612]]]
 export const MOLINO = { x: 30, y: 275 }
+export const BARCO = { y: 430, de: 74, a: 318, v: 21, largo: 20, golpes: 3 } // cruza el río de lado a lado
 // La Feria
 export const OLE = [154, 182, 210, 238].map((x) => ({ x, y: 96 - ALTO })), GRITO = ['O', 'L', 'É', '!']
 export const COCHES = [{ y: 150, a: 62, v: 1.1, f: 0 }, { y: 201, a: 54, v: 1.5, f: 2.1 }, { y: 252, a: 46, v: 1.2, f: 4.2 }].map((c) => ({ ...c, y: c.y - ALTO, r: 19 })) // van y vienen, cada uno a su aire
@@ -24,7 +25,7 @@ export const CASETA = { x: 74, y: 262 - ALTO }, MARTILLO = { x: esp(74), y: 262 
 export const FAROLES = [['F', 31, 314], ['E', 122, 296], ['R', 196, 428], ['I', 270, 296], ['A', 361, 314]].map(([l, x, y]) => ({ l, x, y: y - ALTO }))
 export const MISIONES = [ // qué hay que hacer, cuántas veces y cómo se pide
   { k: 'tope', n: 15, t: 'Dale a las caras' }, { k: 'noria', n: 2, t: 'Móntate en la noria' }, { k: 'torre', n: 1, t: 'Sube a la Giralda' }, { k: 'coche', n: 12, t: 'Choca con los coches' },
-  { k: 'vencido', n: 1, t: 'Echa a «???»' }, { k: 'campana', n: 1, t: 'Toca la campana' }, { k: 'tragaperras', n: 1, t: 'Juega a la tragaperras' }, { k: 'feria', n: 1, t: 'Enciende los farolillos' },
+  { k: 'vencido', n: 1, t: 'Echa a «???»' }, { k: 'campana', n: 1, t: 'Toca la campana' }, { k: 'tragaperras', n: 1, t: 'Juega a la tragaperras' }, { k: 'feria', n: 1, t: 'Enciende los farolillos' }, { k: 'barcofin', n: 1, t: 'Hunde el barco' },
 ]
 export const BOLAS = 3, AMIGOS = 14, GOLPES = 6
 
@@ -75,8 +76,9 @@ export function enRail(k, s) {
 }
 
 export const PUNTOS = { tope: 100, goma: 20, molino: 60, carril: 500, cifras: 3000, punteria: 5000, letra: 500, piñas: 3000, malo: 3000, malote: 20000, torre: 2000, orbita: 1000, diana: 300, amigo: 4000, foto: 40000, gordo: 5000,
-  petardo: 1500, coche: 150, noria: 2500, martillo: 400, campana: 5000, caseta: 2500, farol: 400, feria: 6000, mision: 12000, todas: 100000 }
-export const PREMIOS = ['mil', 'diezmil', 'multi', 'doble', 'salva', 'amigo']
+  petardo: 1500, coche: 150, noria: 2500, martillo: 400, campana: 5000, caseta: 2500, farol: 400, feria: 6000, mision: 12000, todas: 100000, barco: 1000, hundido: 15000, regalo: 1500, pleno: 10000 }
+export const PREMIOS = ['mil', 'diezmil', 'multi', 'doble', 'salva', 'amigo', 'video']
+export const VIDEO = { intro: 1.7, dura: 10, cae: 1.5, fin: 1.9 } // el minijuego del marcador, en segundos
 
 const quieta = (b) => b.muelle || b.hoyo != null || b.rail != null || b.golpe != null || b.noria // la que no se toca: va por su cuenta
 
@@ -99,6 +101,7 @@ export class Mesa {
     this.ole = [false, false, false, false]; this.coches = COCHES.map((c, i) => ({ ...c, x: CX, amigo: this.cola[AMIGOS - 1 - i], luz: 0 }))
     this.noria = { a: 0, w: 0.5 }; this.enCaseta = 0; this.faroles = FAROLES.map(() => false); this.feria = 0; this.marca = 0
     this.misiones = MISIONES.map((_, i) => i).sort(() => Math.random() - 0.5); this.hechas = 0; this.van = 0; this.extra = 0
+    this.video = null; this.falta = false; this.meneo = 0; this.barco = null; this.sigBarco = rnd(22, 34); this.maxCombo = 0
     this.nueva()
   }
   get mision() { return MISIONES[this.misiones[this.hechas % MISIONES.length]] }
@@ -112,12 +115,12 @@ export class Mesa {
   get multi() { return this.bolas.length + this.pendientes > 1 }
   get enMuelle() { return this.bolas.find((b) => b.muelle) }
   get por() { return this.mult * (1 + (this.doble > 0) + (this.feria > 0)) }
-  suma(n) { n = Math.round(n * this.por); this.puntos += n; return n }
+  suma(n) { if (this.falta) return 0; n = Math.round(n * this.por); this.puntos += n; return n }
 
   nueva() { // otra bola al muelle
     this.bola++; this.mult = 1; this.combo = 0; this.red = false; this.empieza = true; this.cuenta = { amigos: this.juntos.length }
     this.salva = 0; this.doble = 0; this.dianas = [0, 0]
-    this.feria = 0; this.objetivo = Math.floor(Math.random() * 4); this.ponMuelle(); this.avisa('bola', { n: this.bola })
+    this.feria = 0; this.falta = false; this.meneo = 0; this.objetivo = Math.floor(Math.random() * 4); this.ponMuelle(); this.avisa('bola', { n: this.bola })
   }
   ponMuelle(auto = false) { this.bolas.push({ x: 392, y: 690, vx: 0, vy: 0, giro: 0, muelle: true, auto, id: Math.random() }) }
   masBolas(n) { // tres a la vez como mucho, y la red de seguridad solo al empezar: si no, no se acabaría nunca
@@ -127,7 +130,10 @@ export class Mesa {
   }
 
   pala(i, si) {
-    if (this.palas[i].pulsada === si) return
+    const v = this.video
+    if (v && si) { if (!v.fin && v.t > 1) { v.don = Math.max(0, Math.min(4, v.don + (i ? 1 : -1))); this.avisa('mueve') } return } // en el minijuego, las palas mueven a Don Piña
+    if (si && this.espera > 0.4 && this.t - this.cayo > 1.1) this.espera = 0.3 // con prisa no hace falta esperar al recuento
+    if (this.palas[i].pulsada === si || (si && this.falta)) return
     this.palas[i].pulsada = this.palas[i + 2].pulsada = si // las de los dos pisos van a la vez
     if (si) for (const k of ['cifras', 'ole']) this[k] = i ? [this[k][3], ...this[k].slice(0, 3)] : [...this[k].slice(1), this[k][0]]
     this.avisa(si ? 'pala' : 'suelta', { i })
@@ -139,6 +145,14 @@ export class Mesa {
     this.cargando = false
   }
   dispara(b, f) { b.muelle = false; b.vy = -Math.sqrt((800 + 330 * f) ** 2 + 2 * G * ALTO); b.vx = 0; b.sale = true; if (this.empieza) { this.salva = 9; this.empieza = false } this.avisa('lanza', { f }); this.tirador = 0 }
+
+  // Un empujón a la máquina, de -1 a 1. Salva bolas, pero a la cuarta seguida es falta: se apaga todo hasta que caiga la bola
+  empuja(dx, dy) {
+    if (this.fin || this.falta || this.video || this.t - (this.empujo ?? -9) < 0.3 || !this.bolas.some((b) => !b.muelle)) return
+    this.empujo = this.t; this.meneo++; this.avisa('empuja', { x: dx, y: dy })
+    for (const b of this.bolas) if (!quieta(b)) { b.vx += dx * 150; b.vy += dy * 150 - Math.abs(dx) * 40 }
+    if (this.meneo > 3.2) { this.falta = true; this.salva = 0; this.doble = 0; this.feria = 0; this.pendientes = 0; this.palas.forEach((p) => { p.pulsada = false }); this.avisa('falta') } else if (this.meneo > 2.2) this.avisa('aviso')
+  }
 
   avanza(dt) {
     if (this.fin) return
@@ -156,6 +170,7 @@ export class Mesa {
     if (Math.abs(mo.w) > 2) { const v = Math.floor(mo.a / Math.PI); if (v !== mo.v) { mo.v = v; this.suma(PUNTOS.molino); this.avisa('molino') } }
     if (this.malo) { this.malo.t += h; this.malo.x = JEFE.x + Math.sin(this.malo.t * 1.3) * 26; if (this.malo.daño > 0) this.malo.daño -= h * 4 }
     if (this.feria > 0 && (this.feria -= h) <= 0) this.avisa('finferia')
+    this.meneo = Math.max(0, this.meneo - h * 0.28); if (this.video) this.pasoVideo(this.video, h); this.pasoBarco(h)
     this.noria.a += this.noria.w * h; this.noria.w += ((this.bolas.some((b) => b.noria) ? 3.2 : 0.5) - this.noria.w) * Math.min(1, h * 5)
     for (const c of this.coches) { const x = CX + Math.sin(this.t * c.v * (this.feria > 0 ? 1.6 : 1) + c.f) * c.a; c.vx = (x - c.x) / h; c.x = x; if (c.luz > 0) c.luz -= h * 5 }
     for (const p of this.palas) {
@@ -183,8 +198,8 @@ export class Mesa {
       if (this.salva > 0) { this.pendientes++; this.lanza = Math.max(this.lanza, 0.25); this.avisa('salvada', { x: b.x }); if (!this.multi) this.salva = 0 } else this.avisa('cae', { x: b.x })
     }
     if (!this.bolas.length && !this.pendientes) {
-      const bonus = this.juntos.length * 300 * this.mult + this.torres * 200; this.puntos += bonus; this.torres = 0; this.malo && (this.malo.daño = 0)
-      this.salva = 0; this.doble = 0; this.feria = 0; this.espera = 1.9; this.avisa('pierde', { bonus, quedan: BOLAS - this.bola + this.extra })
+      const amigos = this.juntos.length, torres = this.torres, por = this.mult, bonus = this.falta ? 0 : amigos * 300 * por + torres * 200; this.puntos += bonus; this.torres = 0; this.malo && (this.malo.daño = 0)
+      this.salva = 0; this.doble = 0; this.feria = 0; this.espera = bonus ? 2.8 : 2; this.cayo = this.t; this.avisa('pierde', { bonus, amigos, torres, por, quedan: BOLAS - this.bola + this.extra })
     }
   }
 
@@ -204,6 +219,7 @@ export class Mesa {
     if (b.rail != null || b.hoyo != null || b.noria || b.golpe != null) return
     if (b.y < 0) for (const c of this.coches) if (this.redondo(b, c, 0.5, 340)) { b.vx += c.vx * 0.5; c.luz = 1; const n = this.suma(PUNTOS.coche); this.avisa('coche', { n, x: b.x, y: b.y, amigo: c.amigo }); this.apunta('coche') }
     for (let i = 0; i < 3; i++) { const t = this.topes[i]; if (this.redondo(b, t, 0.5, 430)) { t.luz = 1; this.golpeTope(i, b) } }
+    const ba = this.barco; if (ba && !ba.hundido && ba.t > 0.6 && !(b.barco > this.t) && this.contra(b, { a: [ba.x - BARCO.largo, BARCO.y], b: [ba.x + BARCO.largo, BARCO.y], e: 0.55, g: 7 }, 60, 90)) { b.barco = this.t + 0.25; this.golpeBarco(b) }
     if (this.malo && this.malo.vidas > 0 && this.redondo(b, { x: this.malo.x, y: JEFE.y, r: JEFE.r }, 0.6, 260)) this.golpeMalo(b)
     if (!this.malo) LETRAS.forEach((l, i) => { if (this.letras[i] && this.contra(b, { a: [l.x - 10, l.y], b: [l.x + 10, l.y], e: 0.45, g: 3 }, 60)) this.tira(i) })
     GOMAS.forEach(([a, , c], i) => { if (this.contra(b, { a, b: c, e: 0.5, g: 3 }, 90, 330)) { this.gomas[i] = 1; this.suma(PUNTOS.goma); this.avisa('goma', { i, x: b.x, y: b.y }) } })
@@ -309,7 +325,7 @@ export class Mesa {
     if (b.golpe >= MARTILLO.largo) { b.golpe = MARTILLO.largo; b.u = -40; const n = this.suma(PUNTOS.campana); this.avisa('campana', { n, x: MARTILLO.x, y: MARTILLO.y - 150 }); this.apunta('campana'); b.son = true } else if (b.u <= 0 && !b.son) { b.son = true; const k = Math.ceil(b.tope * 5), n = this.suma(PUNTOS.martillo * k); this.avisa('martillo', { n, k, x: MARTILLO.x, y: b.y }) }
     if (b.golpe <= 0 && b.u < 0) { b.golpe = null; b.son = false; b.x = MARTILLO.x; b.y = MARTILLO.y + 22; b.vx = -rnd(20, 60); b.vy = 120; this.marca = 0 }
   }
-  encadena() { this.combo = this.t - (this.ult ?? -99) < 9 ? Math.min(5, this.combo + 1) : 1; this.ult = this.t; return this.combo }
+  encadena() { this.combo = this.t - (this.ult ?? -99) < 9 ? Math.min(5, this.combo + 1) : 1; this.ult = this.t; this.maxCombo = Math.max(this.maxCombo, this.combo); if (this.combo > 1) this.avisa('combo', { k: this.combo }); return this.combo }
   porRail(b, h) {
     const k = b.via, l = largo(k), [, y0] = enRail(k, b.rail), [, y1] = enRail(k, b.rail + 2)
     if (k === 'petardo') b.u = b.rail > l - 60 ? 260 : 760
@@ -323,10 +339,11 @@ export class Mesa {
     if (b.rail < 1) { b.rail = null; b.vy = 90; b.vx = 20; b.y = TORRE.y + 21; b.subio = false } else if (b.rail >= l) { b.rail = null; b.via = null; b.subio = false; b.vx = 0; b.vy = 180 }
   }
   empiezaTraga() {
-    const l = ['mil', 'diezmil', 'multi', 'doble', 'salva', ...(this.juntos.length < AMIGOS ? ['amigo'] : ['diezmil'])]
+    const l = ['mil', 'diezmil', 'multi', 'doble', 'salva', 'video', ...(this.juntos.length < AMIGOS ? ['amigo'] : ['diezmil'])]
     this.premio = l[Math.floor(Math.random() * l.length)]; this.avisa('tragaperras', { k: this.premio }); this.apunta('tragaperras')
   }
   enHoyo(b, h) {
+    if (this.video) return // espera dentro a que acabe el minijuego
     b.hoyo -= h
     if (b.gira && b.hoyo < 0.5) { b.gira = false; this.da(this.premio); this.premio = null }
     if (b.hoyo > 0) return
@@ -342,7 +359,34 @@ export class Mesa {
     if (k === 'salva') this.salva = Math.max(this.salva, 15)
     this.avisa('premio', { k, ...en })
     if (k === 'multi') this.masBolas(1)
+    if (k === 'video') { this.video = { t: 0, dura: VIDEO.dura, don: 2, va: 2, malo: 64, caen: [], sig: 0.1, n: 0, cogidos: 0, perdidos: 0, total: 0, susto: 0, fin: 0 }; this.avisa('video') }
     if (k === 'amigo') this.junta(this.topes.reduce((a, t, i) => (t.amigo != null && (a < 0 || t.golpes > this.topes[a].golpes) ? i : a), -1))
+  }
+  // ??? va de lado a lado soltando regalos y carbón por cinco calles, y abajo Don Piña los coge. v.caen: [{ c: calle, y: de 0 a 1, k: 1 regalo o 0 carbón }]
+  pasoVideo(v, h) {
+    v.t += h; v.va += (v.don - v.va) * Math.min(1, h * 20); v.susto = Math.max(0, v.susto - h); if (v.t < VIDEO.intro) return
+    if (v.fin) { v.fin += h; if (v.fin > VIDEO.fin) { this.video = null; this.ult = -99 } return }
+    const u = (v.t - VIDEO.intro) / v.dura; v.malo = 64 + Math.sin(v.t * (1.5 + u)) * 36
+    if (u < 1 && (v.sig -= h) <= 0) { v.sig = rnd(0.72, 0.95) - u * 0.24; v.caen.push({ c: Math.max(0, Math.min(4, Math.round((v.malo - 30) / 17))), y: 0, k: v.n < 2 || Math.random() < 0.7 ? 1 : 0, id: v.n++ }) }
+    for (const o of v.caen) {
+      o.y += h / (VIDEO.cae - u * 0.35); if (o.y < 1) continue
+      o.fuera = true; const coge = Math.round(v.va) === o.c
+      if (o.k && coge) { const n = this.suma(PUNTOS.regalo); v.cogidos++; v.total += n; this.avisa('coge', { k: v.cogidos, n }) } else if (o.k) v.perdidos++; else if (coge) { v.susto = 0.7; v.quema = true; this.avisa('carbon') }
+    }
+    v.caen = v.caen.filter((o) => !o.fuera)
+    if (u >= 1 && !v.caen.length) { const pleno = !v.perdidos && !v.quema; if (pleno) v.total += this.suma(PUNTOS.pleno); v.fin = h; this.avisa('videofin', { pleno, n: v.total, cogidos: v.cogidos }) }
+  }
+  pasoBarco(h) { // solo sale con la bola en Triana y sin «???» delante
+    const ba = this.barco
+    if (ba) { ba.t += h; if (ba.hundido) { ba.hundido += h; if (ba.hundido > 2.2) this.barco = null; return } ba.x += ba.s * BARCO.v * h; if (ba.toque > 0) ba.toque -= h * 3; if ((ba.s > 0 ? ba.x > BARCO.a : ba.x < BARCO.de)) { this.barco = null; this.avisa('barcova') } return }
+    if (this.malo || this.video || !this.bolas.some((b) => b.y > 20 && b.x < 376 && !b.muelle)) return
+    this.sigBarco -= h * (this.mision.k === 'barcofin' ? 5 : 1)
+    if (this.sigBarco <= 0) { const s = Math.random() < 0.5 ? 1 : -1; this.sigBarco = rnd(38, 55); this.barco = { s, x: s > 0 ? BARCO.de : BARCO.a, t: 0, vidas: BARCO.golpes, toque: 0, hundido: 0 }; this.avisa('barco', { x: this.barco.x, y: BARCO.y }) }
+  }
+  golpeBarco(b) {
+    const ba = this.barco; ba.vidas--; ba.toque = 1
+    if (ba.vidas > 0) return this.avisa('barcotoca', { n: this.suma(PUNTOS.barco), quedan: ba.vidas, x: b.x, y: BARCO.y })
+    ba.hundido = 0.001; this.avisa('barcofin', { n: this.suma(PUNTOS.hundido), x: ba.x, y: BARCO.y }); this.apunta('barcofin')
   }
   golpeTope(i, b) {
     const t = this.topes[i], n = this.suma(PUNTOS.tope)

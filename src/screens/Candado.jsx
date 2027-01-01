@@ -23,6 +23,7 @@ const PISTAS = {
   malo: 'Dos ojos rojos, una capucha… y los regalos del podio.',
   cabalgata: 'Esta noche conviene salir con paraguas. Y no va a llover.',
   racha: 'Todos los días. Sin fallar ni uno.',
+  mabel: 'Shhh… que hay alguien durmiendo y son las tantas.',
   arbol: 'Hace falta mucho arte para que esto no se caiga.', uvas: 'Doce oportunidades. Una detrás de otra.',
   jamon: 'Tiene pata negra, no muerde y va a durar muy poco.',
   laberinto: 'Dos ciudades, muchas esquinas y una discusión que no se acaba nunca.',

@@ -95,15 +95,15 @@ export default function Mario({ seed, theme = {}, onFinish, onParte }) {
 
     // ---------- dedos ----------
     const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
-    const down = (e) => {
-      e.preventDefault(); if (!ph) return; const [x, y] = pos(e), t = now - t0; try { cv.setPointerCapture(e.pointerId) } catch {}
+    const down = (e) => { // con un ratón no se cancela el pointerdown: Firefox deja de mandar el mousedown, y en el asalto el clic no disparaba
+      K.puntero = e.pointerType; if (K.puntero !== 'mouse') e.preventDefault(); if (!ph) return; const [x, y] = pos(e), t = now - t0; try { cv.setPointerCapture(e.pointerId) } catch {}
       if (ph.escena && !ph.manual) { if (t > 1.2) ph.done = true; return }
       if (t < 0) return
       const p = tino && tinoPos(t); if (p && Math.abs(x - p.x) < 34 && y < p.y + 14 && y > p.y - 125 * p.s - 14) { tino.visto = now; tino.ult = p; G.tinos++; K.puntos(150, clamp(p.x, 80, W - 80), p.y - 120 * p.s, '¡Un Tinotaki!'); sfx.star(); synth.tone(300, 0.4, 'sawtooth', 0.05, 1200); K.burst(p.x, p.y - 60 * p.s, ['#ff7a2b', '#22b5a8', '#ff9ed0', '#ffe066'], 22, 1.4); return }
       ph.down?.(x, y, e.pointerId, t, e)
     }
-    const move = (e) => { if (ph && now >= t0) ph.move?.(...pos(e), e.pointerId, now - t0) }, up = (e) => { if (ph) ph.up?.(e.pointerId, now - t0) }
-    cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up)
+    const move = (e) => { if (ph && now >= t0) ph.move?.(...pos(e), e.pointerId, now - t0, e) }, up = (e) => { if (ph) ph.up?.(e.pointerId, now - t0, e) }, quieto = (e) => e.preventDefault()
+    cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('mousedown', quieto)
 
     function dibuja(dt) {
       const t = now - t0; ctx.save(); if (temblor > 0.5) ctx.translate((Math.random() - 0.5) * temblor, (Math.random() - 0.5) * temblor)
@@ -130,7 +130,7 @@ export default function Mario({ seed, theme = {}, onFinish, onParte }) {
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
-    return () => { cancelAnimationFrame(raf); ph?.fin?.(); K.voz.fin(); cv.removeEventListener('pointerdown', down); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up) }
+    return () => { cancelAnimationFrame(raf); ph?.fin?.(); K.voz.fin(); cv.removeEventListener('pointerdown', down); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up); cv.removeEventListener('mousedown', quieto) }
   }, [started])
 
   const src = usePortada(started || theme.directo)

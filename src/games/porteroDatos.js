@@ -154,6 +154,8 @@ export const AUDIO_CORTO = ['«Vale»', '«Voy»', '«¿Qué?»', '(solo se oye 
 export const BIZUM_SI = ['«cena 🍤»', '«lo del cadáver»', '«por los servicios prestados»', '«rescate de Pablo»', '«medio riñón»', '«tú ya sabes»', '«croquetas»', '«no preguntes»']
 export const BIZUM_NO = ['«mañana sin falta»', '«¿no lo había pagado ya?»', '«es que no tengo cobertura»', '«te lo doy en mano»', '«apúntamelo»', '(visto a las 09:12)']
 export const EXCUSAS = ['¿Yo? Pero si soy un amor 😇', '¿Me vas a echar? ¿A mí?', 'Revisa bien, que yo me porto genial', 'Esto es una persecución 😤', 'Yo solo pasaba por aquí 😇', 'Eso no es mío, me lo han metido ahí']
+// los del grupo que vuelven a la ventanilla en el mismo turno
+export const VUELVE = ['Pablo me ha vuelto a echar. Otra vez 🙃', 'Salí a por hielo y ya no me abren 🧊', 'Yo otra vez, que me he dejado el móvil dentro 📱', '¿Otra cola? Si solo he ido a tirar la basura 🗑️', 'Me suena tu cara. ¿Tú no estabas antes? 🤨', 'Pablo le ha dado a «eliminar» sin mirar 🙃', 'Vengo a por la segunda ronda 🍍']
 export const FUERA = ['¡Esto lo va a saber mi madre! 😤', '¡Voy a montar otro grupo! 😤', '¡Que era una bromaaa! 😱', '¡No me des tan fuerteee! 🥾']
 export const DENTRO = ['Ya te lo decía yo 😇', 'Uf. Qué mal rato 😮‍💨', 'Gracias, portero. Te debo una 🍻']
 export const IMPOSTOR_NO = ['Casi cuela 🕵️', 'Vale, vale… ¿hay puerta de atrás? 🕵️', 'Qué ojo tienes, portero 👁️', 'Me dijeron que aquí no miraban 🕵️']
