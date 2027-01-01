@@ -1,6 +1,6 @@
 // Pinta la mesa de Piñaball en 3D. Como el pintor de siempre (pinta.js), no decide nada: mira la mesa (mesa.js) y pone luces, chispas y cámara con lo que esta avisa.
 // Medidas de la mesa: (x, y) de mesa.js son (X = x - 210, Z = y). La Feria está ALZA por encima de Triana.
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DynamicDrawUsage, EquirectangularReflectionMapping, GreaterDepth, Group, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, PerspectiveCamera, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, Scene, ShapeUtils, SphereGeometry, Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderTarget, WebGLRenderer } from 'three'
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DynamicDrawUsage, EquirectangularReflectionMapping, GreaterDepth, Group, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, PerspectiveCamera, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, Scene, ShapeUtils, SphereGeometry, Sprite, SpriteMaterial, Vector2, Vector3, WebGLCubeRenderTarget, WebGLRenderTarget, WebGLRenderer } from 'three'
 import { ALTO, AMIGOS, BARCO, BOVEDA, CARRILES, CASETA, CIFRAS, COCHES, DIANAS, FAROLES, GOLPES, GOMAS, GRITO, H, JEFE, LETRAS, MARTILLO, MOLINO, NORIA, OLE, PAREDES, R, RAILES, TOPES, TORRE, TRAGA } from '../mesa.js'
 import { TIPOS } from '../bolas.js'
 import { MALO, PINITA, simboloSrc } from '../../tiendaArt'
@@ -9,7 +9,7 @@ import { Obra, X0, arco } from './geo.js'
 import { ACERO, ORO, R_NORIA, TIRA, barco, cabina, campana, carrete, caseta, coche, dibuja, disco, giralda, guia, letra, malo, martillo, moneda, pala, pieNoria, ruedaNoria, tragaperras } from './piezas.js'
 import { LUCES, bolaMat, brilloMat, bulto, comun, luzMat, sueloMat } from './sombra.js'
 
-const GORDA = 1.24 // la bola se pinta algo más grande de lo que es en las reglas, para que se vea bien en el móvil
+const GORDA = 1.36 // la bola se pinta algo más grande de lo que es en las reglas, para que se vea bien en el móvil
 const TAU = Math.PI * 2, LETRA = "'Lilita', system-ui, sans-serif", PI = Math.PI
 export const ALZA = 64, MURO = 19
 const foto = (src) => { const i = new Image(); i.src = src; return i }
@@ -64,7 +64,7 @@ function rellanos() { // lo macizo alrededor de cada piso, con su dibujo por enc
   t.de('#8a1530', { rug: 0.3 }); for (const s of [1, -1]) { const e = (l) => px(l.map(([x, y]) => [s > 0 ? x : 392 - x, y])); t.prisma(e([[46, 205], [114, 232], [114, 291], [68, 291], [68, 330], [46, 330]]), 0, MURO, { tapa: ['#a31c3c', { rug: 0.25 }], b: 1.5 }).prisma(e([[110, 291], [114, 291], [114, 326], [110, 326]]), 0, MURO, { b: 1, tapa: ORO }) }
   f.de(...LADO).prisma(px([[-16, 12], [-16, -600], [210, -600], [210, -551], ...arco(210, -355, 196, -PI / 2, -PI, 30).slice(1), [14, -130], [111, -64], [118, -40], [150, -12], [157, 12]]), ALZA, ALZA + MURO, uF)
   f.prisma(px([[210, -600], [436, -600], [436, 12], [406, 12], [406, -355], ...arco(210, -355, 196, 0, -PI / 2, 30).slice(1)]), ALZA, ALZA + MURO, uF).prisma(px([[378, 12], [378, -130], [281, -64], [274, -40], [242, -12], [235, 12]]), ALZA, ALZA + MURO, uF)
-  return [t, f].map((o) => o.geometria())
+  return [t, f].map((o) => o.ordena().geometria())
 }
 function fija(A) {
   const t = new Obra(), f = new Obra(), r = A.r
@@ -125,7 +125,7 @@ function fija(A) {
     const a = lado(-9, 8), b = lado(-6, 0), c = lado(6, 0), d = lado(9, 8); for (let i = 3; i < a.length - 1; i += 6) t.tubo([a[i], b[i], [(b[i][0] + c[i][0]) / 2, b[i][1] - 2.2, (b[i][2] + c[i][2]) / 2], c[i], d[i]], 1, 4)
     for (const i of k === 'torre' ? [14, 40, 62] : [18, 40, 62, 84]) if (b[i]) { const y0 = b[i][2] < 10 ? ALZA + (b[i][0] < -196 || b[i][2] > -130 ? MURO : 0) : b[i][0] < -196 || b[i][2] < 205 ? MURO : 0, m = [(b[i][0] + c[i][0]) / 2, (b[i][2] + c[i][2]) / 2]; if (b[i][1] - y0 > 8) t.cilindro(m[0], m[1], y0, b[i][1] - 2, 1.5, 1.5, 7) }
   }
-  return [t, f].map((o) => o.geometria())
+  return [t, f].map((o) => o.ordena().geometria())
 }
 function planos() { // por donde rueda la bola
   const plano = (pts, h, uv) => { const g = new BufferGeometry(), P = [], U = [], q = px(pts); for (const t of ShapeUtils.triangulateShape(q.map((p) => new Vector2(...p)), [])) for (const i of t) { const p = q[i]; P.push(p[0], typeof h === 'function' ? h(pts[i]) : h, p[1]); U.push(...uv(p)) } g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(U), 2)); return g }
@@ -139,7 +139,7 @@ export const hayWebGL = () => { try { const c = document.createElement('canvas')
 
 export class Pintor3D {
   constructor(canvas, caras, quieto = false) {
-    this.c = canvas; this.quieto = quieto; this.srcs = caras; this.calidad = 2; this.tipo = TIPOS[0]
+    this.c = canvas; this.quieto = quieto; this.srcs = caras; this.nitidez = 2; this.espejo = true; this.tipo = TIPOS[0]
     this.limpia()
   }
   limpia() {
@@ -159,12 +159,12 @@ export class Pintor3D {
     const esc = (this.esc = new Scene()), A = (this.A = dibuja(im, caras)), sue = suelos(im), r = A.r
     this.cam = new PerspectiveCamera(32, 1, 60, 4200); this.cam2 = new PerspectiveCamera(32, 1, 60, 4200); this.cam2.matrixWorldAutoUpdate = false
     const at = (this.at = textura(A.c, { anisotropy: aniso })), mT = textura(sue.triana, { anisotropy: aniso }), mF = textura(sue.feria, { anisotropy: aniso }), cielo = textura(pintaCielo(lienzo(2, 2)), { mapping: EquirectangularReflectionMapping, wrapS: RepeatWrapping })
-    comun.cielo.value = cielo; this.suelta = [at, mT, mF, cielo]
+    const cubo = new WebGLCubeRenderTarget(256).fromEquirectangularTexture(R3, cielo); cielo.dispose(); comun.cielo.value = cubo.texture; this.suelta = [at, mT, mF, cubo] // el cielo que se refleja, en un cubo: mirarlo cuesta mucho menos
     this.fondo(esc)
     // las capas dicen qué se refleja en cada suelo: 1, lo de Triana; 2, lo de la Feria
     const pon = (geo, mat, capa = 1, x = 0, y = 0, z = 0) => { const m = new Mesh(geo, mat); m.position.set(x, y, z); m.layers.enable(capa); esc.add(m); return m }, B = (this.B = bulto()); B.uniforms.atlas.value = at
     const con = (tex) => { const b = bulto(); b.uniforms.atlas.value = tex; return b }
-    const [rt, rf] = rellanos(), [ot, of] = fija(A), p = planos(), sT = (this.sT = sueloMat(mT, { rio: { value: 1 } })), sF = (this.sF = sueloMat(mF)), solo = (g, m) => { const x = pon(g, m, 0); x.layers.set(0); return x }
+    const [rt, rf] = rellanos(), [ot, of] = fija(A), p = planos(), sT = (this.sT = sueloMat(mT, { rio: { value: 1 } })), sF = (this.sF = sueloMat(mF)), solo = (g, m) => { const x = pon(g, m, 0); x.layers.set(0); x.renderOrder = 0.5; return x } // los suelos, después de lo que los tapa
     pon(rt, con(mT)); pon(rf, con(mF), 2); pon(ot, B); pon(of, B, 2)
     solo(p.triana, sT); solo(p.feria, sF); const c1 = sueloMat(mT), c2 = sueloMat(mF); solo(p.cuestaT, c1); solo(p.cuestaF, c2)
     // la portada, al fondo
@@ -231,8 +231,8 @@ export class Pintor3D {
   medida(w, h, dpr, corre = 0) { // corre: cuánto se aparta la mesa hacia la derecha, para dejar sitio al marcador
     this.pendiente = [w, h, dpr, corre]; if (!this.R || !w || !h) return
     if (w !== this.w || h !== this.h) this.camP = null
-    const tope = [1, 1.4, 2][this.calidad] ?? 2; this.w = w; this.h = h; this.pr = Math.min(tope, dpr); this.c.style.width = `${w}px`; this.c.style.height = `${h}px`; this.R.setPixelRatio(this.pr); this.R.setSize(w, h, false)
-    this.cam.aspect = w / h; if (corre) this.cam.setViewOffset(w, h, -corre, 0, w, h); else this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); const e = this.calidad > 1 ? 0.5 : 0.36; this.esp.setSize(Math.max(2, Math.round(w * this.pr * e)), Math.max(2, Math.round(h * this.pr * e)))
+    this.w = w; this.h = h; this.pr = Math.min(this.nitidez, dpr); this.c.style.width = `${w}px`; this.c.style.height = `${h}px`; this.R.setPixelRatio(this.pr); this.R.setSize(w, h, false)
+    this.cam.aspect = w / h; if (corre) this.cam.setViewOffset(w, h, -corre, 0, w, h); else this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); const e = Math.min(1, this.pr / 2); this.esp.setSize(Math.max(2, Math.round(w * e)), Math.max(2, Math.round(h * e)))
     for (const s of [this.sT, this.sF]) { s.uniforms.pantalla.value.set(1 / (w * this.pr), 1 / (h * this.pr), 0, 0) }
   }
   // Dónde se pone la cámara para que el borde de abajo caiga en la línea z y quepa a lo ancho
@@ -250,12 +250,12 @@ export class Pintor3D {
   }
   camara(m, dt) {
     this.asoma = Math.max(0, this.asoma - dt); this.enfoca(m)
-    const ancha = this.cam.aspect > 0.9, a = this.piso ? this.encuadre(ancha ? 14 : 44, ALZA, ancha ? 50 : 60, 184, ancha ? 606 : 560) : this.encuadre(758, 0, ancha ? 54 : 58, 180, ancha ? 700 : 640)
-    const libres = m.bolas.filter((b) => !b.muelle), b = libres.length === 1 ? libres[0] : m.bolas.length === 1 ? m.bolas[0] : null
+    const ancha = this.cam.aspect > 0.9, a = this.piso ? this.encuadre(ancha ? 30 : 110, ALZA, ancha ? 50 : 62, 210, ancha ? 700 : 560) : this.encuadre(778, 0, ancha ? 54 : 58, 212, ancha ? 800 : 640)
+    const libres = m.bolas.filter((b) => !b.muelle), b = libres.length === 1 ? libres[0] : null
     let { p, t } = a, rapido = 5
     if (this.libre) { p = new Vector3(...this.libre.p); t = new Vector3(...this.libre.t) } else if (b && !this.quieto) {
       // la cámara acompaña un poco a la bola y se acerca a la noria y a la tragaperras mientras la bola no se puede tocar
-      const x = (b.x - X0) * 0.13, z = this.piso ? Math.max(-34, Math.min(0, (b.y + 250) * 0.14)) : Math.max(ancha ? -58 : -44, Math.min(0, (b.y - 400) * 0.18)); p = p.clone(); t = t.clone(); p.x += x; t.x += x * 1.2; p.z += z; t.z += z
+      const x = (b.x - X0) * 0.07; p = p.clone(); t = t.clone(); p.x += x; t.x += x * 1.3
       const cerca = b.noria ? [NORIA.x - X0, ALZA + 58, NORIA.y, 400, 0.5] : b.hoyo != null && b.gira && b.hoyo > 0.75 ? [TRAGA.x - X0, MURO + 34, 280, 330, 0.72] : null
       if (cerca) { const o = new Vector3(cerca[0], cerca[1], cerca[2]), d = p.clone().sub(t).normalize(), e = cerca[4], q = o.clone().addScaledVector(d, cerca[3] / Math.min(1, this.cam.aspect * 1.25)); p.lerp(q, e); t.lerp(o, e); rapido = 4 }
     }
@@ -447,13 +447,13 @@ export class Pintor3D {
     this.reparte(); this.br.instanceCount = this.kB; this.Bs.needsUpdate = this.Bc.needsUpdate = true
 
     // reflejo en el suelo y la imagen
-    this.R.info.reset(); const ref = this.calidad > 0 && !this.sinReflejo ? 1 : 0; this.sT.uniforms.refleja.value = ref && !this.piso ? 1 : 0; this.sF.uniforms.refleja.value = ref && this.piso ? 1 : 0
+    this.R.info.reset(); const ref = this.espejo ? 1 : 0; this.sT.uniforms.refleja.value = ref && !this.piso ? 1 : 0; this.sF.uniforms.refleja.value = ref && this.piso ? 1 : 0
     if (ref) this.refleja(this.piso ? ALZA : 0, this.piso ? 2 : 1)
     this.R.render(this.esc, this.cam)
   }
   refleja(h, capa) { // la misma escena vista desde debajo del suelo
     const a = this.cam, b = this.cam2; a.updateMatrixWorld(); M.set(1, 0, 0, 0, 0, -1, 0, 2 * h, 0, 0, 1, 0, 0, 0, 0, 1); b.projectionMatrix.copy(a.projectionMatrix); b.projectionMatrixInverse.copy(a.projectionMatrixInverse); b.matrixWorldInverse.copy(a.matrixWorldInverse).multiply(M); b.matrixWorld.copy(b.matrixWorldInverse).invert(); b.layers.set(capa)
-    const f = this.esc.background; this.esc.background = null; this.R.setRenderTarget(this.esp); this.R.setClearColor(0x050208, 1); this.R.clear(); this.R.render(this.esc, b); this.R.setRenderTarget(null); this.esc.background = f
+    const f = this.esc.background; this.esc.background = null; this.R.setRenderTarget(this.esp); this.R.setClearColor(0x050208, 1); this.R.clear(); comun.enEspejo.value = 1; this.R.render(this.esc, b); comun.enEspejo.value = 0; this.R.setRenderTarget(null); this.esc.background = f
   }
   placa(m) { // el centro del óvalo
     const s = m.por > 1 ? `x${m.por}` : '', q = `${s}|${m.juntos.length}|${m.doble > 0 ? Math.ceil(m.doble) : 0}`; if (q === this.placaV) return

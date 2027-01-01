@@ -14,7 +14,7 @@ import { Charla } from '../pinball/frases'
 import { AMIGOS, BOLAS, GOLPES, MISIONES, Mesa } from '../pinball/mesa'
 import { ESCALONES, FICHAS, cobro, siguiente } from '../pinball/premios'
 import { Son, libera, prepara, suelto } from '../pinball/son'
-import { Taller } from '../pinball/taller'
+import { Taller, pantalla } from '../pinball/taller'
 import { MALO, PINITA, simboloSrc } from '../tiendaArt'
 import { notify, useAtras, useOcupado, useWakeLock } from '../ui'
 import { Pin } from './CasinoHoy'
@@ -71,7 +71,7 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
     const retrato = () => { try { taller.p.pinta(m, 0); const c = document.createElement('canvas'), v = taller.cv; c.width = 240; c.height = Math.round((240 * v.height) / v.width); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7) } catch { return null } } // la mesa como ha quedado, para el fondo del final
     M.acaba = acaba
     cola.forEach(([q, x]) => avisa(q, x))
-    const medidas = (en3d) => { const w = caja.current.clientWidth, h = caja.current.clientHeight; return en3d ? [w, h, DPR(), ancha() ? w * 0.07 : 0] : [w, h, Math.min(2.5, DPR())] }
+    const medidas = (en3d) => { const w = caja.current.clientWidth, h = caja.current.clientHeight; return en3d ? [w, h, DPR(), ancha() ? w * 0.045 : 0] : [w, h, Math.min(2.5, DPR())] }
     const mide = () => { if (!dm.current) return; dmd.medida(dm.current.parentNode.clientWidth, DPR()); taller.mide() }, ro = new ResizeObserver(mide); ro.observe(caja.current); ro.observe(dm.current.parentNode)
     const marca = () => { // a quién se va pasando, cuándo se empieza a cobrar…
       visto = m.puntos; if (mio.current) mio.current.textContent = miles(visto); setDelante(otros.filter((r) => r.puntos > visto).length)
@@ -90,7 +90,7 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
       if (deja && window.__pbBot) window.__pbBot(m)
       freno = Math.max(0, freno - dt); charla.avanza(dt); m.avanza(freno > 0 ? dt * 0.3 : dt); if (m.puntos !== visto) marca()
       const r = porPasar[0]; dmd.rival = r ? { nombre: corto(quien(d, r.id).name), falta: r.puntos - visto } : null
-      son.marcha(m, taller.p.piso === 1); dmd.pinta(m, dt); taller.p.pinta(m, dt); taller.ritmo(real)
+      son.marcha(m, taller.p.piso === 1); dmd.pinta(m, dt); taller.ritmo(real); taller.p.pinta(m, dt)
       if (t - apuntado > 1500) { apuntado = t; nota.pon({ id, de: me.id, n: m.puntos }) }
     }
     taller.coloca(caja.current, medidas); mide(); raf = requestAnimationFrame(vuelta); musica.stop(0)
@@ -130,7 +130,7 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, alAcabar }) {
       {pausa === 'atajos' && (
         <div className="pb-ventana" role="dialog" aria-modal="true" aria-label="Atajos del ensayo"><div className="cs-felt">
           <h2>Atajos del ensayo</h2><p>Para ver cada cosa sin tener que conseguirla. En el juego de verdad no salen.</p>
-          <p><small>{taller.en3d ? `Mesa en 3D, calidad ${['baja', 'media', 'alta'][taller.p.calidad]}` : 'Mesa plana: este aparato va justo para la de 3D'}{taller.va ? `, a ${Math.round(1000 / taller.va)} imágenes por segundo` : ''}</small></p>
+          <p><small>{taller.en3d ? `Mesa en 3D, nitidez al ${Math.round((100 * taller.p.pr) / pantalla())} %` : 'Mesa plana: este aparato va justo para la de 3D'}{taller.va ? `, a ${Math.round(1000 / taller.va)} imágenes por segundo` : ''}</small></p>
           <div className="pb-trucos">{trucos.map(([t, f]) => <button key={t} onClick={() => { sfx.tap(); setPausa(null); f(M.current) }}>{t}</button>)}</div>
           <button className="pb-otra" onClick={() => setPausa(null)}>Seguir jugando</button>
         </div></div>
@@ -192,10 +192,10 @@ function Portada({ taller, gente, x }) {
     const nueva = () => { m = null; let yo = null; yo = new Mesa((q, e) => { if (m === yo) taller.p?.evento(q, e || {}, m) }); m = yo; bot = robot(m, MANOS.normal) }, mide = () => { if (!dm.current) return; dmd.medida(dm.current.parentNode.clientWidth, DPR()); taller.mide() }
     nueva(); const ro = new ResizeObserver(mide), io = new IntersectionObserver((l) => { se = l[l.length - 1].isIntersecting }); ro.observe(caja.current); io.observe(caja.current)
     const lista = (p) => { p.quieta = true; p.piso = 1; if (!taller.en3d) { m.bolas = []; m.salva = 0; m.juntos = [0, 3, 5, 8, 11]; m.ole = [true, false, true, true]; m.faroles = [true, false, true, true, false]; m.enCaseta = 2 } if (quieto) { p.libre = null; p.pinta(m, 0.1) } }
-    taller.coloca(caja.current, (en3d) => (en3d ? [caja.current.clientWidth, caja.current.clientHeight, Math.min(2, DPR())] : [caja.current.clientWidth, caja.current.clientHeight, Math.min(2, DPR()), 0]), lista); mide()
+    taller.coloca(caja.current, (en3d) => (en3d ? [caja.current.clientWidth, caja.current.clientHeight, DPR()] : [caja.current.clientWidth, caja.current.clientHeight, Math.min(2, DPR()), 0]), lista); mide()
     const vuelta = (t) => {
       if (!vivo) return
-      raf = requestAnimationFrame(vuelta); resto += Math.min(0.1, (t - (antes || t)) / 1000); if (antes && se) taller.ritmo(t - antes); antes = t; if (resto < 1 / 33) return // a 30 por segundo va de sobra
+      raf = requestAnimationFrame(vuelta); resto += Math.min(0.1, (t - (antes || t)) / 1000); if (antes && se && taller.ritmo(t - antes, false)) resto = 1; antes = t; if (resto < 1 / 33) return // a 30 por segundo va de sobra
       const dt = Math.min(0.07, resto), p = taller.p; resto = 0; if (!se) return
       dmd.pinta(m, dt); if (!p || quieto) return
       if (!taller.en3d) { m.coches.forEach((c) => (c.x = 196 + Math.sin(p.t * c.v + c.f) * c.a)); m.noria.a += dt / 2; p.pinta(m, dt); return }

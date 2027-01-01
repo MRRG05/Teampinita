@@ -4,15 +4,17 @@ import { AdditiveBlending, Color, DoubleSide, ShaderMaterial, Vector3, Vector4 }
 export const LUCES = 8
 // Lo que comparten todos: el reloj, el cielo que se refleja, la luz general y ocho luces que se encienden y apagan con la partida
 export const comun = {
-  reloj: { value: 0 }, cielo: { value: null }, tono: { value: new Vector3(1, 1, 1) }, luzP: { value: Array.from({ length: LUCES }, () => new Vector4(0, 0, 0, 1)) }, luzC: { value: Array.from({ length: LUCES }, () => new Vector3()) },
+  reloj: { value: 0 }, enEspejo: { value: 0 }, cielo: { value: null }, tono: { value: new Vector3(1, 1, 1) }, luzP: { value: Array.from({ length: LUCES }, () => new Vector4(0, 0, 0, 1)) }, luzC: { value: Array.from({ length: LUCES }, () => new Vector3()) },
 }
 const BASE = `
-uniform sampler2D cielo; uniform vec3 tono; uniform vec4 luzP[${LUCES}]; uniform vec3 luzC[${LUCES}];
-vec3 alCielo(vec3 d, float borroso) { vec2 u = vec2(atan(d.z, d.x) * .15915494 + .5, asin(clamp(d.y, -1., 1.)) * .31830989 + .5); return textureLod(cielo, u, borroso).rgb; }
+uniform samplerCube cielo; uniform vec3 tono; uniform float enEspejo; uniform vec4 luzP[${LUCES}]; uniform vec3 luzC[${LUCES}];
+vec3 alCielo(vec3 d, float borroso) { return textureLod(cielo, d, borroso).rgb; }
 const vec3 SOL = normalize(vec3(-.42, 1., -.38));
 vec3 difusa(vec3 n) { return tono * (mix(vec3(.16, .15, .3), vec3(.62, .58, .72), n.y * .5 + .5) + vec3(1.25, 1.08, .86) * max(dot(n, SOL), 0.)); }
 vec3 lucesEn(vec3 p, vec3 n) { vec3 s = vec3(0.); for (int i = 0; i < ${LUCES}; i++) { vec3 d = luzP[i].xyz - p; float q = dot(d, d) * luzP[i].w; if (q < 1.) { float k = 1. - q; s += luzC[i] * k * k * (.35 + .65 * max(dot(n, normalize(d)), 0.)); } } return s; }
-vec3 chispazo(vec3 p, vec3 r, float fino) { vec3 s = vec3(0.); for (int i = 0; i < ${LUCES}; i++) { vec3 d = luzP[i].xyz - p; s += luzC[i] * pow(max(dot(r, normalize(d)), 0.), fino); } return s; }`
+vec3 chispazo(vec3 p, vec3 r, float fino) { vec3 s = vec3(0.); for (int i = 0; i < ${LUCES}; i++) { vec3 d = luzP[i].xyz - p; s += luzC[i] * pow(max(dot(r, normalize(d)), 0.), fino); } return s; }
+// las dos cosas de una pasada: lo que alumbran las ocho luces (k) y lo que brillan en lo pulido (s). exp2 en vez de pow: sale igual y cuesta menos
+void ochoLuces(vec3 p, vec3 n, vec3 r, float fino, out vec3 k, out vec3 s) { k = s = vec3(0.); for (int i = 0; i < ${LUCES}; i++) { vec3 d = luzP[i].xyz - p; float q = dot(d, d), e = max(1. - q * luzP[i].w, 0.); d *= inversesqrt(q); k += luzC[i] * (e * e * (.35 + .65 * max(dot(n, d), 0.))); s += luzC[i] * exp2(fino * 1.4427 * (dot(r, d) - 1.)); } }`
 const SALE = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n'
 const INST = `mat4 M = modelMatrix;
 #ifdef USE_INSTANCING
@@ -34,9 +36,11 @@ void main() { ${INST} vP = w.xyz; vN = normalize(mat3(M) * normal); vC = tinte; 
 void main() {
   vec3 n = normalize(vN), v = normalize(cameraPosition - vP), a = vC; if (dot(n, v) < 0. && !gl_FrontFacing) n = -n;
   if (vU.x >= 0.) { vec4 t = texture2D(atlas, vU); if (t.a < .35) discard; a *= t.rgb; }
-  vec3 r = reflect(-v, n); float f = pow(1. - max(dot(n, v), 0.), 5.) * (1. - vK.y * .8);
-  vec3 c = a * (1. - vK.x) * (difusa(n) + lucesEn(vP, n));
-  vec3 e = alCielo(r, vK.y * 6.5) * (1.1 - .4 * vK.y) * tono + chispazo(vP, r, mix(70., 8., vK.y)) * .8;
+  if (enEspejo > .5) { gl_FragColor = vec4(a * ((difusa(n) + lucesEn(vP, n)) * (1. - .5 * vK.x) + vK.z * (1. + brilla)), 1.); ${SALE} return; } // lo que se refleja en el suelo se ve tan flojo que sobra con esto
+  vec3 r = reflect(-v, n), k, s; float f = 1. - max(dot(n, v), 0.); f = f * f * f * f * f * (1. - vK.y * .8);
+  ochoLuces(vP, n, r, mix(70., 8., vK.y), k, s);
+  vec3 c = a * (1. - vK.x) * (difusa(n) + k);
+  vec3 e = alCielo(r, vK.y * 6.5) * (1.1 - .4 * vK.y) * tono + s * .8;
   c += e * mix(vec3(.045 + .9 * f), a * (.95 + .35 * f), vK.x) + a * (vK.z * (1. + brilla));
   gl_FragColor = vec4(c, 1.); ${SALE} }`,
 })
@@ -52,9 +56,9 @@ void main() {
   if (agua > 0.) { float z = vP.z * .16; ola = sin(z * 1.5 + reloj * 1.7 + sin(vP.x * .05 + reloj) * 1.6) * .65 + sin(z * 3.3 - reloj * 2.3 + vP.x * .07) * .35; u.x += ola * agua * .0066; u.y += sin(vP.x * .08 + reloj * 1.3) * agua * .0016; }
   vec3 a = texture2D(mapa, u).rgb, n = vec3(0., 1., 0.), v = normalize(cameraPosition - vP);
   if (agua > 0.) { float g = pow(max(0., sin(vP.x * .11 + ola * 2.2 + reloj * .7) * sin(vP.z * .33 - reloj * 1.5 + ola)), 9.); a += agua * g * vec3(.5, .42, .2) * (.35 + a * 3.); }
-  vec3 c = a * (tono * 1.32 + lucesEn(vP, n) * 1.25);
-  float f = .05 + .7 * pow(1. - max(v.y, 0.), 4.);
-  vec3 r = reflect(-v, vec3(ola * .05 * agua, 1., 0.)); c += chispazo(vP, r, 240.) * .25;
+  vec3 r = reflect(-v, vec3(ola * .05 * agua, 1., 0.)), k, s; ochoLuces(vP, n, r, 240., k, s);
+  vec3 c = a * (tono * 1.32 + k * 1.25) + s * .25;
+  float f = 1. - max(v.y, 0.); f = .05 + .7 * f * f * f * f;
   if (refleja > 0.) { vec3 e = texture2D(espejo, gl_FragCoord.xy * pantalla.xy + vec2(ola * agua * .006, 0.)).rgb; c += e * refleja * (f + .1); } else c += alCielo(r, 3.) * f * .5;
   gl_FragColor = vec4(c, 1.); ${SALE} }`,
 })

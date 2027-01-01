@@ -84,6 +84,12 @@ export class Obra {
     for (let i = 1; i < ani.length; i++) for (let j = 0; j < n; j++) { const a = ani[i - 1][j], b = ani[i - 1][(j + 1) % n], c = ani[i][(j + 1) % n], d = ani[i][j]; this.cara(a[0], b[0], c[0], d[0], [a[1], b[1], c[1], d[1]]) }
     return this
   }
+  // de lo más cercano a la cámara a lo más lejano, que lo tapado ya no se pinta
+  ordena() {
+    const n = this.P.length / 9, c = new Float32Array(n), P = this.P; for (let i = 0; i < n; i++) { const o = i * 9; c[i] = (P[o + 1] + P[o + 4] + P[o + 7]) * 0.85 + (P[o + 2] + P[o + 5] + P[o + 8]) * 0.53 }
+    const l = Array.from({ length: n }, (_, i) => i).sort((a, b) => c[b] - c[a]), pon = (a, k) => { const q = new Float32Array(a.length); l.forEach((i, j) => { for (let e = 0; e < k * 3; e++) q[j * k * 3 + e] = a[i * k * 3 + e] }); return q }
+    this.P = pon(this.P, 3); this.N = pon(this.N, 3); this.U = pon(this.U, 2); this.C = pon(this.C, 3); this.K = pon(this.K, 3); return this
+  }
   geometria() {
     const g = new BufferGeometry(), f = (a, n) => new BufferAttribute(new Float32Array(a), n)
     g.setAttribute('position', f(this.P, 3)); g.setAttribute('normal', f(this.N, 3)); g.setAttribute('uv', f(this.U, 2)); g.setAttribute('tinte', f(this.C, 3)); g.setAttribute('acabado', f(this.K, 3))
