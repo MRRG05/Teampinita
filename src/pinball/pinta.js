@@ -233,7 +233,7 @@ export class Pintor {
     const sube = m.bolas.find((b) => b.via === 'torre' && b.rail != null && b.rail < 230)
     VENTANAS.forEach(([x, y]) => { const cerca = sube ? Math.max(0, 1 - Math.abs(sube.y - y) / 30) : 0, a = Math.max(cerca, fiesta * late(12, y)); g.fillStyle = a > 0.3 ? '#fff3b0' : '#4a230c'; g.beginPath(); g.moveTo(x - 4, y + 7); g.lineTo(x - 4, y - 3); g.arc(x, y - 3, 4, Math.PI, 0); g.lineTo(x + 4, y + 7); g.fill(); this.brillo(x, y, 26, '#ffc93a', a) })
     this.tragap(m, dt, fiesta, late)
-    BOMBILLAS.forEach(([x, y], i) => { const on = fiesta || this.flash ? (i + Math.floor(t * 14)) % 3 === 0 : (i + Math.floor(t * 3)) % 4 === 0; g.fillStyle = on ? '#fff6c8' : '#b8862a'; g.beginPath(); g.arc(x, y, 2.7, 0, TAU); g.fill(); if (on) this.brillo(x, y, 11, '#ffc93a', 0.8) })
+    BOMBILLAS.forEach(([x, y], i) => { const on = fiesta || this.flash ? (i + Math.floor(t * 8)) % 3 === 0 : (i + Math.floor(t * 3)) % 4 === 0; g.fillStyle = on ? '#fff6c8' : '#b8862a'; g.beginPath(); g.arc(x, y, 2.7, 0, TAU); g.fill(); if (on) this.brillo(x, y, 11, '#ffc93a', 0.8) })
 
     // chispas, monedas y puntos que suben
     this.chispas = this.chispas.filter((p) => (p.t += dt) < p.d); g.globalCompositeOperation = 'lighter'
