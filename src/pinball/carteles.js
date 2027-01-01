@@ -45,9 +45,10 @@ const DICE = {
   barcofin: (d) => ['¡Hundido!', miles(d.n), 1.8, AZUL, 4],
   aviso: () => ['¡Cuidado!', 'Un empujón más y es falta', 1.3, '#ff9a3c', 4],
   falta: () => ['¡Falta!', 'Esta bola ya no cuenta', 2.6, ROJO, 6],
-  adelanta: (d, m) => [`¡Adelantas a ${(m.nombre?.(d.quien) || '').replace(/[¡!]/g, '') || 'alguien'}!`, 'Un puesto más en la clasificación', 1.9, ORO, 4],
-  lider: () => ['¡Vas en cabeza!', 'El bote es tuyo, de momento', 2.1, ORO, 5],
-  record: () => ['¡Tu récord de hoy!', '', 1.6, VERDE, 3],
+  adelanta: (d, m) => [`¡Adelantas a ${(m.nombre?.(d.quien) || '').replace(/[¡!]/g, '') || 'alguien'}!`, 'Un puesto más en el ranking', 1.9, ORO, 4],
+  lider: () => ['¡Vas en cabeza!', 'La mejor marca de siempre', 2.1, ORO, 5],
+  bote: () => ['¡El bote es tuyo!', 'De momento, la mejor de hoy', 2.1, ORO, 5],
+  record: () => ['¡Tu mejor marca!', 'Nunca habías llegado tan lejos', 1.6, VERDE, 3],
   cobra: (d) => [`Ya cobras ${d.paga}`, 'Si se acaba ahora', 1.5, ORO, 3],
 }
 

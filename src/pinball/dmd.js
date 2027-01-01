@@ -79,10 +79,10 @@ export class Dmd {
     this.T(k, s, 1, k === 'x' ? 1 : 4, sube ? ['#fffbe0', '#ffc84a'] : ORO)
     for (let i = 0; i < BOLAS; i++) { const on = i >= m.bola - 1, x = 124 - (BOLAS - 1 - i) * 8; this.O(x, 4, 3, on ? '#e8f0ff' : '#2a2438'); if (on) this.R(x - 1, 2, 1, 1, '#fff') } if (m.extra) this.T('t', '+1', 99, 2, '#7dffc0', 'd')
     const por = m.por; if (por > 1) this.T('m', `x${por}`, 127, 11, m.doble > 0 || m.feria > 0 ? ROSA : VERDE, 'd'); if (m.feria > 0 || m.doble > 0) { const q = m.feria > 0 ? m.feria / 25 : m.doble / 20; this.R(0, 22, W * Math.min(1, q), 1, COLOR[Math.floor(t * 2) % 5]) }
-    const mi = m.mision, otra = this.rival && Math.floor(t / 4.5) % 2, txt = m.enMuelle && !m.enMuelle.auto ? (this.teclas ? 'Mantén Espacio y suelta' : 'Mantén pulsado y suelta') : otra ? `A ${punto(this.rival.falta)} de ${this.rival.nombre}` : `${mi.t}${mi.n > 1 ? ` ${m.van}/${mi.n}` : ''}`, w = ancho('t', txt), x = w < W ? 1 : -Math.max(0, Math.min(w - W + 1, ((t * 22) % (w - W + 60)) - 20)); this.T('t', txt, x, 25, otra ? '#ffb0d0' : '#7dffc0')
+    const mi = m.mision, otra = this.rival && Math.floor(t / 4.5) % 2, txt = m.enMuelle && !m.enMuelle.auto ? (this.teclas ? 'Mantén Espacio y suelta' : 'Mantén pulsado y suelta') : otra ? `A ${punto(this.rival.falta)} ${this.rival.de}` : `${mi.t}${mi.n > 1 ? ` ${m.van}/${mi.n}` : ''}`, w = ancho('t', txt), x = w < W ? 1 : -Math.max(0, Math.min(w - W + 1, ((t * 22) % (w - W + 60)) - 20)); this.T('t', txt, x, 25, otra ? '#ffb0d0' : '#7dffc0')
   }
 
-  anuncia() { // en la portada va pasando: el nombre, el bote, la marca del día…
+  anuncia() { // en la portada va pasando: el nombre, el récord, el bote…
     const l = this.carteles, i = Math.floor(this.t / 2.9) % l.length, t = this.t % 2.9, a = l[i], g = this.g; if (a.marca) { this.rayos(64, 16, '#2a0a30', this.t); const s = 'PIÑABALL'; let x = 64 - ancho('x', s) / 2; [...s].forEach((c, j) => { this.T('x', c, x, 7 - Math.max(0, 1 - (t - j * 0.07) * 4) * 30 - Math.abs(Math.sin(Math.max(0, t - 1 - j * 0.08) * 5)) * (t < 1.7 + j * 0.08 && t > 1 + j * 0.08 ? 4 : 0), ORO, 'i', '#000'); x += LET.x[c].av }); return void g }
     if (a.quien != null) this.cara(a.quien, 1, 0, 32); else if (a.sim) this.sim(a.sim, 2, 2, 28); else if (a.don) this.don(a.don); this.rotulo(a.t, a.s, t, { x: a.quien != null || a.sim || a.don ? 36 : 0, color: a.c === 'v' ? VERDE : a.c === 'r' ? ROSA : ORO })
   }
@@ -141,8 +141,9 @@ const ESCENAS = {
   extra: [1.9, 5, function (g, t) { const e = rebote(Math.min(1, t * 1.6)); this.O(16, 42 - e * 26, 11, '#3fe08a'); this.O(14, 39 - e * 26, 6, '#d8ffe8'); this.rotulo('¡BOLA EXTRA!', '', t, { color: VERDE, parpa: 1 }) }],
   todas: [3.6, 5, function (g, t, d) { for (let i = 0; i < 5; i++) { const q = (t + i * 0.37) % 1.1; this.estalla(q, 12 + ((i * 47) % 104), 8 + ((i * 13) % 14), [COLOR[i], '#fff'], 16) } this.T('g', t < 1.6 ? '¡TODAS!' : punto(d.n), 64, 3, ORO, 'c', '#000'); this.T('m', 'LAS MISIONES', 64, 20, '#fff', 'c', '#000') }],
   adelanta: [2.1, 4, function (g, t, d) { const e = Math.min(1, t * 1.8), a = (1 - Math.cos(e * Math.PI)) / 2; this.cara(d.quien, 2, 4 + a * 22, 24, 'idle'); this.cara(d.yo, 14, 30 - a * 30, 24); this.rotulo('¡ADELANTAS!', `A ${this.nombres[d.quien]}`, t, { x: 42, color: ROSA }) }],
-  record: [1.9, 4, function (g, t) { this.sim('estrella', 2, 2, 28); this.rotulo('¡TU RÉCORD!', 'De hoy', t, { parpa: 1 }) }],
-  lider: [2.2, 4, function (g, t, d) { this.cara(d.yo, 1, 2, 30); this.R(7, 0, 18, 3, '#ffd45a'); for (const x of [7, 15, 23]) this.R(x, -2 + Math.round(Math.sin(t * 6 + x)), 2, 4, '#fff3a0'); this.rotulo('¡EN CABEZA!', 'El bote es tuyo, de momento', t, { parpa: 1 }) }],
+  record: [1.9, 4, function (g, t) { this.sim('estrella', 2, 2, 28); this.rotulo('¡TU RÉCORD!', 'Tu mejor marca', t, { parpa: 1 }) }],
+  lider: [2.2, 4, function (g, t, d) { this.cara(d.yo, 1, 2, 30); this.R(7, 0, 18, 3, '#ffd45a'); for (const x of [7, 15, 23]) this.R(x, -2 + Math.round(Math.sin(t * 6 + x)), 2, 4, '#fff3a0'); this.rotulo('¡EN CABEZA!', 'La mejor de siempre', t, { parpa: 1 }) }],
+  bote: [2.2, 4, function (g, t) { this.sim('moneda', 2, 2, 28); this.rotulo('¡EL BOTE!', 'Es tuyo, de momento', t, { parpa: 1 }) }],
   cobra: [1.6, 3, function (g, t, d) { for (let i = 0; i < 7; i++) this.I(this.im.moneda, (i * 41 + 3) % 118, ((t * 60 + i * 19) % 50) - 14, 12); this.rotulo(`COBRAS ${d.paga}`, 'Si se acaba ahora', t, { x: 0 }) }],
   aviso: [1.2, 4, function (g, t) { this.R(0, 0, W, H, '#2a1800'); this.don('harto'); this.rotulo('¡CUIDADO!', 'Una más y es falta', t, { color: ROJO }) }],
   falta: [2.4, 5, function (g, t) { this.R(0, 0, W, H, '#4a000a'); this.T('x', '¡FALTA!', 64, 6, ['#fff', '#ffb0b0'], 'c', '#000') }],
