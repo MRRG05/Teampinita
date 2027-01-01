@@ -28,6 +28,8 @@ const FRENO = { vencido: 0.5, foto: 0.9, todas: 0.9, rebujito: 0.35, barcofin: 0
 // La partida en marcha se apunta en el móvil: si se corta la app o la conexión, se cobra al volver
 const NOTA = 'tp_pinaball', VISTAS = 'tp_pb2'
 const nota = { lee: () => { try { return JSON.parse(localStorage.getItem(NOTA)) } catch { return null } }, pon: (x) => { try { if (x) localStorage.setItem(NOTA, JSON.stringify(x)); else localStorage.removeItem(NOTA) } catch { /* sin almacenamiento */ } } }
+// El ranking es de siempre y el bote, del día. De lo que manda el servidor: la clasificación, mi mejor marca y lo que hay que pasar hoy para llevarse el bote (0 si ya voy primero o no ha jugado nadie)
+const todos = (x) => x?.siempre || x?.rank || [], mia = (x) => x?.marca ?? x?.mejor ?? 0, aPorEl = (x, me) => { const r = x?.rank?.[0]; return r && r.id !== me.id ? r.puntos : 0 }
 const jugadas = (suma) => { try { const n = +(localStorage.getItem(VISTAS) || 0); if (suma) localStorage.setItem(VISTAS, n + 1); return n } catch { return 0 } }
 const dibujos = (gente) => ({ caras: gente.map((p) => ({ idle: faceSrc(p.name) || crupierSrc(), happy: faceSrc(p.name, 'happy') })), don: (k) => crupierSrc(k), simbolo: simboloSrc, malo: MALO, moneda: PINITA, nombres: gente.map((p) => corto(p.name)), quieto: sinPrisas() })
 
@@ -57,7 +59,7 @@ function EligeMesa({ mesa, elige, puede, cayo }) {
 const MUDO = { evento() {}, pinta() {}, medida() {}, espera() {} } // en 2D no hay marcador: lo cuentan la cabecera y los carteles de la mesa
 
 // La máquina a pantalla completa. Juega sola con las reglas de mesa.js y avisa al acabar. En 3D lleva arriba el marcador de puntos de luz; en 2D, a Don Piña con los puntos y la misión
-function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, en2d, alAcabar }) {
+function Maquina({ d, me, stake, id, rank, mejor, bote, taller, trucos, en2d, alAcabar }) {
   const todo = useRef(null), caja = useRef(null), dm = useRef(null), regla = useRef(null), mio = useRef(null), tantos = useRef(null), pide = useRef(null), M = useRef(null), parada = useRef(false), hecho = useRef({ vencidos: 0, misiones: 0, amigos: 0, barcos: 0 })
   const gente = useMemo(() => d.gente.slice(0, AMIGOS), []), otros = useMemo(() => (rank || []).filter((r) => r.id !== me.id).sort((a, b) => b.puntos - a.puntos), [])
   const [nivel, setNivel] = useState(0), [pausa, setPausa] = useState(null), [pista, setPista] = useState(() => jugadas() < 3), [delante, setDelante] = useState(otros.length), [dice, setDice] = useState(null), teclas = useMemo(conTeclas, []), [quedan, setQuedan] = useState([1, 0]), [piso, setPiso] = useState(0)
@@ -68,7 +70,8 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, en2d, alAcabar
     const quieto = sinPrisas(), dmd = en2d ? MUDO : new Dmd(dm.current, dibujos(gente)), son = new Son(), charla = new Charla(setDice), dedos = new Map()
     let vivo = true, raf = 0, antes = 0, apuntado = 0, visto = -1, tier = 0, freno = 0, batido = !mejor, empujo = 0, rodado = 0, esperando = 0, linea = '', reloj = 0, donde = 0
     const yo = gente.findIndex((p) => p.id === me.id), orden = gente.map((_, i) => i).filter((i) => i !== yo).sort(() => Math.random() - 0.5)
-    const porPasar = otros.filter((r) => r.puntos > mejor).reverse(), cola = []
+    const porPasar = [...(bote ? [{ bote: 1, puntos: bote }] : []), ...otros.filter((r) => r.puntos > mejor)].sort((a, b) => a.puntos - b.puntos), cola = [] // el bote de hoy, si lo lleva otra persona, y los que van por delante en el ranking
+    const meta = (r) => (r.bote ? 'del bote' : `de ${corto(quien(d, r.id).name)}`)
     const deja = trucos || import.meta.env.DEV // las pruebas manejan la partida desde fuera; en la app de verdad, no
     if (!en2d) dmd.teclas = teclas; jugadas(true); M.current = null
     const avisa = (q, x = {}) => {
@@ -94,14 +97,14 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, en2d, alAcabar
       visto = m.puntos; if (mio.current) mio.current.textContent = miles(visto); setDelante(otros.filter((r) => r.puntos > visto).length)
       const n = ESCALONES.filter((e) => visto >= e.p).length, a = n ? ESCALONES[n - 1].p : 0, b = ESCALONES[n]?.p, sube = n > tier; tier = n; if (sube) setNivel(n)
       if (regla.current) { const q = b ? (n + (visto - a) / (b - a)) / 5 : 1; regla.current.style.clipPath = `inset(0 ${(100 - q * 100).toFixed(2)}% 0 0)` }
-      let paso = null; while (porPasar.length && visto > porPasar[0].puntos) paso = porPasar.shift()
-      if (paso && !porPasar.length) avisa('lider', { yo }); else if (paso) avisa('adelanta', { quien: gente.findIndex((p) => p.id === paso.id), yo }); else if (!batido && visto > mejor) avisa('record'); else if (sube) avisa('cobra', { paga: cobro(visto, stake) })
-      if (paso) taller.p?.cohete?.(3); if (visto > mejor) batido = true
+      let paso = null, tuyo = false; while (porPasar.length && visto > porPasar[0].puntos) { const p = porPasar.shift(); if (p.bote) tuyo = true; else paso = p }
+      if (paso && !porPasar.length) avisa('lider', { yo }); else if (tuyo) avisa('bote', { yo }); else if (paso) avisa('adelanta', { quien: gente.findIndex((p) => p.id === paso.id), yo }); else if (!batido && visto > mejor) avisa('record'); else if (sube) avisa('cobra', { paga: cobro(visto, stake) })
+      if (paso || tuyo) taller.p?.cohete?.(3); if (visto > mejor) batido = true
     }
     const cabecera = (dt) => { // en 2D: los puntos ruedan hasta su sitio y debajo se turnan la misión y a quién se persigue
       if (rodado !== m.puntos && tantos.current) { rodado = m.puntos - rodado < 12 ? m.puntos : Math.ceil(rodado + (m.puntos - rodado) * Math.min(1, dt * 11)); tantos.current.textContent = miles(rodado); tantos.current.className = rodado >= 1e6 ? 'mil' : '' }
       reloj += dt; esperando = m.enMuelle && !m.enMuelle.auto && !m.tirador ? esperando + dt : 0
-      const mi = m.mision, r = porPasar[0], caza = r && !m.enMuelle && reloj % 9 > 5.5, s = esperando > 3.5 ? (teclas ? 'Mantén Espacio y suelta' : 'Mantén pulsado y suelta') : caza ? `A ${miles(r.puntos - visto)} de ${corto(quien(d, r.id).name)}` : `${mi.t}${mi.n > 1 ? `, ${m.van} de ${mi.n}` : ''}`, e = pide.current
+      const mi = m.mision, r = porPasar[0], caza = r && !m.enMuelle && reloj % 9 > 5.5, s = esperando > 3.5 ? (teclas ? 'Mantén Espacio y suelta' : 'Mantén pulsado y suelta') : caza ? `A ${miles(r.puntos - visto)} ${meta(r)}` : `${mi.t}${mi.n > 1 ? `, ${m.van} de ${mi.n}` : ''}`, e = pide.current
       if (e && s !== linea) { const igual = linea.split(/[,\d]/)[0] === s.split(/[,\d]/)[0]; linea = s; e.textContent = s; e.className = caza ? 'caza' : ''; if (!quieto) e.animate?.(igual ? [{ transform: 'scale(1.06)' }, { transform: 'none' }] : [{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'none' }], 200) }
       if (taller.p.piso !== donde) setPiso((donde = taller.p.piso))
     }
@@ -113,7 +116,7 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, en2d, alAcabar
       if (parada.current) { son.reposa(); return }
       if (deja && window.__pbBot) window.__pbBot(m)
       freno = Math.max(0, freno - dt); charla.avanza(dt); m.avanza(freno > 0 ? dt * 0.3 : dt); if (m.puntos !== visto) marca()
-      const r = porPasar[0]; dmd.rival = r ? { nombre: corto(quien(d, r.id).name), falta: r.puntos - visto } : null
+      const r = porPasar[0]; dmd.rival = r ? { de: meta(r), falta: r.puntos - visto } : null
       son.marcha(m, taller.p.piso === 1); dmd.pinta(m, dt); taller.ritmo(real); taller.p.pinta(m, dt); if (en2d) cabecera(dt)
       if (t - apuntado > 1500) { apuntado = t; nota.pon({ id, de: me.id, n: m.puntos }) }
     }
@@ -155,7 +158,7 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, en2d, alAcabar
           </div>
         ) : <div className="pb-marco"><canvas ref={dm} role="img" aria-label="Marcador" /></div>}
         <div className="pb-regla" aria-hidden="true">{[null, regla].map((r, k) => <div key={k} ref={r} className={r ? 'va' : ''}>{ESCALONES.map((e, i) => <span key={i} className={i === nivel - 1 ? 'si' : ''}>{cobro(e.p, stake)}</span>)}</div>)}</div>
-        <ol className="pb-hoy"><li className="t">Hoy</li>{filas.slice(desde, desde + 6).map((r, i) => { const p = quien(d, r.id); return <li key={r.id} className={r.yo ? 'yo' : ''}><b>{desde + i + 1}</b><Avatar name={p.name} emoji={p.emoji} size={30} mood={r.yo ? 'happy' : 'idle'} /><span className="n">{r.yo ? 'Ahora' : corto(p.name)}</span><em ref={r.yo ? mio : null}>{r.yo ? '0' : miles(r.puntos)}</em></li> })}</ol>
+        <ol className="pb-tabla"><li className="t">Ranking</li>{filas.slice(desde, desde + 6).map((r, i) => { const p = quien(d, r.id); return <li key={r.id} className={r.yo ? 'yo' : ''}><b>{desde + i + 1}</b><Avatar name={p.name} emoji={p.emoji} size={30} mood={r.yo ? 'happy' : 'idle'} /><span className="n">{r.yo ? 'Ahora' : corto(p.name)}</span><em ref={r.yo ? mio : null}>{r.yo ? '0' : miles(r.puntos)}</em></li> })}</ol>
         {dice && !en2d && !pausa && <p className="pb-dice" key={dice.n}><img src={crupierSrc(dice.cara)} alt="Don Piña" /><span>{dice.s}</span></p>}
       </div>
       <div className="pb-caja" ref={caja} />
@@ -183,8 +186,8 @@ function Maquina({ d, me, stake, id, rank, mejor, taller, trucos, en2d, alAcabar
   )
 }
 
-// El recuento: los puntos suben, se encienden los escalones y se ve en qué puesto del día queda
-function Final({ r, d, me, stake, mejor, rank, saldo, onOtra, onSalir }) {
+// El recuento: los puntos suben, se encienden los escalones y se ve en qué puesto del ranking queda
+function Final({ r, d, me, stake, mejor, rank, bote, saldo, onOtra, onSalir }) {
   const paga = cobro(r.puntos, stake), s = siguiente(r.puntos), gana = paga > stake, record = r.puntos > mejor, total = useRef(null)
   const [listo, setListo] = useState(false), [nivel, setNivel] = useState(0), [fin, setFin] = useState(false) // listo: los dedos siguen dándole a las palas cuando sale esto, que no empiecen otra sin querer
   const otros = (rank || []).filter((x) => x.id !== me.id), marca = Math.max(mejor, r.puntos), tabla = [...otros, { id: me.id, puntos: marca, yo: true }].sort((a, b) => b.puntos - a.puntos), puesto = tabla.findIndex((x) => x.yo), antes = mejor ? otros.filter((x) => x.puntos > mejor).length : otros.length, desde = Math.max(0, Math.min(tabla.length - 4, puesto - 1))
@@ -197,14 +200,14 @@ function Final({ r, d, me, stake, mejor, rank, saldo, onOtra, onSalir }) {
     }
     raf = requestAnimationFrame(sube); const t = setTimeout(() => setListo(true), 1100); return () => { cancelAnimationFrame(raf); clearTimeout(t) }
   }, [])
-  const titulo = !puesto && record && otros.length ? '¡Vas en cabeza!' : record && mejor ? '¡Tu mejor marca de hoy!' : gana ? '¡Has cobrado!' : paga === stake ? 'Lo comido por lo servido' : paga ? 'Algo se salva' : 'La banca gana'
+  const titulo = !puesto && record && otros.length ? '¡Vas en cabeza!' : record && mejor ? '¡Tu mejor marca!' : gana ? '¡Has cobrado!' : paga === stake ? 'Lo comido por lo servido' : paga ? 'Algo se salva' : 'La banca gana'
   return (
     <div className="pb fin" style={r.foto ? { '--foto': `url(${r.foto})` } : undefined}><div className="pb-ventana" role="dialog" aria-modal="true" aria-label="Fin de la partida"><div className="cs-felt">
       <div className="pb-cab"><img className="don" src={crupierSrc(gana ? 'risa' : paga ? 'guino' : 'pena', '', gana ? 'copa' : paga ? '' : 'panuelo')} alt="" /><h2>{titulo}</h2></div>
       <div className="pb-total" ref={total}>0</div>
       <ul className="pb-esc fin">{ESCALONES.map((e, i) => <li key={e.p} className={i === nivel - 1 ? 'si' : i < nivel ? 'ya' : ''}><b>{cobro(e.p, stake)}</b></li>)}</ul>
-      <p className={`pb-cobra ${fin ? 'ya' : ''}`}><span>Cobras <Pin n={paga} /> por {stake} apostadas</span>{s && <><small>Te han faltado {miles(s.p - r.puntos)} puntos para cobrar {cobro(s.p, stake)}</small></>}</p>
-      <ol className={`pb-puesto ${fin ? 'ya' : ''}`}>{tabla.slice(desde, desde + 4).map((x, i) => { const p = quien(d, x.id); return <li key={x.id} className={x.yo ? 'yo' : ''}><b>{desde + i + 1}</b><Avatar name={p.name} emoji={p.emoji} size={30} mood={x.yo ? 'happy' : 'idle'} /><span className="n">{x.yo ? (record && puesto < antes ? `Subes ${antes - puesto} ${antes - puesto === 1 ? 'puesto' : 'puestos'}` : 'Tu marca de hoy') : corto(p.name)}</span><em>{miles(x.puntos)}</em></li> })}</ol>
+      <p className={`pb-cobra ${fin ? 'ya' : ''}`}><span>Cobras <Pin n={paga} /> por {stake} apostadas</span>{s && <small>A {miles(s.p - r.puntos)} puntos de cobrar {cobro(s.p, stake)}</small>}{r.puntos > bote && <small className="pb-tuyo">Y de momento, el bote de hoy es tuyo</small>}</p>
+      <ol className={`pb-puesto ${fin ? 'ya' : ''}`}>{tabla.slice(desde, desde + 4).map((x, i) => { const p = quien(d, x.id); return <li key={x.id} className={x.yo ? 'yo' : ''}><b>{desde + i + 1}</b><Avatar name={p.name} emoji={p.emoji} size={30} mood={x.yo ? 'happy' : 'idle'} /><span className="n">{x.yo ? (record && puesto < antes ? `Subes ${antes - puesto} ${antes - puesto === 1 ? 'puesto' : 'puestos'}` : 'Tu mejor marca') : corto(p.name)}</span><em>{miles(x.puntos)}</em></li> })}</ol>
       <div className="pb-datos"><span><b>{r.amigos}</b>{r.amigos === 1 ? 'amigo' : 'amigos'}</span><span><b>{r.misiones}</b>{r.misiones === 1 ? 'misión' : 'misiones'}</span><span><b>{r.vencidos}</b>«???» fuera</span><span><b>{r.combo > 1 ? `x${r.combo}` : '0'}</b>combo</span></div>
       <button className="cs-go" disabled={!listo || saldo < stake} onClick={onOtra}>{saldo < stake ? 'No te llegan las piñitas' : `Otra por ${stake}`}</button>
       <button className="pb-otra" disabled={!listo} onClick={onSalir}>Salir</button>
@@ -244,9 +247,9 @@ function Portada({ taller, gente, x, mesa }) {
     return () => { vivo = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); taller.quita(caja.current) }
   }, [])
   useEffect(() => { // lo que va pasando por el marcador
-    const l = [{ marca: 1 }], r = x?.rank?.[0], i = r ? gente.findIndex((p) => p.id === r.id) : -1
-    if (i >= 0) l.push({ quien: i, t: miles(r.puntos), s: `Hoy manda ${corto(gente[i].name)}` })
-    if (x?.bote) l.push({ sim: 'moneda', t: `BOTE: ${x.bote}`, s: 'Para la mejor marca', c: 'v' })
+    const l = [{ marca: 1 }], r = todos(x)[0], i = r ? gente.findIndex((p) => p.id === r.id) : -1
+    if (i >= 0) l.push({ quien: i, t: miles(r.puntos), s: `El récord de ${corto(gente[i].name)}` })
+    if (x?.bote) l.push({ sim: 'moneda', t: `BOTE: ${x.bote}`, s: 'Para la mejor de hoy', c: 'v' })
     l.push({ don: 'guino', t: '¿JUEGAS?', s: 'Tres bolas y mucha cara', c: 'r' }); if (D.current && D.current !== MUDO) D.current.carteles = l
   }, [x])
   return (
@@ -280,8 +283,8 @@ export default function Pinball({ A, me, d, reload, ve = null, trucos = null }) 
     try { const r = await A.pinballEmpieza(stake); nota.pon({ id: r.id, de: me.id, n: 0 }); setFin(null); setJuego({ id: r.id, stake, mesa }); reload() } catch (e) { ocupada.current = false; notify(e.message) }
   }
   async function acaba(r) {
-    ocupada.current = false; const mejor = x?.mejor || 0, k = juego.id
-    setFin({ ...r, stake: juego.stake, mejor, rank: x?.rank }); setJuego(null)
+    ocupada.current = false; const k = juego.id
+    setFin({ ...r, stake: juego.stake, mejor: mia(x), rank: todos(x), bote: aPorEl(x, me) }); setJuego(null)
     try { await cobra(k, r.puntos) } catch (e) { notify(e.code === 'P0001' ? e.message : 'No hay conexión. Se cobra cuando vuelvas a entrar.') }
     await reload(); lee()
   }
@@ -300,17 +303,24 @@ export default function Pinball({ A, me, d, reload, ve = null, trucos = null }) 
       </div>
       {x && (
         <div className="panel">
-          <div className="pb-bote"><p>🏆 Bote de la mejor marca<small>Se lo lleva quien vaya primero a las 22:00</small></p><Pin n={x.bote} /></div>
-          {x.ayer && <p className="pb-ayer">Ayer ganó {x.ayer.id === me.id ? 'tu marca' : quien(d, x.ayer.id).name}: {miles(x.ayer.puntos)} puntos y {x.ayer.n} piñitas</p>}
-          {!x.rank.length && <p className="pb-ayer">Hoy no ha jugado nadie todavía. La primera marca es tuya.</p>}
-          <div className="cs-ricos">{x.rank.map((r, i) => { const p = quien(d, r.id); return <div key={r.id} className={r.id === me.id ? 'me' : ''}><b className="pos">{i + 1}</b><Avatar name={p.name} emoji={p.emoji} size={40} mood={i ? 'idle' : 'happy'} /><span><b>{p.name}</b></span><b>{miles(r.puntos)}</b></div> })}</div>
+          <div className="pb-bote"><p>Bote de hoy<small>Para la mejor marca, a las 22:00</small></p><Pin n={x.bote} /></div>
+          <p className="pb-ayer">{x.rank[0] ? `De momento ${x.rank[0].id === me.id ? 'vas tú' : `va ${corto(quien(d, x.rank[0].id).name)}`}, con ${miles(x.rank[0].puntos)} puntos` : 'Hoy no ha jugado nadie todavía. Está para quien se anime.'}</p>
+          {x.ayer && <p className="pb-ayer">Ayer, {x.ayer.id === me.id ? 'tú' : corto(quien(d, x.ayer.id).name)}: {x.ayer.n} piñitas con {miles(x.ayer.puntos)} puntos</p>}
+        </div>
+      )}
+      {x && (
+        <div className="panel">
+          <h3>🏆 Ranking global</h3>
+          <p className="pb-ayer">{todos(x).length ? 'La mejor partida de cada uno, de siempre.' : 'No ha jugado nadie todavía. La primera marca es tuya.'}</p>
+          <div className="cs-ricos">{todos(x).map((r, i) => { const p = quien(d, r.id); return <div key={r.id} className={r.id === me.id ? 'me' : ''}><b className="pos">{i + 1}</b><Avatar name={p.name} emoji={p.emoji} size={40} mood={i ? 'idle' : 'happy'} /><span><b>{p.name}</b></span><b>{miles(r.puntos)}</b></div> })}</div>
         </div>
       )}
       <div className="panel rules">
         <h3>¿Cómo va?</h3>
         <ul className="pb-como">
           <li>Toca el lado izquierdo o el derecho de la pantalla para mover cada pala. Para sacar, mantén pulsado y suelta. En el ordenador, las flechas y el espacio.</li>
-          <li>En 2D o en 3D es el mismo juego: las mismas reglas, los mismos premios y la misma clasificación.</li>
+          <li>En 2D o en 3D es el mismo juego: las mismas reglas, los mismos premios y el mismo ranking.</li>
+          <li>El ranking es de siempre: cuenta la mejor partida de cada uno. El bote es de cada día.</li>
           <li>Si deslizas rápido el dedo, le das un empujón a la máquina. Salva bolas, pero a la cuarta seguida es falta y pierdes la bola.</li>
           <li>La mesa tiene dos pisos y cada uno sus palas: arriba, la Feria; abajo, Triana. Si se te cuela arriba, caes abajo. Si se te cuela abajo, pierdes la bola.</li>
           <li>Para volver a la Feria, sube la bola por el carril de la izquierda y sale en petardo.</li>
@@ -322,8 +332,8 @@ export default function Pinball({ A, me, d, reload, ve = null, trucos = null }) 
           <li>Hay {MISIONES.length} misiones, de una en una. La flecha verde dice dónde es la que toca. A la tercera te llevas una bola extra, y si las haces todas, premio gordo.</li>
         </ul>
       </div>
-      {juego && taller && createPortal(<Maquina key={juego.id} en2d={juego.mesa === '2d'} id={juego.id} d={d} me={me} stake={juego.stake} rank={x?.rank} mejor={x?.mejor || 0} taller={taller} trucos={trucos} alAcabar={acaba} />, document.body)}
-      {fin && createPortal(<Final key={fin.puntos} r={fin} d={d} me={me} stake={fin.stake} mejor={fin.mejor} rank={fin.rank} saldo={saldo} onOtra={empieza} onSalir={() => { sfx.tap(); setFin(null) }} />, document.body)}
+      {juego && taller && createPortal(<Maquina key={juego.id} en2d={juego.mesa === '2d'} id={juego.id} d={d} me={me} stake={juego.stake} rank={todos(x)} mejor={mia(x)} bote={aPorEl(x, me)} taller={taller} trucos={trucos} alAcabar={acaba} />, document.body)}
+      {fin && createPortal(<Final key={fin.puntos} r={fin} d={d} me={me} stake={fin.stake} mejor={fin.mejor} rank={fin.rank} bote={fin.bote} saldo={saldo} onOtra={empieza} onSalir={() => { sfx.tap(); setFin(null) }} />, document.body)}
     </>
   )
 }
