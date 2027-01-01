@@ -4,11 +4,11 @@ import { faceKey } from '../caras'
 import { todosLooks } from '../looks'
 import { mini } from '../zonas/figuras'
 import { COSA, INK, MARCO, arbol, cad, caraRoscon, el, ll, pinata, tr } from './arte'
-import { ALTO, ANCHO, CAMINO, aire, camino, punto } from './camino'
-import { ACTIVAS, CERCA, COSAS, EQUIPO, MAPAS, PINATAS, QUIEN } from './datos'
+import { ALTO, ANCHO, CAMINO, CUERPO, aire, camino, punto } from './camino'
+import { ACTIVAS, CERCA, COSAS, EQUIPO, EXCUSA, MAPAS, PINATAS, QUIEN } from './datos'
 import { CONFETI, ESTRELLA, Efectos, quieto } from './efectos'
 import { ambiente, pintaFondo } from './fondo'
-import { ALZA, FORMAS, pintaZona, zona } from './formas'
+import { ALZA, FORMAS, PEGADO, pintaZona, zona } from './formas'
 import { oleada } from './motor'
 import { PUESTO } from './puestos'
 import { son } from './son'
@@ -26,7 +26,7 @@ export class Pintor extends Efectos {
   // ancho y alto en píxeles de CSS. caja: el trozo de pantalla libre de paneles, donde tiene que caber el tablero
   mide(w, h, dpr, mapa, caja = { x: 0, y: 0, w, h }) {
     const clave = [w, h, dpr, mapa, caja.x, caja.y, caja.w, caja.h].join(); if (clave === this.clave) return
-    this.clave = clave; this.agua = null; this.dpr = dpr; this.W = round(w * dpr); this.H = round(h * dpr); this.l.width = this.W; this.l.height = this.H; this.l.style.width = `${w}px`; this.l.style.height = `${h}px`
+    this.clave = clave; this.agua = null; this.caja = caja; this.vetoK = this.nocheK = null; this.dpr = dpr; this.W = round(w * dpr); this.H = round(h * dpr); this.l.width = this.W; this.l.height = this.H; this.l.style.width = `${w}px`; this.l.style.height = `${h}px`
     const k = min(caja.w / ANCHO, caja.h / ALTO), S = k * dpr
     this.ox = (caja.x + (caja.w - ANCHO * k) / 2) / k; this.oy = (caja.y + (caja.h - ALTO * k) / 2) / k
     if (abs(S - (this.S || 0)) > 0.001) { this.S = S; this.sellos.clear(); this.figuras() }
@@ -71,6 +71,12 @@ export class Pintor extends Efectos {
         case 'activa': son.activa(); this.grande(e, p); break
         case 'todos': son.activa(); son.grande(); this.tiembla = quieto ? 0 : 10; this.foto = { t: 0 }; break
         case 'rompe': this.revienta(e); break
+        case 'tizna': this.humo(x, y, 9, 13, '#3a3344', 80, 0.7); this.humo(e.c.x, e.c.y - 40, 8, 12, '#4a4157', 50, 0.9); this.texto(e.c.x, e.c.y - 104, 'Cof, cof', '#fff', 22, 1.5); son.charco(); break
+        case 'cava': this.humo(x, y + 12, 5, 9, '#a98270', 46, 0.45); this.confeti(x, y + 10, ['#8a6450', '#5f4232', '#b98f78'], 5, 90); break
+        case 'escupe': this.rayos.push({ l: [[e.e.x + 70 * (e.e.mira || 1), e.e.y - 46], [e.c.x, e.c.y - 40]], t: 0, celo: 1 }); this.confeti(e.c.x, e.c.y - 40, ['#b6e36a', '#e6ffc0'], 12, 120); this.texto(e.c.x, e.c.y - 104, '¡Puaj!', '#c9f58a', 24, 1.4); son.charco(); break
+        case 'premio': this.confeti(x, y, ['#ffd23f', '#fff3b0', '#ff9ec4', '#ffffff'], 46, 260, 1.4, y + 20); this.texto(x, y - 40, `+${e.n} caramelos`, '#ffe27a', 34, 2); this.onda(x, y, 110, '#ffd23f', 0.6, 8); son.moneda(); son.mejora(true); break
+        case 'huye': this.texto(x, y - 40, 'Se ha escapado', '#ffc2da', 24, 1.6); break
+        case 'muda': this.humo(e.c.x, e.c.y + 6, 9, 14, '#fff6e4', 90, 0.5); this.onda(e.c.x, e.c.y - 10, 70, '#8fe3ff', 0.5, 6); this.dice(e.c, 'Aquí mejor.', 1.8); e.c.cae = this.t; son.pon(); break
         default: break
       }
     }
@@ -101,37 +107,90 @@ export class Pintor extends Efectos {
     for (const q of p.cosas) this.cosaCamino(q)
     for (const q of p.charcos) this.charco(q)
     if (sel) this.verZona(sel.z, true, `${sel.id}${sel.dir}${sel.a}${sel.b}`)
-    if (ui.sombra) this.sitio(p, ui.sombra)
+    if (sel && sel.z[0]?.t === 'todo') this.radar(sel.x, sel.y, this.dicen.some((q) => q.c === sel))
+    if (ui.sombra || ui.veto) this.veto(p, ui.sombra || ui.veto)
+    const s = ui.sombra, E = s && EQUIPO[s.k] && (s.de?.s || EQUIPO[s.k].s); if (E) { s.z = zona(p.mapa, E, s.x, s.y, s.dir); this.verZona(s.z, s.vale, `s${s.k}${s.x | 0},${s.y | 0},${s.dir}`) }
     this.suelos(p, sel)
     // de arriba abajo, para que lo de delante tape a lo de detrás
     const todo = []
     for (const e of p.pinatas) todo.push([e.y + (e.K.grande ? 12 : e.K.vuela ? 60 : 0), e, 0]); for (const q of p.equipo) todo.push([q.y + 6, q, 1]); for (const a of p.aliados) todo.push([a.y, a, 2]); todo.push([M.arbol[1] + 20, null, 3]); ambiente(this, p.mapa, 'medio', todo)
-    todo.sort((a, b) => a[0] - b[0]); for (const [, q, n] of todo) n === 0 ? this.pinata(q) : n === 1 ? this.companero(q, p, q === sel) : n === 2 ? this.aliado(q) : n === 3 ? this.arbol(p, M, dt) : q()
+    todo.sort((a, b) => a[0] - b[0]); for (const [, q, n] of todo) n === 0 ? this.pinata(q) : n === 1 ? this.companero(q, p, q === sel, ui.sombra?.de === q || ui.muda === q) : n === 2 ? this.aliado(q) : n === 3 ? this.arbol(p, M, dt) : q()
+    if (p.suceso) this.suceso(p, dt)
     for (const q of p.equipo) if (q.moja > 0.05) this.chorro(q, p)
     for (const b of p.balas) this.bala(b)
+    if (s) this.fantasma(s, E)
     this.encima(dt); if (this.avion) this.pasaAvion(dt)
     ambiente(this, p.mapa, 'alto'); if (sel && FORMAS[sel.s.forma].gira) this.mando(sel, ui.girando)
     this.carteles(dt, p)
+  }
+
+  // ---------- lo que pasa en la oleada ----------
+  suceso(p, dt) {
+    const c = this.c, k = p.suceso, S = this.S, e = min(1, p.tOla * 1.4), W = this.W, H = this.H, entero = (f) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); f(); c.restore() }
+    if (k === 'apagon') { // todo a oscuras menos alrededor de los del grupo y del árbol. A un cuarto de tamaño, que no se nota
+      const q = 4, clave = [this.clave, ...p.equipo.map((o) => `${o.x | 0}:${o.y | 0}`)].join()
+      if (clave !== this.nocheK) { this.nocheK = clave; const l = (this.noche ||= document.createElement('canvas')), g = l.getContext('2d'); l.width = ceil(W / q); l.height = ceil(H / q); g.fillStyle = 'rgba(12,8,44,.66)'; g.fillRect(0, 0, l.width, l.height); g.globalCompositeOperation = 'destination-out'; g.setTransform(S / q, 0, 0, S / q, (this.ox * S) / q, (this.oy * S) / q); for (const [x, y, r] of [...p.equipo.map((o) => [o.x, o.y - 24, 118]), [...MAPAS[p.mapa].arbol, 130]]) { const h = g.createRadialGradient(x, y, r * 0.3, x, y, r); h.addColorStop(0, 'rgba(0,0,0,1)'); h.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = h; el(g, x, y, r); g.fill() } }
+      entero(() => { c.globalAlpha = e; c.drawImage(this.noche, 0, 0, W, H) })
+    } else if (k === 'frio') {
+      entero(() => { c.globalAlpha = e; c.fillStyle = 'rgba(150,205,255,.2)'; c.fillRect(0, 0, W, H) }); c.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < (quieto ? 14 : 46); i++) { const v = 90 + (i % 7) * 26, x = ((i * 197 + this.t * v * 0.7) % 900) - 90, y = ((i * 331 + this.t * v) % 1140) - 70; c.globalAlpha = e * 0.85; el(c, x, y, 2.4 + (i % 4)); c.fill() } c.globalAlpha = 1
+    } else if (k === 'estampida') { if (!quieto && this.humos.length < 60) for (const o of p.pinatas) if (!o.K.vuela && !o.bajo && random() < dt * 1.3) this.humo(o.x - cos(o.a) * 20, o.y + 14, 1, 10, '#efe0c4', 16, 0.55) }
+    else if (k === 'lluvia') for (let i = 0; i < (quieto ? 8 : 22); i++) { const v = 120 + (i % 5) * 34, x = (i * 263) % 720, y = ((i * 419 + this.t * v) % 1160) - 80; c.globalAlpha = e * 0.9; this.estampa(this.sello(`dulce${i % 3}`, 14, (g) => { const q = ['#ff4f97', '#3f9bff', '#3fbf6a'][i % 3]; tr(g, 'M-6 -2L-12 -6V6L-6 2zM6 -2L12 -6V6L6 2z', '#ffe27a', INK, 1.4); el(g, 0, 0, 6.5); ll(g, q, INK, 1.6); el(g, -2, -2, 2); ll(g, 'rgba(255,255,255,.8)') }), x + sin(this.t * 2 + i) * 14, y, this.t * (1 + (i % 3)) + i); c.globalAlpha = 1 }
   }
 
   // ---------- zonas ----------
   // La zona y el trozo de camino que pilla, en su propia capa: se rehace solo cuando cambia
   verZona(z, vale, clave) {
     if (!z?.length) return
-    clave += vale; const c = this.c, k = this.capa.getContext('2d'), S = this.S
+    clave = (z[0].t === 'todo' ? 'todo' : clave) + vale; const c = this.c, k = this.capa.getContext('2d'), S = this.S
     if (clave !== this.capaK) {
       this.capaK = clave; k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, this.W, this.H); k.setTransform(S, 0, 0, S, this.ox * S, this.oy * S)
-      const tramo = z.every((q) => q.t === 'tramo'), todo = z[0].t === 'todo', sil = todo || tramo ? null : pintaZona(k, z, vale ? '#fff' : '#ff4a5e', vale ? 0.24 : 0.34)
-      if (tramo) pintaZona(k, z, vale ? '#ffe27a' : '#ff4a5e', 0.42); else if (vale) { k.save(); if (sil) k.clip(sil); k.lineCap = 'butt'; k.lineJoin = 'round'; k.strokeStyle = 'rgba(255,205,40,.4)'; k.lineWidth = CAMINO * 2; for (const q of this.senda) k.stroke(q); k.restore() }
+      const tramo = z.every((q) => q.t === 'tramo'), todo = z[0].t === 'todo'
+      if (todo) { // todo el camino marcado, un velo por encima y un marco alrededor
+        const col = vale ? '#ffe27a' : '#ff4a5e', q = this.caja, d = this.dpr; k.lineCap = 'butt'; k.lineJoin = 'round'; k.strokeStyle = vale ? '#fff' : col; k.lineWidth = CAMINO * 2 + 9; for (const v of this.senda) k.stroke(v)
+        k.globalCompositeOperation = 'destination-out'; k.lineWidth = CAMINO * 2; for (const v of this.senda) k.stroke(v); k.globalCompositeOperation = 'source-over'; k.globalAlpha = 0.45; k.strokeStyle = vale ? '#ffcd28' : col; for (const v of this.senda) k.stroke(v)
+        k.globalAlpha = 0.9; k.setLineDash([14, 12]); k.lineWidth = 5; k.strokeStyle = vale ? '#fff' : col; for (const v of this.vuelo) k.stroke(v); k.setLineDash([])
+        k.globalCompositeOperation = 'destination-over'; k.globalAlpha = vale ? 0.1 : 0.16; k.setTransform(1, 0, 0, 1, 0, 0); k.fillStyle = col; k.fillRect(0, 0, this.W, this.H); k.globalCompositeOperation = 'source-over'; k.globalAlpha = 1
+        k.lineWidth = 7 * d; k.strokeStyle = INK; k.strokeRect((q.x + 4) * d, (q.y + 4) * d, (q.w - 8) * d, (q.h - 8) * d); k.lineWidth = 4 * d; k.strokeStyle = col; k.strokeRect((q.x + 4) * d, (q.y + 4) * d, (q.w - 8) * d, (q.h - 8) * d); k.setTransform(S, 0, 0, S, this.ox * S, this.oy * S)
+      }
+      const sil = todo || tramo ? null : pintaZona(k, z, vale ? '#fff' : '#ff4a5e', vale ? 0.24 : 0.34)
+      if (tramo) pintaZona(k, z, vale ? '#ffe27a' : '#ff4a5e', 0.42); else if (vale && !todo) { k.save(); if (sil) k.clip(sil); k.lineCap = 'butt'; k.lineJoin = 'round'; k.strokeStyle = 'rgba(255,205,40,.4)'; k.lineWidth = CAMINO * 2; for (const q of this.senda) k.stroke(q); k.restore() }
     }
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.capa, 0, 0); c.restore()
   }
-  sitio(p, s) {
-    const c = this.c
-    if (!EQUIPO[s.k]) { if (!s.vale) { el(c, s.x, s.y, 40); ll(c, 'rgba(255,40,60,.26)', '#ff5a64', 2.600) } c.globalAlpha = s.vale ? 0.95 : 0.6; this.estampa(this.cosa(s.k), s.x, s.y); c.globalAlpha = 1; return }
-    const E = EQUIPO[s.k].s, z = zona(p.mapa, E, s.x, s.y, s.dir); this.verZona(z, s.vale, `s${s.k}${s.x | 0},${s.y | 0},${s.dir}`)
-    el(c, s.x, s.y + 3, 36, 20); ll(c, s.vale ? 'rgba(90,220,120,.55)' : 'rgba(255,60,80,.6)', '#fff', 2.400); c.globalAlpha = 0.9; this.estampa(this.puesto(s.k, 0, 'suelo'), s.x, s.y); this.estampa(this.puesto(s.k, 0, 'detras'), s.x, s.y); this.figura(s.k, ESPERA[s.k] || 'quieto', s.x, s.y, cos(s.dir || 0) < -0.1 ? -1 : 1, 1); this.estampa(this.puesto(s.k, 0, 'delante'), s.x, s.y); c.globalAlpha = 1
-    if (FORMAS[E.forma].gira && s.vale) this.flecha(s.x, s.y - ALZA, s.dir, 60)
+  // Quien llega a todas partes: una onda que cruza el mapa entero
+  radar(x, y, calla) { const c = this.c; for (const q of quieto ? [0.35] : [0, 0.5]) { const u = (this.t * 0.45 + q) % 1; c.globalAlpha = (1 - u) * 0.75; c.strokeStyle = '#fff'; c.lineWidth = 6; el(c, x, y - ALZA, 40 + u * 950); c.stroke() } c.globalAlpha = 1; if (!calla) this.rotulo('Llega a todo el mapa', x, y - 122, '#ffe27a', INK) }
+  // Un letrero que se lee igual en un móvil que en un monitor. y: su centro
+  rotulo(t, x, y, fondo, col) {
+    const c = this.c, u = this.dpr / this.S, k = 15 * u; c.font = `400 ${k}px Lilita, system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(t).width + k * 1.4, h = k * 1.75
+    x = max(w / 2 + 6, min(ANCHO - w / 2 - 6, x)); y = max(48 * u - this.oy, y); c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ll(c, fondo, INK, 1.6 * u); c.fillStyle = col; c.fillText(t, x, y + k * 0.05)
+  }
+  // Rayas rojas donde no se puede poner a quien se está colocando. Se rehace solo cuando cambia algo
+  veto(p, s) {
+    const S = this.S, clave = [s.k, s.de?.id, this.clave, ...p.equipo.map((q) => `${q.id}:${q.x | 0}:${q.y | 0}`)].join()
+    if (clave !== this.vetoK) {
+      this.vetoK = clave; const l = (this.vetado ||= document.createElement('canvas')), k = l.getContext('2d'), M = MAPAS[p.mapa], cosa = !EQUIPO[s.k], todo = () => { k.setTransform(1, 0, 0, 1, 0, 0); k.fillRect(0, 0, l.width, l.height); k.setTransform(S, 0, 0, S, this.ox * S, this.oy * S) }, senda = (w) => { k.lineWidth = w * 2; for (const q of this.senda) k.stroke(q) }
+      l.width = this.W; l.height = this.H; k.lineJoin = k.lineCap = 'round'; k.fillStyle = k.strokeStyle = '#000'; todo()
+      if (cosa) { k.globalCompositeOperation = 'destination-out'; senda(CAMINO + 14) } else {
+        if (p.pegado(s.k)) { k.globalCompositeOperation = 'destination-out'; senda(PEGADO) } else k.clearRect(30, 62, ANCHO - 60, ALTO - 76)
+        k.globalCompositeOperation = 'source-over'; senda(CAMINO + CUERPO - 7); for (const [x, y, r] of [...M.estorbo.map(([x, y, r]) => [x, y, r + CUERPO - 9]), [...M.arbol, 78], ...p.equipo.filter((q) => q !== s.de).map((q) => [q.x, q.y, CUERPO * 2.15])]) { el(k, x, y, r); k.fill() }
+      }
+      const t = document.createElement('canvas'), n = max(8, round(13 * this.dpr)); t.width = t.height = n; const q = t.getContext('2d'); q.fillStyle = 'rgba(214,20,48,.24)'; q.fillRect(0, 0, n, n); q.strokeStyle = 'rgba(255,40,66,.5)'; q.lineWidth = n * 0.3; for (const o of [-n, 0, n]) { q.beginPath(); q.moveTo(o - 2, n + 2); q.lineTo(o + n + 2, -2); q.stroke() }
+      k.globalCompositeOperation = 'source-in'; k.fillStyle = k.createPattern(t, 'repeat'); todo(); k.globalCompositeOperation = 'source-over'
+    }
+    const c = this.c; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.vetado, 0, 0); c.restore()
+  }
+  // El que se está colocando, por encima de todos. Si ahí no cabe, sale él entero en rojo, con una señal de prohibido y el porqué
+  fantasma(s, E) {
+    const c = this.c, x = s.x, y = s.y, prohibe = (h) => { const a = y - h; this.estampa(this.sello('prohibido', 26, (g) => { el(g, 0, 0, 20); ll(g, '#fff', INK, 9); ll(g, null, '#e0162f', 6); tr(g, 'M-8 -8L8 8M8 -8L-8 8', null, '#e0162f', 6.5) }), x, a, 0, 1 + sin(this.t * 9) * 0.06); this.rotulo(s.porque || 'Ahí no se puede', x, a - 24 - 15 * (this.dpr / this.S), '#e0162f', '#fff') }
+    if (!E) { el(c, x, y, 40); ll(c, s.vale ? 'rgba(90,220,120,.35)' : 'rgba(255,40,60,.4)', s.vale ? '#fff' : '#ff2d46', 3.5); this.estampa(this.cosa(s.k), x, y); if (!s.vale) prohibe(58); return }
+    const mira = cos(s.dir || 0) < -0.1 ? -1 : 1, n = s.de ? this.nivel(s.de) : 0
+    if (!s.vale) {
+      el(c, x, y + 3, 42, 24); ll(c, 'rgba(224,22,47,.75)', '#fff', 3)
+      this.estampa(this.sello(`rojo${s.k}${n}${mira}${this.figs[s.k] ? 1 : 0}`, 106, (g) => { const antes = this.c; this.c = g; this.estampa(this.puesto(s.k, n, 'suelo'), 0, 0); this.estampa(this.puesto(s.k, n, 'detras'), 0, 0); this.figura(s.k, 'golpe', 0, 0, mira, 1); this.estampa(this.puesto(s.k, n, 'delante'), 0, 0); this.c = antes; g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(228,16,44,.66)'; g.fillRect(-106, -106, 212, 212) }), x + (quieto ? 0 : sin(this.t * 34) * 1.6), y)
+      prohibe(112); return
+    }
+    el(c, x, y + 3, 42, 24); ll(c, 'rgba(70,215,105,.7)', '#fff', 3.4); this.estampa(this.puesto(s.k, n, 'suelo'), x, y); this.estampa(this.puesto(s.k, n, 'detras'), x, y); this.figura(s.k, ESPERA[s.k] || 'quieto', x, y, mira, 1); this.estampa(this.puesto(s.k, n, 'delante'), x, y)
+    if (s.z[0]?.t === 'todo') this.radar(x, y); if (FORMAS[E.forma].gira) this.flecha(x, y - ALZA, s.dir, 60)
   }
   flecha(x, y, g, l) { const c = this.c; c.save(); c.translate(x, y); c.rotate(g); tr(c, `M${l} 0L${l - 13} -11L${l - 9} 0L${l - 13} 11z`, '#ffd23f', INK, 2.400); c.restore() }
   // El mando para girar: se arrastra alrededor del compañero
@@ -181,6 +240,8 @@ export class Pintor extends Efectos {
     const bota = K.vuela ? sin(this.t * 2.2 + e.id) * 4 : va ? abs(sin(this.t * e.v * 0.1 + e.id)) * (g ? 2 : 3.4) : 0 // pequeño bote al andar
     const sale = e.d < 70 ? max(0.02, min(1, (e.d - 22) / 44)) : 1; if (sale < 1) c.globalAlpha = sale
     c.fillStyle = 'rgba(20,10,40,.26)'; el(c, e.x + 2, e.y + (K.vuela ? 46 : K.r * 0.92), K.r * (K.vuela ? 0.75 : 0.95), K.r * (K.vuela ? 0.25 : 0.34)); c.fill()
+    if (e.bajo) { c.globalAlpha = 1; this.estampa(this.sello('monton', 30, (q) => { tr(q, 'M-26 12Q-22 -6 -8 -9Q0 -14 9 -8Q22 -5 26 12Q0 19 -26 12z', '#8a6450', INK, 2.4); tr(q, 'M-12 2L-5 -3L1 3M8 7L14 1M-18 9L-12 7', null, '#5f4232', 2.2); tr(q, 'M-9 -7Q-8 -17 0 -17Q9 -17 10 -7Q0 -11 -9 -7z', '#ffc93a', INK, 2) }), e.x, e.y + 8, 0, 1 + sin(this.t * 16) * 0.04, 1 - sin(this.t * 16) * 0.06); return }
+    if (K.premio && !quieto) { c.save(); c.translate(e.x, e.y - 4); c.rotate(this.t * 1.1); c.fillStyle = 'rgba(255,222,90,.5)'; for (let i = 0; i < 8; i++) { c.rotate(TAU / 8); c.beginPath(); c.moveTo(0, 0); c.lineTo(-7, -46); c.lineTo(7, -46); c.closePath(); c.fill() } c.restore() }
     if (K.prisa && va) { const u = (this.t * 1.5 + e.id * 0.3) % 1; c.globalAlpha = (1 - u) * 0.6; c.strokeStyle = '#ffb35a'; c.lineWidth = 4; el(c, e.x, e.y, 22 + u * 88); c.stroke(); c.globalAlpha = 1 }
     const s = this.deCuerpo(e, f, roto, k === 'turron' && mira < 0), gp = e.golpe > -5 ? max(0, 1 - ((e.gv === e.golpe ? (e.gt += 0.016) : ((e.gv = e.golpe), (e.gt = 0))) / 0.12)) : 0, z = 1 + gp * (g ? 0.035 : 0.14)
     if (k === 'roscon') { this.estampa(s, e.x, e.y - bota, (e.d / 63) * (e.mira || 1), z); this.estampa(this.sello(`cr${e.inc ? 1 : 0}`, 32, (q) => caraRoscon(q, e.inc)), e.x, e.y - bota, 0, mira, 1) } else this.estampa(s, e.x, e.y - bota, K.vuela ? sin(this.t * 1.7 + e.id) * 0.07 : e.para > 0 && !g ? 0.16 * mira : 0, mira * z * (1 - gp * 0.06), z)
@@ -212,7 +273,8 @@ export class Pintor extends Efectos {
     const f = this.figs[k], c = this.c; if (!f) { el(c, x, y - 34, 17); ll(c, EQUIPO[k].color, INK, 2); return }
     const i = max(0, f.ks.indexOf(pose)), e = FIG / f.q * z; c.save(); c.translate(x, y); c.scale(mira * (2 - alto), alto); c.drawImage(f.hoja, i * f.w, 0, f.w, f.h, -f.px * e, -f.py * e, f.w * e, f.h * e); c.restore()
   }
-  companero(q, p, sel) {
+  companero(q, p, sel, muda) {
+    if (q.fuera || muda) { const c = this.c, n = this.nivel(q); c.globalAlpha = 0.34; this.estampa(this.puesto(q.k, n, 'detras'), q.x, q.y); this.figura(q.k, 'quieto', q.x, q.y + 1, q.gira); this.estampa(this.puesto(q.k, n, 'delante'), q.x, q.y); c.globalAlpha = 1; if (q.fuera) this.rotulo(`📞 ${EXCUSA[q.k][0].toUpperCase()}${EXCUSA[q.k].slice(1)}`, q.x, q.y - 104, '#fff6df', INK); return }
     const c = this.c, s = q.s, d = p.t - q.tira, pega = q.pegado > 0, fiesta = q.fiesta > this.t || p.fin === 'ganada', tiro = d >= 0 && d < 0.18, n = this.nivel(q), oro = n === 2, cae = this.t - (q.cae ?? -9)
     const pose = pega ? 'golpe' : fiesta ? 'gana' : tiro ? ATACA[q.k] || 'lanza' : ESPERA[q.k] || 'quieto', z = oro ? 1.06 : 1
     const aire = sin(this.t * 2.6 + q.id) * 0.012, salto = cae < 0.3 ? 1 + sin((cae / 0.3) * PI) * 0.16 - (cae < 0.1 ? 0.1 : 0) : 1, alto = salto * (tiro ? 1.05 - d * 0.5 : 1 + aire)
@@ -221,7 +283,9 @@ export class Pintor extends Efectos {
     if (!pega && !fiesta && !tiro && COSA[s.bala]?.[0] > 2 && !SIN_MANO.includes(s.bala)) { const b = this.cosa(s.bala), e = min(1, 15 / COSA[s.bala][0]); this.estampa(b, q.x + q.gira * 23 * z, q.y - 18 * z, q.gira < 0 ? 0.5 : -0.5, e * q.gira, e) }
     this.estampa(this.puesto(q.k, n, 'delante'), q.x, q.y, 0, z)
     if (oro) this.estampa(this.sello('corona', 14, (g) => tr(g, 'M-10 6L-12 -7L-5 -1L0 -10L5 -1L12 -7L10 6z', '#ffd23f', INK, 2)), q.x + q.gira, q.y - 91 * z * alto)
-    if (pega) this.estampa(this.sello('celo2', 30, (g) => { for (const [a, y] of [[0.3, -4], [-0.35, 6]]) { g.save(); g.translate(0, y); g.rotate(a); g.beginPath(); g.roundRect(-26, -5, 52, 10, 1.5); ll(g, 'rgba(250,226,150,.9)', 'rgba(150,110,30,.8)', 1.4); g.restore() } }), q.x, q.y - 24)
+    if (pega && q.como === 'hollin') { this.estampa(this.sello('hollin', 34, (g) => { for (const [a, b, r] of [[-12, -26, 9], [10, -31, 8], [0, -10, 10], [14, -8, 7], [-15, -4, 7]]) { const h = g.createRadialGradient(a, b, 1, a, b, r); h.addColorStop(0, 'rgba(30,22,40,.85)'); h.addColorStop(1, 'rgba(30,22,40,0)'); el(g, a, b, r); ll(g, h) } }), q.x, q.y - 24); if (random() < 0.12) this.humo(q.x, q.y - 50, 1, 8, '#4a4157', 24, 0.7) }
+    else if (pega && q.como === 'baba') this.estampa(this.sello('baba', 36, (g) => { tr(g, 'M-20 -26Q-22 -38 -6 -36Q4 -42 14 -34Q25 -32 20 -20Q22 -8 16 -6Q14 4 10 -6Q6 -12 4 -2Q1 12 -3 0Q-6 -10 -11 -4Q-16 2 -16 -10Q-24 -14 -20 -26z', 'rgba(170,225,90,.88)', '#4f7a1c', 2.2); el(g, -8, -26, 5, 3, -0.4); ll(g, 'rgba(255,255,255,.75)') }), q.x, q.y - 22)
+    else if (pega) this.estampa(this.sello('celo2', 30, (g) => { for (const [a, y] of [[0.3, -4], [-0.35, 6]]) { g.save(); g.translate(0, y); g.rotate(a); g.beginPath(); g.roundRect(-26, -5, 52, 10, 1.5); ll(g, 'rgba(250,226,150,.9)', 'rgba(150,110,30,.8)', 1.4); g.restore() } }), q.x, q.y - 24)
     if (p.ohlala > 0) { c.fillStyle = '#ffe27a'; for (let i = 0; i < 3; i++) { const u = (this.t * 1.3 + i / 3) % 1; c.globalAlpha = 1 - u; c.save(); c.translate(q.x + sin(i * 2.4) * 24, q.y - 20 - u * 50); c.fill(ESTRELLA); c.restore() } c.globalAlpha = 1 }
     const m = q.a + q.b; for (let i = 0; i < m; i++) { el(c, q.x + (i - (m - 1) / 2) * 9.5, q.y + 20, 3.400); ll(c, null, INK, 2.400); c.fillStyle = i < q.a ? '#ffe27a' : '#8fe3ff'; c.fill() }
     if (sel && (s.anima || s.chiva)) for (const o of p.equipo) if (o !== q && hypot(o.x - q.x, o.y - q.y) < CERCA) this.letra(s.anima ? '▲' : '👁', o.x + 26, o.y - 84 + sin(this.t * 4) * 2, 19, '#8dff9a')

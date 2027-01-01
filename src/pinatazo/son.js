@@ -12,10 +12,10 @@ function golpe(f0, f1, d, v, q = 1, tipo = 'bandpass') {
   s.connect(f).connect(g).connect(c.destination); vivos++; s.onended = () => { vivos-- }; s.start(t, Math.random() * 0.2); s.stop(t + d + 0.02)
 }
 const { tone } = synth, al = (a, b) => a + Math.random() * (b - a)
-const NOTAS = { bola: 1, pez: 1.12, cactus: 0.9, estrella: 1.34, burro: 0.8, turron: 0.62, elfo: 1.5, celo: 1.4, globo: 1.6, zambomba: 0.7 }
+const NOTAS = { bola: 1, pez: 1.12, cactus: 0.9, estrella: 1.34, burro: 0.8, turron: 0.62, elfo: 1.5, celo: 1.4, globo: 1.6, zambomba: 0.7, carbon: 0.74, topo: 0.86, espejo: 1.75, saco: 0.66, hucha: 1.45 }
 export const son = {
   rompe(k) { // papel que revienta y un «pop»
-    if (k === 'trineo' || k === 'reno' || k === 'roscon' || k === 'malo') { if (pon('grande', 90)) { golpe(1800, 120, 0.5, 0.5, 0.6, 'lowpass'); tone(150, 0.4, 'sine', 0.26, 46); [784, 988, 1175].forEach((f, i) => tone(f, 0.14, 'triangle', 0.06, null, 0.05 + i * 0.05)) } return }
+    if (k === 'camello' || k === 'trineo' || k === 'reno' || k === 'roscon' || k === 'malo') { if (pon('grande', 90)) { golpe(1800, 120, 0.5, 0.5, 0.6, 'lowpass'); tone(150, 0.4, 'sine', 0.26, 46); [784, 988, 1175].forEach((f, i) => tone(f, 0.14, 'triangle', 0.06, null, 0.05 + i * 0.05)) } return }
     if (!pon('rompe', 34)) return
     const n = (NOTAS[k] || 1) * al(0.93, 1.08); golpe(3200 * n, 900, 0.07, 0.3, 0.8); tone(520 * n, 0.07, 'triangle', 0.1, 190 * n)
   },
@@ -38,6 +38,14 @@ export const son = {
   moneda() { if (pon('moneda', 60)) { tone(1320, 0.07, 'square', 0.03); tone(1760, 0.12, 'square', 0.03, null, 0.06) } },
   no() { if (pon('no', 150)) tone(190, 0.1, 'square', 0.04, 140) },
   ola() { tone(392, 0.12, 'square', 0.045); tone(523, 0.12, 'square', 0.045, null, 0.1); tone(659, 0.2, 'square', 0.045, null, 0.2) },
+  evento(k) { // detrás de la entrada de la oleada, cada uno con lo suyo
+    const t = 0.42
+    if (k === 'guardia') [0, 0.5].forEach((d) => { for (let i = 0; i < 6; i++) tone(i % 2 ? 1420 : 1180, 0.05, 'square', 0.03, null, t + d + i * 0.055) }) // un teléfono
+    else if (k === 'apagon') { tone(620, 0.75, 'sawtooth', 0.07, 42, t); tone(310, 0.75, 'square', 0.03, 30, t) }
+    else if (k === 'frio') [2093, 1760, 1568, 1319].forEach((f, i) => tone(f, 0.4, 'sine', 0.06, f * 0.97, t + i * 0.1))
+    else if (k === 'estampida') for (let i = 0; i < 12; i++) tone(i % 3 ? 82 : 110, 0.1, 'triangle', 0.16, 48, t + i * 0.075)
+    else [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.16, 'triangle', 0.07, null, t + i * 0.07))
+  },
   finOla() { [659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.08, null, i * 0.08)) },
   grande() { tone(98, 0.9, 'sawtooth', 0.09, 58); tone(73, 1.1, 'sine', 0.24, 40); golpe(300, 90, 0.5, 0.3, 0.8, 'lowpass') },
   activa() { [392, 523, 659, 784].forEach((f, i) => tone(f, 0.24, 'sawtooth', 0.035, null, i * 0.05)); golpe(400, 4200, 0.4, 0.14, 0.8) },

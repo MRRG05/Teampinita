@@ -16,8 +16,7 @@ export function sitio(p, k, nivel = 'normal') {
   }
   return m
 }
-export function compra(p, nivel = 'normal', cola = []) {
-  const orden = nivel === 'torpe' ? QUIEN : ORDEN[nivel]
+export function compra(p, nivel = 'normal', orden = nivel === 'torpe' ? QUIEN : ORDEN[nivel]) {
   for (let i = 0; i < 60; i++) {
     const falta = orden.filter((k) => !p.esta(k)), op = []
     if (nivel === 'torpe') {
@@ -28,27 +27,29 @@ export function compra(p, nivel = 'normal', cola = []) {
     }
     // lo siguiente que toca: alguien nuevo o la mejora más barata de quienes ya están. Si no llega, ahorra
     const mejoras = [], urge = (que, desde, cada, tope) => p.ola >= desde && p.equipo.filter((c) => que(c.s)).length < Math.min(tope, 1 + Math.floor((p.ola - desde) / cada)) * (nivel === 'listo' ? 1 : 0.6)
-    const rompe = (s) => s.fuerte || s.dotDuro, ve = (s) => s.ve, faltan = [urge(rompe, 14, 3, 6) && rompe, urge(ve, 9, 5, 5) && ve].filter(Boolean) // quien rompa el turrón y quien vea a las de incógnito
-    const prisa = (s, antes) => (faltan.some((q) => q(s) && !(antes && q(antes))) ? 0.35 : 1), k = [...falta].sort((a, b) => prisa(EQUIPO[a].s) - prisa(EQUIPO[b].s))[0]
+    const rompe = (s) => s.fuerte || s.dotDuro, ve = (s) => s.ve, zonas = (s) => ['pulso', 'gas', 'obus', 'frascos', 'chorro', 'rayo', 'expulsa'].includes(s.tipo), faltan = [urge(rompe, 14, 3, 6) && rompe, urge(ve, 9, 5, 5) && ve, urge(zonas, 9, 3, 6) && zonas].filter(Boolean) // quien rompa el turrón y quien vea a las de incógnito
+    const prisa = (s, antes) => (faltan.some((q) => q(s) && !(antes && q(antes))) ? 0.35 : 1), k = [...falta].sort((a, b) => prisa({ tipo: EQUIPO[a].tipo, ...EQUIPO[a].s }) - prisa({ tipo: EQUIPO[b].tipo, ...EQUIPO[b].s }))[0]
     for (const c of p.equipo) for (const r of ['a', 'b']) { const q = p.mejora(c, r); if (!q.m || q.cerrada) continue; if (c[r] === 2 && RAMA[c.k] !== r) continue; if (RAMA[c.k] !== r && p.ola < 14) continue; const t = { ...c.s }; q.m.f(t); mejoras.push([prisa(t, c.s) * q.$ * (c[r] === 2 ? (p.ola > 12 ? (nivel === 'listo' ? 0.25 : 0.45) : 9) : RAMA[c.k] === r ? 1 : 1.4), () => { const ok = p.sube(c, r); if (ok && nivel === 'listo') p.orienta(c, mejorDir(p.mapa, c.s, c.x, c.y)); return ok }, q.$]) }
     for (const c of p.equipo) if (c.a > 2 || c.b > 2) mejoras.push([p.precioCafe(c) * 2.2, () => p.cafe(c), p.precioCafe(c)])
     mejoras.sort((a, b) => a[0] - b[0])
-    const nuevo = k && [prisa(EQUIPO[k].s) * p.precioDe(k) * (p.equipo.length < 5 ? 0.6 : 0.95), () => { const s = sitio(p, k, nivel); return s && p.pon(k, ...s) }, p.precioDe(k)]
+    const nuevo = k && [prisa({ tipo: EQUIPO[k].tipo, ...EQUIPO[k].s }) * p.precioDe(k) * (p.equipo.length < 5 ? 0.6 : 0.95), () => { const s = sitio(p, k, nivel); return s && p.pon(k, ...s) }, p.precioDe(k)]
     const m = mejoras[0] && (!nuevo || mejoras[0][0] < nuevo[0]) ? mejoras[0] : nuevo
     if (!m || m[2] > p.$ || !m[1]()) return
   }
 }
-export function juega(p, { nivel = 'normal', tope = 40 } = {}) {
+export function juega(p, { nivel = 'normal', tope = 40, orden } = {}) {
   const olas = []
   while (!p.fin && p.ola < tope) {
-    compra(p, nivel); p.empieza(); const v = p.vidas, t = p.t
+    compra(p, nivel, orden); p.empieza(); const v = p.vidas, t = p.t
+    let lejos = 0
     while (p.viva && !p.fin && p.t - t < 400) {
       for (let i = 0; i < 60 && p.viva; i++) p.paso(PASO)
-      p.ev.length = 0; if (nivel !== 'torpe') compra(p, nivel)
+      for (const e of p.pinatas) if (!e.K.vuela) lejos = Math.max(lejos, e.d / p.vias[e.via].largo)
+      p.ev.length = 0; if (nivel !== 'torpe') compra(p, nivel, orden)
       if (p.pinatas.length > 25 || p.pinatas.some((e) => e.K.grande)) { for (const c of p.activas()) p.activa(c); p.foto() }
     }
     if (p.viva && !p.fin) { p.atasco = true; olas.push({ n: p.ola, atasco: 1 }); break }
-    olas.push({ n: p.ola, vidas: p.vidas, pierde: v - p.vidas, $: p.$, s: Math.round(p.t - t) })
+    olas.push({ n: p.ola, vidas: p.vidas, pierde: v - p.vidas, $: p.$, s: Math.round(p.t - t), lejos: Math.round(lejos * 100) })
   }
   return { olas }
 }

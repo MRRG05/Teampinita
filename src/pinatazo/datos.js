@@ -14,12 +14,18 @@ export const PINATAS = {
   zambomba: { n: 'Zambomba', t: 'Mete prisa a todas las que lleva alrededor. A por ella lo primero.', vida: 6, v: 82, r: 24, dentro: [['pez', 2]], roba: 6, peso: 5, prisa: 0.4, papel: ['#d3763a', '#ffe0a3', '#2f9a55'] },
   elfo: { n: 'Secuaz', t: 'Si llega al árbol, además de un regalo te roba 40 caramelos.', vida: 7, v: 122, r: 20, dentro: [], roba: 1, peso: 4, roba$: 40, elfo: 1, paga: 4, papel: ['#2f9a55', '#d3283f', '#ffcfa6'] },
   celo: { n: 'Secuaz del celo', t: 'Va remendando con celo a las que tiene cerca. Quítalo de en medio.', vida: 22, v: 64, r: 21, dentro: [], roba: 3, peso: 5, elfo: 1, paga: 8, papel: ['#7a4bd0', '#ffe27a', '#ffcfa6'] },
+  carbon: { n: 'Carbón dulce', t: 'Al romperse tizna a quien tenga más cerca, que se pasa dos segundos tosiendo. Dentro, un pez.', vida: 2, v: 96, r: 21, dentro: [['pez', 1]], roba: 3, peso: 3, tizna: 1, papel: ['#4a4157', '#6f6480', '#2c2436'] },
+  topo: { n: 'Topo', t: 'Se mete bajo tierra a ratos, y ahí abajo no le da nadie. Dentro, una estrella.', vida: 4, v: 92, r: 22, dentro: [['estrella', 1]], roba: 5, peso: 5, cava: 1, papel: ['#8a6450', '#b98f78', '#5f4232'] },
+  espejo: { n: 'Bola de espejos', t: 'Lo que se tira recto le rebota, y tapa a las de detrás. Hace falta alguien que pegue en zona.', vida: 6, v: 80, r: 23, dentro: [['cactus', 2]], roba: 7, peso: 5, espejo: 1, papel: ['#9fb8d8', '#eaf4ff', '#6f86b0'] },
+  saco: { n: 'Saco roto', t: 'Va despacio y aguanta poco, pero dentro lleva quince bolas.', vida: 9, v: 66, r: 27, dentro: [['bola', 15]], roba: 12, peso: 5, papel: ['#c39155', '#e3bd85', '#96692f'] },
+  hucha: { n: 'Hucha', t: 'No quiere regalos, quiere escaparse. Si la rompes antes, los caramelos son tuyos.', vida: 16, v: 104, r: 23, dentro: [], roba: 0, peso: 6, premio: 1, papel: ['#ff9ec4', '#ffd0e2', '#e8699b'] },
+  camello: { n: 'Camello de los Reyes', t: 'Escupe al que tiene más cerca y lo deja pringado un rato. Dentro, tres sacos.', vida: 190, v: 42, r: 50, dentro: [['saco', 3]], roba: 20, peso: 7, grande: 1, papel: ['#e0b06a', '#ffe3b0', '#b17c36'] },
   trineo: { n: 'Trineo', t: 'De las grandes: ni se duerme del todo ni se la puede echar. Dentro, cuatro burros.', vida: 105, v: 46, r: 44, dentro: [['burro', 4]], roba: 14, peso: 7, grande: 1, papel: ['#d3283f', '#ffe27a', '#7a1020'] },
   reno: { n: 'Renazo', t: 'Un reno de tres pisos con tres trineos dentro.', vida: 300, v: 35, r: 56, dentro: [['trineo', 3]], roba: 30, peso: 8, grande: 1, papel: ['#a8642c', '#ffd9a0', '#6b3a16'] },
   roscon: { n: 'Rosconazo', t: 'Rueda despacio y lo arrasa todo. Dentro lleva dos renazos.', vida: 820, v: 27, r: 66, dentro: [['reno', 2]], roba: 60, peso: 9, grande: 1, papel: ['#e0953c', '#ffe0a3', '#a85a16'] },
   malo: { n: '??? en persona', t: 'Ha venido a por los regalos que quedan. Les pega las manos con celo a los tuyos.', vida: 1500, v: 23, r: 74, dentro: [['reno', 1], ['trineo', 4]], roba: 999, peso: 9, grande: 1, papel: ['#ffc93a', '#fff3b0', '#b97a06'] },
 }
-export const ORDEN = ['bola', 'pez', 'cactus', 'estrella', 'burro', 'globo', 'zambomba', 'turron', 'elfo', 'celo', 'trineo', 'reno', 'roscon', 'malo']
+export const ORDEN = ['bola', 'pez', 'cactus', 'estrella', 'carbon', 'burro', 'topo', 'globo', 'zambomba', 'espejo', 'saco', 'turron', 'elfo', 'celo', 'hucha', 'trineo', 'camello', 'reno', 'roscon', 'malo']
 // Capas que lleva una piñata, contando las de dentro
 export const capasDe = (k) => PINATAS[k].vida + PINATAS[k].dentro.reduce((a, [h, n]) => a + n * capasDe(h), 0)
 
@@ -186,12 +192,12 @@ export const EQUIPO = {
   },
   claudia: {
     name: 'Claudia', pie: 'Marketing', $: 600, color: '#ff8fb5', tipo: 'caja', bala: 'risa', dice: '¡Esto lo petamos!',
-    que: 'No pega: hace campaña. Ganas caramelos al acabar cada oleada.', s: { forma: 'nada', cad: 9, rango: 110, paga: 75 },
+    que: 'No pega: hace campaña. Al acabar cada oleada, 10 caramelos por cada compañero que tengas en el mapa.', s: { forma: 'nada', cad: 9, rango: 110, paga: 10 },
     frases: ['¿Lo subimos a historias?', 'Esto pide un sorteo.', 'Jajajajaja.'],
     a: [
-      { n: 'Influencer', t: '135 caramelos por oleada.', $: 480, f: (s) => { s.paga = 135 } },
-      { n: 'Viral', t: '260 por oleada.', $: 1100, f: (s) => { s.paga = 260 } },
-      { n: 'Campaña de Reyes', t: '620 por oleada.', $: 3200, f: (s) => { s.paga = 620 } }],
+      { n: 'Influencer', t: '18 caramelos por compañero en cada oleada.', $: 480, f: (s) => { s.paga = 18 } },
+      { n: 'Viral', t: '30 por compañero en cada oleada.', $: 1100, f: (s) => { s.paga = 30 } },
+      { n: 'Campaña de Reyes', t: '55 por compañero: con los 14, son 715 por oleada.', $: 3200, f: (s) => { s.paga = 55 } }],
     b: [
       { n: 'Risa contagiosa', t: 'Su risa ahora pega a las de cerca, en forma de corazón.', $: 300, f: (s) => { s.forma = 'corazon'; s.rango = 128; s.tipo = 'pulso'; s.cad = 1.4; s.dano = 1; s.perf = 14 } },
       { n: 'Cupón del 10 %', t: 'Todo cuesta un 10 % menos.', $: 700, f: (s) => { s.rebaja = 0.1 } },
@@ -241,8 +247,8 @@ export const ACTIVAS = {
 // ---------- dificultad ----------
 export const DIFICULTAD = {
   tranqui: { n: 'Tranqui', t: '150 regalos y precios de amigo', vidas: 150, $: 800, precio: 0.88, vida: 0.8, v: 0.9 },
-  normal: { n: 'Normal', t: '100 regalos', vidas: 100, $: 650, precio: 1, vida: 1, v: 1 },
-  bestia: { n: 'Bestia', t: '30 regalos y piñatas con prisa', vidas: 30, $: 650, precio: 1.06, vida: 1.08, v: 1.05 },
+  normal: { n: 'Normal', t: '100 regalos', vidas: 100, $: 600, precio: 1, vida: 1, v: 1 },
+  bestia: { n: 'Bestia', t: '30 regalos y piñatas con prisa', vidas: 30, $: 600, precio: 1.06, vida: 1.08, v: 1.05 },
 }
 export const FINAL = 40 // después se puede seguir sin fin
 export const PREMIOS = [[10, 10], [20, 20], [30, 30], [40, 40]] // piñitas del casino al superar cada oleada. Solo para el cartel: lo que cae lo decide el servidor (pz_vale)
@@ -250,14 +256,14 @@ export const PREMIOS = [[10, 10], [20, 20], [30, 30], [40, 40]] // piñitas del 
 // ---------- oleadas ----------
 // «qué*cuántas/cada cuánto@cuándo empieza», separados por espacios. ~ delante: de incógnito
 export const OLEADAS = [
-  'bola*14/.9', 'bola*24/.6', 'bola*16/.5 pez*10/.8@5', 'pez*22/.5 bola*16/.35@5', 'bola*50/.2 pez*14/.5@5',
-  'cactus*14/.8 bola*24/.35@4', 'elfo*4/2 pez*28/.42', 'cactus*26/.5 pez*18/.45@5', '~bola*16/.7 cactus*22/.42@3', 'estrella*18/.65 pez*34/.25@4',
-  'zambomba*2/5@1 cactus*40/.3', '~pez*26/.4 estrella*26/.36@5', 'globo*5/2.2 cactus*34/.32@3', 'estrella*56/.24', 'burro*14/.9 estrella*26/.3@5',
-  '~cactus*44/.26 burro*16/.55@6', 'turron*3/3 estrella*50/.24@3', 'burro*42/.34 elfo*14/.5@5', 'globo*12/1.1 zambomba*5/2.4@2 cactus*70/.16@4', 'trineo*1/1 burro*24/.38@4 estrella*40/.25@8',
-  'turron*7/1.5 burro*30/.33@5', '~estrella*80/.15 burro*40/.26@6', 'burro*90/.17 celo*5/2@4', 'turron*13/.85 elfo*20/.36@4', 'trineo*4/3 ~burro*45/.27@3',
-  'estrella*170/.085 zambomba*8/1.4@3 turron*18/.55@6', 'globo*30/.5 trineo*5/2.6@3 burro*40/.25@6', '~burro*60/.2 turron*32/.34@5', 'turron*36/.38 elfo*30/.24@4 celo*5/1.8@3', 'reno*1/1 trineo*4/3@8 burro*70/.18@6',
-  'trineo*12/1.3 estrella*160/.07@3', '~turron*38/.32 burro*90/.13@6', 'globo*55/.27 zambomba*14/.9@2 burro*90/.14@6', 'reno*2/6 trineo*8/2@4 celo*6/1.8@5', 'burro*240/.065 elfo*44/.2@3',
-  'trineo*17/1.1 ~turron*48/.25@5', 'reno*3/5 turron*56/.25@6 globo*22/.45@8', 'roscon*1/1 celo*6/2@4 zambomba*10/1.2@5 burro*90/.15@8', 'reno*4/4.5 trineo*12/1.5@5 ~burro*70/.2@10', 'malo*1/1 trineo*5/3.6@12 ~burro*60/.28@8 globo*24/.6@15',
+  'bola*16/.75', 'bola*26/.45 pez*5/1.2@4', 'bola*20/.36 pez*16/.55@4', 'pez*28/.36 bola*22/.24@4', 'cactus*12/.7 bola*56/.16@3',
+  'cactus*20/.5 pez*30/.28@3', 'elfo*7/1.3 pez*36/.28 cactus*10/.55@6', 'estrella*14/.5 cactus*28/.36@3', '~bola*24/.4 ~pez*12/.5@4 cactus*28/.32@3', 'carbon*10/1@1 estrella*26/.4@2 pez*44/.17@4',
+  'zambomba*3/3.5@1 cactus*52/.21', '~pez*14/.7 estrella*36/.27@4 carbon*10/.8@3 pez*24/.3@6', 'globo*7/1.6 cactus*38/.25@3 carbon*10/.6@6', 'estrella*76/.16 topo*8/1.2@3', 'burro*22/.6 topo*10/.9@4 estrella*32/.23@5',
+  'espejo*9/1.1@1 cactus*56/.19@2 burro*16/.55@6', 'turron*4/2.2 estrella*60/.18@3 saco*4/2@5', 'burro*48/.28 elfo*18/.4@4 espejo*9/.9@6', 'globo*16/.85 zambomba*6/2@2 cactus*84/.13@4 topo*16/.55@6', 'trineo*2/5@1 burro*32/.3@4 estrella*56/.19@8',
+  'turron*12/1 burro*38/.26@5 saco*7/1.4@3', '~estrella*96/.12 espejo*15/.65@4 burro*42/.23@6', 'burro*96/.15 celo*6/1.8@4 topo*18/.45@6', 'turron*18/.7 elfo*26/.3@4 carbon*34/.28@2', 'camello*1/1 espejo*17/.6@5 ~burro*48/.24@3',
+  'estrella*175/.08 zambomba*9/1.2@3 turron*22/.5@6', 'globo*34/.42 trineo*5/2.4@3 saco*13/.85@6', '~burro*66/.18 turron*34/.32@5 topo*26/.38@3', 'turron*38/.36 elfo*32/.24@4 celo*6/1.6@3 espejo*22/.5@6', 'reno*1/1 trineo*4/3@8 burro*74/.17@6',
+  'camello*2/6 trineo*9/1.5@3 estrella*150/.075@3', '~turron*38/.32 burro*90/.13@6 espejo*24/.45@4', 'globo*55/.27 zambomba*14/.9@2 burro*80/.15@6 saco*14/.8@4', 'reno*2/6 trineo*8/2@4 celo*6/1.8@5 topo*40/.25@4', 'burro*240/.065 elfo*44/.2@3',
+  'trineo*15/1.2 ~turron*44/.27@5 camello*2/5@3', 'reno*3/5 turron*52/.26@6 globo*22/.45@8 espejo*28/.4@4', 'roscon*1/1 celo*6/2@4 zambomba*10/1.2@5 burro*90/.15@8', 'reno*4/4.5 trineo*11/1.5@5 ~burro*70/.2@10', 'malo*1/1 trineo*5/3.6@12 ~burro*60/.28@8 globo*24/.6@15',
 ]
 export const AVISOS = { // al empezar la oleada
   9: 'Ojo: llegan piñatas de incógnito. Solo las ven Esther, Pablo y quien tenga la mejora.', 11: 'Zambomba va: las que tiene cerca corren mucho más.',
@@ -265,23 +271,44 @@ export const AVISOS = { // al empezar la oleada
   20: 'Esa no cabe por la puerta…', 30: '¿Eso es un reno?', 38: 'Algo muy grande viene rodando.', 40: '??? ha venido en persona.',
 }
 
+// ---------- eventos ----------
+// Cosas que pasan en algunas oleadas. Se avisan en la pausa de antes y son las mismas para todos, que hay ranking. bueno: a favor
+export const EVENTOS = {
+  lluvia: { n: 'Lluvia de caramelos', t: 'Cada capa que rompáis da el doble de caramelos.', ic: '🍬', bueno: 1, x: 2 },
+  estampida: { n: 'Estampida', t: 'Salen más juntas y corren un 25 % más.', ic: '💨', v: 1.25, junta: 0.75 },
+  apagon: { n: 'Apagón', t: '??? ha cortado la luz: todos alcanzan un 20 % menos.', ic: '💡', alcance: 0.8 },
+  hucha: { n: 'Hucha suelta', t: 'Por ahí corre una hucha. Rompedla antes de que se escape y son caramelos.', ic: '🐷', bueno: 1 },
+  guardia: { n: 'Falta uno', t: 'Esta oleada se juega con uno menos.', ic: '📞' },
+  frio: { n: 'Ola de frío', t: 'Con las manos heladas, todos atacan un 20 % más despacio.', ic: '🥶', ritmo: 0.8 },
+  rebajas: { n: 'Rebajas de enero', t: 'Hasta que empiece la oleada, todo cuesta un 25 % menos.', ic: '🏷️', bueno: 1, rebaja: 0.25 },
+}
+export const EVENTOS_EN = {
+  pinos: { 6: 'lluvia', 8: 'estampida', 12: 'apagon', 14: 'hucha', 15: 'guardia', 19: 'rebajas', 22: 'frio', 24: 'estampida', 26: 'hucha', 28: 'apagon', 31: 'guardia', 33: 'lluvia', 35: 'frio', 39: 'rebajas' },
+  playa: { 5: 'estampida', 7: 'lluvia', 10: 'guardia', 14: 'apagon', 16: 'hucha', 18: 'estampida', 20: 'rebajas', 23: 'frio', 25: 'hucha', 27: 'guardia', 29: 'apagon', 31: 'lluvia', 33: 'estampida', 37: 'rebajas' },
+  feria: { 5: 'lluvia', 8: 'guardia', 10: 'hucha', 13: 'estampida', 15: 'apagon', 18: 'rebajas', 21: 'lluvia', 24: 'guardia', 26: 'estampida', 28: 'hucha', 31: 'frio', 33: 'apagon', 36: 'guardia', 38: 'rebajas' },
+}
+// Por qué falta cada uno cuando le toca
+export const EXCUSA = { miguel: 'tiene claustro', carmen: 'tiene una visita a domicilio', michel: 'está acabando un capítulo', camille: 'ha ido a por pan', cristina: 'tiene un parto', antonio: 'ha salido a un aviso', andrea: 'está en quirófano', mabel: 'tiene guardia en la farmacia', paula: 'tiene exámenes orales', mario: 'está de maniobras', esther: 'tiene un vuelo', alvarito: 'ha ido a cambiar un fusible', claudia: 'tiene una campaña', pablo: 'está pasando consulta' }
+// Cambiar de sitio a alguien: una vez por persona, y se paga una parte de lo que lleva gastado
+export const MUDANZA = { parte: 0.2, min: 50, max: 600 }
+
 // ---------- mapas ----------
 // vias: por dónde van las piñatas (la última parte acaba en el árbol). aire: por dónde van las que vuelan. estorbo: círculos donde no cabe nadie
 export const MAPAS = {
   pinos: {
-    n: 'Parque de los Pinos', t: 'Montequinto nevado. El mejor para empezar.', nivel: 'Fácil', musica: 'nicolas', vida: 0.74, v: 0.92,
+    n: 'Parque de los Pinos', t: 'Montequinto nevado. El mejor para empezar.', nivel: 'Fácil', musica: 'nicolas', vida: 0.78, v: 0.94,
     vias: [[[-50, 150], [120, 150], [360, 130], [560, 160], [630, 265], [550, 350], [330, 345], [130, 375], [85, 490], [180, 570], [400, 545], [590, 575], [640, 690], [540, 770], [340, 755], [150, 790], [110, 890], [250, 925], [470, 905]]],
     aire: [[[330, -60], [345, 200], [300, 430], [420, 660], [560, 872]]],
     arbol: [560, 890], estorbo: [[330, 240, 52], [60, 260, 34], [680, 440, 30], [330, 455, 30], [60, 660, 32], [385, 655, 36], [690, 60, 34], [250, 50, 30], [460, 62, 30], [60, 40, 30], [690, 800, 28], [40, 970, 30]],
   },
   playa: {
-    n: 'Matalascañas', t: 'Por la pasarela de madera, que se cruza consigo misma.', nivel: 'Medio', musica: 'jingle', vida: 1, v: 1,
+    n: 'Matalascañas', t: 'Por la pasarela de madera, que se cruza consigo misma.', nivel: 'Medio', musica: 'jingle', vida: 1.1, v: 1.05,
     vias: [[[160, -50], [165, 90], [230, 210], [390, 255], [510, 320], [530, 440], [420, 530], [285, 490], [245, 350], [330, 200], [490, 105], [640, 165], [665, 400], [645, 620], [500, 690], [300, 660], [170, 720], [200, 850], [380, 890]]],
     aire: [[[-60, 330], [140, 420], [400, 520], [430, 730], [480, 872]]],
     arbol: [480, 890], estorbo: [[40, 100, 80], [20, 260, 80], [20, 430, 80], [30, 600, 80], [20, 770, 80], [40, 930, 80], [388, 400, 44], [620, 820, 36], [350, 60, 28], [330, 790, 26]],
   },
   feria: {
-    n: 'La Feria de noche', t: 'Entran por las dos puertas a la vez.', nivel: 'Difícil', musica: 'tablao', vida: 0.87, v: 0.96,
+    n: 'La Feria de noche', t: 'Entran por las dos puertas a la vez.', nivel: 'Difícil', musica: 'tablao', vida: 0.76, v: 0.92,
     vias: [
       [[-50, 190], [110, 190], [250, 240], [290, 370], [190, 470], [110, 580], [190, 690], [360, 700], [530, 690], [610, 780], [520, 880], [380, 900], [240, 900]],
       [[770, 190], [610, 190], [470, 240], [430, 370], [530, 470], [610, 580], [530, 690], [360, 700], [190, 690], [110, 780], [130, 870], [240, 900]],

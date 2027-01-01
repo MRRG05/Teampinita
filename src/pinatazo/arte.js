@@ -88,6 +88,42 @@ const DIBUJO = {
   },
   elfo(c, f) { elfo(c, f, '#2f9a55', '#d3283f', (q) => { tr(q, 'M-8 6Q-26 -6 -25 8Q-24 20 -10 16z', '#8a5a2b', INK, 2); tr(q, 'M-13 2Q-16 -4 -20 -3', null, '#ffe27a', 2.200) }) },
   celo(c, f) { elfo(c, f, '#7a4bd0', '#5a2fb0', (q) => { el(q, -15, 2, 13.500); ll(q, '#f6d98a', INK, 2.200); el(q, -15, 2, 9); ll(q, null, 'rgba(160,110,30,.5)', 1.400); el(q, -15, 2, 5.600); ll(q, '#fff', INK, 2) }) },
+  carbon(c, f, K) { // un terrón de carbón dulce
+    pies(c, [-6, 7], 21, f, 1, '#ff5f4a'); for (const s of [-1, 1]) borla(c, s * 16, 7, -0.5 * s, ['#ff4f97', '#ffe27a', '#58d0ff'], 0.95)
+    papel(c, 'M-17 8L-20 -6L-11 -17L2 -21L15 -15L21 -2L16 11L3 17L-9 16z', K.papel, [-21, -22, 22, 18], 6.500); tr(c, 'M-11 -17L-5 -9L-20 -6M-5 -9L2 -21M15 -15L9 7L21 -2M9 7L3 17M9 7L-9 16', null, 'rgba(255,255,255,.3)', 1.500)
+    for (const [x, y] of [[-13, 2], [-8, -14], [12, -12], [15, 4], [-3, 13]]) { el(c, x, y, 1.500); ll(c, '#fff') } cara(c, 2, -5)
+  },
+  topo(c, f, K) { // con casco de minero
+    pies(c, [-7, 7], 22, f, 1, '#3a4a6a'); const a = sin((f / 4) * TAU) * 2
+    papel(c, 'M-17 15V-3A17 17 0 0 1 17 -3V15Q0 21 -17 15z', K.papel, [-18, -21, 18, 20], 6.500); el(c, 1, 9, 10, 7); ll(c, '#e9cdb6')
+    for (const s of [-1, 1]) { c.save(); c.translate(s * 17, 4 + a * s); c.rotate(s * 0.35); el(c, 0, 0, 6, 5); ll(c, '#ffb3a6', INK, 1.700); tr(c, 'M-3 4V7.500M0 5V8.500M3 4V7.500', null, INK, 1.700); c.restore() }
+    cara(c, 2, -3, 0.9); el(c, 3.500, 3.500, 4.600, 3.600); ll(c, '#ff7f8c', INK, 1.500); el(c, 2, 2.300, 1.400, 0.900); ll(c, '#fff')
+    tr(c, 'M-18 -9Q-17 -25 0 -25Q17 -25 18 -9Q0 -14 -18 -9z', '#ffc93a', INK, 2.200); tr(c, 'M-21 -8.500Q0 -14.500 21 -8.500', null, INK, 4.400); tr(c, 'M-21 -8.500Q0 -14.500 21 -8.500', null, '#ffe27a', 2); el(c, 5, -18, 5); ll(c, '#fff7d0', INK, 1.900); el(c, 4, -19.500, 1.700); ll(c, '#fff')
+  },
+  espejo(c, f, K) { // bola de discoteca
+    pies(c, [-6, 7], 23, f, 1, '#a45cf0'); tr(c, 'M0 -21V-29', null, INK, 5); tr(c, 'M0 -21V-29', null, '#ffe27a', 2.400); const p = P('M0 -21A20 20 0 1 1 -.01 -21z'); c.save(); c.clip(p); const g = c.createRadialGradient(-7, -9, 1, 0, -1, 23); g.addColorStop(0, '#fff'); g.addColorStop(0.45, K.papel[1]); g.addColorStop(1, K.papel[2]); c.fillStyle = g; c.fillRect(-22, -23, 44, 44)
+    const q = ['#ff8fd0', '#8fe3ff', '#ffe27a', '#b79bff', '#ffffff']; for (let i = 0; i < 17; i++) { const a = (i * 2.399), r = 5 + ((i * 7) % 14), x = Math.round((cos(a) * r) / 7) * 7, y = Math.round((sin(a) * r) / 7) * 7 - 1; c.fillStyle = q[(i + f) % 5]; c.globalAlpha = 0.75; c.fillRect(x - 3, y - 3, 6, 6) } c.globalAlpha = 1
+    c.strokeStyle = 'rgba(50,60,110,.55)'; c.lineWidth = 1.100; for (let y = -18; y <= 18; y += 7) { c.beginPath(); c.moveTo(-22, y); c.quadraticCurveTo(0, y + 4, 22, y); c.stroke() } for (const k of [-17, -10, -3.500, 3.500, 10, 17]) { c.beginPath(); c.moveTo(k * 0.35, -22); c.quadraticCurveTo(k * 1.35, 0, k * 0.35, 22); c.stroke() } c.restore(); cad(c); c.strokeStyle = INK; c.lineWidth = 2.400; c.stroke(p)
+    for (const [x, y, k] of [[-15, -17, 1], [18, -9, 0.7], [-19, 7, 0.6]]) { const z = k * (0.7 + 0.5 * ((f + x) % 2 === 0 ? 1 : 0)); c.save(); c.translate(x, y); c.scale(z, z); tr(c, 'M0 -8L1.800 -1.800L8 0L1.800 1.800L0 8L-1.800 1.800L-8 0L-1.800 -1.800z', '#fff', 'rgba(60,70,130,.6)', 1); c.restore() } cara(c, 2, -1)
+  },
+  saco(c, f, K) { // un saco tan lleno que se le salen las bolas
+    pies(c, [-9, 9], 24, f, 1.1, '#7a4bd0'); for (const [x, y, q] of [[-8, -27, '#ff4f97'], [7, -28, '#1fb6d9'], [0, -33, '#ffc21a']]) { el(c, x, y, 7.500); ll(c, q, INK, 2); el(c, x - 2.500, y - 2.500, 2); ll(c, 'rgba(255,255,255,.8)') }
+    papel(c, 'M-10 -20Q-28 -6 -25 9Q-22 20 0 20Q22 20 25 9Q28 -6 10 -20z', K.papel, [-28, -22, 28, 21], 8); tr(c, 'M-15 -24Q0 -17 15 -24Q12 -17 10 -16Q0 -11 -10 -16Q-12 -17 -15 -24z', K.papel[1], INK, 2); tr(c, 'M-11 -16Q0 -11 11 -16', null, '#d3283f', 3.400)
+    c.save(); c.translate(-15, 9); c.rotate(-0.25); c.beginPath(); c.roundRect(-6, -5, 12, 10, 1.500); ll(c, '#a45cf0', INK, 1.400); tr(c, 'M-6 -5L-9 -7M6 -5L8 -8M6 5L9 7', null, INK, 1.300); c.restore(); cara(c, 4, 0, 1.1)
+  },
+  hucha(c, f, K) { // cerdito con su ranura y la moneda a medio entrar
+    pies(c, [-11, 11], 19, f, 1, '#e8699b'); const a = sin((f / 4) * TAU); tr(c, `M-20 0Q-28 ${-3 + a} -25 -8Q-21 -10 -22 -5`, null, INK, 4.200); tr(c, `M-20 0Q-28 ${-3 + a} -25 -8Q-21 -10 -22 -5`, null, K.papel[0], 2)
+    el(c, 0, -19, 7.500); ll(c, '#ffd23f', INK, 2); el(c, 0, -19, 4); ll(c, null, '#b97a06', 1.300); tr(c, 'M6 -12L10 -23L17 -9zM-12 -13L-8 -22L-2 -14z', K.papel[2], INK, 2)
+    papel(c, 'M0 -16Q23 -16 23 1Q23 17 0 17Q-22 17 -22 1Q-22 -16 0 -16z', K.papel, [-23, -17, 24, 18], 6.500); tr(c, 'M-8 -12.500H8', null, INK, 3.600); cara(c, 8, -4, 0.85, false); el(c, 18, 4, 7, 5.600); ll(c, '#ff7fae', INK, 1.900); for (const x of [16, 20]) { el(c, x, 4, 1.300, 2); ll(c, INK) } tr(c, 'M8 10.500Q12 13 16 11.500', null, INK, 1.800)
+  },
+  camello(c, f, K) {
+    c.save(); c.scale(1.85, 1.85); const a = (f / 4) * TAU, pata = (x, g, q) => { c.save(); c.translate(x, 9); c.rotate(sin(a + g) * 0.34); papel(c, 'M-3.500 -3H3.500L2.800 17H-2.800z', q, [-4, -4, 4, 18], 5, 1.700); el(c, 0.800, 17.500, 4.800, 2.600); ll(c, '#8a5a2b', INK, 1.300); c.restore() }, os = [K.papel[2], K.papel[0]]
+    pata(-10, 0, os); pata(9, PI, os); tr(c, `M-20 -4Q-27 ${1 + sin(a) * 2} -25 8`, null, INK, 3.400); tr(c, `M-20 -4Q-27 ${1 + sin(a) * 2} -25 8`, null, K.papel[0], 1.500)
+    papel(c, 'M-21 4Q-23 -8 -17 -10Q-13 -24 -7 -12Q-3 -9 0 -12Q6 -25 12 -11Q17 -9 17 -4Q20 -10 21 -20L28 -19Q29 0 17 8Q0 14 -15 11Q-20 10 -21 4z', K.papel, [-23, -25, 29, 15], 6, 1.800); pata(-14, PI, K.papel); pata(13, 0, K.papel)
+    tr(c, 'M-15 -12Q-2 -6 11 -13L13 3Q-1 9 -16 4z', '#a4243f', INK, 1.600); tr(c, 'M-15.500 0Q-1 5 12.500 -1', null, '#ffd23f', 2.200); for (const x of [-10, -2, 6]) { c.save(); c.translate(x, -4.500); c.scale(0.33, 0.33); tr(c, 'M-10 6L-12 -7L-5 -1L0 -10L5 -1L12 -7L10 6z', '#ffd23f', INK, 2.400); c.restore() }
+    papel(c, 'M19 -21Q19 -30 27 -30Q34 -30 38 -25Q42 -21 38 -18Q33 -15 27 -16Q19 -15 19 -21z', K.papel, [18, -31, 42, -14], 5, 1.800); tr(c, 'M21 -28Q17 -34 20 -36Q24 -34 24 -29z', K.papel[2], INK, 1.400); cara(c, 28, -24, 0.62, false); tr(c, 'M33 -19.500Q36 -18 39 -20.500', null, INK, 1.500); el(c, 38, -22.500, 0.900); ll(c, INK); tr(c, 'M20 -14Q24 -11 28 -13', null, '#d3283f', 2.200); el(c, 24, -11.300, 1.800); ll(c, '#ffd23f', INK, 0.900)
+    c.restore()
+  },
   trineo(c, f, K) {
     cad(c); tr(c, 'M-46 30H34Q52 30 48 12', null, INK, 8); tr(c, 'M-46 30H34Q52 30 48 12', null, '#ffc93a', 4.200); for (const x of [-26, 18]) { tr(c, `M${x} 30V16`, null, INK, 7); tr(c, `M${x} 30V16`, null, '#ffc93a', 3.400) }
     caja(c, -34, -36, 24, 24, '#3f9bff', '#fff'); caja(c, -6, -42, 22, 30, '#37b24d', '#ffe27a'); caja(c, -20, -50, 18, 20, '#ff8a2b', '#fff'); caja(c, 14, -28, 16, 18, '#a45cf0', '#ffe27a')
@@ -127,11 +163,11 @@ function cuadrupedo(c, f, cols, k, reno) {
   c.restore()
 }
 const gafas = (c, x, y, k) => { c.save(); c.translate(x, y); c.scale(k, k); cad(c); tr(c, 'M-4 4Q0 -5 4 4Q0 8 -4 4z', '#f2b98d', INK, 1.500); tr(c, 'M0 7Q-8 4 -11 11Q-4 14 0 9.500Q4 14 11 11Q8 4 0 7z', '#2b1608', INK, 1); for (const s of [-1, 1]) { el(c, s * 6.500, -1, 5.600); ll(c, 'rgba(255,255,255,.55)', '#111', 2.600) } tr(c, 'M-1.500 -2H1.500M-12 -2L-16 -4M12 -2L16 -4', null, '#111', 2.400); c.restore() }
-const DONDE = { bola: [2, -5, 1], pez: [10, -4, 1], cactus: [1, -7, 0.95], estrella: [1, -4, 1.05], burro: [17, -21, 0.9], turron: [1, -5, 1.3], globo: [2, 1, 1], zambomba: [2, 5, 1], elfo: [1, -7, 0.9], celo: [1, -7, 0.9], trineo: [24, 0, 1.6], reno: [36, -46, 1.7], roscon: [0, 0, 1.6], malo: [0, 0, 0] }
+const DONDE = { bola: [2, -5, 1], pez: [10, -4, 1], cactus: [1, -7, 0.95], estrella: [1, -4, 1.05], burro: [17, -21, 0.9], turron: [1, -5, 1.3], globo: [2, 1, 1], zambomba: [2, 5, 1], carbon: [2, -5, 1], topo: [2, -3, 0.95], espejo: [2, -1, 1], saco: [4, 0, 1.15], hucha: [8, -4, 0.9], camello: [52, -44, 1.2], elfo: [1, -7, 0.9], celo: [1, -7, 0.9], trineo: [24, 0, 1.6], reno: [36, -46, 1.7], roscon: [0, 0, 1.6], malo: [0, 0, 0] }
 // Rotos de las grandes: agujeros con caramelos dentro
 function rotos(c, n, R) { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n * 3; i++) { const a = r() * TAU, d = R * (0.25 + r() * 0.45), x = cos(a) * d, y = sin(a) * d * 0.7, q = R * (0.1 + r() * 0.1); c.save(); c.translate(x, y); c.rotate(a); c.scale(q / 10, q / 10); tr(c, 'M-10 -2L-5 -8L-1 -5L5 -10L10 -2L7 3L9 8L1 6L-4 10L-8 4z', '#2b0c1c', INK, 2); ['#ff5fa2', '#ffe27a', '#58d0ff'].forEach((k, j) => { el(c, j * 4 - 4, j % 2 ? 2 : -1, 2.400); ll(c, k) }); tr(c, 'M-10 -2L-5 -8L-1 -5L5 -10L10 -2', null, '#fff', 1.600); c.restore() } }
 
-export const MARCO = { bola: 30, pez: 32, cactus: 32, estrella: 36, burro: 46, turron: 36, globo: 66, zambomba: 50, elfo: 38, celo: 38, trineo: 62, reno: 96, roscon: 70, malo: 92 } // medio lado del recuadro
+export const MARCO = { bola: 30, pez: 32, cactus: 32, estrella: 36, burro: 46, turron: 36, globo: 66, zambomba: 50, carbon: 32, topo: 36, espejo: 36, saco: 46, hucha: 36, camello: 86, elfo: 38, celo: 38, trineo: 62, reno: 96, roscon: 70, malo: 92 } // medio lado del recuadro
 // reves: el dibujo se va a estampar en espejo (camina hacia la izquierda), así que lo escrito va al revés para que se lea
 export function pinata(c, k, f, inc, roto, reves) {
   if (inc) c.globalAlpha = 0.72
