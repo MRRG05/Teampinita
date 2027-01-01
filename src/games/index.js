@@ -35,6 +35,7 @@ const Paula = game(() => import('./Paula'))
 const Racha = game(() => import('./Racha'))
 const Jamon = game(() => import('./Jamon'))
 const Laberinto = game(() => import('./Laberinto'))
+const Mabel = game(() => import('./Mabel'))
 
 export const GAMES = {
   uvas: { name: 'Las 12 uvas', icon: '🍇', C: Uvas, unit: 'pts', how: 'El juego de Alvarito y Carmen: come las uvas al ritmo de las campanadas tocando su lado de la pantalla, sin comerte los cuartos. Feria, Madrugá y doble Nochevieja en Ayamonte (España y Portugal). Unos 2:20 min.' },
@@ -60,6 +61,7 @@ export const GAMES = {
   paula: { name: 'Miss Paula', icon: '👩‍🏫', C: Paula, unit: 'pts', how: 'El juego de Paula en 3 fases (3:45 min): pilla las trastadas de sus alumnos sin tocar a los que se portan bien, contesta sus dudas de inglés y haz caso a la pizarra, sirve a los guiris en un chiringuito de Torre del Mar y ayuda a Mario a atrapar los antojos de Paula.' },
   racha: { name: 'Que no se rompa la racha', icon: '🔥', C: Racha, unit: 'pts', partes: ['📱 El móvil de Miguel', '🍍 Activa Team Piñita', '👀 ¿Quién se apunta?', '🏃‍♀️ La carrera de la llama', '😮‍💨 El Bajón', '🌧️ Lluvia de dopamina', '🎬 El final'], how: 'El juego de la racha de Miguel y Claudia, en cuatro partes que se juegan distinto: reparte vídeos y tuits con el dedo, toca a quien esté escribiendo en Team Piñita, corre y salta un año entero con la llama y rebota vídeos con una manta contra El Bajón. Unos 3:30 min.' },
   jamon: { name: 'Loncha a loncha', icon: '🍖', C: Jamon, unit: 'pts', partes: ['🔪 El primer plato', '🦴 Cerca del hueso', '🍽️ El jamonero cojo'], how: 'Corta jamón siguiendo la línea con el cuchillo: cuanto más cerca, más fina sale la loncha. Luego arrastra cada una a su hueco del plato. Rodea el hueso y dale un manotazo a quien venga a picar. 3 partes, 3 min.' },
+  mabel: { name: 'Que no se despierte Mabel', icon: '😴', C: Mabel, unit: 'pts', partes: ['🍕 El picoteo', '🤫 Callar a los ruidosos', '🛏️ Todos a la cama', '⏰ El final'], how: 'Fiesta en el campo a las tantas y Mabel durmiendo: arrastra para moverte (poco, de puntillas; mucho, corriendo) y suelta para quedarte de estatua cuando se asome. 3 fases: llevar el picoteo a la hoguera, callar a los ruidosos y meter a todos en la cama. 3 min.' },
 }
 
 // Juegos cedidos por los alumnos de Miguel (se cargan en un iframe desde /alumnos)
