@@ -19,18 +19,21 @@ const PISTAS = {
   jefe: 'Este examen no se aprueba copiando.',
   portero: 'Alguien nos ha echado a todos. Sin querer. Dice.',
   embolio: 'Alguien quiere quedarse con los regalos del podio…',
+  racha: 'Todos los días. Sin fallar ni uno.',
   mabel: 'Shhh… que hay alguien durmiendo y son las tantas.',
   arbol: 'Hace falta mucho arte para que esto no se caiga.', uvas: 'Doce oportunidades. Una detrás de otra.',
+  jamon: 'Tiene pata negra, no muerde y va a durar muy poco.',
+  laberinto: 'Dos ciudades, muchas esquinas y una discusión que no se acaba nunca.',
   dosis: 'Ni mucho ni poco: lo justo.', paula: 'Silence, please!',
 }
 export const pista = (k) => PISTAS[k] || 'Ni los elfos saben lo que hay detrás.'
 
-function Silueta({ k }) {
+export function Silueta({ k }) {
   const src = art(`${k}-gente`)
   return src ? <img className="lk-sil" src={src} alt="" draggable={false} /> : <div className="lk-gift">🎁</div>
 }
 const two = (n) => String(n).padStart(2, '0')
-function Reloj({ ms }) {
+export function Reloj({ ms }) {
   const s = Math.max(0, Math.ceil(ms / 1000)), parts = [[Math.floor(s / 3600), 'horas'], [Math.floor(s / 60) % 60, 'min'], [s % 60, 'seg']]
   return <div className={`lk-clock ${s <= 600 ? 'hot' : ''}`} role="timer">{parts.map(([v, l]) => <div key={l}><b key={v}>{two(v)}</b><small>{l}</small></div>)}</div>
 }
@@ -63,7 +66,7 @@ export function TomorrowCard({ next, now }) {
     <div className="tm" style={{ '--t1': t1, '--t2': t2 }}>
       <img className="dc-bg" src={bgOf(next.k)} alt="" draggable={false} /><div className="lk-dark" />
       <div className="tm-pic"><Silueta k={next.k} /></div>
-      <div className="tm-txt"><span className="dc-kick">🔒 Mañana</span><p>{pista(next.k)}</p><small>Se abre en <b>{fmtLeft(new Date(next.opens_at) - now)}</b></small></div>
+      <div className="tm-txt"><span className="dc-kick">🔒 Próximo día</span><p>{pista(next.k)}</p><small>Se abre en <b>{fmtLeft(new Date(next.opens_at) - now)}</b></small></div>
     </div>
   )
 }
@@ -105,14 +108,14 @@ export function Apuesta({ A, next, people, goWall }) {
   async function send() {
     setBusy(true)
     try {
-      await A.post(`🔮 Mi apuesta: ${next.first ? 'el primer día' : 'el día de mañana'} es de ${pick}`)
+      await A.post(`🔮 Mi apuesta: ${next.first ? 'el primer día' : 'el próximo día'} es de ${pick}`)
       localStorage.setItem(KEY, JSON.stringify({ day: next.day, who: pick })); setMine(pick)
     } catch (e) { notify(e.message) } finally { setBusy(false) }
   }
   if (mine) return <div className="panel bet done"><b>🔮 Has apostado por {mine}</b><button className="btn small" onClick={goWall}>Ver apuestas en el muro</button></div>
   return (
     <div className="panel bet">
-      <h3>🔮 ¿De quién es {next.first ? 'el primer día' : 'el día de mañana'}?</h3>
+      <h3>🔮 ¿De quién es {next.first ? 'el primer día' : 'el próximo día'}?</h3>
       <div className="bet-grid">
         {people.map(({ name, emoji }) => (
           <button key={name} className={pick === name ? 'sel' : ''} aria-pressed={pick === name} onClick={() => setPick(name)}>
@@ -126,7 +129,7 @@ export function Apuesta({ A, next, people, goWall }) {
   )
 }
 
-// Ensayo de la apertura sin esperar a medianoche: /?ensayo=bombero&de=Antonio&juego=Salvar a los renos&seg=15
+// Ensayo de la apertura sin esperar a la hora: /?ensayo=bombero&de=Antonio&juego=Salvar a los renos&seg=15
 export function Ensayo({ k, q, G }) {
   const [at] = useState(() => Date.now() + (+q.get('seg') || 15) * 1000)
   const now = useServerNow(0, at), left = at - now

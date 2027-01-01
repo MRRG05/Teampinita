@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { InstallBanner } from '../install'
+import { Avatar } from '../caras'
 
 export default function Login({ onLogin }) {
   const [players, setPlayers] = useState([])
@@ -34,7 +35,7 @@ export default function Login({ onLogin }) {
         </form>
       )}
       <h1>Team Piñita</h1>
-      <p className="sub">Liga navideña · minijuegos cada día · podio el 2 de enero</p>
+      <p className="sub">Liga navideña · minijuegos cada día · podio el 6 de enero</p>
       <InstallBanner />
       <form onSubmit={submit} className="panel">
         <label>¿Quién eres?</label>
@@ -42,7 +43,7 @@ export default function Login({ onLogin }) {
         <div className="who-grid">
           {players.map(p => (
             <button type="button" key={p.id} className={`who ${name === p.name ? 'sel' : ''}`} onClick={() => setName(p.name)}>
-              <span>{p.emoji}</span>{p.name}
+              <Avatar name={p.name} emoji={p.emoji} size={36} mood={name === p.name ? 'happy' : 'idle'} />{p.name}
             </button>
           ))}
         </div>

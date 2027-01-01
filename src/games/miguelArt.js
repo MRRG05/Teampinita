@@ -2,7 +2,7 @@
 // Coordenadas 100×100 con la cara centrada en (50,50). Devuelve texto SVG para incrustarlo en cualquier dibujo.
 const HAIR = '#1b1614', INK = '#1a1210'
 const hx = (c) => [1, 3, 5].map((i) => parseInt((c.length === 4 ? '#' + [...c.slice(1)].map((q) => q + q).join('') : c).slice(i, i + 2), 16))
-const mix = (a, b, k) => { const A = hx(a), B = hx(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join('') }
+export const mix = (a, b, k) => { const A = hx(a), B = hx(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join('') }
 
 const st = (d, c, w, o = 1) => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="${o}"/>`
 const both = (f) => f(39, -1) + f(61, 1)
@@ -41,22 +41,23 @@ function mouth(m) {
 }
 
 // hat: lleva algo en la cabeza (pelo más bajo para que asome solo el flequillo)
-export function miguelHead(mood = 'idle', { hair = HAIR, glasses = true, hat = false, shades = false } = {}) {
+// Lo demás es para el muñeco personalizado (muneco.js): piel, relleno del pelo si no es liso, sin barba, u otro peinado u ojos ya dibujados
+export function miguelHead(mood = 'idle', { hair = HAIR, glasses = true, hat = false, shades = false, fill = hair, skin = '#f3c8a2', skinD = '#e2a97f', beard = true, corte = null, ojos = null } = {}) {
   const hi = mix(hair, '#ffffff', 0.2), grey = '#c9ccd2'
   const top = 'M19.5 46 Q15.5 34 20 27 Q18 15 31 12 Q42 1.5 58 5 Q75 3 80 17 Q86.5 28 80.5 46 Q79.5 39 75.5 34 Q70.5 32.5 68.5 26.5 Q58 32.5 46 29.5 Q39 28 35.5 24.5 Q32.5 32.5 25 35 Q21 40 19.5 46Z'
   return `<g>
-  <ellipse cx="21" cy="51" rx="4.6" ry="6.4" fill="#e2a97f"/><ellipse cx="79" cy="51" rx="4.6" ry="6.4" fill="#e2a97f"/>
-  <path d="M21.5 42 Q22 20 50 20 Q78 20 78.5 42 V53 Q78 68 64.5 76 Q57 80.5 50 80.5 Q43 80.5 35.5 76 Q22 68 21.5 53Z" fill="#f3c8a2"/>
-  <path d="M21.2 34 H26 Q26.5 44 24.6 55 L21.4 52Z M78.8 34 H74 Q73.5 44 75.4 55 L78.6 52Z" fill="${mix(hair, grey, 0.32)}"/>
-  <path d="M21.4 48 V54 Q22 69 35.2 77 Q43 82 50 82 Q57 82 64.8 77 Q78 69 78.6 54 V48 L76.4 56 Q74 67.6 65.5 68.4 Q61.5 68.2 60.5 64.6 Q56 61.2 50 63 Q44 61.2 39.5 64.6 Q38.5 68.2 34.5 68.4 Q26 67.6 23.6 56Z" fill="${hair}" opacity=".8"/>
-  ${st('M31.5 71.5 q2.5 2.6 5 3.6 M68.5 71.5 q-2.5 2.6 -5 3.6', grey, 1.1, 0.5)}
+  <ellipse cx="21" cy="51" rx="4.6" ry="6.4" fill="${skinD}"/><ellipse cx="79" cy="51" rx="4.6" ry="6.4" fill="${skinD}"/>
+  <path d="M21.5 42 Q22 20 50 20 Q78 20 78.5 42 V53 Q78 68 64.5 76 Q57 80.5 50 80.5 Q43 80.5 35.5 76 Q22 68 21.5 53Z" fill="${skin}"/>
+  ${corte == null ? `<path d="M21.2 34 H26 Q26.5 44 24.6 55 L21.4 52Z M78.8 34 H74 Q73.5 44 75.4 55 L78.6 52Z" fill="${mix(hair, grey, 0.32)}"/>` : ''}
+  ${beard ? `<path d="M21.4 48 V54 Q22 69 35.2 77 Q43 82 50 82 Q57 82 64.8 77 Q78 69 78.6 54 V48 L76.4 56 Q74 67.6 65.5 68.4 Q61.5 68.2 60.5 64.6 Q56 61.2 50 63 Q44 61.2 39.5 64.6 Q38.5 68.2 34.5 68.4 Q26 67.6 23.6 56Z" fill="${fill}" opacity=".8"/>
+  ${st('M31.5 71.5 q2.5 2.6 5 3.6 M68.5 71.5 q-2.5 2.6 -5 3.6', grey, 1.1, 0.5)}` : ''}
   <ellipse cx="31" cy="59" rx="4.6" ry="2.6" fill="#ff8f86" opacity=".42"/><ellipse cx="69" cy="59" rx="4.6" ry="2.6" fill="#ff8f86" opacity=".42"/>
   ${st('M49 52.5 Q48 56.4 50.6 57.4 Q52 57.4 52.4 56.6', '#d2946a', 1.5)}
   ${mouth(mood)}
-  ${shades ? '' : eyes(mood)}
-  <g${hat ? ' transform="translate(0 15) scale(1 .68)"' : ''}><path d="${top}" fill="${hair}"/>
+  ${shades ? '' : ojos ?? eyes(mood)}
+  ${corte ?? `<g${hat ? ' transform="translate(0 15) scale(1 .68)"' : ''}><path d="${top}" fill="${fill}"/>
   ${st('M30 20 Q42 8 60 12 M37 23 Q50 14 66 20 M71 13 Q79 19 78 31', hi, 1.7, 0.75)}
-  ${st('M23 34 Q24 26 28.5 22 M76.8 35 Q77 28 74.6 23 M45 25.5 Q52 21 61 24.5 M53 9.6 Q59 8.8 64 11', grey, 1.5, 0.85)}</g>
+  ${st('M23 34 Q24 26 28.5 22 M76.8 35 Q77 28 74.6 23 M45 25.5 Q52 21 61 24.5 M53 9.6 Q59 8.8 64 11', grey, 1.5, 0.85)}</g>`}
   ${brows(mood, mix(hair, '#000000', 0.1))}
   ${shades ? '<path d="M29 43.5 h19 v7 q-2 7.5 -9.5 7.5 t-9.5 -7.5z M52 43.5 h19 v7 q-2 7.5 -9.5 7.5 t-9.5 -7.5z" fill="#14141a"/><path d="M47 46 h6 M29 46 l-7 -1.5 M71 46 l7 -1.5" stroke="#14141a" stroke-width="2.4"/><path d="M32.5 46.5 l6 0 M55.5 46.5 l6 0" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".55"/>'
     : glasses ? `<g fill="#dff1ff" fill-opacity=".16" stroke="#15151a" stroke-width="1.6"><rect x="30.3" y="42.6" width="17.2" height="14.8" rx="6"/><rect x="52.5" y="42.6" width="17.2" height="14.8" rx="6"/></g>${st('M47.5 48.5 Q50 46.8 52.5 48.5 M30.3 47.5 L23 46.3 M69.7 47.5 L77 46.3', '#15151a', 1.6)}${st('M33.4 47 L36 45 M55.6 47 L58.2 45', '#fff', 1.3, 0.8)}` : ''}

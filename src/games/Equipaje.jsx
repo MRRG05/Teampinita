@@ -5,6 +5,7 @@ import { sfx } from './sfx'
 import { makeGround, makeSprites, personKey } from './equipajeArt'
 import { nubes, avion, maleta } from './portadaArt'
 import { bustSrc } from './paulaArt'
+import { maloOculto } from '../util'
 
 // Equipaje perdido (día de Esther, la azafata). 165 s en 3 fases, con 3 combates contra Embolioman sobre la mecánica de "Atrapa".
 // Se ha abierto la bodega del vuelo TP2412 Madrid → Sevilla y las maletas del Team Piñita caen en paracaídas.
@@ -21,10 +22,13 @@ const PHASES = [
   { at: PH, name: 'Tormenta en Despeñaperros', desc: 'Nubes negras y rayos ⚡' },
   { at: PH * 2, name: 'Navidad en Sevilla', desc: 'Regalos, palomas… ¡y aterrizaje!' },
 ]
+// El malo de la liga es un misterio hasta el último día: antes sale en silueta y sin nombre
+const OCULTO = maloOculto()
+const MALO = OCULTO ? '???' : 'Embolioman'
 const BOSSES = [
-  { hp: 28, bonus: 400, name: 'Embolioman', desc: '¡Viene a robar la Navidad! Tu avión dispara solo' },
-  { hp: 42, bonus: 500, name: 'Embolioman furioso', desc: 'Ahora lanza rayos… ¡esquiva!' },
-  { hp: 60, bonus: 800, name: 'Embolioman FINAL', desc: '¡Derríbalo y rescata a Piñita!' },
+  { hp: 28, bonus: 400, name: MALO, desc: '¡Viene a robar la Navidad! Tu avión dispara solo' },
+  { hp: 42, bonus: 500, name: `${MALO} furioso`, desc: 'Ahora lanza rayos… ¡esquiva!' },
+  { hp: 60, bonus: 800, name: `${MALO} FINAL`, desc: '¡Derríbalo y rescata a Piñita!' },
 ]
 const inBossWindow = (t) => t % PH >= BOSS_AT
 const NAMES = ['Mabel', 'Cristina', 'Pablo', 'Antonio', 'Michel', 'Mario', 'Paula', 'Andrea', 'Alvarito', 'Carmen', 'Camille', 'Miguel', 'Claudia']
@@ -109,6 +113,23 @@ function drawPinita(ctx, x, y, s) {
   ctx.strokeStyle = '#3a2400'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 5, 3, 0.2, Math.PI - 0.2); ctx.stroke()
   ctx.restore()
 }
+// El malo antes de descubrirse: una capa con capucha, a oscuras, y dos ojos rojos (como en los vídeos de la serie)
+function drawSombra(ctx, now, flash, dead) {
+  const w = Math.sin(now / 200) * 5
+  ctx.fillStyle = flash ? '#6b5a92' : '#0b0914'; ctx.strokeStyle = flash ? '#fff' : '#8fa6ff'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'
+  ctx.beginPath(); ctx.moveTo(0, -48)
+  ctx.bezierCurveTo(30, -46, 34, -18, 34, -2); ctx.quadraticCurveTo(44 - w, 20, 50 + w, 38)
+  for (let k = 0; k < 5; k++) ctx.quadraticCurveTo(40 - k * 20 + w * 0.4, 28, 30 - k * 20 + w * (1 - k / 2), 40)
+  ctx.quadraticCurveTo(-44 - w, 20, -34, -2); ctx.bezierCurveTo(-34, -18, -30, -46, 0, -48)
+  ctx.fill(); ctx.stroke()
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(0, -13, 22, 24, 0, 0, 7); ctx.fill()
+  if (dead) { ctx.strokeStyle = '#ff3b30'; ctx.beginPath(); for (const ex of [-9, 9]) { ctx.moveTo(ex - 5, -17); ctx.lineTo(ex + 5, -7); ctx.moveTo(ex + 5, -17); ctx.lineTo(ex - 5, -7) } ctx.stroke(); return }
+  for (const d of [-1, 1]) {
+    ctx.fillStyle = 'rgba(255,40,30,.25)'; ctx.beginPath(); ctx.ellipse(d * 9, -12, 11, 8, 0, 0, 7); ctx.fill()
+    ctx.fillStyle = '#ff2b22'; ctx.beginPath(); ctx.moveTo(d * 2, -9); ctx.quadraticCurveTo(d * 8, -18, d * 17, -17); ctx.quadraticCurveTo(d * 12, -6, d * 2, -9); ctx.fill()
+    ctx.fillStyle = '#ffd9a0'; ctx.beginPath(); ctx.ellipse(d * 9.5, -12, 1.4, 3, 0, 0, 7); ctx.fill()
+  }
+}
 // Embolioman: un émbolo gamberro con antifaz, capa y el gorro de Papá Noel robado. Lleva a Piñita en una jaula.
 function drawBoss(ctx, art, x, y, now, flash, dead, cage) {
   ctx.save(); ctx.translate(x, y)
@@ -122,6 +143,7 @@ function drawBoss(ctx, art, x, y, now, flash, dead, cage) {
     ctx.beginPath(); for (let k = -10; k <= 10; k += 10) { ctx.moveTo(k, 42); ctx.lineTo(k, 86) } ctx.stroke()
     ctx.font = '900 11px system-ui'; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2f2338'; ctx.strokeText('¡SOCORRO!', 0, 98 + Math.sin(now / 150) * 2); ctx.fillStyle = '#fff'; ctx.fillText('¡SOCORRO!', 0, 98 + Math.sin(now / 150) * 2)
   }
+  if (OCULTO) { drawSombra(ctx, now, flash, dead); ctx.restore(); return }
   // capa
   ctx.fillStyle = '#4b1a7a'; ctx.beginPath(); ctx.moveTo(-26, -14); ctx.quadraticCurveTo(-60 + Math.sin(now / 200) * 6, 30, -40, 40); ctx.lineTo(40, 40); ctx.quadraticCurveTo(60 - Math.sin(now / 200) * 6, 30, 26, -14); ctx.fill()
   // cuerpo (gota/émbolo)
@@ -160,7 +182,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
     s.score += bonus
     setTimeout(() => setEnd({
       total: s.score,
-      rows: [['🧳 Maletas recogidas', s.bags], ['🏷️ Con nombre', s.named], [`💗 Maletas de ${hero}`, s.esther], ['🦹 Embolioman derrotado', `${s.bosses}/3`], ['🍍 Piñita rescatada', s.freed ? '¡Sí! 💛' : 'No 😢'], ['⛈️ Golpes', s.hits], [`🛬 Puntualidad`, `+${bonus}`]],
+      rows: [['🧳 Maletas recogidas', s.bags], ['🏷️ Con nombre', s.named], [`💗 Maletas de ${hero}`, s.esther], [`🦹 ${OCULTO ? 'El malo' : MALO} derrotado`, `${s.bosses}/3`], ['🍍 Piñita rescatada', s.freed ? '¡Sí! 💛' : 'No 😢'], ['⛈️ Golpes', s.hits], [`🛬 Puntualidad`, `+${bonus}`]],
     }), 3200)
   })
 
@@ -386,7 +408,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
             parts.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2, at: now, col: '#ffe066' })
             if (B.hp <= 0) {
               B.dead = true; s.bosses++; s.score += cfg.bonus; burst(B.x, B.y, '#ff4d6d', 30); burst(B.x, B.y, '#ffe066', 20); sfx.boom(); setTimeout(() => sfx.level(), 300)
-              pop(B.x, B.y, `+${cfg.bonus} ¡Embolioman KO!`, true, true)
+              pop(B.x, B.y, `+${cfg.bonus} ¡${OCULTO ? 'El malo' : MALO} KO!`, true, true)
               if (ph < 2) pop(B.x, B.y + 40, '«¡Volveré!» 😤', false)
               if (ph === 2) { s.freed = true; s.score += 1000; freed = { x: B.x, y: B.y + 62, at: now }; pop(W / 2, H * 0.45, '+1000 ¡Piñita rescatada! 💛', true, true); setTimeout(() => say('¡Piñita a bordo! Rumbo a casa.', 'happy', 3600), 1200) }
               // botín: lluvia de maletas con nombre
@@ -410,7 +432,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
           const bwid = Math.min(230, W - 110), y = TOP + 6
           ctx.fillStyle = 'rgba(20,8,36,.75)'; rr(ctx, W / 2 - bwid / 2 - 4, y, bwid + 8, 22, 11); ctx.fill()
           const q = Math.max(0, B.hp / cfg.hp); if (q > 0) { ctx.fillStyle = q < 0.3 ? '#ff9d2e' : '#ff3d63'; rr(ctx, W / 2 - bwid / 2, y + 4, Math.max(14, bwid * q), 14, 7); ctx.fill() }
-          ctx.font = '900 11px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText('EMBOLIOMAN', W / 2, y + 11.5)
+          ctx.font = '900 11px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText(MALO.toUpperCase(), W / 2, y + 11.5)
         }
         if (now >= (ph + 1) * PH - 1 || B.y < -160 || B.y > H + 140) { B.gone = true; shots.length = 0; foes.length = 0 }
       }
@@ -476,7 +498,7 @@ export default function Equipaje({ seed, theme, onFinish }) {
         <span>🧳 <b>+50</b></span><span>🏷️ nombre <b>+150</b></span><span>💗 {hero} <b>+300</b></span>
         <span>☕ imán</span><span>💺 escudo</span><span>⛈️ <b>−100</b></span><span>⚡ <b>−150</b></span><span>🐦 <b>−60</b></span><span>⏱️ <b>3 fases · 2:45</b></span>
       </div>
-      <p>🦹 Al final de cada fase llega <b>Embolioman</b> con <b>Piñita</b> 🍍 secuestrada. Tu avión dispara solo: ¡derríbalo!</p>
+      <p>🦹 Al final de cada fase llega <b>{OCULTO ? 'el malo misterioso' : MALO}</b> con <b>Piñita</b> 🍍 secuestrada. Tu avión dispara solo: ¡derríbalo!</p>
     </Ready>
   )
   return (
