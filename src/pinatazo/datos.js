@@ -258,7 +258,10 @@ export const DIFICULTAD = {
   bestia: { n: 'Bestia', t: '30 regalos y piñatas con prisa', vidas: 30, $: 600, precio: 1.06, vida: 1.08, v: 1.05 },
 }
 export const FINAL = 40 // después se puede seguir sin fin
-export const PREMIOS = [[10, 10], [20, 20], [30, 30], [40, 40]] // piñitas del casino al superar cada oleada. Solo para el cartel: lo que cae lo decide el servidor (pz_vale)
+// Piñitas del casino al superar cada oleada, en Normal. luego: lo que dan cada cinco oleadas pasada la última. por: lo que cambia en cada dificultad. tope: por día de juego.
+// Las de verdad las manda el servidor con el ranking (pz_premios, en 260_pinatazo_paga_mas.sql), y para cambiarlas basta con tocarlas allí. Estas son las del ensayo.
+export const PREMIOS = { olas: [[5, 10], [10, 20], [15, 20], [20, 30], [25, 30], [30, 40], [35, 40], [40, 60], [45, 60], [50, 70], [55, 80], [60, 100]], luego: 100, por: { tranqui: 0.5, normal: 1, bestia: 1.5 }, tope: 500 }
+export const premioDe = (P, n, dif) => { const u = P.olas[P.olas.length - 1][0], $ = P.olas.find((q) => q[0] === n)?.[1] ?? (n > u && (n - u) % 5 === 0 ? P.luego : 0); return Math.round($ * (P.por[dif] ?? 1)) }
 
 // ---------- oleadas ----------
 // «qué*cuántas/cada cuánto@cuándo empieza», separados por espacios. ~ delante: de incógnito

@@ -6,7 +6,7 @@ import { musica } from '../games/musica'
 import { useLooks } from '../looks'
 import { num } from '../marcas'
 import { compra } from '../pinatazo/bot'
-import { ACTIVAS, AVISOS, CON_JEFE, COSAS, DIFICULTAD, EQUIPO, EVENTOS, EXCUSA, FINAL, JEFES, JEFES_DESDE, MAPAS, PINATAS, PREMIOS, QUIEN, RACHA, TEMAS, TODOS, ULTIMO, jefesDe, temaDe } from '../pinatazo/datos'
+import { ACTIVAS, AVISOS, CON_JEFE, COSAS, DIFICULTAD, EQUIPO, EVENTOS, EXCUSA, FINAL, JEFES, JEFES_DESDE, MAPAS, PINATAS, PREMIOS, QUIEN, RACHA, TEMAS, TODOS, ULTIMO, jefesDe, premioDe, temaDe } from '../pinatazo/datos'
 import { COSA, MARCO, arbol, cad, caraRoscon, pinata, retrato } from '../pinatazo/arte'
 import { pintaFondo } from '../pinatazo/fondo'
 import { ALZA, FORMAS, icono, mejorDir } from '../pinatazo/formas'
@@ -69,7 +69,7 @@ function Danos({ p, nombres, largo, onElige, onCierra }) {
 }
 
 // ---------- la partida ----------
-function Campo({ inicio, clave, nombres, puesto, onSalir, onRecord, onPerdida, trucos }) {
+function Campo({ inicio, clave, nombres, puesto, premio, ganado, onSalir, onRecord, onPerdida, trucos }) {
   const caja = useRef(null), lienzo = useRef(null), panel = useRef(null), J = useRef(null), pintor = useRef(null)
   const [, pinta] = useState(0), repinta = () => pinta((n) => n + 1)
   const [el, setEl] = useState(null) // compañero elegido
@@ -236,7 +236,7 @@ function Campo({ inicio, clave, nombres, puesto, onSalir, onRecord, onPerdida, t
           {activas.map((c) => <button key={c.k} disabled={c.carg > 0 || !p.viva} onClick={() => activa(c)} style={{ '--c': EQUIPO[c.k].color, '--q': `${c.carg > 0 ? (100 * c.carg) / ACTIVAS[c.s.activa].cada : 0}%` }}><Avatar quieto name={nombres[c.k]} size={36} mood="happy" /><small>{c.carg > 0 ? `${Math.ceil(c.carg)} s` : ACTIVAS[c.s.activa].n}</small></button>)}
         </div>
       )}
-      {!p.viva && !fin && !arma && !pausa && p.equipo.length > 0 && <Viene key={p.ola} n={p.ola + 1} p={p} tapa={!!ficha} onVer={(q) => { son.tap(); setFicha(ficha === q ? null : q) }} />}
+      {!p.viva && !fin && !arma && !pausa && p.equipo.length > 0 && <Viene key={p.ola} n={p.ola + 1} p={p} premio={p.repes ? 0 : premio(p.ola + 1)} tapa={!!ficha} onVer={(q) => { son.tap(); setFicha(ficha === q ? null : q) }} />}
       <button className={`pz-play ${p.viva ? `v${vel}` : 'listo'}`} disabled={!!fin} onClick={juega} aria-label={p.viva ? `Velocidad ${vel}` : 'Empezar la oleada'}>{p.viva ? <b>×{vel}</b> : <b>▶</b>}{!p.viva && <small>{p.ola ? `Oleada ${p.ola + 1}` : '¡Ya!'}</small>}</button>
 
       <div className="pz-panel" ref={panel} onDragStart={(e) => e.preventDefault()}>
@@ -292,6 +292,7 @@ function Campo({ inicio, clave, nombres, puesto, onSalir, onRecord, onPerdida, t
           <h3>{fin === 'ganada' ? (p.ola >= ULTIMO ? '¡Salvada otra vez!' : '¡Navidad salvada!') : 'Se han llevado los regalos'}</h3>
           <p>{fin === 'ganada' ? `Habéis roto ${num(p.rotas)} piñatas y ${p.vidas === 1 ? 'queda un regalo' : `quedan ${p.vidas} regalos`} bajo el árbol. ${p.ola >= ULTIMO ? '??? ha salido corriendo y se ha dejado hasta el saco. Si seguís, los jefes vuelven de dos en dos.' : p.jefes ? '??? se vuelve con las manos vacías, pero ya prepara otra: más allá hay cuatro jefes nuevos, y el primero llega en la 45.' : '??? se vuelve con las manos vacías.'}` : p.ola > 1 ? `Has superado ${p.ola - 1} ${p.ola > 2 ? 'oleadas' : 'oleada'} y has roto ${num(p.rotas)} piñatas.` : 'Ha sido en la primera oleada. Prueba a poner a alguien más, pegado al camino.'}</p>
           {!p.repes && puesto && <p className="pz-puesto">{puesto}</p>}
+          {ganado(p.g) > 0 && <p className="pz-puesto pz-ganado">Esta partida te ha dado <Pinitas n={ganado(p.g)} /></p>}
           {mejores.length > 0 && <ol className="pz-podio">{mejores.map((c, i) => <li key={c.k}><em>{['🥇', '🥈', '🥉'][i]}</em><Avatar quieto name={nombres[c.k]} size={40} mood="happy" /><b>{EQUIPO[c.k].name}</b><small>{num(Math.round(c.rotas))} capas</small></li>)}</ol>}
           {p.equipo.length > 1 && (todos ? <Danos p={p} nombres={nombres} largo /> : <button className="pz-op" style={{ margin: '-4px 0 12px' }} onClick={() => { son.tap(); setTodos(true) }}>Ver el daño de cada uno</button>)}
           {fin === 'ganada' ? <button className="pz-go" onClick={() => { son.tap(); setFin(null) }}>{p.jefes && p.ola < ULTIMO ? 'Seguir, que quedan jefes' : 'Seguir, sin fin'}</button> : <button className="pz-go" onClick={() => { son.tap(); repite() }}>Repetir esta oleada</button>}
@@ -303,15 +304,15 @@ function Campo({ inicio, clave, nombres, puesto, onSalir, onRecord, onPerdida, t
   )
 }
 
-// Lo que trae la oleada que viene, para poder prepararse, y si hay algún evento
-function Viene({ n, p, tapa, onVer }) {
+// Lo que trae la oleada que viene, para poder prepararse, si hay algún evento y las piñitas que da superarla
+function Viene({ n, p, premio, tapa, onVer }) {
   const [abre, setAbre] = useState(true), eq = p.equipo, falta = p.falta(n), k = p.evento(n), E = k === 'guardia' && !falta ? null : EVENTOS[k]
   useEffect(() => { const t = setTimeout(() => setAbre(false), 9000); return () => clearTimeout(t) }, [])
   const g = [...new Map(p.oleada(n).map((q) => [q.k + !!q.inc + !!q.jefe, q])).values()], hay = (f) => g.some((q) => f(fichaDe(q), q)), jefe = g[0].jefe, va = eq.filter((c) => c !== falta)
   const ojo = hay((K) => K.duro) && !va.some((c) => c.s.fuerte || c.s.dotDuro) ? 'Nadie puede con el turrón 🔨' : hay((K) => K.espejo) && !va.some((c) => AREA.includes(c.s.tipo)) ? 'Nadie puede con la bola de espejos' : hay((K, q) => q.inc) && !va.some((c) => c.s.ve) ? 'Nadie ve a las de incógnito 🕶️' : ''
   return <div className="pz-viene">
     {E && !tapa && <button className={`pz-suceso ${E.bueno ? 'bien' : ''}`} aria-expanded={abre} onClick={() => setAbre(!abre)}><i>{E.ic}</i><span><b>{E.n}</b>{abre && (falta ? `${EQUIPO[falta.k].name} ${EXCUSA[falta.k]}. Esta oleada no juega.` : E.t)}</span></button>}
-    <small>{ojo ? <b>{ojo}</b> : jefe ? <b className="jefe">{g[1]?.jefe ? 'Vienen dos jefes' : 'Viene un jefe'}</b> : p.jefes && jefesDe(n + 1).length ? 'Ahora vienen… y luego, jefe' : 'Ahora vienen'}</small><span className="fila">{g.slice(0, 4).map((q) => <button key={q.k + !!q.inc + !!q.jefe} className={q.jefe ? 'jefe' : ''} onClick={() => onVer(q.jefe ? `!${q.k}` : q.k)} aria-label={fichaDe(q).n}>{q.jefe ? <Jefe j={q.k} lado={44} /> : <Pin k={q.k} lado={q.k === 'globo' ? 42 : 34} inc={q.inc} />}</button>)}</span></div>
+    <small>{ojo ? <b>{ojo}</b> : jefe ? <b className="jefe">{g[1]?.jefe ? 'Vienen dos jefes' : 'Viene un jefe'}</b> : p.jefes && jefesDe(n + 1).length ? 'Ahora vienen… y luego, jefe' : 'Ahora vienen'}{premio > 0 && <Pinitas n={premio} />}</small><span className="fila">{g.slice(0, 4).map((q) => <button key={q.k + !!q.inc + !!q.jefe} className={q.jefe ? 'jefe' : ''} onClick={() => onVer(q.jefe ? `!${q.k}` : q.k)} aria-label={fichaDe(q).n}>{q.jefe ? <Jefe j={q.k} lado={44} /> : <Pin k={q.k} lado={q.k === 'globo' ? 42 : 34} inc={q.inc} />}</button>)}</span></div>
 }
 
 // Los jefes, en orden. Los que no han caído todavía salen en sombra. mejor: la oleada más alta que ha superado, porque el ??? de la 40 ya estaba antes que los demás
@@ -338,9 +339,9 @@ function tablaDe(rank, mapa, dif, me, mia = 0) {
 const olas = (n) => `${n} ${n === 1 ? 'oleada' : 'oleadas'}`
 
 // Piñatazo: defensa de torres con los catorce del grupo. La partida se guarda en el móvil entre oleadas: se puede cerrar y seguir otro día.
-// Al servidor (A) solo va lo justo: al superar una oleada con premio, al perder y al salir. inicial: lo que dice get_pinatazo, { hoy, tope, rank }
+// Al servidor (A) solo va lo justo: al superar una oleada con premio (cada cinco), al perder y al salir. inicial: lo que dice get_pinatazo, { hoy, tope, premios, rank }
 export default function Pinatazo({ me, A, inicial, onClose, reloadCasino, trucos = false }) {
-  const clave = `tp_pz_partida_${me.id}`, claveR = `tp_pz_record2_${me.id}`, claveE = `tp_pz_envio_${me.id}`, looks = useLooks()
+  const clave = `tp_pz_partida_${me.id}`, claveR = `tp_pz_record2_${me.id}`, claveE = `tp_pz_envio_${me.id}`, claveG = `tp_pz_ganado_${me.id}`, looks = useLooks()
   const nombres = useMemo(() => Object.fromEntries(QUIEN.map((k) => [k, Object.keys(looks).find((n) => faceKey(n) === k) || EQUIPO[k].name])), [looks])
   const [juego, setJuego] = useState(null), [gente, setGente] = useState(false), [rec, setRec] = useState(() => lee(claveR) || {}), [d, setD] = useState(inicial), [gana, setGana] = useState(null)
   const g = !juego && lee(clave), guardada = g?.v === 1 && MAPAS[g.mapa] && DIFICULTAD[g.dif] && g.equipo?.length ? g : null
@@ -358,13 +359,14 @@ export default function Pinatazo({ me, A, inicial, onClose, reloadCasino, trucos
       try { r = await A.pinatazoGuarda(+n, ...x) } catch (e) { if (e.code !== 'P0001') break } // el servidor no la quiere: no se insiste
       const ya = lee(claveE) || {}; if (ya[n]?.[2] === x[2]) { delete ya[n]; escribe(claveE, ya) }
       if (!r) continue
+      if (r.gana) { const q = lee(claveG); escribe(claveG, [+n, r.gana + (q?.[0] === +n ? q[1] : 0)]) } // lo que lleva dado esa partida, para contarlo al final
       if (montado.current) { setD(r); if (r.gana) { son.moneda(); setGana({ n: r.gana, k: Date.now() }) } }
       if (r.gana) reloadCasino?.()
     }
   }
   const record = (p, n) => {
     const k = `${p.mapa}-${p.dif}`; setRec((r) => { if ((r[k] || 0) >= n) return r; const q = { ...r, [k]: n }; escribe(claveR, q); return q })
-    escribe(claveE, { ...lee(claveE), [p.g]: [p.mapa, p.dif, n, Math.max(1, Math.round(p.vidas))] }); if (n % 10 === 0) enviar()
+    escribe(claveE, { ...lee(claveE), [p.g]: [p.mapa, p.dif, n, Math.max(1, Math.round(p.vidas))] }); if (n % 5 === 0) enviar()
   }
   useEffect(() => {
     montado.current = true; enviar()
@@ -378,7 +380,8 @@ export default function Pinatazo({ me, A, inicial, onClose, reloadCasino, trucos
   const donde = juego?.guardada || juego || { mapa, dif }, tabla = tablaDe(d.rank, donde.mapa, donde.dif, me, rec[`${donde.mapa}-${donde.dif}`]), sitio = `${MAPAS[donde.mapa].n} (${DIFICULTAD[donde.dif].n})`
   const yo = tabla.find((r) => r.id === me.id), antes = yo && tabla.filter((r) => r.rank < yo.rank).pop(), falta = antes && antes.ola - yo.ola, el = antes?.name.split(' ')[0]
   const puesto = yo && (antes ? `Vas ${yo.rank}.º en ${sitio}. ${falta ? `${el} te saca ${olas(falta)}.` : `${el} llegó igual de lejos, pero con más regalos.`}` : tabla[1]?.rank === 1 ? `👑 Compartes el primer puesto en ${sitio}.` : `👑 Vas en cabeza en ${sitio}.`)
-  if (juego) return <><Campo inicio={juego} clave={clave} nombres={nombres} puesto={puesto} trucos={trucos} onRecord={record} onPerdida={enviar} onSalir={() => { enviar(); setDif(donde.dif); setMapa(donde.mapa); setJuego(null) }} /><SinAtras />{gana && <div className="pz-gana" key={gana.k} role="status"><Pinitas n={gana.n} /></div>}</>
+  const premios = d.premios || PREMIOS, premio = (n) => Math.max(0, Math.min(premioDe(premios, n, donde.dif), (d.tope || 0) - d.hoy)), ganado = (g) => { const q = lee(claveG); return q?.[0] === g ? q[1] : 0 }
+  if (juego) return <><Campo inicio={juego} clave={clave} nombres={nombres} puesto={puesto} premio={premio} ganado={ganado} trucos={trucos} onRecord={record} onPerdida={enviar} onSalir={() => { enviar(); setDif(donde.dif); setMapa(donde.mapa); setJuego(null) }} /><SinAtras />{gana && <div className="pz-gana" key={gana.k} role="status"><Pinitas n={gana.n} /></div>}</>
   return (
     <><div className="pz-casa">
       <div className="pz-papel" aria-hidden="true"><i /><i /></div>
@@ -394,7 +397,8 @@ export default function Pinatazo({ me, A, inicial, onClose, reloadCasino, trucos
         <button className="pz-op" onClick={() => { son.tap(); setGente(!gente) }}>{gente ? 'Cerrar' : 'Quién hace qué'}</button>
         {gente && <ul className="pz-gente">{QUIEN.map((k) => <li key={k}><span className="pz-quien"><Avatar quieto name={nombres[k]} size={46} mood="happy" /><Forma k={EQUIPO[k].s.forma} lado={24} /></span><div><b>{EQUIPO[k].name} <small>{EQUIPO[k].pie}</small></b>{EQUIPO[k].que}<small><i>{FORMAS[EQUIPO[k].s.forma].n}</i> A tope: {EQUIPO[k].a[2].n} o {EQUIPO[k].b[2].n}</small></div></li>)}<li className="n">Michel y Camille, Mario y Paula, y Alvarito y Carmen atacan más rápido si están cerca. Con Miguel y Claudia en el mapa hay racha: hasta {RACHA.tope} caramelos más por oleada mientras no se escape nada. Y con los 14, el ataque Team Piñita.</li><li className="n">A cada uno lo puedes cambiar de sitio una vez, pagando unos caramelos. Y en algunas oleadas pasa algo: un apagón, una estampida, rebajas… Se avisa antes de empezar.</li>{(trucos || Date.now() >= JEFES_DESDE) && <li className="n">Cada cinco oleadas, desde la 10, viene un jefe, y cada uno hace de las suyas. Su vida sale arriba. Si llega al árbol roba mucho de golpe. Si lo tumbáis suelta caramelos y hasta cinco regalos de los perdidos.</li>}<li className="n">🕶️ significa que ve a las piñatas disfrazadas con gafas y bigote, y 🔨 que puede con el turrón del duro.</li></ul>}
         {(trucos || Date.now() >= JEFES_DESDE) && <Jefes mejor={Math.max(0, ...Object.values(rec), ...d.rank.map((r) => (r.id === me.id ? r.ola : 0)))} />}
-        {d.tope > 0 && <div className="pz-premios"><ul>{PREMIOS.map(([n, $]) => <li key={n}><small>Oleada {n}</small><Pinitas n={$} /></li>)}</ul><p>{d.hoy >= d.tope ? `Hoy ya tienes las ${d.tope} piñitas de Piñatazo.` : `Piñitas para el casino al superar esas oleadas, en cada partida. Hoy llevas ${d.hoy} de ${d.tope}.`}</p></div>}
+        {d.tope > 0 && <div className="pz-premios"><h4>Piñitas en {DIFICULTAD[dif].n}</h4><ul>{premios.olas.map(([n]) => <li key={n}><small>Oleada {n}</small><Pinitas n={premioDe(premios, n, dif)} /></li>)}</ul>
+          <p>Caen al superar esas oleadas, en cada partida. En Bestia dan más y en Tranqui, menos.</p><u><i style={{ width: `${Math.min(100, (100 * d.hoy) / d.tope)}%` }} /></u><p><b>{d.hoy >= d.tope ? `Hoy ya tienes las ${d.tope}.` : `Hoy llevas ${d.hoy} de ${d.tope}.`}</b> A las 22:00 se empieza de cero.</p></div>}
         <div className="pz-rank"><h4>Ranking de {sitio}</h4>{tabla.length > 0
           ? <><p>La mejor partida de cada uno, por oleadas superadas. No da puntos para la liga.</p><ol>{tabla.map((r) => <li key={r.id} className={r.id === me.id ? 'yo' : ''}><em>{r.rank < 4 ? MEDALS[r.rank - 1] : r.rank}</em><Avatar quieto name={r.name} emoji={r.emoji} size={34} /><span>{r.name}{r.regalos > 0 && <small>{r.regalos === 1 ? '1 regalo a salvo' : `${r.regalos} regalos a salvo`}</small>}</span><b>{olas(r.ola)}</b></li>)}</ol></>
           : <p>Aquí todavía no ha jugado nadie. ¡Estrénalo!</p>}</div>
