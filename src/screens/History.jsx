@@ -5,12 +5,12 @@ import { Avatar } from '../caras'
 import Marcas from './Marcas'
 
 export default function History({ A, me, onPlay }) {
-  const [b, setB] = useState(null)
+  const [b, setB] = useState(() => A.visto('get_board'))
   const [open, setOpen] = useState(0)
   const [err, setErr] = useState('')
-  const [marcas, setMarcas] = useState(null) // ranking por juego; si el servidor no lo da, se queda el histórico de siempre
+  const [marcas, setMarcas] = useState(() => A.visto('get_marcas')) // ranking por juego; si el servidor no lo da, se queda el histórico de siempre
   const [view, setView] = useState('dias')
-  useEffect(() => { A.board().then(setB).catch(e => setErr(e.message)); A.marcas().then(setMarcas).catch(() => {}) }, [])
+  useEffect(() => { A.board(60000).then(setB).catch(e => setErr(e.message)); A.marcas().then(setMarcas).catch(() => {}) }, [])
   if (err) return <div className="panel err">{err}</div>
   if (!b) return <div className="loading">Cargando…</div>
   if (!b.days.length) return <div className="panel center"><div className="emoji-xl">📜</div><h2>Histórico</h2><p>Aquí aparecerá cada jornada cuando se revele en la gala.</p></div>

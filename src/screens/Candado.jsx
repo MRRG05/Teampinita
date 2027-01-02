@@ -3,6 +3,7 @@ import { Titulo } from '../games/portada'
 import { fmtLeft } from '../util'
 import { fanfarria } from '../fanfarria'
 import { faceSrc } from '../caras'
+import { quieta } from '../tiendaBase'
 import { notify } from '../ui'
 import { art, bgOf, DayCoverFull, tintOf } from './Portada'
 
@@ -18,8 +19,13 @@ const PISTAS = {
   leo: 'Es muy pequeño, pero ya manda más que un capitán.',
   jefe: 'Este examen no se aprueba copiando.',
   portero: 'Alguien nos ha echado a todos. Sin querer. Dice.',
+  mario: 'Un cuaderno, un pub y una corneta a las siete de la mañana.',
   embolio: 'Alguien quiere quedarse con los regalos del podio…',
+  racha: 'Todos los días. Sin fallar ni uno.',
+  mabel: 'Shhh… que hay alguien durmiendo y son las tantas.',
   arbol: 'Hace falta mucho arte para que esto no se caiga.', uvas: 'Doce oportunidades. Una detrás de otra.',
+  jamon: 'Tiene pata negra, no muerde y va a durar muy poco.',
+  laberinto: 'Dos ciudades, muchas esquinas y una discusión que no se acaba nunca.',
   dosis: 'Ni mucho ni poco: lo justo.', paula: 'Silence, please!',
 }
 export const pista = (k) => PISTAS[k] || 'Ni los elfos saben lo que hay detrás.'
@@ -115,7 +121,7 @@ export function Apuesta({ A, next, people, goWall }) {
       <div className="bet-grid">
         {people.map(({ name, emoji }) => (
           <button key={name} className={pick === name ? 'sel' : ''} aria-pressed={pick === name} onClick={() => setPick(name)}>
-            {faceSrc(name) ? <img src={faceSrc(name, pick === name ? 'happy' : 'idle')} alt="" draggable={false} /> : <span>{emoji}</span>}{name.split(' ')[0]}
+            {faceSrc(name) ? <img src={quieta(faceSrc(name, pick === name ? 'happy' : 'idle'))} alt="" draggable={false} /> : <span>{emoji}</span>}{name.split(' ')[0]}
           </button>
         ))}
       </div>

@@ -3,7 +3,14 @@ import { gameFor } from '../games'
 import { fmtShort } from '../util'
 import { SinAtras, useWakeLock } from '../ui'
 import { Pin } from './CasinoHoy'
+import Cine from './Cine'
 import { num, puesto } from '../marcas'
+import EntradaImpostor from './EntradaImpostor'
+import EntradaLobo from './EntradaLobo'
+import EntradaDosmil from './EntradaDosmil'
+import EntradaPinatazo from './EntradaPinatazo'
+import EntradaSudoku from './EntradaSudoku'
+import EntradaComodin from './EntradaComodin'
 
 // Salón de juegos: cada juego se desbloquea cuando se revelan los resultados de su día
 // (ya nadie puede cambiar esa puntuación). Se juega libre: no cuenta para la liga, pero sí para el ranking de cada juego (Histórico › Por juego),
@@ -28,18 +35,18 @@ const NADA = {
   red: 'No había conexión, así que esta no ha contado para el ranking del juego ni ha dado piñitas.',
 }
 
-export default function Arcade({ A, me, reloadCasino, ir, onIr }) {
-  const [b, setB] = useState(null)
+export default function Arcade({ A, me, reloadCasino, ir, onIr, goComodin }) {
+  const [b, setB] = useState(() => A.visto('get_board'))
   const [err, setErr] = useState('')
   const [playing, setPlaying] = useState(null) // { G, theme, key, seed }
   const [result, setResult] = useState(null)
-  const [salon, setSalon] = useState(null) // lo que llevo ganado hoy; null si el casino está apagado
-  const [marcas, setMarcas] = useState(null) // ranking de cada juego
+  const [salon, setSalon] = useState(() => { const s = A.visto('get_salon'); return s?.on ? s : null }) // lo que llevo ganado hoy; null si el casino está apagado
+  const [marcas, setMarcas] = useState(() => A.visto('get_marcas')) // ranking de cada juego
   const play = useRef(null) // promesa con el número de partida en el servidor
   useWakeLock(!!playing)
   const loadSalon = () => A.salon().then(s => setSalon(s?.on ? s : null)).catch(() => {})
   const loadMarcas = () => A.marcas().then(m => { setMarcas(m); return m }).catch(() => null)
-  useEffect(() => { A.board().then(setB).catch(e => setErr(e.message)); loadSalon(); loadMarcas() }, [])
+  useEffect(() => { A.board(60000).then(setB).catch(e => setErr(e.message)); loadSalon(); loadMarcas() }, [])
   // Desde el Histórico se entra directo al juego elegido
   useEffect(() => {
     if (!ir || !b) return
@@ -115,6 +122,12 @@ export default function Arcade({ A, me, reloadCasino, ir, onIr }) {
 
   return (
     <div>
+      <EntradaPinatazo A={A} me={me} abierto={!!ir?.pinatazo} reloadCasino={reloadCasino} />
+      <EntradaLobo A={A} me={me} abierto={!!ir?.lobo} />
+      <EntradaImpostor A={A} me={me} abierto={!!ir?.impostor} />
+      {goComodin && <EntradaComodin A={A} onOpen={goComodin} />}
+      <EntradaDosmil A={A} me={me} abierto={!!ir?.dosmil} reloadCasino={reloadCasino} />
+      <EntradaSudoku A={A} me={me} abierto={!!ir?.sudoku} reloadCasino={reloadCasino} />
       <div className="panel center">
         <h2>🕹️ Salón de juegos</h2>
         <p className="hint">Cuando se revelan los resultados de un día, sus juegos se desbloquean aquí para jugar las veces que quieras. No dan puntos para la liga, pero sí cuentan para el ranking de cada juego (📜 Histórico › Por juego){salon ? ' y para ganar piñitas' : ''}.</p>
@@ -143,6 +156,7 @@ export default function Arcade({ A, me, reloadCasino, ir, onIr }) {
           <p>Aún no hay juegos desbloqueados. Se abren en la gala, cuando salen los resultados de cada jornada de la liga.</p>
         </div>
       )}
+      <Cine />
       <div className="arc-grid">
         {list.map(it => {
           const best = mejor(it), pos = puesto(marcas, it.day, it.slot, me.id)

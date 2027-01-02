@@ -4,7 +4,7 @@ import { fanfarria } from '../fanfarria'
 import { epica } from '../games/epica'
 import { MuteBtn } from '../games/portada'
 import { sfx } from '../games/sfx'
-import { FUERA, RUEDA, colorDe, corto, marcar, nivelBote, quien } from '../casino'
+import { FUERA, RUEDA, colorDe, corto, nivelBote, quien } from '../casino'
 import { notify, useOcupado, useWakeLock } from '../ui'
 import Bote, { Reventon } from './Bote'
 import { Pin } from './CasinoHoy'
@@ -83,7 +83,7 @@ export default function Ruleta({ A, me, d, reload, setHold }) {
   }
   function acaba(r, now) {
     setRolling(false); setRes({ ...r, bets: now }); setLast(now); setHold(null)
-    if (r.bote) { marcar(me.id, 'bote', -1); return setBote(r.bote) }
+    if (r.bote) return setBote(r.bote)
     if (r.pays > r.stake) fanfarria.tachan(r.pays >= r.stake * 5); else sfx.bad()
   }
   const cell = (k, label, cls) => (
@@ -98,12 +98,12 @@ export default function Ruleta({ A, me, d, reload, setHold }) {
   const b = rolling ? boteAntes.current : d.bote
   if (!rolling) boteAntes.current = d.bote
   if (!rolling) antes.current = d.ruleta.ultimas[0]?.id ?? 0
-  const caliente = !!b, nivel = b ? nivelBote(b.hay) : 0, Mesa = caliente ? RuedaFuego : Rueda
+  const caliente = !!b, nivel = b ? nivelBote(b.hay, b.minimo) : 0, Mesa = caliente ? RuedaFuego : Rueda
   useEffect(() => { if (caliente) epica.play(nivel); else epica.stop() }, [caliente])
   useEffect(() => epica.nivel(nivel, rolling || bote > 0), [nivel, rolling, bote > 0])
   return (
     <>
-      {b && <Bote b={b} me={me} d={d} />}
+      {b && <Bote b={b} />}
       {nivel > 0 && <div className={`bo-calor n${nivel}`} aria-hidden="true" />}
       <div className={`cs-felt rl ${caliente ? `ardiente n${nivel}` : ''}`}>
         {caliente && <><div className="rl-hoguera">{!show && <Fuego nivel={nivel} aro={aro} />}</div><MuteBtn className="rl-son" /></>}
@@ -120,8 +120,8 @@ export default function Ruleta({ A, me, d, reload, setHold }) {
       {ultimas.length > 0 && <div className="panel"><h3>Lo que ha ido saliendo</h3><div className="rl-hist">{ultimas.map((x) => <span key={x.id}><i className={`rl-n ${colorDe(x.n)}`}>{x.n || '🍍'}</i><small>{corto(quien(d, x.who).name)}</small><em className={x.amount > 0 ? 'up' : 'dn'}>{x.amount > 0 ? '+' : ''}{x.amount}</em></span>)}</div></div>}
       {b && <div className="panel rules">
         <h3>El bote de la Ruleta calentita</h3>
-        <p>1 de cada {b.parte} piñitas que se pierden en la ruleta y en la tragaperras va al bote, hasta 100 al día por persona.{b.diario > 0 && ` La casa pone otras ${b.diario} cada día, a las 22:00.`}{b.regalo > 0 && ` Y el primer bote lleva ${b.regalo} de regalo por Navidad.`}</p>
-        <p>Cuando llega a {b.minimo}, puede saltar en cualquier tirada de {b.apuesta} o más, salga el número que salga. Quien lo saca se lo lleva entero y el bote vuelve a cero.</p>
+        <p>1 de cada {b.parte} piñitas que se pierden en la ruleta, en la tragaperras y al blackjack va al bote, hasta 100 al día por persona.{b.diario > 0 && ` La casa pone otras ${b.diario} cada día, a las 22:00.`}{b.regalo > 0 && ` Y el primer bote lleva ${b.regalo} de regalo por Navidad.`}</p>
+        <p>Cuando llega a {b.minimo.toLocaleString('es-ES')}, puede saltar en cualquier tirada de {b.apuesta} o más, salga el número que salga. Quien lo saca se lo lleva entero y el bote vuelve a cero.</p>
         <p>Cuanto más apuestas, más opciones: con 100 tienes cinco veces las de 20. Y cuanto más lleno está, más fácil es que salte.{b.uno && ` Ahora, apostando 20, salta 1 de cada ${b.uno} veces.`}</p>
         <p>Cada día optas con tus 20 primeras tiradas de {b.apuesta} o más. Lo que paga la ruleta es lo de siempre.</p>
       </div>}

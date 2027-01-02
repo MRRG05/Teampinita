@@ -1,3 +1,6 @@
+import { useEffect, useSyncExternalStore } from 'react'
+import { cartaGran, dibujaCarta, dibujaDorso, dorsoGran, paloSuelto } from './cartas'
+
 // Póker: valor de las manos (la misma cuenta que pk_rank en la base de datos) y dibujo de las cartas.
 // Carta = palo * 13 + número (0 = dos … 12 = as). Palos: picas, corazones, tréboles, diamantes.
 const seguida = (r) => { for (let h = 12; h >= 3; h--) if ([0, 1, 2, 3, 4].every((i) => r.includes(h - i < 0 ? 12 : h - i))) return h; return -1 }
@@ -40,18 +43,24 @@ export const MANOS = [
 
 // Los dibujos van como imagen para que el modo oscuro forzado de algunos móviles no los cambie de color
 const uri = (s) => `data:image/svg+xml,${encodeURIComponent(s)}`
-const PALO = [
-  '<path d="M50 6C62 26 88 40 88 62c0 14-10 22-21 22-6 0-10-2-13-6 1 8 4 13 9 16H37c5-3 8-8 9-16-3 4-7 6-13 6-11 0-21-8-21-22C12 40 38 26 50 6Z"/>',
-  '<path d="M50 92C40 76 8 58 8 32 8 18 18 9 30 9c9 0 16 5 20 13C54 14 61 9 70 9c12 0 22 9 22 23 0 26-32 44-42 60Z"/>',
-  '<path d="M50 6c12 0 20 9 20 20 0 5-2 10-5 13 2-1 5-1 7-1 11 0 20 8 20 20s-9 20-20 20c-8 0-14-4-18-10 1 12 4 20 11 26H35c7-6 10-14 11-26-4 6-10 10-18 10C17 78 8 70 8 58s9-20 20-20c2 0 5 0 7 1-3-3-5-8-5-13C30 15 38 6 50 6Z"/>',
-  '<path d="M50 4 86 50 50 96 14 50Z"/>',
-]
-const TINTA = ['#1d1a26', '#cf1f38', '#1d1a26', '#cf1f38'], CIFRA = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A']
 const memo = {}
-export const cartaSrc = (c) => (memo[c] ||= uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><rect x="1.5" y="1.5" width="97" height="137" rx="13" fill="#fffdf7" stroke="#cdbfa8" stroke-width="2"/><text x="${c % 13 === 8 ? 31 : 27}" y="49" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="${c % 13 === 8 ? 45 : 50}" letter-spacing="${c % 13 === 8 ? -5 : 0}" fill="${TINTA[(c / 13) | 0]}">${CIFRA[c % 13]}</text><g fill="${TINTA[(c / 13) | 0]}"><g transform="translate(66 14) scale(.24)">${PALO[(c / 13) | 0]}</g><g transform="translate(20 61) scale(.66)">${PALO[(c / 13) | 0]}</g></g></svg>`))
-export const DORSO = uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><defs><pattern id="p" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#b3172e"/><rect width="7" height="14" fill="#c62840"/></pattern></defs><rect x="1.5" y="1.5" width="97" height="137" rx="13" fill="#fffdf7" stroke="#cdbfa8" stroke-width="2"/><rect x="9" y="9" width="82" height="122" rx="8" fill="url(#p)"/><circle cx="50" cy="70" r="27" fill="#ffd45a" stroke="#a96c00" stroke-width="3"/><path d="M50 60c-3-7-10-9-14-8 5 1 8 4 9 8-4-3-9-2-11 1 5-1 10 1 12 4h8c2-3 7-5 12-4-2-3-7-4-11-1 1-4 4-7 9-8-4-1-11 1-14 8Z" fill="#1f8a45"/><ellipse cx="50" cy="77" rx="10.5" ry="13" fill="#f08a1c" stroke="#a85a00" stroke-width="2"/><path d="m42 71 14 13M58 71 44 84" stroke="#a85a00" stroke-width="1.8"/></svg>`)
+export const paloSrc = (p) => (memo[`p${p}`] ||= uri(paloSuelto(p)))
+// Las barajas: 'royal', 'dorada' y 'gran' (la de la Gran Mesa) son de la casa; las de la tienda se descargan aparte y, hasta que llegan, se juega con la de la mesa
+const casa = { royal: [(c) => dibujaCarta(c), () => dibujaDorso()], dorada: [(c) => dibujaCarta(c, true), () => dibujaDorso(true)], gran: [cartaGran, dorsoGran] }
+const oyen = new Set()
+let tienda, pide
+export const cargaBarajas = () => (pide ||= import('./barajas').then((m) => { tienda = m.BARAJAS; oyen.forEach((f) => f()) }, () => { pide = null }))
+const oye = (f) => { oyen.add(f); return () => oyen.delete(f) }
+// Qué baraja se ve: la suya si tiene una puesta y ya ha llegado; si no, la de la mesa
+export function useBaraja(suya, mesa = 'royal') {
+  const hay = useSyncExternalStore(oye, () => tienda)
+  useEffect(() => { if (suya) cargaBarajas() }, [suya])
+  return hay?.[suya] ? suya : mesa
+}
+const baraja = (b) => casa[b] || tienda[b]
+export const cartaSrc = (c, b = 'royal') => (memo[`${b}${c}${baraja(b)[2]?.(c) || ''}`] ||= uri(baraja(b)[0](c)))
+export const dorsoSrc = (b = 'royal') => (memo[`${b}d`] ||= uri(baraja(b)[1]()))
 
-export const GESTOS = ['😎', '🤣', '😱', '😭', '🤥', '🍍', '¡Farol!', '¡Vamos!', 'Me lo huelo', 'Qué lento…', 'Suerte tienes', 'Buena mano']
 export const HECHO = { sb: 'Ciega', bb: 'Ciega', fold: 'No va', check: 'Pasa', call: 'Iguala', bet: 'Apuesta', raise: 'Sube', allin: '¡Todo!' }
 
 // Las cinco cartas que forman la mejor mano, para resaltarlas
@@ -60,3 +69,45 @@ export function cinco(cards) {
   for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) { const x = cards.filter((_, k) => k !== i && k !== j); if (x.length === 5 && rango(x) === r) return x }
   return cards
 }
+
+// Cuánto le toca ganar a cada uno (en %) con las cartas ya boca arriba y sin nadie que pueda apostar. Con pocas cartas por salir
+// se cuentan todas las posibilidades; si son muchas, unas cuantas al azar. Los empates se reparten.
+export function probabilidades(manos, mesa) {
+  const vistas = new Set([...manos.flat(), ...mesa]), libres = Array.from({ length: 52 }, (_, i) => i).filter((c) => !vistas.has(c)), falta = 5 - mesa.length, g = manos.map(() => 0)
+  const cuenta = (b) => { const r = manos.map((m) => rango([...m, ...b])), top = Math.max(...r), n = r.filter((x) => x === top).length; r.forEach((x, i) => { if (x === top) g[i] += 1 / n }) }
+  let total = 0
+  if (!falta) { cuenta(mesa); total = 1 } else if (falta === 1) libres.forEach((c) => { cuenta([...mesa, c]); total++ })
+  else for (const k = Math.max(150, Math.round(2400 / manos.length)); total < k; total++) {
+    for (let i = 0; i < falta; i++) { const j = i + Math.floor(Math.random() * (libres.length - i));[libres[i], libres[j]] = [libres[j], libres[i]] }
+    cuenta([...mesa, ...libres.slice(0, falta)])
+  }
+  return g.map((x) => Math.round((100 * x) / total))
+}
+
+// Un farol: con las cartas que enseña no llevaba ni una pareja
+export const esFarol = (cards, board) => board.length >= 3 && rango([...cards, ...board]) < 1e6
+
+// Lo que se le puede tirar a alguien de la mesa: lo que vuela y la mancha que deja
+const emo = (e) => uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y="80" text-anchor="middle" font-size="82">${e}</text></svg>`)
+const BOLA = uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#f4faff" stroke="#9fc3dd" stroke-width="4"/><path d="M24 62c12 16 38 18 52 2-4 16-14 23-26 23S28 78 24 62Z" fill="#c9e1f1"/><circle cx="38" cy="36" r="6" fill="#fff"/></svg>')
+const CARBON = uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M20 58 32 26 60 16 84 38 80 70 52 86 26 80Z" fill="#26222b" stroke="#0d0b10" stroke-width="4" stroke-linejoin="round"/><path d="M32 26 48 44 84 38M48 44 42 82M48 44 20 58" fill="none" stroke="#57505f" stroke-width="4" stroke-linejoin="round"/></svg>')
+const salpica = (c, borde) => uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path d="M60 22c6 0 5-14 12-13s2 15 9 18 16-8 20-2-9 12-6 19 18 5 17 13-15 4-18 11 9 15 3 20-13-8-20-4-3 18-11 19-6-14-13-16-13 10-19 5 6-13 3-20-17-3-18-11 14-6 17-13S26 32 32 27s12 8 18 5 4-10 10-10Z" fill="${c}" stroke="${borde}" stroke-width="3"/><circle cx="14" cy="28" r="5" fill="${c}"/><circle cx="106" cy="92" r="6" fill="${c}"/><circle cx="24" cy="104" r="4" fill="${c}"/><ellipse cx="50" cy="46" rx="9" ry="5" fill="#fff" opacity=".45" transform="rotate(-25 50 46)"/></svg>`)
+const CHANCLA = uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50 4c17 0 25 14 24 32-1 13-6 20-5 32 1 15-5 28-19 28S30 83 31 68c1-12-4-19-5-32C25 18 33 4 50 4Z" fill="#2f9ad1" stroke="#123c5a" stroke-width="4"/><path d="M50 13c12 0 17 10 16 23-1 12-6 20-5 32 1 11-3 19-11 19s-12-8-11-19c1-12-4-20-5-32-1-13 4-23 16-23Z" fill="#7fd0f2"/><path d="M50 26C38 34 32 42 30 56M50 26c12 8 18 16 20 30" fill="none" stroke="#e0301e" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="25" r="5" fill="#8f1409"/></svg>')
+const HUEVO = uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path d="M58 16c14-3 20 8 31 13 14 6 21 17 16 31-3 9 4 17-3 27-8 11-19 6-29 12-12 8-25 6-32-5-5-8-16-8-21-19-6-13 3-22 6-33 4-14 17-23 32-26Z" fill="#fff" stroke="#d8d2c0" stroke-width="3"/><circle cx="62" cy="58" r="20" fill="#ffb51f" stroke="#e08a00" stroke-width="3"/><ellipse cx="55" cy="50" rx="7" ry="4" fill="#fff" opacity=".7" transform="rotate(-30 55 50)"/></svg>')
+export const TIROS = {
+  tomate: { n: 'Tomate', src: emo('🍅'), mancha: salpica('#e0301e', '#8f1409') },
+  nieve: { n: 'Bola de nieve', src: BOLA, mancha: salpica('#f4faff', '#a9cbe2') },
+  carbon: { n: 'Carbón', src: CARBON, mancha: salpica('#2a2630', '#0d0b10') },
+  pina: { n: 'Piña', src: emo('🍍'), rebota: true },
+  beso: { n: 'Beso', src: emo('😘'), mancha: emo('💋'), suave: true },
+  brindis: { n: 'Brindis', src: emo('🥂'), suave: true, rebota: true },
+  chancla: { n: 'Chancla', src: CHANCLA, rebota: true },
+  huevo: { n: 'Huevo', src: emo('🥚'), mancha: HUEVO },
+  tarta: { n: 'Tartazo', src: emo('🎂'), mancha: salpica('#fff3dc', '#e0a7b4') },
+  gallina: { n: 'Gallina', src: emo('🐔'), rebota: true },
+  billetes: { n: 'Billetes', src: emo('💸'), suave: true, rebota: true },
+  abrazo: { n: 'Abrazo', src: emo('🤗'), mancha: emo('💛'), suave: true },
+}
+
+// Fichas para elegir con cuánto sentarse, según lo que pida la mesa
+export const montos = (desde, hasta) => { const l = [20, 50, 100, 200, 300, 400, 500].filter((n) => n >= desde && n <= hasta); return l.length > 4 ? [l[0], l[2], l[3], l.at(-1)] : l }

@@ -1,0 +1,2 @@
+// El público y las ráfagas de orquesta, todos en golpes.mp3: [dónde empieza, cuántos bytes, segundos]. Hecho con voz/paquete.py (copia en los archivos del proyecto, pinball/fuentes/v2).
+export const CLIPS = {"_ole":[0,13034,2.14],"_bien":[13034,13034,2.14],"_gordo":[26068,20479,2.53],"_mision":[46547,17344,2.14],"_extra":[63891,17344,2.14],"_feria":[81235,19016,2.35],"_malo":[100251,19643,2.43],"_vence":[119894,19643,2.43],"_pierde":[139537,15672,1.93],"_fin":[155209,23822,2.95]}

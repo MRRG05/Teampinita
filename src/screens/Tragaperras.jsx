@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from '../caras'
-import { GRATIS, RODILLO, RODILLO_B, TIRADAS, TRAGA, corto, marcar, premioTraga, quien } from '../casino'
+import { GRATIS, RODILLO, RODILLO_B, TIRADAS, corto, marcar, premioTraga, quien, tragaPremios } from '../casino'
 import Confeti from '../confeti'
 import { fanfarria } from '../fanfarria'
 import { Titulo } from '../games/portada'
@@ -9,6 +9,8 @@ import { BRASA, MALO, PINITA, ceniceroSrc, copaSrc, simboloSrc } from '../tienda
 import { notify, useAtras, useOcupado } from '../ui'
 import { Barra, Cofre, Ronda } from './Bonus'
 import { Pin } from './CasinoHoy'
+import Doble, { DOBLE_MAX } from './Doble'
+import Estreno from './Estreno'
 
 const azar = (l = RODILLO) => l[Math.floor(Math.random() * l.length)]
 const NOMBRE = { pina: 'piña', cara: 'tu cara', estrella: 'estrella', regalo: 'regalo', campana: 'campana', carbon: 'carbón', bonus: 'bonus' }
@@ -37,6 +39,8 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
   const [casi, setCasi] = useState(null) // van dos iguales y falta el tercero: cuál es
   const [bote, setBote] = useState(false) // la fiesta de los tres iguales, a pantalla completa
   const [extra, setExtra] = useState(null) // la ronda bonus o el cofre, después de parar los rodillos
+  const [dobla, setDobla] = useState(false) // la última tirada aún se puede doblar
+  const [doble, setDoble] = useState(0) // lo que se juega al doble o nada
   const alive = useRef(true), timers = useRef([]), antes = useRef([]), barra = useRef(null)
   useEffect(() => { alive.current = true; marcar(me.id, 'traga', 1); return () => { alive.current = false; timers.current.forEach(clearTimeout); setHold(null) } }, [])
   useOcupado(gira || bote || !!extra)
@@ -50,7 +54,7 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
 
   async function tirar() {
     if (gira || extra) return
-    timers.current = []; setGira(true); setRes(null); setCuenta(0); setParo(0); setCasi(null); setHold(saldo - stake); sfx.boom()
+    timers.current = []; setGira(true); setRes(null); setDobla(false); setCuenta(0); setParo(0); setCasi(null); setHold(saldo - stake); sfx.boom()
     let r
     try { r = await A.traga(stake) } catch (e) { notify(e.message); setGira(false); setParo(3); setHold(null); return reload() }
     if (!alive.current) return
@@ -74,6 +78,7 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
       const malo = !r.pays && (p.n === 3 || Math.random() < 0.3) ? RIE[Math.floor(Math.random() * RIE.length)] : null
       setRes({ ...r, ...p, malo })
       if (p.n === 3 && r.pays) setBote(true)
+      if (r.doble) setDobla(true)
       if (malo) return [330, 294, 262, 220].forEach((f, i) => synth.tone(f, 0.16, 'sawtooth', 0.07, f * 0.8, i * 0.17))
       if (r.pays > r.stake) fanfarria.tachan(p.veces >= 8); else if (r.pays) sfx.good(); else sfx.bad()
     }, S[2] * 1000 + 120)
@@ -89,6 +94,7 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
   const no = quedan < 1 ? 'Sin tiradas por ahora' : saldo < stake ? 'No te llegan las piñitas' : null
   return (
     <>
+      {d.traga.bonus && <Estreno A={A} me={me} juego="traga" nombre="la tragaperras mejorada" pausa={gira || bote || !!extra} reload={reload} />}
       <div className={`tg ${casi ? 'gira casi' : gira ? 'gira' : gana ? (res.n === 3 ? 'gana bote' : 'gana') : ''}`}>
         <div className="tg-focos" aria-hidden="true">{FOCOS.map(([x, y, s, c], i) => <i key={i} style={{ left: `${x}%`, top: `${y}%`, width: s, height: s, background: c, animationDelay: `${-i * 0.9}s` }} />)}</div>
         <div className="tg-rayos" aria-hidden="true" />
@@ -107,6 +113,7 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
               </div>
             </div>
             <div className="tg-led"><b aria-live="polite">{dice}</b>{gana && <strong>{cuenta}</strong>}</div>
+            {dobla && gana && !gira && !extra && res.pays <= DOBLE_MAX && <button className="db-boton" onClick={() => { sfx.tap(); setDobla(false); setDoble(res.pays) }}>¿Doble o nada con {res.pays}?</button>}
             {bonus && <Barra {...bonus} />}
             <div className="tg-mandos">
               <div className="cs-fichas tg-fichas">{[5, 10, 20].map((n) => <button key={n} className={`fi f${n === 20 ? 25 : n} ${stake === n ? 'on' : ''}`} disabled={gira} aria-pressed={stake === n} aria-label={`Apostar ${n}`} onClick={() => { sfx.tap(); setStake(n) }}>{n}</button>)}</div>
@@ -125,13 +132,14 @@ export default function Tragaperras({ A, me, d, reload, setHold, onMas }) {
         </div>
       </div>
       {bote && res && <Bote res={res} cuenta={cuenta} me={me} onClose={() => { sfx.tap(); setBote(false) }} />}
+      {doble > 0 && <Doble A={A} me={me} n={doble} onClose={() => { setDoble(0); setRes(null); setHold(null); reload() }} />}
       {extra?.[0] === 'ronda' && <Ronda ronda={extra[1].ronda} stake={extra[1].stake} Simbolo={Simbolo} me={me} onClose={cierra} />}
       {extra?.[0] === 'cofre' && !bote && <Cofre n={extra[1].cofre} onClose={cierra} />}
       <div className="panel">
         <h3>Lo que paga por {stake}</h3>
         <table className="tg-tabla"><thead><tr><th /><th>Tres iguales</th><th>Dos iguales</th></tr></thead><tbody>
           {bonus && <tr><td><Simbolo k="bonus" p={me} /><span>Bonus</span></td><td><b className="tb-gratis">{GRATIS} tiradas gratis</b></td><td><Pin n={stake} /></td></tr>}
-          {TRAGA.map(([k, tres, dos]) => <tr key={k}><td><Simbolo k={k} p={me} /><span>{NOMBRE[k][0].toUpperCase() + NOMBRE[k].slice(1)}</span></td><td>{tres ? <Pin n={tres * stake} /> : 'Nada'}</td><td>{dos ? <Pin n={dos * stake} /> : 'Nada'}</td></tr>)}
+          {tragaPremios().map(([k, tres, dos]) => <tr key={k}><td><Simbolo k={k} p={me} /><span>{NOMBRE[k][0].toUpperCase() + NOMBRE[k].slice(1)}</span></td><td>{tres ? <Pin n={tres * stake} /> : 'Nada'}</td><td>{dos ? <Pin n={dos * stake} /> : 'Nada'}</td></tr>)}
         </tbody></table>
         <p className="hint">Cuenta la fila del centro y da igual el orden. Puedes tirar {TIRADAS} veces al día, y las tiradas extra que ganes no caducan.</p>
         {bonus && <p className="hint">En la ronda bonus todo paga el doble. El cofre se llena con {bonus.tope} tiradas, no se vacía de un día para otro y da entre 2 y 10 veces lo que apuestes de media.</p>}

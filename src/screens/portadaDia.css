@@ -10,7 +10,7 @@
 .dc-kick { padding: 4px 16px 5px; border-radius: 99px; background: var(--t2); border: 2px solid var(--t1); font: 400 17px 'Lilita', system-ui; letter-spacing: .4px; box-shadow: 0 4px 10px rgba(0,0,0,.35); }
 .dc .cv-title { margin: 2px 0 0; font-size: clamp(38px, 12.5vw, 58px); }
 .dc .cv-title.xl { font-size: clamp(28px, 9vw, 40px); }
-.dc-stage { position: relative; z-index: 1; margin-top: -22px; height: 250px; }
+.dc-stage { position: relative; z-index: 1; margin-top: -22px; height: 160px; } /* baja, para que el primer juego asome sin deslizar */
 .dc-cast { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 100%; width: auto; max-width: none; }
 .dc-faces { position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-end; }
 .dc-faces img { height: auto; width: min(54%, 300px); margin: 0 -5%; filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
