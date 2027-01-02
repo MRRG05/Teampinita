@@ -165,7 +165,7 @@ export default function Mono({ S, yo, T, act, bus, onLibre, onClose, titulo = 'P
       else if (e.k === 'sigue' && e.q == null) { sfx.go(); avisa('¡Seguimos!') }
       else if (e.k === 'vuelve') avisa(mio ? 'Vuelves a jugar tú' : `${Q(e.j)} ha vuelto`)
       else if (e.k === 'seva') avisa(mio ? 'Has dejado la partida' : `${Q(e.j)} deja la partida: juega el móvil`)
-      else if (e.k === 'turno') { pon((s) => { s.turno = e.j }); if (mio) { sfx.star(); avisa('¡Te toca!') } else await zz(150) }
+      else if (e.k === 'turno') { pon((s) => { s.turno = e.j }); if (mio) { sfx.star(); if (enDirecto.current) try { navigator.vibrate?.(70) } catch { /* sin vibración */ } avisa('¡Te toca!') } else await zz(150) }
       else if (e.k === 'dados') {
         setDados((x) => ({ ...x, gira: true }))
         for (let i = 0; i < (mio ? 6 : 4); i++) { synth.noise(0.045, mio ? 0.16 : 0.06, 2600, 500); await zz(115) }

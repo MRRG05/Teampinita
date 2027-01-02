@@ -177,6 +177,7 @@ export default function App() {
   if (q.get('premios')) return <Suspense fallback={<div className="loading">Cargando…</div>}><PremiosDemo yo={q.get('yo')} /></Suspense>
   if (q.get('frase')) return <><FraseDemo /><DialogHost /></>
   if (q.get('muneco')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo muneco /></Suspense>
+  if (q.get('mono') === 'anuncio') return <Suspense fallback={null}><div className="app" /><Novedades d={{}} me={{ id: 'ensayo', name: 'Miguel' }} prueba="pinapoly" onOpen={() => setTimeout(() => { location.href = '/?mono=1' }, 300)} /></Suspense>
   if (q.get('mono')) return <Suspense fallback={<div className="loading">Cargando…</div>}><PinapolyDemo /></Suspense>
   if (q.get('casino')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo /></Suspense>
   if (q.get('barajas')) return <Suspense fallback={<div className="loading">Cargando…</div>}><CasinoDemo sala="tienda" seccion="baraja" /></Suspense>
