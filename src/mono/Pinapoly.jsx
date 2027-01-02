@@ -161,7 +161,7 @@ export function Resultado({ me, S, m, premio, onClose }) {
   const l = orden(S), g = S.J[l[0]], yoGano = g.id === me.id, paga = premio && m.gente.length >= 3 && S.ronda >= 8 && !m.prueba ? [premio.por, premio.segundo].map((n) => n * m.gente.length) : []
   return (
     <div className="mo-velo">
-      <div className={`mo-cartel bien ${l.length > 5 ? 'mu' : ''}`}>
+      <div className={`mo-cartel bien ${l.length > 5 ? 'mo-prieto' : ''}`}>
         <small className="mo-sobre">Se acabó la partida</small>
         <div className="mo-pic">{yoGano ? <img src={dibujo('salida')} alt="" /> : <Avatar name={g.name} size={l.length > 5 ? 62 : 104} mood="happy" />}</div>
         <h3>{yoGano ? '¡Has ganado!' : `Gana ${corto(g.name)}`}</h3>

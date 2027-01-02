@@ -49,7 +49,7 @@ export const fortuna = (S, j) => S.J[j].din + suyas(S, j).reduce((a, i) => a + C
 export const juntable = (S, j) => S.J[j].din + suyas(S, j).reduce((a, i) => a + (S.C[i].h ? 0 : hipoteca(i)) + ((S.C[i].c || 0) * (BARRIOS[CASILLAS[i].b].casa || 0)) / 2, 0)
 export const orden = (S) => S.J.map((_, j) => j).sort((a, b) => (S.J[a].fuera || 0) - (S.J[b].fuera || 0) || fortuna(S, b) - fortuna(S, a) || a - b)
 
-// A quién se espera y para qué: subasta, deuda, comprar, tirar o fin (puede acabar su turno)
+// A quién se espera y para qué: subasta, deuda, comprar, tirar o fin (puede acabar su turno). En una subasta abierta (op.libre) puja quien quiera: j = null
 export function espera(S) {
   if (S.gana != null) return { j: null, k: 'acabada' }
   if (S.sub) return { j: S.sub.turno, k: 'subasta' }
@@ -146,11 +146,11 @@ export function jugar(S0, j, a, rnd = Math.random) {
   function subasta() { // saca la siguiente calle pendiente, si se puede
     if (S.sub || S.deudas.length || !S.colaSub.length || S.gana != null) return
     const c = S.colaSub.shift(), v = vivos(S), k = v.filter((q) => q >= S.turno).concat(v.filter((q) => q < S.turno)) // empieza quien tiene el turno
-    S.sub = { c, alto: 0, de: null, l: k, turno: k[0] }; di('subasta', { c, sub: structuredClone(S.sub) })
+    S.sub = S.op.libre ? { c, alto: 0, de: null, l: k, turno: null, libre: 1 } : { c, alto: 0, de: null, l: k, turno: k[0] }; di('subasta', { c, sub: structuredClone(S.sub) })
   }
-  function cierraSub() {
+  function cierraSub(yaEsta = false) {
     const { c, alto, de, l } = S.sub
-    if (l.length > 1 || (l.length === 1 && de == null)) return
+    if (!yaEsta && (l.length > 1 || (l.length === 1 && de == null))) return
     S.sub = null
     if (de == null) return di('desierta', { c })
     entra(de, -alto, 'subasta'); S.C[c] = { d: de, c: 0 }; ev.push({ k: 'adjudica', j: de, c, n: alto })
@@ -187,14 +187,22 @@ export function jugar(S0, j, a, rnd = Math.random) {
     if (a.k === 'comprar') { if (p.din < n) no('No te llega'); S.pend = null; entra(j, -n, 'compra'); S.C[c] = { d: j, c: 0 }; di('compra', { c, n }) }
     else { S.pend = null; S.colaSub.unshift(c); subasta() }
   } else if (a.k === 'puja' || a.k === 'fuera') {
-    if (e.j !== j || e.k !== 'subasta') no('No te toca pujar')
+    if (e.k !== 'subasta') no('La subasta ya ha acabado')
     const u = S.sub, l = u.l, k = l.indexOf(j)
+    if (u.libre ? k < 0 : e.j !== j) no(u.libre ? 'Ya te has plantado' : 'No te toca pujar')
+    if (u.libre && u.de === j) no('Ya vas ganando')
     if (a.k === 'puja') {
-      if (!Number.isInteger(a.n) || a.n <= u.alto || a.n < 1) no('Hay que subir la puja')
+      if (a.n <= u.alto) no('Se te han adelantado')
+      if (!Number.isInteger(a.n) || a.n < 1) no('Hay que subir la puja')
       if (a.n > p.din) no('No te llega')
-      u.alto = a.n; u.de = j; u.turno = l[(k + 1) % l.length]; di('puja', { c: u.c, n: a.n })
-    } else { u.l = l.filter((q) => q !== j); u.turno = u.l.length ? u.l[k % u.l.length] : null; di('sePlanta', { c: u.c }) }
+      u.alto = a.n; u.de = j
+      if (u.libre) { u.l = l.filter((q) => q === j || S.J[q].din > a.n); di('puja', { c: u.c, n: a.n, l: u.l }) } // a quien ya no le llega para subir, no se le espera
+      else { u.turno = l[(k + 1) % l.length]; di('puja', { c: u.c, n: a.n }) }
+    } else { u.l = l.filter((q) => q !== j); if (!u.libre) u.turno = u.l.length ? u.l[k % u.l.length] : null; di('sePlanta', { c: u.c }) }
     cierraSub()
+  } else if (a.k === 'martillo') { // se acaba el tiempo de una subasta abierta. Solo lo manda el servidor
+    if (!S.sub?.libre) no('No hay ninguna subasta')
+    cierraSub(true)
   } else if (a.k === 'casa') {
     const m = pegas(S, j, a.c, 'casa'); if (m) no(m)
     const c = S.C[a.c]; entra(j, -BARRIOS[CASILLAS[a.c].b].casa, 'casa')
@@ -298,10 +306,10 @@ export function piensa(S, j, rnd = Math.random) {
     const pide = leDoyBarrio && !yoBarrio ? 180 : 10
     return { k: yoGano >= pide && p.din + f.mas >= 40 ? 'acepta' : 'retira', id: f.id }
   }
-  if (e.j !== j) return null
+  if (S.sub?.libre ? !S.sub.l.includes(j) || S.sub.de === j : e.j !== j) return null
   const reserva = Math.min(300, 60 + 25 * vivos(S).filter((q) => q !== j).reduce((t, q) => t + Object.keys(BARRIOS).filter((b) => b < 'I' && entero(S, q, b)).length, 0))
   if (e.k === 'subasta') {
-    const max = Math.min(p.din - 20, vale(S, S.sub.c, j) * (0.75 + 0.35 * (((S.sub.c * 7 + j * 13) % 10) / 10))), n = Math.max(10, S.sub.alto + (S.sub.alto < 100 ? 10 : 20))
+    const max = Math.min(p.din - 20, vale(S, S.sub.c, j) * (0.75 + 0.35 * (((S.sub.c * 7 + j * 13) % 10) / 10))), q = max - S.sub.alto, n = Math.floor(S.sub.alto / 10) * 10 + (q > 130 ? 50 : q > 60 ? 20 : 10) // a saltos, para no eternizarse
     return n <= max ? { k: 'puja', n } : { k: 'fuera' }
   }
   if (e.k === 'deuda') {

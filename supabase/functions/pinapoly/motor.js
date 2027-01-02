@@ -217,12 +217,12 @@ function jugar(S0, j, a, rnd = Math.random) {
   function subasta() {
     if (S.sub || S.deudas.length || !S.colaSub.length || S.gana != null) return;
     const c = S.colaSub.shift(), v = vivos(S), k = v.filter((q) => q >= S.turno).concat(v.filter((q) => q < S.turno));
-    S.sub = { c, alto: 0, de: null, l: k, turno: k[0] };
+    S.sub = S.op.libre ? { c, alto: 0, de: null, l: k, turno: null, libre: 1 } : { c, alto: 0, de: null, l: k, turno: k[0] };
     di("subasta", { c, sub: structuredClone(S.sub) });
   }
-  function cierraSub() {
+  function cierraSub(yaEsta = false) {
     const { c, alto, de, l } = S.sub;
-    if (l.length > 1 || l.length === 1 && de == null) return;
+    if (!yaEsta && (l.length > 1 || l.length === 1 && de == null)) return;
     S.sub = null;
     if (de == null) return di("desierta", { c });
     entra(de, -alto, "subasta");
@@ -297,21 +297,32 @@ function jugar(S0, j, a, rnd = Math.random) {
       subasta();
     }
   } else if (a.k === "puja" || a.k === "fuera") {
-    if (e.j !== j || e.k !== "subasta") no("No te toca pujar");
+    if (e.k !== "subasta") no("La subasta ya ha acabado");
     const u = S.sub, l = u.l, k = l.indexOf(j);
+    if (u.libre ? k < 0 : e.j !== j) no(u.libre ? "Ya te has plantado" : "No te toca pujar");
+    if (u.libre && u.de === j) no("Ya vas ganando");
     if (a.k === "puja") {
-      if (!Number.isInteger(a.n) || a.n <= u.alto || a.n < 1) no("Hay que subir la puja");
+      if (a.n <= u.alto) no("Se te han adelantado");
+      if (!Number.isInteger(a.n) || a.n < 1) no("Hay que subir la puja");
       if (a.n > p.din) no("No te llega");
       u.alto = a.n;
       u.de = j;
-      u.turno = l[(k + 1) % l.length];
-      di("puja", { c: u.c, n: a.n });
+      if (u.libre) {
+        u.l = l.filter((q) => q === j || S.J[q].din > a.n);
+        di("puja", { c: u.c, n: a.n, l: u.l });
+      } else {
+        u.turno = l[(k + 1) % l.length];
+        di("puja", { c: u.c, n: a.n });
+      }
     } else {
       u.l = l.filter((q) => q !== j);
-      u.turno = u.l.length ? u.l[k % u.l.length] : null;
+      if (!u.libre) u.turno = u.l.length ? u.l[k % u.l.length] : null;
       di("sePlanta", { c: u.c });
     }
     cierraSub();
+  } else if (a.k === "martillo") {
+    if (!S.sub?.libre) no("No hay ninguna subasta");
+    cierraSub(true);
   } else if (a.k === "casa") {
     const m = pegas(S, j, a.c, "casa");
     if (m) no(m);
@@ -484,10 +495,10 @@ function piensa(S, j, rnd = Math.random) {
     const pide = leDoyBarrio && !yoBarrio ? 180 : 10;
     return { k: yoGano >= pide && p.din + f.mas >= 40 ? "acepta" : "retira", id: f.id };
   }
-  if (e.j !== j) return null;
+  if (S.sub?.libre ? !S.sub.l.includes(j) || S.sub.de === j : e.j !== j) return null;
   const reserva = Math.min(300, 60 + 25 * vivos(S).filter((q) => q !== j).reduce((t, q) => t + Object.keys(BARRIOS).filter((b) => b < "I" && entero(S, q, b)).length, 0));
   if (e.k === "subasta") {
-    const max = Math.min(p.din - 20, vale(S, S.sub.c, j) * (0.75 + 0.35 * ((S.sub.c * 7 + j * 13) % 10 / 10))), n = Math.max(10, S.sub.alto + (S.sub.alto < 100 ? 10 : 20));
+    const max = Math.min(p.din - 20, vale(S, S.sub.c, j) * (0.75 + 0.35 * ((S.sub.c * 7 + j * 13) % 10 / 10))), q = max - S.sub.alto, n = Math.floor(S.sub.alto / 10) * 10 + (q > 130 ? 50 : q > 60 ? 20 : 10);
     return n <= max ? { k: "puja", n } : { k: "fuera" };
   }
   if (e.k === "deuda") {
@@ -535,13 +546,13 @@ function propone(S, j, rnd = Math.random) {
 }
 
 // src/mono/servidor.js
-var PLAZO = { tirar: 40, comprar: 30, fin: 45, deuda: 90, subasta: 15 };
+var PLAZO = { tirar: 40, comprar: 30, fin: 45, deuda: 90, subasta: 12 };
+var PUJA = 7;
 var DORMIDA = 18e4;
 var no2 = (t) => {
   throw new Error(t);
 };
 function prudente(S, j, k) {
-  if (k === "subasta") return { k: "fuera" };
   if (k === "tirar") return { k: "tirar" };
   if (k === "fin") return { k: "terminar" };
   return piensa(S, j);
@@ -556,13 +567,13 @@ function estrena(m, pid, mazos, ahora, rnd = Math.random) {
   if (m.estado !== "sala") no2("Esa partida ya ha empezado");
   if (m.host !== pid) no2("La empieza quien abrió la mesa");
   if (m.gente.length < 2) no2("Hacen falta dos personas");
-  const S = nueva({ gente: m.gente, mazos, op: { bote: !!m.op.bote } }, rnd);
+  const S = nueva({ gente: m.gente, mazos, op: { bote: !!m.op.bote, libre: 1 } }, rnd);
   return paso(m, S, [{ k: "empieza", j: 0 }, { k: "turno", j: 0 }], { plazo: plazoDe("tirar", m.op, ahora, 10), pausa: null, acaba: m.op.min ? ahora + m.op.min * 6e4 : null, auto: {}, faltas: {} });
 }
 function resuelve(m, pid, a, mazos, ahora, rnd = Math.random) {
   if (m.estado !== "viva") no2("Esa partida no ha empezado");
   let S = { ...m.s, mazos }, ev = [], { plazo, pausa, acaba } = m.meta;
-  const auto = { ...m.meta.auto }, faltas = structuredClone(m.meta.faltas || {}), yo = S.J.findIndex((p) => p.id === pid), antes = espera(S), ident = (j) => S.J[j].id;
+  const auto = { ...m.meta.auto }, faltas = structuredClone(m.meta.faltas || {}), yo = S.J.findIndex((p) => p.id === pid), antes = espera(S), antesSub = S.sub?.c, ident = (j) => S.J[j].id;
   if (yo < 0) no2("No juegas en esta mesa");
   const corre = (j, x) => {
     const ronda = S.ronda, r = jugar(S, j, x, rnd);
@@ -580,13 +591,15 @@ function resuelve(m, pid, a, mazos, ahora, rnd = Math.random) {
       pausa = null;
     }
   };
+  const martillo = () => corre(vivos(S)[0], { k: "martillo" });
   let nuevo = false;
   if (a.k === "reloj") {
     if (pausa || ahora < plazo - 400) return null;
     if (ahora - plazo > DORMIDA) {
       pausa = plazo;
       ev.push({ k: "pausa", j: yo, solo: true });
-    } else {
+    } else if (antes.k === "subasta") martillo();
+    else {
       const id = ident(antes.j), f = faltas[id] || { n: 0 };
       if (f.r !== S.ronda) faltas[id] = { n: f.n + 1, r: S.ronda };
       auto[id] = Math.max(auto[id] || 0, (faltas[id] || f).n >= 2 ? 2 : 1);
@@ -619,7 +632,12 @@ function resuelve(m, pid, a, mazos, ahora, rnd = Math.random) {
     ev.push({ k: "seva", j: yo });
   } else {
     if (pausa) no2("La partida está en pausa");
-    corre(yo, a);
+    if (a.k === "martillo") no2("Eso no se puede hacer");
+    if (a.k === "puja" && antes.k === "subasta" && ahora > plazo + 600) martillo();
+    else {
+      const { d: _, ...x } = a;
+      corre(yo, x);
+    }
     delete auto[pid];
     delete faltas[pid];
     nuevo = antes.j === yo || ev.some((e2) => (e2.k === "trato" || e2.k === "rechaza") && (e2.f.j === antes.j || e2.f.a === antes.j));
@@ -637,7 +655,13 @@ function resuelve(m, pid, a, mazos, ahora, rnd = Math.random) {
       ev.push({ k: "pausa", j: yo, solo: true });
       break;
     }
-    const o = S.sub ? null : v.find((j) => auto[ident(j)] === 3 && S.of.some((f) => f.a === j)), e2 = o != null ? { j: o, k: "oferta" } : espera(S), id = ident(e2.j), q = auto[id];
+    if (S.sub) {
+      const q2 = S.sub.l.find((j) => (auto[ident(j)] || 0) >= 2 && j !== S.sub.de);
+      if (q2 == null) break;
+      corre(q2, { k: "fuera" });
+      continue;
+    }
+    const o = v.find((j) => auto[ident(j)] === 3 && S.of.some((f) => f.a === j)), e2 = o != null ? { j: o, k: "oferta" } : espera(S), id = ident(e2.j), q = auto[id];
     if (!q) break;
     let x = q === 3 ? piensa(S, e2.j, rnd) : prudente(S, e2.j, e2.k);
     if (!x || x.k === "oferta") x = { k: e2.k === "tirar" ? "tirar" : "terminar" };
@@ -645,11 +669,15 @@ function resuelve(m, pid, a, mazos, ahora, rnd = Math.random) {
     if (q === 1 && espera(S).j !== e2.j) delete auto[id];
   }
   const e = espera(S);
-  if (!pausa && S.gana == null && (nuevo || e.j !== antes.j || e.k !== antes.k || a.k === "reloj")) plazo = plazoDe(e.k, m.op, ahora, ev.length);
+  if (!pausa && S.gana == null) {
+    if (a.k === "puja" && S.sub && S.sub.c === antesSub) plazo = ahora + PUJA * 1e3 * (m.op.calma ? 1.7 : 1) + 500;
+    else if (nuevo || e.j !== antes.j || e.k !== antes.k || S.sub?.c !== antesSub || a.k === "reloj") plazo = plazoDe(e.k, m.op, ahora, ev.length);
+  }
   return paso(m, S, ev, { plazo, pausa, acaba, auto, faltas });
 }
 export {
   PLAZO,
+  PUJA,
   estrena,
   resuelve
 };

@@ -24,11 +24,16 @@ function servidor() {
   function mueve(m) {
     clearTimeout(m.t)
     if (m.estado !== 'viva' || m.meta.pausa) return
-    const S = { ...m.s, mazos: T.mazos }, e = espera(S), o = S.sub ? null : vivos(S).find((j) => S.J[j].id !== YO.id && S.of.some((f) => f.a === j)), j = o ?? e.j
+    if (m.s.sub) { // subasta abierta: cualquiera de los que siguen, a su ritmo. Si solo falto yo, manda el reloj
+      const S = { ...m.s, mazos: T.mazos }, l = S.sub.l.filter((j) => j !== S.sub.de && S.J[j].id !== YO.id), j = azar(l)
+      if (l.length) m.t = setTimeout(() => { if (m.estado === 'viva' && !m.meta.pausa) { const a = piensa(S, j); if (a) try { juega(m, S.J[j].id, a) } catch { /* ya no toca */ } } }, 900 + Math.random() * 2200)
+      return
+    }
+    const S = { ...m.s, mazos: T.mazos }, e = espera(S), o = vivos(S).find((j) => S.J[j].id !== YO.id && S.of.some((f) => f.a === j)), j = o ?? e.j
     if (S.J[j].id === YO.id || m.meta.auto[S.J[j].id]) return
     const ult = m.jug.at(-1).ev, pasos = ult.reduce((t, x) => t + ({ dados: 900, mueve: 1300, cae: 400, compra: 1100, adjudica: 1100, tarjeta: 2600, renta: 1300, casa: 700, pago: 1000, encarcela: 1500 }[x.k] || 120), 0)
     if (ult.some((x) => ['renta', 'quiebra', 'trato'].includes(x.k)) && Math.random() < 0.5) setTimeout(() => avisa(m, 'r', { id: azar(m.gente.filter((g) => g.id !== YO.id)).id, e: azar(['😂', '🤑', '😭', '👏', '🐍']) }), pasos)
-    m.t = setTimeout(() => { if (m.estado === 'viva' && !m.meta.pausa) { const a = piensa(S, j); if (a) try { juega(m, S.J[j].id, a) } catch { /* ya no toca */ } } }, pasos + (e.k === 'subasta' ? 700 : 900) + Math.random() * 900)
+    m.t = setTimeout(() => { if (m.estado === 'viva' && !m.meta.pausa) { const a = piensa(S, j); if (a) try { juega(m, S.J[j].id, a) } catch { /* ya no toca */ } } }, pasos + 900 + Math.random() * 900)
   }
   const llegan = async (m, cuantos) => { for (let k = 0; k < cuantos; k++) { await dormir(900 + Math.random() * 1300); if (m.estado !== 'sala' || m.gente.length >= 8 || !m.gente.some((g) => g.id === YO.id)) return; m.gente = [...m.gente, azar(GENTE.filter((g) => !m.gente.some((x) => x.id === g.id)))]; avisa(m, 'sala', {}) } }
   const mabel = nueva(GENTE[8], { min: 30, bote: true, calma: false }); mabel.gente = [GENTE[8], GENTE[3]]

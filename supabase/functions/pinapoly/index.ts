@@ -19,7 +19,8 @@ Deno.serve(async (req) => {
     const { id, pin, mesa, a } = await req.json();
     if (!a?.k) return di({ message: "Falta la jugada" }, 400);
     mazos ??= (await rpc("mn_textos", {})).mazos;
-    for (let n = 0; n < 4; n++) { // si otra persona guarda a la vez, se carga otra vez y se repite
+    for (let n = 0; n < 14; n++) { // si otra persona guarda a la vez, se carga otra vez y se repite. En una subasta pueden ser los ocho
+      if (n) await new Promise((ok) => setTimeout(ok, Math.random() * 30 * n));
       const m = await rpc("mn_carga", { p_id: id, p_pin: pin, p_mesa: mesa }), ahora = Date.now();
       let r;
       try { r = a.k === "empieza" ? estrena(m, id, mazos, ahora) : resuelve(m, id, a, mazos, ahora); } catch (e) { throw new Aviso((e as Error).message); }
