@@ -183,8 +183,8 @@ export default function Mono({ S, yo, T, act, bus, onLibre, onClose, titulo = 'P
         const c = vr.current.C[e.c].c, con = c === 5 ? ', con hotel' : c ? `, con ${c} ${c === 1 ? 'casa' : 'casas'}` : ''
         if (mio) { sfx.bad(); setCam(false); await muestra({ cara: e.o, titulo: `Le pagas a ${Q(e.o)}`, texto: `Has caído en ${n_(e.c)}${con}.`, n: -e.n, tono: 'mal', boton: 'Pagar' }) }
         else if (e.o === yo) { sfx.star(); await dice(e.j, TURRON, `${Q(e.j)} cae en ${n_(e.c)} y te paga ${mil(e.n)}`, 1900) } else await dice(e.j, dibujo(T.c[e.c].d), `Pago ${mil(e.n)} a ${Q(e.o)}`, 1000)
-      } else if (e.k === 'micasa') { if (mio) { avisa('Estás en una calle tuya'); await zz(400) } }
-      else if (e.k === 'hipotecada') { if (mio) { avisa('Está hipotecada: no pagas nada'); await zz(500) } }
+      } else if (e.k === 'micasa') { if (mio) { avisa('Estás en tu casa: no pagas nada'); await zz(400) } }
+      else if (e.k === 'hipotecada') { if (mio) { avisa('Tiene hipoteca: no pagas nada'); await zz(500) } }
       else if (e.k === 'pago') { if (mio) { sfx.bad(); await muestra({ img: dibujo(T.c[e.c].d), titulo: Nm(e.c), texto: T.c[e.c].f, n: -e.n, tono: 'mal', boton: 'Pagar' }) } else await dice(e.j, dibujo(T.c[e.c].d), `${Nm(e.c)}: pago ${e.n}`, 1000) }
       else if (e.k === 'bote') { pon((s) => { s.bote = 0 }); if (mio) { fanfarria.tachan(true); await muestra({ img: TURRON, titulo: '¡El bote es tuyo!', texto: 'Todo lo que se ha ido pagando en multas y cuentas.', n: e.n, tono: 'bien', fiesta: true, boton: 'Al bolsillo' }) } else await dice(e.j, TURRON, `¡El bote es mío! ${mil(e.n)}`) }
       else if (e.k === 'tarjeta') { const x = T.mazos[e.m][e.t]; if (mio) { sfx.level(); await muestra({ img: dibujo(e.m), sobre: e.m === 'sorpresa' ? 'Sorpresa' : 'Mensaje del grupo', texto: x.t, tono: e.m }) } else await dice(e.j, dibujo(e.m), x.t, 2600) }
@@ -199,8 +199,8 @@ export default function Mono({ S, yo, T, act, bus, onLibre, onClose, titulo = 'P
       else if (e.k === 'compra' || e.k === 'adjudica') {
         const b = CASILLAS[e.c].b, lleno = entero(F, e.j, b)
         pon((s) => { s.C[e.c] = { d: e.j, c: 0 }; s.pend = null; s.sub = null })
-        if (mio) { fanfarria.tachan(lleno); setFiesta((k) => k + 1); if (lleno) await muestra({ img: dibujo(T.c[e.c].d), titulo: '¡Barrio completo!', texto: `Todo «${T.barrios[b]}» es tuyo.${BARRIOS[b].casa ? ' Ya puedes construir.' : ''}`, tono: 'bien', fiesta: true }); else avisa(`${Nm(e.c)} es tuya`) }
-        else await dice(e.j, dibujo(T.c[e.c].d), e.k === 'compra' ? `Compro ${n_(e.c)}` : `¡Mía por ${mil(e.n)}!`, 1100)
+        if (mio) { fanfarria.tachan(lleno); setFiesta((k) => k + 1); if (lleno) await muestra({ img: dibujo(T.c[e.c].d), titulo: '¡Barrio completo!', texto: `Todo «${T.barrios[b]}» es tuyo.${BARRIOS[b].casa ? ' Ya puedes construir.' : ''}`, tono: 'bien', fiesta: true }); else avisa(`Te quedas con ${n_(e.c)}`) }
+        else await dice(e.j, dibujo(T.c[e.c].d), e.k === 'compra' ? `Compro ${n_(e.c)}` : `Me quedo con ${n_(e.c)} por ${mil(e.n)}`, 1100)
       } else if (e.k === 'subasta') { pon((s) => { s.pend = null; s.sub = e.sub ?? F.sub }); fanfarria.redoble(0.5); avisa('¡Subasta!'); await zz(600) }
       else if (e.k === 'puja') { pon((s) => { if (s.sub) { const l = s.sub.l; s.sub.alto = e.n; s.sub.de = e.j; s.sub.turno = l[(l.indexOf(e.j) + 1) % l.length] } }); sfx.flip(); await zz(260) }
       else if (e.k === 'sePlanta') { pon((s) => { if (s.sub) { const l = s.sub.l, k = l.indexOf(e.j); s.sub.l = l.filter((q) => q !== e.j); if (s.sub.turno === e.j) s.sub.turno = s.sub.l.length ? s.sub.l[k % s.sub.l.length] : null } }); await zz(220) }
@@ -224,7 +224,7 @@ export default function Mono({ S, yo, T, act, bus, onLibre, onClose, titulo = 'P
   const vacia = useCallback(async () => {
     if (corriendo.current) return
     corriendo.current = true; setOcup(true)
-    while (cola.current.length && vivo.current) { const x = cola.current.shift(); await cuenta(x); if (!vivo.current) break; vr.current = x.S; setV(x.S) }
+    while (cola.current.length && vivo.current) { const x = cola.current.shift(); try { await cuenta(x) } catch (e) { console.warn('Piñapoly: una jugada no se ha podido contar', e); setCartel(null) } if (!vivo.current) break; vr.current = x.S; setV(x.S) }
     corriendo.current = false
     if (vivo.current) { setCam(false); setFoco(null); setAnda(null); setBoca(null); setOcup(false) }
   }, [T, yo])
@@ -302,7 +302,7 @@ export default function Mono({ S, yo, T, act, bus, onLibre, onClose, titulo = 'P
             <Paisaje />
             {CASILLAS.map((x) => <Casilla key={x.i} S={V} T={T} i={x.i} yo={yo} m={m} onTap={(i) => (!ocup || dir) && !cartel && abre({ k: 'casilla', i })} foco={foco === x.i} />)}
             <Fichas S={V} yo={yo} m={m} anda={anda} />
-            <div className="mo-centro">{centro}{boca && <div className="mo-boca" key={boca.t}><Avatar name={V.J[boca.j].name} size={46} mood="happy" /><p><b>{corto(V.J[boca.j].name)}</b>{boca.t}</p><img src={boca.img} alt="" /></div>}</div>
+            <div className="mo-centro">{centro}{boca && <div className={`mo-boca ${boca.t.length > 60 ? 'larga' : ''}`} key={boca.t}><Avatar name={V.J[boca.j].name} size={boca.t.length > 60 ? 30 : 46} mood="happy" /><p><b>{corto(V.J[boca.j].name)}</b>{boca.t}</p><img src={boca.img} alt="" /></div>}</div>
           </div>
           {toast && <div className="mo-toast" key={toast.k}>{toast.t}</div>}
         </div>
@@ -400,7 +400,7 @@ function HCasilla({ S, T, yo, i, toca, abre }) {
   return (
     <>
       <Escritura S={S} T={T} i={i} />
-      {x.b && <div className="mo-de">{o == null ? <p>Está libre. Quien caiga aquí puede comprarla por <Tur n={x.precio} /></p> : <><Avatar name={S.J[o].name} size={40} /><p>{o === yo ? 'Es tuya' : `Es de ${S.J[o].name}`}{c.h ? '. Está hipotecada: no cobra.' : x.k === 'servicio' ? '.' : <>. Ahora cobra <b>{mil(alquiler(S, i))}</b>.</>}</p></>}</div>}
+      {x.b && <div className="mo-de">{o == null ? <p>Está libre. A quien caiga aquí le cuesta <Tur n={x.precio} /></p> : <><Avatar name={S.J[o].name} size={40} /><p>{o === yo ? 'Es de tu propiedad' : `Es de ${S.J[o].name}`}{c.h ? '. Tiene hipoteca: no cobra.' : x.k === 'servicio' ? '.' : <>. Ahora cobra <b>{mil(alquiler(S, i))}</b>.</>}</p></>}</div>}
       {i === 20 && <p className="mo-nota">{S.op.bote ? <>Ahora mismo hay <Tur n={S.bote} /> en el bote. Quien cae aquí se lo lleva.</> : 'Es una casilla de descanso: ni se paga ni se cobra.'}</p>}
       {o === yo && o != null && esta(S, yo) && <Botones S={S} yo={yo} i={i} toca={toca} />}
       {o != null && o !== yo && esta(S, yo) && (pegas(S, o, i, 'cambio') ? <p className="mo-nota">Hay casas en el barrio: así no se puede cambiar.</p> : <button className="mo-btn" onClick={() => abre({ k: 'oferta', o, pide: i })}>Proponer un cambio</button>)}
@@ -415,7 +415,7 @@ function Barrios({ S, T, j, abre, resto }) {
       <h4>{T.barrios[b]}<small>{enBarrio(S, j, b)} de {BARRIOS[b].c.length}</small></h4>
       {BARRIOS[b].c.map((i) => {
         const c = S.C[i], o = c?.d
-        return <div key={i} className={o === j ? '' : 'aj'}><button className="mo-li" onClick={() => abre({ k: 'casilla', i })}><img src={dibujo(T.c[i].d)} alt="" /><span><b>{T.c[i].t}</b><small>{o === j ? (c.h ? 'Hipotecada' : CASILLAS[i].k === 'servicio' ? 'Cobra según los dados' : `Cobra ${mil(alquiler(S, i))}`) : o == null ? 'Libre' : `De ${corto(S.J[o].name)}`}</small></span></button>{o === j && <span className="mo-cc"><Casas c={c.c} /></span>}{resto?.(i, o)}</div>
+        return <div key={i} className={o === j ? '' : 'aj'}><button className="mo-li" onClick={() => abre({ k: 'casilla', i })}><img src={dibujo(T.c[i].d)} alt="" /><span><b>{T.c[i].t}</b><small>{o === j ? (c.h ? 'Con hipoteca' : CASILLAS[i].k === 'servicio' ? 'Cobra según los dados' : `Cobra ${mil(alquiler(S, i))}`) : o == null ? 'Libre' : `De ${corto(S.J[o].name)}`}</small></span></button>{o === j && <span className="mo-cc"><Casas c={c.c} /></span>}{resto?.(i, o)}</div>
       })}
     </section>
   ))
@@ -444,7 +444,7 @@ function HJugador({ S, T, yo, j, abre }) {
   )
 }
 
-const Lado = ({ S, T, quien, l, mas }) => <div className="mo-lado"><Avatar name={S.J[quien].name} size={34} /><small>{corto(S.J[quien].name)} da</small>{l.map((i) => <span key={i} className="mo-pc" style={{ '--b': BARRIOS[CASILLAS[i].b].color }}><img src={dibujo(T.c[i].d)} alt="" /><b>{T.c[i].t}</b>{S.C[i].h && <small>Hipotecada</small>}</span>)}{mas > 0 && <Tur n={mas} />}{!l.length && mas <= 0 && <small>Nada todavía</small>}</div>
+const Lado = ({ S, T, quien, l, mas }) => <div className="mo-lado"><Avatar name={S.J[quien].name} size={34} /><small>{corto(S.J[quien].name)} da</small>{l.map((i) => <span key={i} className="mo-pc" style={{ '--b': BARRIOS[CASILLAS[i].b].color }}><img src={dibujo(T.c[i].d)} alt="" /><b>{T.c[i].t}</b>{S.C[i].h && <small>Con hipoteca</small>}</span>)}{mas > 0 && <Tur n={mas} />}{!l.length && mas <= 0 && <small>Nada todavía</small>}</div>
 const completa = (S, j, l) => l.filter((i) => CASILLAS[i].k === 'calle' && BARRIOS[CASILLAS[i].b].c.every((c) => l.includes(c) || deQuien(S, c) === j)).map((i) => CASILLAS[i].b)
 function HCambios({ S, T, yo, toca, abre }) {
   const r = S.of.filter((f) => f.a === yo), e = S.of.filter((f) => f.j === yo)

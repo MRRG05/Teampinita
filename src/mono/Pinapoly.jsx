@@ -3,7 +3,7 @@ import { Avatar } from '../caras'
 import Confeti from '../confeti'
 import { MuteBtn } from '../games/portada'
 import { sfx } from '../games/sfx'
-import { SinAtras, ask, notify, useWakeLock } from '../ui'
+import { SinAtras, notify, useWakeLock } from '../ui'
 import Mono, { Tur } from './Mono'
 import MonoDemo from './MonoDemo'
 import { dibujo } from './arte'
@@ -25,7 +25,8 @@ class Red extends Component {
 }
 
 // La sala: mesas que esperan gente, partidas en marcha y práctica contra la máquina
-export default function Pinapoly({ A, me, inicial, onClose, reloadCasino }) {
+export default function Pinapoly(p) { return <><SinAtras /><Sala {...p} /></> }
+function Sala({ A, me, inicial, onClose, reloadCasino, nota }) {
   const [x, setX] = useState(inicial), [T, setT] = useState(textos), [mesa, setMesa] = useState(null), [nueva, setNueva] = useState(false), [solo, setSolo] = useState(false), [busy, setBusy] = useState(false), [intento, setIntento] = useState(0)
   useWakeLock(true)
   useEffect(() => { const y = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = y } }, [])
@@ -43,16 +44,16 @@ export default function Pinapoly({ A, me, inicial, onClose, reloadCasino }) {
   const hace = async (f) => { if (busy) return; setBusy(true); sfx.tap(); try { await f() } catch (e) { notify(e.message) } setBusy(false) }
   const entra = (m) => hace(async () => { await A.pinapolyEntra(m.id); setMesa(m.id) })
 
-  if (solo && T) return <><SinAtras /><MonoDemo T={T} me={me} onClose={() => setSolo(false)} /></>
+  if (solo && T) return <MonoDemo T={T} me={me} onClose={() => setSolo(false)} />
   const vuelve = () => { setMesa(null); mira() }
   if (mesa) return <Red key={`${mesa}-${intento}`} otra={() => setIntento((n) => n + 1)} sal={vuelve}><Mesa A={A} me={me} id={mesa} T={T} premio={x.premio} reloadCasino={reloadCasino} onClose={vuelve} /></Red>
   const mias = x.mesas.filter((m) => m.gente.some((g) => g.id === me.id)), salas = x.mesas.filter((m) => m.estado === 'sala' && !mias.includes(m)), otras = x.mesas.filter((m) => m.estado === 'viva' && !mias.includes(m))
   const Fila = ({ m, children }) => <div className="mo-mesa"><div className="mo-caras">{m.gente.map((g) => <Avatar key={g.id} name={g.name} size={34} />)}</div><p><b>{m.estado === 'sala' ? `La mesa de ${corto(m.gente.find((g) => g.id === m.host)?.name || m.gente[0].name)}` : m.gente.map((g) => corto(g.name)).join(', ')}</b><small>{m.estado === 'sala' ? `${m.gente.length} de 8. ${dura(m.op)}${m.op.bote ? ', con bote' : ''}${m.op.calma ? ', con calma' : ''}` : m.pausa ? `En pausa, ronda ${m.ronda}` : `En marcha, ronda ${m.ronda}`}</small></p>{children}</div>
   return (
     <div className="mnp playing mo-inicio">
-      <SinAtras />
       <button className="mo-x mo-sal" aria-label="Volver" onClick={onClose}>✕</button><MuteBtn className="mo-x mo-son" />
       <Letras />
+      {nota && <p className="mo-esp">{nota}</p>}
       {mias.length > 0 && <div className="mo-ficha">{mias.map((m) => <Fila key={m.id} m={m}><button className="mo-btn" onClick={() => { sfx.tap(); setMesa(m.id) }}>{m.estado === 'sala' ? 'Volver' : 'Seguir'}</button></Fila>)}</div>}
       <div className="mo-ficha">
         {salas.length > 0 ? <><h3>Mesas esperando</h3>{salas.map((m) => <Fila key={m.id} m={m}><button className="mo-btn" disabled={busy || m.gente.length >= 8} onClick={() => entra(m)}>{m.gente.length >= 8 ? 'Llena' : 'Me apunto'}</button></Fila>)}</> : <p className="mo-nota">{mias.length ? 'No hay más mesas esperando gente.' : 'El Monopoly de siempre, con vuestras calles. Abre una mesa y que se apunten los demás desde su móvil.'}</p>}
@@ -101,8 +102,8 @@ function Mesa({ A, me, id, T, premio, onClose, reloadCasino }) {
   useEffect(() => { if (fin) reloadCasino?.() }, [fin])
 
   const Aviso = mal && <div className="mo-mal" role="status">Sin conexión. Reintentando…</div>
-  if (!x || (!pinta && x.mesa.estado !== 'sala')) return <div className="mnp playing mo-inicio"><SinAtras /><button className="mo-x mo-sal" aria-label="Volver" onClick={onClose}>✕</button><Letras /><p className="mo-esp">Poniendo la mesa…</p>{Aviso}</div>
-  if (!pinta) return <><SinAtras /><Espera A={A} me={me} m={x.mesa} M={M} onClose={onClose} aviso={Aviso} /></>
+  if (!x || (!pinta && x.mesa.estado !== 'sala')) return <div className="mnp playing mo-inicio"><button className="mo-x mo-sal" aria-label="Volver" onClick={onClose}>✕</button><Letras /><p className="mo-esp">Poniendo la mesa…</p>{Aviso}</div>
+  if (!pinta) return <Espera A={A} me={me} m={x.mesa} M={M} onClose={onClose} aviso={Aviso} />
   const yo = x.S.J.findIndex((p) => p.id === me.id), juego = yo >= 0, meta = x.meta
   const dir = { hora, plazo: meta.plazo, pausa: meta.pausa, acaba: meta.acaba, auto: meta.auto, dice, mira: !juego, alDecir: juego && !fin ? (e) => { habla({ id: me.id, e }); di('r', { id: me.id, e }); sfx.tap() } : null }
   const Capa = (
@@ -111,9 +112,9 @@ function Mesa({ A, me, id, T, premio, onClose, reloadCasino }) {
         <div className="mo-velo abajo" onClick={() => setSaliendo(false)}>
           <div className="mo-hoja" role="dialog" aria-modal="true" aria-label="Salir" onClick={(e) => e.stopPropagation()}>
             <div className="mo-hc"><h3>¿Te vas?</h3><button className="mo-x" aria-label="Cerrar" onClick={() => setSaliendo(false)}>✕</button></div>
-            <button className="mo-btn" onClick={onClose}>Salir y volver luego<small>Si te toca, el móvil hace lo justo por ti</small></button>
+            <button className="mo-btn" onClick={onClose}>Salir y volver luego<small>Si te toca, te esperan hasta que se acabe tu tiempo</small></button>
             {!meta.pausa && <button className="mo-btn no" onClick={() => { setSaliendo(false); act({ k: 'pausa' }).catch((e) => notify(e.message)) }}>Parar la partida para todos<small>Se guarda como está y se sigue cuando queráis</small></button>}
-            <button className="mo-btn rojo" onClick={async () => { if (await ask('¿Seguro? El móvil jugará por ti hasta el final.', { ok: 'Dejar la partida' })) { setSaliendo(false); act({ k: 'deja' }).then(onClose, (e) => notify(e.message)) } }}>Dejar la partida<small>El móvil juega por ti hasta el final</small></button>
+            <button className="mo-btn rojo" onClick={() => { setSaliendo(false); act({ k: 'deja' }).then(onClose, (e) => notify(e.message)) }}>Que siga el móvil por mí<small>No hacéis esperar a nadie. Puedes volver cuando quieras</small></button>
           </div>
         </div>
       )}
@@ -122,7 +123,6 @@ function Mesa({ A, me, id, T, premio, onClose, reloadCasino }) {
   )
   return (
     <>
-      <SinAtras />
       <Mono S={x.S} yo={yo} T={T} act={act} bus={bus} vivo={dir} onClose={() => (fin || !juego ? onClose() : setSaliendo(true))} capa={Capa}>
         {(V) => fin && listo && V.gana != null && <Resultado me={me} S={V} m={x.mesa} premio={premio} onClose={onClose} />}
       </Mono>
@@ -161,9 +161,9 @@ export function Resultado({ me, S, m, premio, onClose }) {
   const l = orden(S), g = S.J[l[0]], yoGano = g.id === me.id, paga = premio && m.gente.length >= 3 && S.ronda >= 8 && !m.prueba ? [premio.por, premio.segundo].map((n) => n * m.gente.length) : []
   return (
     <div className="mo-velo">
-      <div className="mo-cartel bien">
+      <div className={`mo-cartel bien ${l.length > 5 ? 'mu' : ''}`}>
         <small className="mo-sobre">Se acabó la partida</small>
-        <div className="mo-pic">{yoGano ? <img src={dibujo('salida')} alt="" /> : <Avatar name={g.name} size={104} mood="happy" />}</div>
+        <div className="mo-pic">{yoGano ? <img src={dibujo('salida')} alt="" /> : <Avatar name={g.name} size={l.length > 5 ? 62 : 104} mood="happy" />}</div>
         <h3>{yoGano ? '¡Has ganado!' : `Gana ${corto(g.name)}`}</h3>
         <ul>{l.map((j, k) => <li key={j}><b>{k + 1}.º</b><Avatar name={S.J[j].name} size={28} /><span>{corto(S.J[j].name)}{paga[k] > 0 && <small className="mo-paga">+{paga[k]} piñitas</small>}</span><span>{S.J[j].fuera ? 'En la ruina' : <Tur n={fortuna(S, j)} />}</span></li>)}</ul>
         <button className="mo-btn" onClick={onClose}>Volver a la sala</button>
