@@ -19,7 +19,7 @@ export function Pegatina({ k, name, mini = false }) {
   const p = PEGATINAS[k]
   return (
     <span className={`pg pg-${k} ${mini ? 'mini' : ''}`} role="img" aria-label={`Pegatina de ${corto(name)}: ${p.t}`}>
-      <span className="pg-cara">{faceSrc(name) ? <Muneco name={name} mood={p.mood} /> : <b>🍍</b>}
+      <span className="pg-cara">{faceSrc(name) ? <Muneco name={name} mood={p.mood} quieto={mini} /> : <b>🍍</b>}
         {p.gorro && <img className="pg-gr" src={gorroSrc(p.gorro)} alt="" draggable={false} />}{p.broma && <img className="pg-gr" src={bromaSrc(p.broma)} alt="" draggable={false} />}</span>
       {p.e && [0, 1, 2].map((i) => <i key={i} style={{ '--i': i }}>{p.e}</i>)}
       <em>{p.t}</em>

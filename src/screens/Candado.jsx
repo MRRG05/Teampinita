@@ -3,6 +3,7 @@ import { Titulo } from '../games/portada'
 import { fmtLeft } from '../util'
 import { fanfarria } from '../fanfarria'
 import { faceSrc } from '../caras'
+import { quieta } from '../tiendaBase'
 import { notify } from '../ui'
 import { art, bgOf, DayCoverFull, tintOf } from './Portada'
 
@@ -120,7 +121,7 @@ export function Apuesta({ A, next, people, goWall }) {
       <div className="bet-grid">
         {people.map(({ name, emoji }) => (
           <button key={name} className={pick === name ? 'sel' : ''} aria-pressed={pick === name} onClick={() => setPick(name)}>
-            {faceSrc(name) ? <img src={faceSrc(name, pick === name ? 'happy' : 'idle')} alt="" draggable={false} /> : <span>{emoji}</span>}{name.split(' ')[0]}
+            {faceSrc(name) ? <img src={quieta(faceSrc(name, pick === name ? 'happy' : 'idle'))} alt="" draggable={false} /> : <span>{emoji}</span>}{name.split(' ')[0]}
           </button>
         ))}
       </div>

@@ -202,7 +202,7 @@ function Votar({ A, j, me, busy, hace, manda, mando, estoy }) {
     <div className="im-centro">
       <h2 className="im-h">¿Quién es el impostor?</h2>
       <p className="im-nota">{!puede ? 'En esta votación no votas.' : voto ? `Has votado a ${nom(j, voto)}. Puedes cambiar hasta que voten todos.` : 'Toca a quien creas que disimula. Luego se verá quién ha votado a quién.'}</p>
-      <div className="im-rueda">{sos.map((g) => <button key={g.id} disabled={!puede || busy} className={voto === g.id ? 'sel' : ''} aria-pressed={voto === g.id} onClick={() => { sfx.tap(); hace(() => A.impostorVoto(j.id, g.id)) }}><Muneco name={g.name} mood="idle" />{voto === g.id && <i>Tu voto</i>}<b>{corto(g.name)}</b></button>)}</div>
+      <div className="im-rueda">{sos.map((g) => <button key={g.id} disabled={!puede || busy} className={voto === g.id ? 'sel' : ''} aria-pressed={voto === g.id} onClick={() => { sfx.tap(); hace(() => A.impostorVoto(j.id, g.id)) }}><Muneco quieto name={g.name} mood="idle" />{voto === g.id && <i>Tu voto</i>}<b>{corto(g.name)}</b></button>)}</div>
       <p className="im-lema">{faltan.length ? <>Han votado {j.votaron.length} de {j.votan}. {faltan.length <= 4 && `Faltan: ${lista(faltan.map((g) => (g.id === me.id ? 'tú' : corto(g.name))))}.`}</> : 'Contando…'}</p>
       {j.yo && !yo.fuera && <><Carta yo={j.yo} chica /><Parar {...{ A, j, busy, hace }} /></>}
       {mando && <button className="im-btn" disabled={busy || !j.votaron.length} onClick={cerrar}>Cerrar la votación</button>}
