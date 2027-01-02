@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { DialogHost } from '../ui'
 import Pinapoly from './Pinapoly'
 import demo from './contenidoDemo'
@@ -46,6 +46,6 @@ function servidor() {
 }
 
 export default function PinapolyDemo() {
-  const A = useMemo(servidor, []), x = useMemo(() => ({ on: true, premio: { por: 25, segundo: 10 }, mesas: [], rank: [] }), [])
-  return <><Pinapoly A={A} me={YO} inicial={x} nota="Ensayo: a los demás los mueve tu móvil" onClose={() => location.reload()} /><DialogHost /></>
+  const [hay, setHay] = useState(true), A = useMemo(servidor, []), x = useMemo(() => ({ on: true, premio: { por: 25, segundo: 10 }, mesas: [], rank: [] }), [])
+  return <>{hay && <Pinapoly A={A} me={YO} inicial={x} nota="Ensayo: a los demás los mueve tu móvil" onClose={() => { setHay(false); setTimeout(() => setHay(true), 300) }} />}<DialogHost /></>
 }
