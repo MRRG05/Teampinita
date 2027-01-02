@@ -11,6 +11,7 @@ import '../screens/gala.css'
 import '../screens/casino.css'
 import './mono.css'
 
+const esta = (S, j) => !!S.J[j] && !S.J[j].fuera
 const corto = (n) => n.split(' ')[0]
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms))
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -117,7 +118,7 @@ export function noticia(e, S, T, yo) {
       case 'oferta': return e.a === yo ? `${q(e.j)} te propone un cambio` : null
       case 'rechaza': return e.f.j === yo ? `${q(e.j)} no quiere tu cambio` : null
       case 'quiebra': return e.a == null ? v('Te arruinas', 'se arruina') : `${v('Te arruinas', 'se arruina')} y ${e.a === yo ? 'te quedas con todo' : `${q(e.a)} se queda con todo`}`
-      case 'gana': return v('¡Ganas la partida!', 'gana la partida')
+      case 'gana': return e.por === 'tiempo' ? `Se acaba el tiempo: ${v('¡ganas tú!', 'gana la partida')}` : v('¡Ganas la partida!', 'gana la partida')
       default: return null
     }
   }
@@ -127,12 +128,14 @@ const meToca = (e, yo) => e.j === yo || e.o === yo || e.a === yo || e.f?.j === y
 
 // ---------- la partida ----------
 // S: la partida según quien manda (el servidor o el ensayo). act(accion) la cambia y devuelve { S, ev }. Lo que hacen los demás llega por bus.current({ S, ev }).
+// dir: lo de las mesas en directo: { hora, plazo, pausa, acaba, auto, dice, alDecir }; null en el ensayo.
 // La pantalla lo cuenta paso a paso sobre su propia copia (V). onLibre avisa cuando se ha acabado de contar y no hay nada abierto.
-export default function Mono({ S, yo, T, act, bus, onLibre, onClose, titulo = 'Monopiñita', pausa = false, children }) {
+export default function Mono({ S, yo, T, act, bus, onLibre, onClose, titulo = 'Piñapoly', pausa = false, vivo: dir = null, capa, children }) {
   const [V, setV] = useState(S), vr = useRef(S), [ocup, setOcup] = useState(false), cola = useRef([]), corriendo = useRef(false), vivo = useRef(true)
   const [dados, setDados] = useState({ d: S.dados, gira: false }), [cam, setCam] = useState(false), [anda, setAnda] = useState(null)
   const [cartel, setCartel] = useState(null), [hoja, setHoja] = useState(null), [toast, setToast] = useState(null), [boca, setBoca] = useState(null), [vuela, setVuela] = useState([]), [foco, setFoco] = useState(null), [fiesta, setFiesta] = useState(0)
-  const [prisa, setPrisa] = useState(false), pr = useRef(false)
+  const [prisa, setPrisa] = useState(false), pr = useRef(false), mandando = useRef(false), [manda, setManda] = useState(false), enDirecto = useRef(!!dir)
+  const [piques, setPiques] = useState(false)
   const sitio = useRef(null), [m, setM] = useState(() => medidas(360))
   useOcupado(true)
   useEffect(() => { vivo.current = true; return () => { vivo.current = false } }, [])
@@ -142,16 +145,27 @@ export default function Mono({ S, yo, T, act, bus, onLibre, onClose, titulo = 'M
   }, [])
   const pon = (f) => { const s = structuredClone(vr.current); f(s); vr.current = s; setV(s) }
   const avisa = (t) => { const k = Math.random(); setToast({ t: junta(t), k }); setTimeout(() => setToast((x) => (x?.k === k ? null : x)), 2200) }
-  const muestra = (f) => new Promise((ok) => setCartel({ ...f, texto: junta(f.texto), ok: () => { sfx.tap(); setCartel(null); ok() } }))
+  // En directo, los carteles se quitan solos al rato para que nadie se quede atrás
+  const muestra = (f) => new Promise((ok) => {
+    let t; const ya = () => { clearTimeout(t); setCartel(null); ok() }
+    if (enDirecto.current) t = setTimeout(ya, f.cara != null && f.cara !== yo ? 7000 : 11000)
+    setCartel({ ...f, texto: junta(f.texto), ok: () => { sfx.tap(); ya() } })
+  })
 
   // Cuenta una jugada: la mía con calma, cámara y carteles; las de los demás, más deprisa y sin pedir que toques nada
   async function cuenta({ S: F, ev }) {
-    const calma = quieto() ? 0.12 : 1, zz = (ms) => dormir(ms * calma * (pr.current && !ev.some((e) => e.j === yo || e.o === yo) ? 0.3 : 1)), Q = (j) => corto(vr.current.J[j].name), n_ = (i) => enFrase(T.c[i].t), Nm = (i) => T.c[i].t
+    const calma = quieto() ? 0.12 : 1, zz = (ms) => dormir(ms * calma * ((pr.current && !ev.some((e) => e.j === yo || e.o === yo)) || cola.current.length ? 0.3 : enDirecto.current && ev.length > 14 ? 0.55 : 1)), Q = (j) => corto(vr.current.J[j].name), n_ = (i) => enFrase(T.c[i].t), Nm = (i) => T.c[i].t
     const dice = async (j, img, t, ms = 1500) => { setBoca({ j, img, t: junta(t) }); await zz(ms); setBoca(null) }
     for (const e of ev) {
       if (!vivo.current) return
       const mio = e.j === yo, rit = mio ? 1 : 0.6
-      if (e.k === 'turno') { pon((s) => { s.turno = e.j }); if (mio) { sfx.star(); avisa('¡Te toca!') } else await zz(150) }
+      if (e.k === 'empieza') { fanfarria.tachan(false); avisa('¡Empieza la partida!'); await zz(900) }
+      else if (e.k === 'tarda') { if (mio) avisa('Se ha acabado tu tiempo: sigue el móvil'); else avisa(e.n > 1 ? `${Q(e.j)} no está: sigue el móvil` : `${Q(e.j)} tarda: juega el móvil`); await zz(900) }
+      else if (e.k === 'pausa') avisa(e.solo ? 'La partida se para: no hay nadie' : mio ? 'Has parado la partida' : `${Q(e.j)} para la partida`)
+      else if (e.k === 'sigue' && e.q == null) { sfx.go(); avisa('¡Seguimos!') }
+      else if (e.k === 'vuelve') avisa(mio ? 'Vuelves a jugar tú' : `${Q(e.j)} ha vuelto`)
+      else if (e.k === 'seva') avisa(mio ? 'Has dejado la partida' : `${Q(e.j)} deja la partida: juega el móvil`)
+      else if (e.k === 'turno') { pon((s) => { s.turno = e.j }); if (mio) { sfx.star(); avisa('¡Te toca!') } else await zz(150) }
       else if (e.k === 'dados') {
         setDados((x) => ({ ...x, gira: true }))
         for (let i = 0; i < (mio ? 6 : 4); i++) { synth.noise(0.045, mio ? 0.16 : 0.06, 2600, 500); await zz(115) }
@@ -187,9 +201,9 @@ export default function Mono({ S, yo, T, act, bus, onLibre, onClose, titulo = 'M
         pon((s) => { s.C[e.c] = { d: e.j, c: 0 }; s.pend = null; s.sub = null })
         if (mio) { fanfarria.tachan(lleno); setFiesta((k) => k + 1); if (lleno) await muestra({ img: dibujo(T.c[e.c].d), titulo: '¡Barrio completo!', texto: `Todo «${T.barrios[b]}» es tuyo.${BARRIOS[b].casa ? ' Ya puedes construir.' : ''}`, tono: 'bien', fiesta: true }); else avisa(`${Nm(e.c)} es tuya`) }
         else await dice(e.j, dibujo(T.c[e.c].d), e.k === 'compra' ? `Compro ${n_(e.c)}` : `¡Mía por ${mil(e.n)}!`, 1100)
-      } else if (e.k === 'subasta') { pon((s) => { s.pend = null; s.sub = F.sub }); fanfarria.redoble(0.5); avisa('¡Subasta!'); await zz(600) }
-      else if (e.k === 'puja') { pon((s) => { if (s.sub) { s.sub.alto = e.n; s.sub.de = e.j } }); sfx.flip(); await zz(260) }
-      else if (e.k === 'sePlanta') { pon((s) => { if (s.sub) s.sub.l = s.sub.l.filter((q) => q !== e.j) }); await zz(220) }
+      } else if (e.k === 'subasta') { pon((s) => { s.pend = null; s.sub = e.sub ?? F.sub }); fanfarria.redoble(0.5); avisa('¡Subasta!'); await zz(600) }
+      else if (e.k === 'puja') { pon((s) => { if (s.sub) { const l = s.sub.l; s.sub.alto = e.n; s.sub.de = e.j; s.sub.turno = l[(l.indexOf(e.j) + 1) % l.length] } }); sfx.flip(); await zz(260) }
+      else if (e.k === 'sePlanta') { pon((s) => { if (s.sub) { const l = s.sub.l, k = l.indexOf(e.j); s.sub.l = l.filter((q) => q !== e.j); if (s.sub.turno === e.j) s.sub.turno = s.sub.l.length ? s.sub.l[k % s.sub.l.length] : null } }); await zz(220) }
       else if (e.k === 'desierta') { pon((s) => { s.sub = null }); avisa(`Nadie quiere ${n_(e.c)}`); await zz(500) }
       else if (e.k === 'casa') { pon((s) => { s.C[e.c].c = e.n }); setFoco(e.c); if (mio) { e.n === 5 ? fanfarria.tachan(true) : sfx.level(); avisa(e.n === 5 ? `¡Hotel en ${n_(e.c)}!` : `Casa nueva en ${n_(e.c)}`); await zz(250) } else await dice(e.j, e.n === 5 ? HOTEL : CASITA, `${e.n === 5 ? '¡Hotel' : 'Casa'} en ${n_(e.c)}${e.n === 5 ? '!' : ''}`, 700); setFoco(null) }
       else if (e.k === 'vende') { pon((s) => { s.C[e.c].c = e.n }); if (mio) sfx.splash(); await zz(200) }
@@ -216,11 +230,15 @@ export default function Mono({ S, yo, T, act, bus, onLibre, onClose, titulo = 'M
   }, [T, yo])
   useEffect(() => { if (bus) bus.current = (x) => { cola.current.push(x); vacia() } }, [bus, vacia])
   const toca = useCallback(async (a) => {
-    if (corriendo.current) return
-    try { cola.current.push(await act(a)); vacia() } catch (e) { notify(e.message) }
+    if (mandando.current || (corriendo.current && !enDirecto.current)) return
+    mandando.current = true; setManda(true)
+    if (a.k === 'tirar') setDados((x) => ({ ...x, gira: true })) // que rueden ya, mientras contesta el servidor
+    try { const r = await act(a); if (r) { cola.current.push(r); vacia() } } catch (e) { setDados((x) => ({ ...x, gira: false })); notify(e.message) }
+    mandando.current = false; setManda(false)
   }, [act, vacia])
 
-  const p = V.J[yo], E = espera(V), mia = !ocup && E.j === yo, recibidas = V.of.filter((f) => f.a === yo), libre = !ocup && !cartel && !hoja && !recibidas.length && !pausa
+  // quien solo mira (yo = -1) sigue a quien tiene el turno
+  const p = V.J[yo] ?? { ...V.J[V.turno], fuera: 1, pases: [], mira: true }, E = espera(V), mia = !ocup && !manda && !dir?.pausa && E.j === yo, recibidas = V.of.filter((f) => f.a === yo), libre = !ocup && !cartel && !hoja && !recibidas.length && !pausa
   useEffect(() => { if (libre) return onLibre?.(V) }, [libre, V])
   useEffect(() => { if (!ocup && recibidas.length && !cartel && !hoja && !V.sub) setHoja({ k: 'cambios' }) }, [ocup, recibidas.length, !!cartel, !!V.sub])
 
@@ -228,7 +246,7 @@ export default function Mono({ S, yo, T, act, bus, onLibre, onClose, titulo = 'M
   const camara = cam && !quieto() ? `translate(${entre(A / 2 - (g.x + g.w / 2) * zoom, A - A * zoom, 0)}px, ${entre(A / 2 - (g.y + g.h / 2) * zoom, A - A * zoom, 0)}px) scale(${zoom})` : 'none'
   const news = V.log.slice(-30).map((e) => [e, noticia(e, V, T, yo)]).filter((x) => x[1]).slice(-9).reverse()
   const abre = (h) => { sfx.tap(); setHoja(h) }
-  const P = { S: V, T, yo, abre, mia, cierra: () => setHoja(null), toca: (a, deja) => { if (!deja) setHoja(null); toca(a) } }
+  const P = { S: V, T, yo, abre, mia, dir, cierra: () => setHoja(null), toca: (a, deja) => { if (!deja) setHoja(null); toca(a) } }
   const deuda = E.k === 'deuda' && E.j === yo && !ocup ? V.deudas[0] : null
 
   let centro
@@ -258,58 +276,82 @@ export default function Mono({ S, yo, T, act, bus, onLibre, onClose, titulo = 'M
   }
 
   let pie
+  const auto = dir?.auto?.[p.id] && !p.fuera && V.gana == null
   const puedoCasa = mia && suyas(V, yo).some((i) => !pegas(V, yo, i, 'casa'))
   if (V.gana != null) pie = null
-  else if (p.fuera) pie = <p className="mo-esp">Estás fuera. Miras cómo acaba la partida.</p>
+  else if (dir?.pausa) pie = p.mira ? <p className="mo-esp">Partida en pausa</p> : <button className="mo-btn" onClick={() => toca({ k: 'sigue' })}>Seguir la partida<small>Está en pausa: no corre el tiempo</small></button>
+  else if (auto) pie = <button className="mo-btn" onClick={() => toca({ k: 'vuelvo' })}>Vuelvo a jugar yo<small>Ahora mismo el móvil juega por ti</small></button>
+  else if (p.fuera) pie = <p className="mo-esp">{p.mira ? <>Le toca a {corto(V.J[E.j ?? V.turno].name)}</> : 'Estás fuera. Miras cómo acaba la partida.'}</p>
   else if (mia && E.k === 'tirar' && p.carcel) pie = <div className="mo-dos">{p.pases.length > 0 ? <button className="mo-btn no" onClick={() => toca({ k: 'pase' })}>Usar el pase<small>y luego tiras</small></button> : <button className="mo-btn no" disabled={p.din < R.fianza} onClick={() => toca({ k: 'fianza' })}>Pagar {R.fianza}<small>y luego tiras</small></button>}<button className="mo-btn mo-tirar" onClick={() => toca({ k: 'tirar' })}>Buscar dobles<small>{p.carcel === 3 ? 'Último intento' : `Intento ${p.carcel} de 3`}</small></button></div>
   else if (mia && E.k === 'tirar') pie = <button className="mo-btn mo-tirar" onClick={() => toca({ k: 'tirar' })}>{V.dob ? 'Tirar otra vez' : 'Tirar los dados'}</button>
   else if (mia && E.k === 'fin') pie = <div className="mo-dos">{puedoCasa && <button className="mo-btn no" onClick={() => abre({ k: 'mias' })}>Construir</button>}<button className="mo-btn" onClick={() => toca({ k: 'terminar' })}>Terminar turno</button></div>
-  else pie = <p className="mo-esp">{mia ? 'Decide en el tablero' : ocup && V.turno === yo && !V.sub ? 'Es tu turno' : <><Avatar name={V.J[E.j ?? V.turno].name} size={26} />{E.k === 'subasta' ? `Puja ${corto(V.J[E.j].name)}` : `Le toca a ${corto(V.J[E.j ?? V.turno].name)}`}{V.turno !== yo && <button className="mo-prisa" aria-pressed={prisa} onClick={() => { sfx.tap(); pr.current = !prisa; setPrisa(!prisa) }}>{prisa ? 'Más despacio' : 'Más rápido'}</button>}</>}</p>
+  else pie = <p className="mo-esp">{mia ? 'Decide en el tablero' : (ocup || manda) && V.turno === yo && !V.sub ? 'Es tu turno' : <><Avatar name={V.J[E.j ?? V.turno].name} size={26} />{E.k === 'subasta' ? `Puja ${corto(V.J[E.j ?? V.turno].name)}` : `Le toca a ${corto(V.J[E.j ?? V.turno].name)}`}{!dir && V.turno !== yo && <button className="mo-prisa" aria-pressed={prisa} onClick={() => { sfx.tap(); pr.current = !prisa; setPrisa(!prisa) }}>{prisa ? 'Más despacio' : 'Más rápido'}</button>}</>}</p>
 
   return (
     <div className="mnp playing" style={{ '--w': `${m.w}px`, '--k': `${esq}px`, '--A': `${A}px` }}>
       <div className="mo-top">
         <button className="mo-x" aria-label="Salir" onClick={onClose}>✕</button>
-        <div className="mo-yo"><Avatar name={p.name} size={34} mood="happy" /><Tur n={p.din} />{vuela.map((v) => <i key={v.k} className={v.n > 0 ? 'up' : 'dn'}>{v.n > 0 ? '+' : ''}{mil(v.n)}</i>)}</div>
+        <div className="mo-yo">{p.mira ? <span className="mo-mira">Mirando</span> : <><Avatar name={p.name} size={34} mood="happy" /><Tur n={p.din} /></>}{vuela.map((v) => <i key={v.k} className={v.n > 0 ? 'up' : 'dn'}>{v.n > 0 ? '+' : ''}{mil(v.n)}</i>)}</div>
         {p.pases.length > 0 && <div className="mo-guarda"><span><img src={dibujo('fuera')} alt="Pase para volver al grupo" />{p.pases.length}</span></div>}
-        <span className="mo-dia">Ronda {V.ronda}</span>
+        <span className="mo-dia">Ronda {V.ronda}{dir?.acaba && V.gana == null ? <Queda dir={dir} /> : null}</span>
         <MuteBtn className="mo-x" />
       </div>
       <div className="mo-sitio" ref={sitio}>
         <div className="mo-marco" style={{ width: A, height: A }}>
           <div className={`mo-tab ${cam ? 'cerca' : ''}`} style={{ transform: camara }}>
             <Paisaje />
-            {CASILLAS.map((x) => <Casilla key={x.i} S={V} T={T} i={x.i} yo={yo} m={m} onTap={(i) => !ocup && abre({ k: 'casilla', i })} foco={foco === x.i} />)}
+            {CASILLAS.map((x) => <Casilla key={x.i} S={V} T={T} i={x.i} yo={yo} m={m} onTap={(i) => (!ocup || dir) && !cartel && abre({ k: 'casilla', i })} foco={foco === x.i} />)}
             <Fichas S={V} yo={yo} m={m} anda={anda} />
             <div className="mo-centro">{centro}{boca && <div className="mo-boca" key={boca.t}><Avatar name={V.J[boca.j].name} size={46} mood="happy" /><p><b>{corto(V.J[boca.j].name)}</b>{boca.t}</p><img src={boca.img} alt="" /></div>}</div>
           </div>
           {toast && <div className="mo-toast" key={toast.k}>{toast.t}</div>}
         </div>
-        <div className="mo-gente">{V.J.map((q, j) => <button key={j} className={`${(E.j ?? V.turno) === j ? 'on' : ''} ${q.fuera ? 'ko' : ''}`} onClick={() => abre({ k: 'jugador', j })}><Avatar name={q.name} size={V.J.length > 6 ? 30 : 34} mood={(E.j ?? V.turno) === j ? 'happy' : 'idle'} /><b>{q.fuera ? 'Fuera' : mil(q.din)}</b></button>)}</div>
+        <div className="mo-gente">{V.J.map((q, j) => <button key={j} className={`${(E.j ?? V.turno) === j ? 'on' : ''} ${q.fuera ? 'ko' : ''} ${dir?.auto?.[q.id] && !q.fuera ? 'au' : ''}`} onClick={() => abre({ k: 'jugador', j })}><Avatar name={q.name} size={V.J.length > 6 ? 30 : 34} mood={(E.j ?? V.turno) === j ? 'happy' : 'idle'} /><b>{q.fuera ? 'Fuera' : mil(q.din)}</b>{dir && E.j === j && !dir.pausa && !ocup && <Reloj key={dir.plazo} dir={dir} mio={j === yo} />}{dir?.dice?.[j] && <em className="mo-dice" key={dir.dice[j].k}>{dir.dice[j].e}</em>}</button>)}</div>
         <div className="mo-news">{news.map(([e, t]) => <p key={e.i} className={meToca(e, yo) ? 'mio' : ''}>{t}</p>)}</div>
       </div>
       <div className="mo-pie-b">{pie}</div>
       <nav className="mo-nav">
-        <button onClick={() => abre({ k: 'mias' })}><img src={CASITA} alt="" />Mis calles</button>
-        <button onClick={() => abre({ k: 'cambios' })}><img src={dibujo('mensaje')} alt="" />Cambios{recibidas.length > 0 && <em>{recibidas.length}</em>}</button>
+        {!p.mira && <button onClick={() => abre({ k: 'mias' })}><img src={CASITA} alt="" />{dir ? 'Calles' : 'Mis calles'}</button>}
+        {!p.mira && <button onClick={() => abre({ k: 'cambios' })}><img src={dibujo('mensaje')} alt="" />Cambios{recibidas.length > 0 && <em>{recibidas.length}</em>}</button>}
         <button onClick={() => abre({ k: 'ricos' })}><img src={TURRON} alt="" />Ricos</button>
         <button onClick={() => abre({ k: 'reglas' })}><img src={dibujo('libros')} alt="" />Reglas</button>
+        {dir?.alDecir && <button onClick={() => setPiques((v) => !v)} aria-expanded={piques}><span className="mo-cara">😂</span>Piques</button>}
       </nav>
+      {piques && dir && <div className="mo-piques">{PIQUES.map((e) => <button key={e} onClick={() => { setPiques(false); dir.alDecir(e) }}>{e}</button>)}</div>}
       {hoja && <Hoja {...P} h={hoja} />}
       {cartel && <Cartel f={cartel} S={V} />}
-      {!ocup && children}
+      {!ocup && (typeof children === 'function' ? children(V) : children)}
+      {capa}
       {fiesta > 0 && <Confeti key={fiesta} power={70} y={0.35} />}
     </div>
   )
 }
 
+const PIQUES = ['😂', '🤑', '😭', '😡', '👏', '🐍', '🙏', '💩']
+// Lo que le queda a quien juega: una barra que se vacía. En mi turno, los últimos segundos suenan
+function Reloj({ dir, mio }) {
+  const [q, setQ] = useState(() => dir.plazo - dir.hora()), tot = useRef(Math.max(1000, q))
+  useEffect(() => {
+    let ult = 99
+    const t = setInterval(() => { const x = dir.plazo - dir.hora(), s = Math.ceil(x / 1000); setQ(x); if (mio && s <= 8 && s > 0 && s < ult) { ult = s; synth.tone(s < 4 ? 880 : 660, 0.06, 'square', 0.04) } }, 250)
+    return () => clearInterval(t)
+  }, [dir.plazo])
+  const s = Math.max(0, Math.ceil(q / 1000))
+  return <i className={`mo-reloj ${s <= 10 ? 'ya' : ''}`}><u style={{ width: `${Math.max(0, Math.min(1, q / tot.current)) * 100}%` }} />{s <= 10 && <em>{s}</em>}</i>
+}
+function Queda({ dir }) {
+  const [, otra] = useState(0)
+  useEffect(() => { const t = setInterval(() => otra((n) => n + 1), 10000); return () => clearInterval(t) }, [])
+  const min = Math.ceil((dir.acaba - (dir.pausa || dir.hora())) / 60000)
+  return <small>{min > 0 ? `Quedan ${min} min` : 'Última ronda'}</small>
+}
 function Subasta({ V, T, yo, mia, toca }) {
-  const u = V.sub, din = V.J[yo].din, dentro = u.l.includes(yo), base = u.alto || 0
+  const u = V.sub, din = V.J[yo]?.din ?? 0, dentro = u.l.includes(yo), base = u.alto || 0
   return (
     <div className="mo-dec sub"><Escritura S={V} T={T} i={u.c} mini />
       <div className="mo-alto">{u.de == null ? <span>Nadie ha pujado. Vale {CASILLAS[u.c].precio}</span> : <><Avatar name={V.J[u.de].name} size={32} /><span>{u.de === yo ? 'Vas ganando' : `Gana ${corto(V.J[u.de].name)}`}</span><Tur n={u.alto} /></>}</div>
       <div className="mo-siguen">{u.l.map((j) => <span key={j} className={j === u.turno ? 'on' : ''}><Avatar name={V.J[j].name} size={24} /></span>)}</div>
-      {mia ? <div className="mo-pujas">{[10, 50, 100].map((n) => <button key={n} disabled={base + n > din} onClick={() => toca({ k: 'puja', n: base + n })}><small>+{n}</small>{mil(base + n)}</button>)}<button className="fuera" onClick={() => toca({ k: 'fuera' })}>Me planto</button></div> : <p className="mo-mini">{dentro ? 'Espera a que pujen los demás' : 'Te has plantado'}</p>}
+      {mia ? <div className="mo-pujas">{[10, 50, 100].map((n) => <button key={n} disabled={base + n > din} onClick={() => toca({ k: 'puja', n: base + n })}><small>+{n}</small>{mil(base + n)}</button>)}<button className="fuera" onClick={() => toca({ k: 'fuera' })}>Me planto</button></div> : <p className="mo-mini">{dentro ? 'Espera a que pujen los demás' : esta(V, yo) ? 'Te has plantado' : 'Están pujando'}</p>}
     </div>
   )
 }
@@ -332,7 +374,7 @@ function Hoja({ h, ...P }) {
     <div className="mo-velo abajo" onClick={P.cierra}>
       <div className="mo-hoja" role="dialog" aria-modal="true" aria-label={t || 'Detalle'} onClick={(e) => e.stopPropagation()}>
         <div className="mo-hc"><h3>{h.k === 'jugador' ? P.S.J[h.j].name : t}</h3><button className="mo-x" aria-label="Cerrar" onClick={P.cierra}>✕</button></div>
-        {h.k === 'casilla' ? <HCasilla {...P} i={h.i} /> : h.k === 'mias' ? <HMias {...P} /> : h.k === 'cambios' ? <HCambios {...P} /> : h.k === 'oferta' ? <HOferta {...P} o={h.o} pide={h.pide} /> : h.k === 'ricos' ? <HRicos {...P} /> : h.k === 'jugador' ? <HJugador {...P} j={h.j} /> : <HReglas S={P.S} />}
+        {h.k === 'casilla' ? <HCasilla {...P} i={h.i} /> : h.k === 'mias' ? <HMias {...P} /> : h.k === 'cambios' ? <HCambios {...P} /> : h.k === 'oferta' ? <HOferta {...P} o={h.o} pide={h.pide} /> : h.k === 'ricos' ? <HRicos {...P} /> : h.k === 'jugador' ? <HJugador {...P} j={h.j} /> : <HReglas S={P.S} dir={P.dir} />}
       </div>
     </div>
   )
@@ -360,8 +402,8 @@ function HCasilla({ S, T, yo, i, toca, abre }) {
       <Escritura S={S} T={T} i={i} />
       {x.b && <div className="mo-de">{o == null ? <p>Está libre. Quien caiga aquí puede comprarla por <Tur n={x.precio} /></p> : <><Avatar name={S.J[o].name} size={40} /><p>{o === yo ? 'Es tuya' : `Es de ${S.J[o].name}`}{c.h ? '. Está hipotecada: no cobra.' : x.k === 'servicio' ? '.' : <>. Ahora cobra <b>{mil(alquiler(S, i))}</b>.</>}</p></>}</div>}
       {i === 20 && <p className="mo-nota">{S.op.bote ? <>Ahora mismo hay <Tur n={S.bote} /> en el bote. Quien cae aquí se lo lleva.</> : 'Es una casilla de descanso: ni se paga ni se cobra.'}</p>}
-      {o === yo && o != null && !S.J[yo].fuera && <Botones S={S} yo={yo} i={i} toca={toca} />}
-      {o != null && o !== yo && !S.J[yo].fuera && (pegas(S, o, i, 'cambio') ? <p className="mo-nota">Hay casas en el barrio: así no se puede cambiar.</p> : <button className="mo-btn" onClick={() => abre({ k: 'oferta', o, pide: i })}>Proponer un cambio</button>)}
+      {o === yo && o != null && esta(S, yo) && <Botones S={S} yo={yo} i={i} toca={toca} />}
+      {o != null && o !== yo && esta(S, yo) && (pegas(S, o, i, 'cambio') ? <p className="mo-nota">Hay casas en el barrio: así no se puede cambiar.</p> : <button className="mo-btn" onClick={() => abre({ k: 'oferta', o, pide: i })}>Proponer un cambio</button>)}
       {aqui.length > 0 && <div className="mo-aqui"><span>Aquí {aqui.length === 1 ? 'está' : 'están'}</span>{aqui.map((p) => <Avatar key={p.name} name={p.name} size={30} />)}</div>}
     </>
   )
@@ -395,7 +437,7 @@ function HJugador({ S, T, yo, j, abre }) {
   return (
     <>
       <div className="mo-de"><Avatar name={p.name} size={56} mood="happy" /><p>{p.fuera ? 'Se ha arruinado y ya no juega.' : <>Tiene <Tur n={p.din} /> en mano y todo junto vale {mil(fortuna(S, j))}.{p.carcel ? ' Está fuera del grupo.' : ''}{p.pases.length ? ` Guarda ${p.pases.length === 1 ? 'un pase' : `${p.pases.length} pases`} para volver.` : ''}</>}</p></div>
-      {j !== yo && !p.fuera && !S.J[yo].fuera && <button className="mo-btn" onClick={() => abre({ k: 'oferta', o: j })}>Proponer un cambio</button>}
+      {j !== yo && !p.fuera && esta(S, yo) && <button className="mo-btn" onClick={() => abre({ k: 'oferta', o: j })}>Proponer un cambio</button>}
       <Barrios S={S} T={T} j={j} abre={abre} />
       {!p.fuera && !suyas(S, j).length && <p className="mo-nota">Todavía no tiene calles.</p>}
     </>
@@ -415,7 +457,7 @@ function HCambios({ S, T, yo, toca, abre }) {
       {r.map((f) => <Trato key={f.id} f={f}><button className="mo-btn no" onClick={() => toca({ k: 'retira', id: f.id })}>No, gracias</button><button className="mo-btn" onClick={() => toca({ k: 'acepta', id: f.id })}>Trato hecho</button></Trato>)}
       {e.length > 0 && <h4 className="mo-h4">Esperando respuesta</h4>}
       {e.map((f) => <Trato key={f.id} f={f}><button className="mo-btn no" onClick={() => toca({ k: 'retira', id: f.id })}>Retirar</button></Trato>)}
-      {!S.J[yo].fuera && <><h4 className="mo-h4">Proponer un cambio a</h4>
+      {esta(S, yo) && <><h4 className="mo-h4">Proponer un cambio a</h4>
         <div className="mo-quien">{vivos(S).filter((j) => j !== yo).map((j) => <button key={j} onClick={() => abre({ k: 'oferta', o: j })}><Avatar name={S.J[j].name} size={44} /><b>{corto(S.J[j].name)}</b><small>{suyas(S, j).length === 1 ? '1 calle' : `${suyas(S, j).length} calles`}</small></button>)}</div></>}
     </>
   )
@@ -439,19 +481,20 @@ function HOferta({ S, T, yo, o, pide, toca }) {
     </>
   )
 }
-function HRicos({ S, yo, abre }) {
+function HRicos({ S, yo, abre, dir }) {
   const l = orden(S), max = fortuna(S, l[0]) || 1
   return (
     <>
       <div className="mo-ricos">{l.map((j, k) => { const p = S.J[j], f = fortuna(S, j), n = suyas(S, j).length; return <button key={j} className={j === yo ? 'yo' : ''} onClick={() => abre({ k: 'jugador', j })}><b>{k + 1}</b><Avatar name={p.name} size={38} mood={k < 1 ? 'happy' : 'idle'} /><span><b>{p.name}</b><small>{p.fuera ? 'Se ha arruinado' : `${n === 1 ? '1 calle' : `${n} calles`}, ${mil(p.din)} en mano`}</small><i style={{ width: `${(100 * f) / max}%` }} /></span><Tur n={f} /></button> })}</div>
-      <p className="mo-nota">Cuenta el dinero, las calles y lo que han costado las casas. Gana quien arruina a todos los demás.</p>
+      <p className="mo-nota">Cuenta el dinero, las calles y lo que han costado las casas. {dir?.acaba ? 'Cuando se acabe el tiempo, gana quien más tenga.' : 'Gana quien arruina a todos los demás.'}</p>
     </>
   )
 }
-function HReglas({ S }) {
+function HReglas({ S, dir }) {
   return (
     <ul className="mo-reglas">
-      <li><img src={TURRON} alt="" /><p><b>Se empieza con {mil(R.inicial)}</b> y se cobran {R.salida} cada vez que se pasa por la Salida. Gana quien queda en pie cuando los demás se arruinan.</p></li>
+      <li><img src={TURRON} alt="" /><p><b>Se empieza con {mil(R.inicial)}</b> y se cobran {R.salida} cada vez que se pasa por la Salida. Gana quien queda en pie cuando los demás se arruinan.{dir?.acaba ? ' Esta partida tiene hora de fin: al acabar la ronda, gana quien más tenga entre dinero, calles y casas.' : ''}</p></li>
+      {dir && <li><img src={dibujo('megafono')} alt="" /><p><b>Cada turno tiene su tiempo.</b> Si se acaba, el móvil hace lo justo por ti. Puedes salir y volver cuando quieras, y cualquiera puede parar la partida desde la ✕.</p></li>}
       <li><img src={dibujo('sorpresa')} alt="" /><p><b>Por turnos, con dos dados.</b> Los dobles dan otra tirada. Con tres dobles seguidos, a la cárcel.</p></li>
       <li><img src={dibujo('castillo')} alt="" /><p><b>Si caes en una calle libre, la compras o sale a subasta.</b> En la subasta pujan todos, también tú.</p></li>
       <li><img src={dibujo('ave')} alt="" /><p><b>Alquileres.</b> Con el barrio entero y sin casas se cobra el doble. Los transportes cobran 25, 50, 100 o 200 según cuántos tengas. Los servicios, 4 veces los dados, o 10 si tienes los dos.</p></li>

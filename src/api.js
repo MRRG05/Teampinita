@@ -1,15 +1,17 @@
 import { diaJuego } from './util'
 
-const URL = import.meta.env.VITE_SUPABASE_URL || 'https://rjjfeqijmxgwfekjopkp.supabase.co'
-const KEY = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_LiJDAZtJzT8yQD9_pRKbcg_xzkLErjM'
+export const URL = import.meta.env.VITE_SUPABASE_URL || 'https://rjjfeqijmxgwfekjopkp.supabase.co'
+export const KEY = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_LiJDAZtJzT8yQD9_pRKbcg_xzkLErjM'
 export const VAPID_PUBLIC = import.meta.env.VITE_VAPID_PUBLIC || 'BMeZZk2_K-Mkz2WaTfuJuR0gdAI6i6jDzX-OVo6Mr1enHqCBfss8S6B2P-ha_WIN0S_QSL8c_leW7c39Lwt09ww'
 
 // La app solo llama a funciones de la base de datos, así que basta con fetch: la librería de Supabase pesaba casi la cuarta parte de lo que se descarga al abrir.
 // Los errores que lanza la propia app llevan el código P0001. Con cualquier otro (o sin código: no hay red) se puede volver a intentar
-async function call(fn, args = {}) {
+const call = (fn, args) => pide(`/rest/v1/rpc/${fn}`, args)
+const edge = (fn, args) => pide(`/functions/v1/${fn}`, args)
+async function pide(ruta, args = {}) {
   let r, data
   try {
-    r = await fetch(`${URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) })
+    r = await fetch(`${URL}${ruta}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) })
     const t = await r.text()
     data = t ? JSON.parse(t) : null
   } catch { throw new Error('Error de conexión') }
@@ -218,6 +220,13 @@ export function authed(s) {
     dosmilGuarda: (game, score, tile) => guardar('save_dosmil', { ...a, p_game: game, p_score: score, p_tile: tile }),
     pinatazo: () => call('get_pinatazo', a),
     pinatazoGuarda: (game, mapa, dif, ola, regalos) => jugar('save_pinatazo', { ...a, p_game: game, p_mapa: mapa, p_dif: dif, p_ola: ola, p_regalos: regalos }),
+    pinapoly: () => call('get_pinapoly', a),
+    pinapolyTextos: () => call('get_pinapoly_textos', a),
+    pinapolyMesa: (mesa, v) => call('get_pinapoly_mesa', { ...a, p_mesa: mesa, p_v: v }),
+    pinapolyAbre: (op) => call('pinapoly_abrir', { ...a, p_op: op }),
+    pinapolyEntra: (mesa) => call('pinapoly_entrar', { ...a, p_mesa: mesa }),
+    pinapolySale: (mesa) => call('pinapoly_salir', { ...a, p_mesa: mesa }),
+    pinapolyJuega: (mesa, x) => edge('pinapoly', { id: s.id, pin: s.pin, mesa, a: x }), // cada jugada la resuelve el servidor con las mismas reglas
     robo: (edad) => leer('get_robo', edad), // lo que me ha robado el malo y lo que lleva entre todos
     comodin: (edad) => leer('get_comodin', edad),
     comodinEmpezar: (day, slot, precio) => guardar('comodin_empezar', { ...a, p_day: day, p_slot: slot, p_precio: precio }),

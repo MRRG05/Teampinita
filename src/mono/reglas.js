@@ -1,4 +1,4 @@
-// Monopiñita: las reglas de toda la vida, sin pantalla ni base de datos. Todo lo que pasa sale de jugar(), que recibe la partida, quién juega y qué
+// Piñapoly: las reglas de toda la vida, sin pantalla ni base de datos. Todo lo que pasa sale de jugar(), que recibe la partida, quién juega y qué
 // hace, y devuelve la partida nueva y la lista de cosas que han pasado, en orden, para animarlas. Los nombres y textos del grupo vienen aparte (contenido).
 
 export const N = 40, SALIDA = 0, CARCEL = 10, DESCANSO = 20, ALACARCEL = 30
@@ -146,7 +146,7 @@ export function jugar(S0, j, a, rnd = Math.random) {
   function subasta() { // saca la siguiente calle pendiente, si se puede
     if (S.sub || S.deudas.length || !S.colaSub.length || S.gana != null) return
     const c = S.colaSub.shift(), v = vivos(S), k = v.filter((q) => q >= S.turno).concat(v.filter((q) => q < S.turno)) // empieza quien tiene el turno
-    S.sub = { c, alto: 0, de: null, l: k, turno: k[0] }; di('subasta', { c })
+    S.sub = { c, alto: 0, de: null, l: k, turno: k[0] }; di('subasta', { c, sub: structuredClone(S.sub) })
   }
   function cierraSub() {
     const { c, alto, de, l } = S.sub
@@ -259,6 +259,14 @@ export function jugar(S0, j, a, rnd = Math.random) {
   ev.forEach((x) => { if (CUENTA.includes(x.k)) S.log.push({ ...x, i: ++S.logn }) })
   S.log = S.log.slice(-120)
   return { S, ev }
+}
+
+// Se acaba el tiempo: gana quien más tiene, contando dinero, calles y casas
+export function acabaTiempo(S0) {
+  const S = structuredClone(S0), j = orden(S)[0], e = { k: 'gana', j, por: 'tiempo' }
+  Object.assign(S, { gana: j, sub: null, pend: null, deudas: [], colaSub: [], of: [], v: S.v + 1 })
+  S.log = [...S.log, { ...e, i: ++S.logn }].slice(-120)
+  return { S, ev: [e] }
 }
 
 // ---------- un jugador razonable (para el ensayo y para las pruebas) ----------
