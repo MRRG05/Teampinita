@@ -182,7 +182,7 @@ function Carta({ j, me }) {
 
 // A quién se elige, con sus caras. sel: uno o varios; sello: lo que pone encima del elegido; notas: { id: texto } debajo del nombre
 const Rueda = ({ gente, sel, sello, notas = {}, disabled, onPick }) => (
-  <div className="im-rueda lo-rueda">{gente.map((g) => { const on = [].concat(sel).includes(g.id); return <button key={g.id} disabled={disabled} className={on ? 'sel' : ''} aria-pressed={on} onClick={() => { sfx.tap(); onPick(g.id) }}><Muneco name={g.name} mood="idle" />{on && sello && <i>{sello}</i>}<b>{corto(g.name)}</b>{notas[g.id] && <small>{notas[g.id]}</small>}</button> })}</div>
+  <div className="im-rueda lo-rueda">{gente.map((g) => { const on = [].concat(sel).includes(g.id); return <button key={g.id} disabled={disabled} className={on ? 'sel' : ''} aria-pressed={on} onClick={() => { sfx.tap(); onPick(g.id) }}><Muneco quieto name={g.name} mood="idle" />{on && sello && <i>{sello}</i>}<b>{corto(g.name)}</b>{notas[g.id] && <small>{notas[g.id]}</small>}</button> })}</div>
 )
 
 // La noche: todos destapan, todos eligen a alguien y todos vuelven a tapar, así que desde fuera no se sabe quién es quién

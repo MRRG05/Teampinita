@@ -23,9 +23,11 @@ export function faceSrc(name, mood = 'idle', look = lookDe(name)) {
 export const honorees = (txt) => (txt || '').split(/\s+y\s+|,/).map((s) => s.trim()).filter(Boolean)
 
 const TONE = { mabel: '#ffd3d6', cristina: '#ffdcea', antonio: '#ffd9b0', claudia: '#ffe0cf', esther: '#d5e4ff', andrea: '#cdf1ec', michel: '#f1ddc6', camille: '#dbe3fb', mario: '#dfe9c8', paula: '#fff0b8', alvarito: '#ecd8f5', carmen: '#ffe3bd', pablo: '#d8e6ee', miguel: '#cfe6ff' }
+const GRANDE = 60 // desde este tamaño, una cara brilla
 // Cara redonda de alguien del grupo; con badge, su icono elegido va en una esquina. Quien no tenga muñeco sale con su icono.
-// Sale con lo que lleve puesto de la tienda (look sirve para probar otra cosa sin comprarla). quieto: sin brillos en marcha, para no gastar batería en los juegos
-export function Avatar({ name, emoji, size = 34, mood = 'idle', badge = false, look, quieto }) {
+// Sale con lo que lleve puesto de la tienda (look sirve para probar otra cosa sin comprarla).
+// quieto: sin los brillos en marcha. Así salen las caras pequeñas, las de las listas: cada brillo obliga al móvil a repintar sin parar, y con catorce a la vez se calienta
+export function Avatar({ name, emoji, size = 34, mood = 'idle', badge = false, look, quieto = size < GRANDE }) {
   const worn = useLook(name), l = look || worn, va = quieto ? quieta : (u) => u, src = va(faceSrc(name, mood, l || {})), broma = bromaDe(l)
   return (
     <span className="av" style={{ width: size, height: size, fontSize: size * 0.58, background: TONE[faceKey(name)] || '#f3e7d8' }} aria-hidden="true">
@@ -38,14 +40,14 @@ export function Avatar({ name, emoji, size = 34, mood = 'idle', badge = false, l
   )
 }
 // El muñeco grande, sin recortar, con gorro y broma si los lleva
-export function Muneco({ name, mood = 'happy', className = '', look }) {
-  const worn = useLook(name), l = look || worn, broma = bromaDe(l)
+export function Muneco({ name, mood = 'happy', className = '', look, quieto = false }) {
+  const worn = useLook(name), l = look || worn, va = quieto ? quieta : (u) => u, broma = bromaDe(l)
   return (
     <span className={`mn ${className}`}>
-      <img src={faceSrc(name, mood, l || {})} alt="" draggable={false} />
-      {l?.trono && <img className="mn-gr mn-tr" src={tronoSrc(l.trono)} alt="" draggable={false} />}
-      {gorroSrc(l?.gorro) && <img className="mn-gr" src={gorroSrc(l.gorro)} alt="" draggable={false} />}
-      {broma && <img className="mn-gr" src={bromaSrc(broma.item)} alt="" draggable={false} />}
+      <img src={va(faceSrc(name, mood, l || {}))} alt="" draggable={false} />
+      {l?.trono && <img className="mn-gr mn-tr" src={va(tronoSrc(l.trono))} alt="" draggable={false} />}
+      {gorroSrc(l?.gorro) && <img className="mn-gr" src={va(gorroSrc(l.gorro))} alt="" draggable={false} />}
+      {broma && <img className="mn-gr" src={va(bromaSrc(broma.item))} alt="" draggable={false} />}
     </span>
   )
 }
