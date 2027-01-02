@@ -6,7 +6,7 @@ import { quieto } from './efectos'
 
 const { PI, sin, cos, hypot, max, min, floor } = Math, TAU = PI * 2
 const azar = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647 }
-const AX = 620, AY = 420 // lo que se pinta de más por cada lado
+const AX = 620, AY = 420, BX = 1300 // lo que se pinta de más por cada lado. BX: solo el suelo, para las pantallas muy anchas
 const mancha = (c, x, y, rx, ry, col, a = 1) => { c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, col); g.addColorStop(1, `${col.slice(0, 7)}00`); c.globalAlpha = a; c.fillStyle = g; c.fillRect(-rx, -rx, rx * 2, rx * 2); c.restore() }
 const sombra = (c, x, y, rx, ry, a = 0.24) => { el(c, x, y, rx, ry); c.fillStyle = `rgba(20,16,50,${a})`; c.fill() }
 const lineas = (c, mapa, w, col, dash) => { c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash || []); for (const v of camino(mapa)) { c.beginPath(); v.xs.forEach((x, i) => c[i ? 'lineTo' : 'moveTo'](x, v.ys[i])); c.stroke() } c.setLineDash([]) }
@@ -51,7 +51,7 @@ const bocas = (mapa) => camino(mapa).map((v) => [v.xs[5], v.ys[5]])
 
 // ---------- Parque de los Pinos ----------
 function pinos(c, r) {
-  const g = c.createLinearGradient(0, -AY, 0, 1000 + AY); g.addColorStop(0, '#dfeefa'); g.addColorStop(0.5, '#cfe3f3'); g.addColorStop(1, '#bcd5ec'); c.fillStyle = g; c.fillRect(-AX, -AY, 720 + AX * 2, 1000 + AY * 2)
+  const g = c.createLinearGradient(0, -AY, 0, 1000 + AY); g.addColorStop(0, '#dfeefa'); g.addColorStop(0.5, '#cfe3f3'); g.addColorStop(1, '#bcd5ec'); c.fillStyle = g; c.fillRect(-BX, -AY, 720 + BX * 2, 1000 + AY * 2)
   reparte(r, 90, (x, y) => mancha(c, x, y, 60 + r() * 90, 30 + r() * 40, r() < 0.5 ? '#ffffff' : '#9fc0e2', 0.5)); reparte(r, 46, (x, y) => mancha(c, x, y, 40 + r() * 50, 20 + r() * 20, '#8fbf77', 0.5))
   reparte(r, 190, (x, y) => mata(c, x, y, 0.6 + r() * 0.5, r() < 0.5 ? '#5e9a5a' : '#7fae6a')); reparte(r, 500, (x, y) => { el(c, x, y, 1.300 + r() * 1.600); c.fillStyle = 'rgba(255,255,255,.9)'; c.fill() })
   cad(c); c.save(); c.translate(0, 9); lineas(c, 'pinos', 88, 'rgba(50,70,130,.2)'); c.restore(); lineas(c, 'pinos', 92, '#c9dcf0'); lineas(c, 'pinos', 86, '#ffffff'); lineas(c, 'pinos', 74, '#7d5836'); lineas(c, 'pinos', 69, '#a87c4e'); c.save(); c.translate(0, 3.500); lineas(c, 'pinos', 62, '#c69a68'); lineas(c, 'pinos', 46, '#d3a977'); lineas(c, 'pinos', 22, 'rgba(255,236,202,.34)'); c.restore()
@@ -71,10 +71,10 @@ function pinosEncima(c, r) {
 
 // ---------- Matalascañas ----------
 // La orilla, movida `o` hacia la arena. ancho: solo una franja de ese ancho
-const orilla = (o, k, ancho) => { const p = new Path2D(), f = (y) => 62 + o + sin(y / 62 + k) * 11 + sin(y / 23 + k * 2) * 4, y1 = 1000 + AY; p.moveTo(ancho ? f(-AY) - ancho : -AX, -AY); for (let y = -AY; y <= y1; y += 12) p.lineTo(f(y), y); if (ancho) for (let y = y1; y >= -AY; y -= 48) p.lineTo(f(y) - ancho, y); else p.lineTo(-AX, y1); p.closePath(); return p }
+const orilla = (o, k, ancho) => { const p = new Path2D(), f = (y) => 62 + o + sin(y / 62 + k) * 11 + sin(y / 23 + k * 2) * 4, y1 = 1000 + AY; p.moveTo(ancho ? f(-AY) - ancho : -BX, -AY); for (let y = -AY; y <= y1; y += 12) p.lineTo(f(y), y); if (ancho) for (let y = y1; y >= -AY; y -= 48) p.lineTo(f(y) - ancho, y); else p.lineTo(-BX, y1); p.closePath(); return p }
 const agua = (c) => { const m = c.createLinearGradient(-260, 0, 84, 0); m.addColorStop(0, '#0e6fae'); m.addColorStop(0.6, '#1f9ccb'); m.addColorStop(1, '#7fe0e0'); return m }
 function playa(c, r, vivo) {
-  const g = c.createLinearGradient(0, -AY, 720, 1000 + AY); g.addColorStop(0, '#ffe9bd'); g.addColorStop(0.55, '#f8d89a'); g.addColorStop(1, '#efc680'); c.fillStyle = g; c.fillRect(-AX, -AY, 720 + AX * 2, 1000 + AY * 2)
+  const g = c.createLinearGradient(0, -AY, 720, 1000 + AY); g.addColorStop(0, '#ffe9bd'); g.addColorStop(0.55, '#f8d89a'); g.addColorStop(1, '#efc680'); c.fillStyle = g; c.fillRect(-BX, -AY, 720 + BX * 2, 1000 + AY * 2)
   reparte(r, 90, (x, y) => mancha(c, x, y, 70 + r() * 80, 18 + r() * 24, r() < 0.5 ? '#fff3d2' : '#d9a860', 0.45)); cad(c)
   reparte(r, 190, (x, y) => { const w = 14 + r() * 22; tr(c, `M${x} ${y}q${w / 2} -5 ${w} 0t${w} 0`, null, 'rgba(190,140,70,.28)', 2) }); reparte(r, 500, (x, y) => { el(c, x, y, 1 + r() * 1.300); c.fillStyle = r() < 0.5 ? 'rgba(150,100,50,.35)' : 'rgba(255,255,255,.7)'; c.fill() })
   // el mar, con las olas que llegan
@@ -102,7 +102,7 @@ function playaEncima(c, r, vivo) {
 
 // ---------- la Feria de noche ----------
 function feria(c, r) {
-  const g = c.createLinearGradient(0, -AY, 0, 1000 + AY); g.addColorStop(0, '#d98f3e'); g.addColorStop(1, '#c47a30'); c.fillStyle = g; c.fillRect(-AX, -AY, 720 + AX * 2, 1000 + AY * 2)
+  const g = c.createLinearGradient(0, -AY, 0, 1000 + AY); g.addColorStop(0, '#d98f3e'); g.addColorStop(1, '#c47a30'); c.fillStyle = g; c.fillRect(-BX, -AY, 720 + BX * 2, 1000 + AY * 2)
   reparte(r, 110, (x, y) => mancha(c, x, y, 50 + r() * 90, 24 + r() * 34, r() < 0.5 ? '#f0b562' : '#a35f22', 0.5)); reparte(r, 700, (x, y) => { el(c, x, y, 1 + r() * 1.500); c.fillStyle = r() < 0.5 ? 'rgba(90,46,14,.4)' : 'rgba(255,226,160,.5)'; c.fill() })
   cad(c); lineas(c, 'feria', 82, 'rgba(70,30,10,.35)'); lineas(c, 'feria', 78, '#efe2cf'); lineas(c, 'feria', 70, '#6d6478'); lineas(c, 'feria', 66, '#857b92')
   for (const v of camino('feria')) for (let i = 0; i < v.xs.length; i += 3) for (let j = -2; j <= 2; j++) { const o = j * 12.500 + ((i / 3) % 2 ? 3 : -3), x = v.xs[i] - sin(v.as[i]) * o, y = v.ys[i] + cos(v.as[i]) * o; c.save(); c.translate(x, y); c.rotate(v.as[i]); c.beginPath(); c.roundRect(-5, -5.400, 10, 10.800, 2.600); c.fillStyle = ['#9b91a8', '#8f859d', '#a89db4', '#837a92'][(i * 7 + j * 3 + 20) % 4]; c.fill(); c.restore() }

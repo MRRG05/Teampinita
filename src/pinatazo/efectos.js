@@ -89,8 +89,10 @@ export class Efectos {
     this.dicen = vive(this.dicen); for (const q of this.dicen) this.bocadillo(q)
   }
   bocadillo(q) {
-    const c = this.c, u = q.t / q.d, a = min(1, q.t * 9, (1 - u) * 7), x0 = q.c.x, y0 = max(24, q.c.y - 106); c.font = '700 19px system-ui'; const w = c.measureText(q.s).width + 24, x = min(max(x0, w / 2 + 8), ANCHO - w / 2 - 8)
-    c.globalAlpha = max(0, a); c.beginPath(); c.roundRect(x - w / 2, y0 - 17, w, 34, 13); c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 2.4; c.fill(); c.stroke(); tr(c, `M${x0 - 7} ${y0 + 16}L${x0} ${y0 + 27}L${x0 + 7} ${y0 + 16}`, '#fff', INK, 2.400); c.fillStyle = '#fff'; c.fillRect(x0 - 6, y0 + 12, 12, 4.400); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(q.s, x, y0 + 1); c.globalAlpha = 1
+    if (q.c.sigue) { q.c.x = q.c.sigue.x; q.c.y = q.c.sigue.y - 2; if (q.c.sigue.muerta) q.t = q.d }
+    const c = this.c, u = q.t / q.d, a = min(1, q.t * 9, (1 - u) * 7), x0 = q.c.x, bajo = q.c.y - 126 < this.techo, y0 = bajo ? q.c.y + 104 : max(24, q.c.y - 106), s = bajo ? -1 : 1; // si arriba le tapa la barra de un jefe, debajo
+    c.font = '700 19px system-ui'; const w = c.measureText(q.s).width + 24, x = min(max(x0, w / 2 + 8), ANCHO - w / 2 - 8)
+    c.globalAlpha = max(0, a); c.beginPath(); c.roundRect(x - w / 2, y0 - 17, w, 34, 13); c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 2.4; c.fill(); c.stroke(); tr(c, `M${x0 - 7} ${y0 + 16 * s}L${x0} ${y0 + 27 * s}L${x0 + 7} ${y0 + 16 * s}`, '#fff', INK, 2.400); c.fillStyle = '#fff'; c.fillRect(x0 - 6, bajo ? y0 - 16.4 : y0 + 12, 12, 4.400); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(q.s, x, y0 + 1); c.globalAlpha = 1
   }
 }
 function papelillo(k, q) {

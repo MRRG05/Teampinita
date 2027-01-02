@@ -1,7 +1,7 @@
 // Piñatazo: las reglas, sin pantalla ni sonido. Avanza a pasos fijos (PASO) y deja en `ev` lo que ha pasado, para quien lo pinte.
 // Con la misma semilla y las mismas órdenes da siempre la misma partida; scripts/pinatazo.mjs la juega sola para medir la dificultad.
 import { ALTO, ANCHO, CAMINO, CUERPO, aire, alCamino, camino, punto } from './camino'
-import { ACTIVAS, CAFE, CERCA, COSAS, DIFICULTAD, EQUIPO, EVENTOS, EVENTOS_EN, FINAL, MAPAS, MUDANZA, OLEADAS, PAREJAS, PINATAS, QUIEN, RACHA, TODOS, capasDe } from './datos'
+import { ACTIVAS, CAFE, CERCA, CON_JEFE, COSAS, DIFICULTAD, EQUIPO, EVENTOS, EVENTOS_EN, FINAL, JEFES, JEFES_DESDE, MAPAS, MUDANZA, OLEADAS, PAREJAS, PINATAS, PREMIO_JEFE, QUIEN, RACHA, TEMAS, TODOS, ULTIMO, capasDe, escoltaDe, jefesDe, temaDe, vidaJefe } from './datos'
 import { ALZA, FORMAS, PEGADO, dentro, mejorDir, norma, zona } from './formas'
 
 export const PASO = 1 / 60
@@ -10,10 +10,15 @@ const azar = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(
 
 // ---------- oleadas ----------
 const lee = (s) => s.split(' ').map((g) => { const [, inc, k, n, cada, en] = g.match(/^(~?)(\w+)\*(\d+)\/([\d.]+)(?:@([\d.]+))?$/); return { k, n: +n, cada: +cada, en: +(en || 0), inc: !!inc } })
+// La ficha de cada jefe: la de su piñata con lo suyo encima. fichaDe vale para cualquier cosa de una oleada
+export const JEFE = Object.fromEntries(Object.entries(JEFES).map(([j, q]) => [j, { ...PINATAS[q.k || j], ...q, k: q.k || j, jefe: 1 }]))
+export const fichaDe = (g) => (g.jefe ? JEFE : PINATAS)[g.k]
 // Pasada la última, se las inventa: más y más duras
-export function oleada(n) {
-  if (n <= OLEADAS.length) return lee(OLEADAS[n - 1])
-  const e = n - OLEADAS.length, r = azar(n * 7919), g = [], mas = 1 + e * 0.12
+export function oleada(n, jefes) {
+  const J = jefes ? jefesDe(n).map((k, i) => ({ k, jefe: 1, n: 1, cada: 1, en: 1 + i * 9 })) : []
+  if (n <= OLEADAS.length) return [...J, ...lee((jefes && CON_JEFE[n]) || OLEADAS[n - 1])]
+  const e = n - OLEADAS.length, r = azar(n * 7919), g = [], mas = jefes ? min(2, 1 + e * 0.05) * (e > 5 && e % 5 === 1 ? 0.8 : 1) : 1 + e * 0.12 // después de un jefe, un respiro
+  if (jefes) return [...J, ...lee(J.length ? escoltaDe(n) : TEMAS[temaDe(n)][1]).map((q) => ({ ...q, n: ceil(q.n * mas), cada: q.cada / mas }))]
   const pon = (k, c, cada, en, inc) => g.push({ k, n: ceil(c * mas), cada: max(0.08, cada / mas), en, inc })
   if (e % 10 === 0) pon('malo', 1, 6, 1)
   if (e % 3 === 0) pon('roscon', 1 + e / 12, 5, 2); else pon('reno', 3 + e / 5, 3, 1)
@@ -23,24 +28,25 @@ export function oleada(n) {
   pon(['topo', 'espejo', 'saco', 'carbon'][e % 4], [30, 24, 12, 50][e % 4], 0.4, 7); if (e % 4 === 1) pon('camello', 2, 5, 3)
   return g
 }
-// Lo que pasa en esa oleada, si pasa algo
-export const eventoDe = (mapa, n) => (n <= FINAL ? EVENTOS_EN[mapa][n] : n % 3 === 0 ? ['apagon', 'hucha', 'estampida', 'guardia', 'frio', 'lluvia'][(n / 3) % 6] : null) || null
-const PRISA = 125 // hasta dónde se oye una zambomba
+// Lo que pasa en esa oleada, si pasa algo. Con jefe no pasa nada más: hasta la 40, lo que tocara se deja para la siguiente
+export const eventoDe = (mapa, n, jefes) => (!jefes ? toca(mapa, n) : jefesDe(n).length ? null : toca(mapa, n) || (n <= FINAL && jefesDe(n - 1).length ? toca(mapa, n - 1) : null))
+const toca = (mapa, n) => (n <= FINAL ? EVENTOS_EN[mapa][n] : n % 3 === 0 ? ['apagon', 'hucha', 'estampida', 'guardia', 'frio', 'lluvia'][(n / 3) % 6] : null) || null
+const PRISA = 125, TARDE = [['turron', 5], ['trineo', 3]] // hasta dónde se oye una zambomba, y lo que llevan dentro los jefes que vuelven
 export const prisaDe = (n) => min(1.9, 1 + 0.3 * (1 - Math.exp(-n / 13)) + max(0, n - 40) * 0.009) // cada vez corren más: se nota pronto y luego casi no sube
 const dura = (n) => 1 + max(0, min(n, 22) - 8) * 0.026 + max(0, n - 22) * 0.077
-export const durezaDe = (n) => dura(min(n, FINAL)) * 1.09 ** max(0, n - FINAL)
+export const durezaDe = (n, jefes) => dura(min(n, FINAL)) * (jefes ? 1.125 : 1.09) ** max(0, n - FINAL)
 
 // ---------- la partida ----------
 export class Partida {
-  constructor({ mapa = 'pinos', dif = 'normal', semilla = 1, guardada } = {}) {
-    const g = guardada || {}
+  constructor({ mapa = 'pinos', dif = 'normal', semilla = 1, guardada, jefes = Date.now() >= JEFES_DESDE } = {}) {
+    const g = guardada || {}; this.jefes = jefes
     this.suceso = null; this.rebaja = 0; this.viva = false
     this.g = g.g || Date.now() // el número de la partida: la hora a la que empezó
     this.mapa = g.mapa || mapa; this.dif = g.dif || dif; this.D = DIFICULTAD[this.dif]; this.suelo = camino(this.mapa).length; this.vias = [...camino(this.mapa), ...aire(this.mapa)] // primero las de tierra
     this.semilla = g.semilla ?? semilla; this.rnd = azar(this.semilla + (g.ola || 0) * 101)
     this.t = 0; this.id = 1; this.ola = g.ola || 0; this.viva = false; this.fin = null
     this.vidas = g.vidas ?? this.D.vidas; this.$ = g.$ ?? this.D.$; this.rotas = g.rotas || 0; this.racha = g.racha || 0; this.carga = g.carga || 0; this.repes = g.repes || 0
-    this.equipo = []; this.pinatas = []; this.balas = []; this.cosas = []; this.aliados = []; this.charcos = []; this.cola = []; this.ev = []; this.ohlala = 0; this.centimos = 0
+    this.equipo = []; this.pinatas = []; this.balas = []; this.cosas = []; this.aliados = []; this.charcos = []; this.cola = []; this.caen = []; this.ev = []; this.ohlala = 0; this.centimos = 0
     for (const c of g.equipo || []) this.equipo.push(this.nuevo(c.k, c.x, c.y, c))
     for (const c of g.cosas || []) this.cosas.push({ ...c, id: this.id++ })
     this.cuentas(); this.ev = []
@@ -50,10 +56,12 @@ export class Partida {
     return { v: 1, g: this.g, mapa: this.mapa, dif: this.dif, semilla: this.semilla, ola: this.ola, vidas: this.vidas, $: this.$, rotas: this.rotas, racha: this.racha, carga: this.carga, repes: this.repes,
       equipo: this.equipo.map(({ k, x, y, dir, a, b, cafes, foco, puesto, rotas, rotas0, dado, dado0, carg, mudado }) => ({ k, x: round(x), y: round(y), dir: round(dir * 1000) / 1000, a, b, cafes, foco, puesto, rotas, rotas0, dado, dado0, carg, mudado })), cosas: this.cosas.map(({ k, x, y, perf, t, via, d }) => ({ k, x, y, perf, t, via, d })) }
   }
+  oleada(n) { return oleada(n, this.jefes) }
+  evento(n) { return eventoDe(this.mapa, n, this.jefes) }
   avisa(k, o) { if (this.ev.length < 900) this.ev.push({ k, ...o }) }
 
   // ---------- comprar ----------
-  precio(n) { return 5 * ceil((n * this.D.precio * (1 - this.rebaja) * (1 - (!this.viva && EVENTOS[eventoDe(this.mapa, this.ola + 1)]?.rebaja || 0))) / 5) }
+  precio(n) { return 5 * ceil((n * this.D.precio * (1 - this.rebaja) * (1 - (!this.viva && EVENTOS[this.evento(this.ola + 1)]?.rebaja || 0))) / 5) }
   precioDe(k) { return this.precio(EQUIPO[k] ? EQUIPO[k].$ : COSAS[k].$) }
   esta(k) { return this.equipo.find((c) => c.k === k) }
   cabe(k, x, y, yo) { return !this.porque(k, x, y, yo) }
@@ -123,19 +131,19 @@ export class Partida {
     if (this.viva || this.fin) return false
     for (const c of this.equipo) { c.rotas0 = c.rotas; c.dado0 = c.dado } // para saber lo que hace cada uno en esta oleada
     this.ola++; this.viva = true; this.tOla = 0; this.limpia = true; this.cola = []
-    this.suceso = eventoDe(this.mapa, this.ola); const E = EVENTOS[this.suceso]
+    this.suceso = this.evento(this.ola); const E = EVENTOS[this.suceso]
     let alt = 0
-    for (const g of oleada(this.ola)) for (let i = 0; i < g.n; i++) this.cola.push({ t: g.en + i * g.cada * (E?.junta || 1), k: g.k, inc: g.inc, via: alt++ % this.suelo })
+    for (const g of this.oleada(this.ola)) for (let i = 0; i < g.n; i++) this.cola.push({ t: g.en + i * g.cada * (E?.junta || 1), k: g.k, inc: g.inc, jefe: g.jefe, via: alt++ % this.suelo })
     if (this.suceso === 'hucha') for (let i = 0; i < (this.ola > 20 ? 2 : 1); i++) this.cola.push({ t: 5 + i * 5, k: 'hucha', via: i % this.suelo })
     const f = this.falta(this.ola); if (f) f.fuera = true
     if (this.suceso) this.cuentas()
     this.cola.sort((a, b) => a.t - b.t); this.nOla = this.cola.length
-    this.avisa('ola', { n: this.ola }); return true
+    this.avisa('ola', { n: this.ola, jefes: this.jefes ? jefesDe(this.ola) : [] }); return true
   }
   // A quién le toca faltar en la oleada n, si es de esas
-  falta(n) { return eventoDe(this.mapa, n) === 'guardia' && this.equipo.length > 3 ? this.equipo[(this.semilla * 31 + n * 7) % this.equipo.length] : null }
+  falta(n) { return this.evento(n) === 'guardia' && this.equipo.length > 3 ? this.equipo[(this.semilla * 31 + n * 7) % this.equipo.length] : null }
   acaba() {
-    this.viva = false; if (this.suceso) { this.suceso = null; for (const c of this.equipo) c.fuera = false; this.cuentas() } this.aliados = []; this.charcos = []
+    this.viva = false; this.jefes ||= Date.now() >= JEFES_DESDE; this.libera(); if (this.suceso) { this.suceso = null; for (const c of this.equipo) c.fuera = false; this.cuentas() } this.aliados = []; this.charcos = []
     let gana = 90 + 12 * min(this.ola, 60), paga = 0, cura = 0
     for (const c of this.equipo) { const n = this.paga(c); if (n) { paga += n; c.dado += n; this.avisa('paga', { c, n }) } if (c.s.cura) cura += c.s.cura }
     this.racha = this.limpia ? this.racha + 1 : 0
@@ -143,14 +151,15 @@ export class Partida {
     cura = min(cura, max(0, this.D.vidas - this.vidas)); this.vidas += cura; this.$ += gana + paga + racha
     if (this.todos && this.carga < TODOS.oleadas) { this.carga++; if (this.carga === TODOS.oleadas) this.avisa('foto') }
     if (this.ola === FINAL) this.ganada = true
-    this.avisa('fin-ola', { n: this.ola, gana, paga, racha, cura, final: this.ola === FINAL })
+    this.avisa('fin-ola', { n: this.ola, gana, paga, racha, cura, final: this.ola === FINAL || (this.jefes && this.ola === ULTIMO) })
   }
 
   // ---------- piñatas ----------
   suelta(k, via, d, o = {}) {
-    if (PINATAS[k].vuela && via < this.suelo) via = this.suelo + (via % (this.vias.length - this.suelo))
-    const K = PINATAS[k], M = MAPAS[this.mapa], dureza = this.D.vida * M.vida * durezaDe(this.ola), vida = K.vida > 3 ? max(1, round(K.vida * dureza)) : K.vida
-    const e = { id: this.id++, k, K, via, d, vida, tope: vida, v: K.v * this.D.v * M.v * prisaDe(this.ola) * (EVENTOS[this.suceso]?.v || 1), lado: o.lado ?? (this.rnd() - 0.5) * 22, inc: !!o.inc, lento: 0, lentoT: 0, para: 0, atras: 0, marca: 0, marcaT: 0, dot: null, celo: 0, tC: 2, nace: this.t, x: 0, y: 0, a: 0, golpe: -9 }
+    const j = o.jefe ? k : null; let K = j ? JEFE[j] : PINATAS[k]; if (j) { k = K.k; if (K.crece || this.ola > ULTIMO) K = { ...K, dentro: this.ola > ULTIMO ? TARDE : K.dentro } }
+    if (K.vuela && via < this.suelo) via = this.suelo + (via % (this.vias.length - this.suelo))
+    const M = MAPAS[this.mapa], dureza = this.D.vida * M.vida * durezaDe(this.ola, this.jefes), vida = j ? round(vidaJefe(this.ola) * K.x * this.D.vida * M.vida * (K.vuela ? 1 : min(1, this.vias[via].largo / 3000) ** 0.5) * (this.ola > FINAL && M.tarde || 1)) : K.vida > 3 ? max(1, round(K.vida * dureza)) : K.vida
+    const e = { id: this.id++, k, j, K, via, d, vida, tope: vida, v: K.v * this.D.v * M.v * prisaDe(this.ola) * (EVENTOS[this.suceso]?.v || 1), lado: o.lado ?? (j ? 0 : (this.rnd() - 0.5) * 22), inc: !!o.inc, lento: 0, lentoT: 0, para: 0, atras: 0, marca: 0, marcaT: 0, dot: null, celo: 0, tC: 2, nace: this.t, x: 0, y: 0, a: 0, golpe: -9 }
     if (o.de) { const p = o.de; Object.assign(e, { lento: p.lento, lentoT: p.lentoT, marca: p.marca, marcaT: p.marcaT, marcaQ: p.marcaQ, dot: p.dot && { ...p.dot }, para: K.grande ? 0 : p.para * 0.5, atras: p.atras }) }
     this.coloca(e); this.pinatas.push(e); return e
   }
@@ -171,13 +180,14 @@ export class Partida {
   rompe(e, sobra, g, quien, vis) {
     e.muerta = true; this.rotas++
     if (e.K.tizna) this.tizna(e)
+    if (e.j) this.premia(e, quien)
     if (e.K.premio) { const n = 150 + 12 * this.ola; this.$ += n; this.avisa('premio', { x: e.x, y: e.y, n }) }
     this.cobra((e.K.paga || 1) * (e.K.grande ? 12 : 1)); this.avisa('rompe', { e, x: e.x, y: e.y })
     if (quien?.s?.cambia && !e.K.grande && !e.K.vuela && this.rnd() < quien.s.cambia) this.aliado({ k: 'elfo', perf: quien.s.topes || 12, dano: quien.s.dano, v: 92, r: 24, fuerte: !!quien.s.topes }, e.via, e.d, quien)
     const hijos = []; for (const [k, c] of e.K.dentro) for (let i = 0; i < c; i++) hijos.push(k)
     const sep = e.K.grande ? 34 : 17, q = e.K.vuela && alCamino(this.mapa, e.x, e.y), via = q ? q.via : e.via, d = q ? q.d : e.d // lo de dentro de las que vuelan cae al camino
     hijos.forEach((k, i) => {
-      const h = this.suelta(k, via, max(0, d - (i - (hijos.length - 1) / 2) * sep), { de: e, inc: e.inc, lado: hijos.length > 1 ? undefined : e.lado }); if (vis) vis.add(h.id)
+      const aire = q && PINATAS[k].vuela, h = this.suelta(k, aire ? e.via : via, max(0, (aire ? e.d : d) - (i - (hijos.length - 1) / 2) * sep), { de: e, inc: e.inc, lado: hijos.length > 1 ? undefined : e.lado }); if (vis) vis.add(h.id)
       if (sobra > 0 && !(h.K.duro && !g.fuerte)) { if (quien) quien.rotas += min(sobra, h.vida); if (sobra < h.vida) h.vida -= sobra; else this.rompe(h, sobra - h.vida, g, quien, vis) }
     })
   }
@@ -208,12 +218,13 @@ export class Partida {
     if (this.fin) return
     this.t += dt; this.turno = (this.turno + 1) % 3 || 0; if (this.ohlala > 0) this.ohlala -= dt
     if (this.viva) { this.tOla += dt; while (this.cola.length && this.cola[0].t <= this.tOla) { const q = this.cola.shift(); this.suelta(q.k, q.via, 0, q) } }
+    if (this.caen.length) { for (const q of this.caen) if ((q.t -= dt) <= 0) for (let i = 0; i < q.n; i++) this.suelta(q.k, q.via, max(0, q.d - i * 17)); this.caen = this.caen.filter((q) => q.t > 0) }
     this.mueve(dt); this.ataca(dt); this.vuela(dt); this.camina(dt)
     if (this.pinatas.some((e) => e.muerta)) this.pinatas = this.pinatas.filter((e) => !e.muerta)
-    if (this.viva && !this.cola.length && !this.pinatas.length && !this.fin) this.acaba()
+    if (this.viva && !this.cola.length && !this.caen.length && !this.pinatas.length && !this.fin) this.acaba()
   }
   mueve(dt) {
-    const charlas = this.equipo.filter((c) => c.s.charla), pol = this.cosas.filter((c) => c.k === 'polvoron'), zam = this.pinatas.filter((e) => e.K.prisa && !e.muerta && !(e.para > 0))
+    const charlas = this.equipo.filter((c) => c.s.charla && !c.fuera && !c.preso), pol = this.cosas.filter((c) => c.k === 'polvoron'), zam = this.pinatas.filter((e) => e.K.prisa && !e.muerta && !(e.para > 0))
     for (const c of this.cosas) if (c.k === 'polvoron' && this.viva) c.t -= dt
     for (const c of this.charcos) { c.t -= dt; c.p -= dt; if (c.p <= 0) { c.p = 0.2; for (const e of this.cerca(c.c, c.x, c.y, c.r, 60)) if (!c.vis.has(e.id) && !e.K.vuela && (!e.K.duro || c.s.dotDuro) && c.n > 0) { c.vis.add(e.id); c.n--; this.efectos(e, c.s, c.c) } if (c.n <= 0) c.t = min(c.t, 0.25) } }
     if (this.charcos.some((c) => c.t <= 0)) this.charcos = this.charcos.filter((c) => c.t > 0)
@@ -234,8 +245,9 @@ export class Partida {
       if (e.k === 'celo') { // remienda a las de alrededor
         e.tC -= dt; if (e.tC <= 0 && !(e.para > 0)) { e.tC = 2.6; let n = 0; for (const o of this.pinatas) if (o !== e && !o.muerta && !o.K.grande && n < 8 && hypot(o.x - e.x, o.y - e.y) < 120) { o.celo = min(4, o.celo + 2); n++ } if (n) this.avisa('celo', { e }) }
       }
-      if (e.k === 'malo') this.maldad(e, dt)
+      if (e.k === 'malo' && e.j !== 'revancha' && !e.bajo) this.maldad(e, dt)
       if (e.k === 'camello') this.escupe(e, dt)
+      if (e.j) k = this.jefe(e, dt, k)
       if (e.K.cava && !(e.para > 0)) { e.tB = (e.tB ?? 1.6) - dt; if (e.tB <= 0) { e.bajo = !e.bajo; e.tB = e.bajo ? 1.5 : 2.1; this.avisa('cava', { x: e.x, y: e.y }) } }
       if (e.para > 0) { e.para -= dt; if (!e.K.grande) continue; k *= 0.35 }
       if (e.atras > 0) { e.atras -= dt; e.d = max(0, e.d - e.v * k * 0.9 * dt) } else e.d += e.v * k * dt
@@ -251,10 +263,46 @@ export class Partida {
     for (const c of l) this.pringa(c, 4, 'celo')
     if (l.length) this.avisa('maldad', { e, l })
   }
+  cercanos(e, r) { const l = (c) => hypot(c.x - e.x, c.y - e.y); return this.equipo.filter((c) => l(c) < r && !(c.pegado > 0) && !c.fuera && !c.preso).sort((a, b) => l(a) - l(b)) }
   escupe(e, dt) {
     e.tM = (e.tM ?? 3) - dt; if (e.tM > 0) return
-    let m = null, d = 270; for (const c of this.equipo) { const l = hypot(c.x - e.x, c.y - e.y); if (l < d && !(c.pegado > 0)) { d = l; m = c } }
-    if (m) { e.tM = 4.5; this.pringa(m, 3, 'baba'); this.avisa('escupe', { e, c: m }) } else e.tM = 0.5
+    const l = this.cercanos(e, 270).slice(0, e.j ? 2 : 1); e.tM = l.length ? 4.5 : 0.5
+    for (const c of l) { this.pringa(c, 3, 'baba'); this.avisa('escupe', { e, c }) }
+  }
+
+  // ---------- jefes ----------
+  // Lo que hace cada uno además de andar. k: a cuánto iría con lo que le están haciendo; devuelve a cuánto va
+  jefe(e, dt, k) {
+    const despierto = !(e.para > 0), largo = this.vias[e.via].largo, perdida = 1 - e.vida / e.tope
+    const cada = (s, antes = s * 0.6) => { e.tJ = (e.tJ ?? antes) - dt; if (e.tJ > 0 || !despierto) return false; e.tJ = s; return true } // cada s segundos, si no lo tienen dormido
+    const parte = (n) => { if (perdida * n < (e.partes || 0) + 1) return false; e.partes = (e.partes || 0) + 1; return true } // al perder cada parte de su vida
+    const suelta = (q, n, d) => { for (let i = 0; i < n; i++) this.suelta(q, e.via, max(0, min(largo - 120, e.d + d + (i - (n - 1) / 2) * 19))) }
+    const gente = (...l) => l[this.ola < 30 ? 0 : this.ola <= ULTIMO ? 1 : 2] // según lo avanzada que vaya la partida
+    switch (e.j) {
+      case 'bombo': if (cada(3.2)) { suelta(gente('bola', 'estrella', 'turron'), 3, 46); this.avisa('reparte', { e }) } return k
+      case 'pavo': if (!e.fase && perdida > 0.5) { e.fase = 1; e.libre = this.t + 3; e.para = 0; this.avisa('enfada', { e }) } return e.fase ? (this.t < e.libre ? 1 : k) * 1.9 : k
+      case 'cunado': for (const c of this.equipo) if (hypot(c.x - e.x, c.y - e.y) < e.K.r + 130) c.rollo = this.t + 0.3; if (cada(4.2, 1.5)) { e.frase = (e.frase ?? this.semilla + this.ola) + 1; this.avisa('rollo', { e, n: e.frase }) } return k
+      case 'camello': if (parte(3)) { suelta('saco', gente(1, 2, 3), -40); this.avisa('reparte', { e }) } return k
+      case 'reno': // anda, escarba y embiste. Dormido, se le olvida
+        if (!e.fase) { if (cada(5.5) && e.d < largo - 420) { e.fase = 1; e.tJ = 1.3; this.avisa('escarba', { e }) } return k }
+        e.tJ -= dt; if (e.fase === 1) { if (!despierto) { e.fase = 0; e.tJ = 5.5; this.avisa('olvida', { e }); return k } if (e.tJ <= 0) { e.fase = 2; e.tJ = 1.3; this.avisa('embiste', { e }) } return 0 }
+        if (e.tJ <= 0) { e.fase = 0; e.tJ = 5.5 } return 4.6
+      case 'roscon': e.carrera = max(1, min(2.6, (e.carrera || 1) + (k < 0.99 || !despierto || e.atras > 0 ? -1.1 : 0.08) * dt)); return k * e.carrera
+      case 'malo': // bomba de humo: desaparece y sale más adelante, con ayuda
+        if (e.bajo) { e.tJ -= dt; if (e.tJ > 0) return 0; e.bajo = false; e.d = max(e.d, min(largo - 320, e.d + 130)); this.coloca(e); suelta('elfo', 4, 0); suelta('celo', 1, -50); this.avisa('reaparece', { e }); return 0 }
+        if (parte(3)) { e.bajo = true; e.tJ = 1.4; this.avisa('esfuma', { e }) } return k
+      case 'zepelin': if (cada(3.2)) { const q = alCamino(this.mapa, e.x, e.y), p = this.vias[q.via], d = min(q.d, p.largo * 0.72); this.caen.push({ t: 0.75, k: gente('burro', 'burro', 'turron'), n: 3, via: q.via, d }); this.avisa('paquete', { e, x: e.x, y: e.y, a: punto(p, d) }) } return k
+      case 'nieve': { const q = 0.6 + 0.8 * min(1, e.d / (largo * 0.6)), z = (e.tam ||= 0.6); if (q > z + 0.012) { const f = (q / z) ** 1.5; e.vida *= f; e.tope *= f; e.tam = q } e.K.r = JEFE.nieve.r * e.tam; return k }
+      case 'turronazo': if (parte(5)) { suelta('turron', gente(2, 2, 3), -30); this.avisa('trozo', { e }) } return k
+      case 'revancha': if (parte(8)) this.libera(e); if (cada(9, 4)) { const c = this.equipo.filter((q) => q.preso === e.id).length < 2 && this.cercanos(e, 260)[0]; if (c) { c.preso = e.id; this.avisa('rapta', { e, c }) } else e.tJ = 1 } return k
+      default: return k
+    }
+  }
+  libera(e) { for (const c of this.equipo) if (c.preso && (!e || c.preso === e.id)) { c.preso = 0; if (e) this.avisa('libre', { c, e }) } }
+  // Lo que deja un jefe al caer
+  premia(e, quien) {
+    this.libera(e); const n = PREMIO_JEFE.base + PREMIO_JEFE.ola * this.ola, cura = min(PREMIO_JEFE.cura, max(0, this.D.vidas - this.vidas)); this.$ += n; this.vidas += cura
+    this.avisa('cae', { e, n, cura, q: quien?.k || this.equipo[0]?.k, x: e.x, y: e.y })
   }
   escapa(e) {
     e.muerta = true; if (!e.K.roba) { this.avisa('huye', { x: e.x, y: e.y }); return }
@@ -282,9 +330,9 @@ export class Partida {
     for (const c of this.equipo) {
       if (c.carg > 0) c.carg -= dt
       if (c.moja > 0) c.moja = max(0, c.moja - dt * 5)
-      if (c.fuera) continue
+      if (c.fuera || c.preso) continue
       if (c.pegado > 0) { c.pegado -= dt; continue }
-      const s = c.s, v = c.ritmo * (this.ohlala > 0 ? 2 : 1)
+      const s = c.s, v = c.ritmo * (this.ohlala > 0 ? 2 : 1) * (c.rollo > this.t ? 0.5 : 1) // el cuñado distrae
       if (!this.viva) continue
       if (s.carro) { c.cdC -= dt * v; if (c.cdC <= 0 && this.pinatas.length) { c.cdC = s.carro.cada; const q = alCamino(this.mapa, c.x, c.y); for (let i = 0; i < s.carro.n; i++) this.aliado(s.carro, q.via, q.d - i * 34, c); this.tira(c) } }
       if (s.duda) { c.cdD -= dt * v; if (c.cdD <= 0) { const l = this.enZona(c).filter((e) => (!e.K.grande || s.dudaG) && !e.K.vuela).slice(0, 40); if (l.length) { c.cdD = s.dudaC; for (const e of l) { e.dudas = (e.dudas || 0) + 1; e.atras = max(e.atras, s.duda * (e.K.grande ? 0.5 : 1) * 0.75 ** (e.dudas - 1)) } this.avisa('duda', { c, l }) } } }
@@ -412,7 +460,7 @@ export class Partida {
   foto() { // el ataque de los catorce
     if (this.carga < TODOS.oleadas || !this.todos || !this.viva || this.fin) return false
     this.carga = 0; this.avisa('todos')
-    for (const e of this.pinatas.slice()) { e.para = max(e.para, TODOS.quieta); this.pega(e, TODOS.dano * (1 + 0.1 * max(0, this.ola - FINAL)), { fuerte: 1 }, null) }
+    for (const e of this.pinatas.slice()) { e.para = max(e.para, TODOS.quieta); this.pega(e, min(TODOS.dano * (1 + 0.1 * max(0, this.ola - FINAL)), e.j ? e.tope * 0.3 : 1e9), { fuerte: 1 }, null) }
     return true
   }
 }
