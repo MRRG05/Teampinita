@@ -48,7 +48,7 @@ export class Partida {
   // Lo justo para seguir otro día. Se guarda entre oleadas
   guarda() {
     return { v: 1, g: this.g, mapa: this.mapa, dif: this.dif, semilla: this.semilla, ola: this.ola, vidas: this.vidas, $: this.$, rotas: this.rotas, racha: this.racha, carga: this.carga, repes: this.repes,
-      equipo: this.equipo.map(({ k, x, y, dir, a, b, cafes, foco, puesto, rotas, carg, mudado }) => ({ k, x: round(x), y: round(y), dir: round(dir * 1000) / 1000, a, b, cafes, foco, puesto, rotas, carg, mudado })), cosas: this.cosas.map(({ k, x, y, perf, t, via, d }) => ({ k, x, y, perf, t, via, d })) }
+      equipo: this.equipo.map(({ k, x, y, dir, a, b, cafes, foco, puesto, rotas, rotas0, dado, dado0, carg, mudado }) => ({ k, x: round(x), y: round(y), dir: round(dir * 1000) / 1000, a, b, cafes, foco, puesto, rotas, rotas0, dado, dado0, carg, mudado })), cosas: this.cosas.map(({ k, x, y, perf, t, via, d }) => ({ k, x, y, perf, t, via, d })) }
   }
   avisa(k, o) { if (this.ev.length < 900) this.ev.push({ k, ...o }) }
 
@@ -69,7 +69,7 @@ export class Partida {
     return this.pegado(k) && l >= PEGADO ? 'Tiene que ir al lado del camino' : null
   }
   pegado(k) { return ['tramo', 'puerta'].includes(EQUIPO[k]?.s.forma) } // los que trabajan en el camino, a su lado
-  nuevo(k, x, y, o = {}) { const dir = o.dir ?? mejorDir(this.mapa, EQUIPO[k].s, x, y); return { k, x, y, a: 0, b: 0, cafes: 0, foco: 'primera', puesto: 0, rotas: 0, carg: 0, ...o, dir, id: this.id++, cd: 0.3, cdC: 1, cdD: 2, gira: cos(dir) < -0.1 ? -1 : 1, tira: -9, ang: dir, moja: 0 } }
+  nuevo(k, x, y, o = {}) { const dir = o.dir ?? mejorDir(this.mapa, EQUIPO[k].s, x, y); return { k, x, y, a: 0, b: 0, cafes: 0, foco: 'primera', puesto: 0, rotas: 0, rotas0: o.rotas || 0, dado: 0, dado0: o.dado || 0, carg: 0, ...o, dir, id: this.id++, cd: 0.3, cdC: 1, cdD: 2, gira: cos(dir) < -0.1 ? -1 : 1, tira: -9, ang: dir, moja: 0 } }
   // Cambiar hacia dónde mira
   orienta(c, dir) { if (!FORMAS[c.s.forma].gira) return; c.dir = norma(dir); c.gira = cos(c.dir) < -0.1 ? -1 : 1; if (!this.viva) c.ang = c.dir; c.z = zona(this.mapa, c.s, c.x, c.y, c.dir) }
   pon(k, x, y, dir) {
@@ -114,13 +114,14 @@ export class Partida {
     for (const c of this.equipo) for (const o of this.equipo) if (o !== c && hypot(o.x - c.x, o.y - c.y) < CERCA) { if (c.s.anima) o.animado = max(o.animado, c.s.anima); if (c.s.chiva) o.chivado = true }
     for (const p of PAREJAS) { const [a, b] = p.q.map((k) => this.esta(k)); if (a && b && hypot(a.x - b.x, a.y - b.y) < CERCA) { a.pareja = b.k; b.pareja = a.k } }
     for (const c of this.equipo) { c.ritmo = (1 + c.animado + (c.pareja ? 0.2 : 0)) * (EVENTOS[this.suceso]?.ritmo || 1); if (c.chivado) c.s.ve = 1 }
-    this.sueno = max(0, ...this.equipo.map((c) => c.s.sueno || 0))
+    this.sueno = max(0, ...this.equipo.map((c) => c.s.sueno || 0)); this.nana = this.sueno ? this.equipo.find((c) => c.s.sueno === this.sueno) : null
     this.hayRacha = RACHA.q.every((k) => this.esta(k)); this.todos = QUIEN.every((k) => this.esta(k))
   }
 
   // ---------- oleadas ----------
   empieza() {
     if (this.viva || this.fin) return false
+    for (const c of this.equipo) { c.rotas0 = c.rotas; c.dado0 = c.dado } // para saber lo que hace cada uno en esta oleada
     this.ola++; this.viva = true; this.tOla = 0; this.limpia = true; this.cola = []
     this.suceso = eventoDe(this.mapa, this.ola); const E = EVENTOS[this.suceso]
     let alt = 0
@@ -136,7 +137,7 @@ export class Partida {
   acaba() {
     this.viva = false; if (this.suceso) { this.suceso = null; for (const c of this.equipo) c.fuera = false; this.cuentas() } this.aliados = []; this.charcos = []
     let gana = 90 + 12 * min(this.ola, 60), paga = 0, cura = 0
-    for (const c of this.equipo) { const n = this.paga(c); if (n) { paga += n; this.avisa('paga', { c, n }) } if (c.s.cura) cura += c.s.cura }
+    for (const c of this.equipo) { const n = this.paga(c); if (n) { paga += n; c.dado += n; this.avisa('paga', { c, n }) } if (c.s.cura) cura += c.s.cura }
     this.racha = this.limpia ? this.racha + 1 : 0
     const racha = this.hayRacha && this.limpia ? min(RACHA.tope, this.racha * RACHA.por) : 0
     cura = min(cura, max(0, this.D.vidas - this.vidas)); this.vidas += cura; this.$ += gana + paga + racha
@@ -150,7 +151,7 @@ export class Partida {
     if (PINATAS[k].vuela && via < this.suelo) via = this.suelo + (via % (this.vias.length - this.suelo))
     const K = PINATAS[k], M = MAPAS[this.mapa], dureza = this.D.vida * M.vida * durezaDe(this.ola), vida = K.vida > 3 ? max(1, round(K.vida * dureza)) : K.vida
     const e = { id: this.id++, k, K, via, d, vida, tope: vida, v: K.v * this.D.v * M.v * prisaDe(this.ola) * (EVENTOS[this.suceso]?.v || 1), lado: o.lado ?? (this.rnd() - 0.5) * 22, inc: !!o.inc, lento: 0, lentoT: 0, para: 0, atras: 0, marca: 0, marcaT: 0, dot: null, celo: 0, tC: 2, nace: this.t, x: 0, y: 0, a: 0, golpe: -9 }
-    if (o.de) { const p = o.de; Object.assign(e, { lento: p.lento, lentoT: p.lentoT, marca: p.marca, marcaT: p.marcaT, dot: p.dot && { ...p.dot }, para: K.grande ? 0 : p.para * 0.5, atras: p.atras }) }
+    if (o.de) { const p = o.de; Object.assign(e, { lento: p.lento, lentoT: p.lentoT, marca: p.marca, marcaT: p.marcaT, marcaQ: p.marcaQ, dot: p.dot && { ...p.dot }, para: K.grande ? 0 : p.para * 0.5, atras: p.atras }) }
     this.coloca(e); this.pinatas.push(e); return e
   }
   coloca(e) { punto(this.vias[e.via], e.d, e); e.x -= sin(e.a) * e.lado; e.y += cos(e.a) * e.lado }
@@ -158,13 +159,14 @@ export class Partida {
   pega(e, n, g, quien, vis) {
     if (e.muerta) return false
     if (e.K.duro && !g.fuerte) { if (this.t - e.golpe > 0.12) { e.golpe = this.t; this.avisa('clonc', { x: e.x, y: e.y }) } return false }
-    n += e.marcaT > 0 ? e.marca : 0; if (e.para > 0 && !e.K.grande) n += this.sueno; if (g.caza && e.K.grande) n += g.caza
+    const marca = e.marcaT > 0 ? e.marca : 0, sueno = e.para > 0 && !e.K.grande ? this.sueno : 0; n += marca + sueno; if (g.caza && e.K.grande) n += g.caza
     if (n <= 0) return true
-    e.golpe = this.t
+    e.golpe = this.t; const n0 = n, r0 = quien?.rotas
     if (e.celo > 0) { const q = min(e.celo, n); e.celo -= q; n -= q; if (e.celo <= 0) this.avisa('despega', { x: e.x, y: e.y }); if (n <= 0) return true }
     if (quien) quien.rotas += min(n, e.vida)
-    if (n < e.vida) { e.vida -= n; if (e.K.grande || e.K.elfo || e.K.duro) this.avisa('toca', { e, n }); return true }
-    this.rompe(e, n - e.vida, g, quien, vis); return true
+    if (n < e.vida) { e.vida -= n; if (e.K.grande || e.K.elfo || e.K.duro) this.avisa('toca', { e, n }) } else this.rompe(e, n - e.vida, g, quien, vis)
+    if (quien && marca + sueno) { const h = (quien.rotas - r0) / n0; for (const [o, k] of [[e.marcaQ, marca], [this.nana, sueno]]) if (o && o !== quien && k) { o.rotas += h * k; quien.rotas -= h * k } } // lo que da de más una marca cuenta para quien la puso
+    return true
   }
   rompe(e, sobra, g, quien, vis) {
     e.muerta = true; this.rotas++
@@ -196,7 +198,7 @@ export class Partida {
     if (s.lento) this.frena(e, s.lento, s.lentoT)
     if (s.epidural && e.K.grande) { e.lento = max(e.lento, s.epidural); e.lentoT = max(e.lentoT, 2) }
     if (s.empuja) this.atras(e, s.empuja, s.mueve)
-    if (s.marca && (!e.K.grande || s.marca > 4) && s.marca >= e.marca) { e.marca = s.marca; e.marcaT = s.marcaT }
+    if (s.marca && (!e.K.grande || s.marca > 4) && s.marca >= e.marca) { e.marca = s.marca; e.marcaT = s.marcaT; e.marcaQ = quien }
     if (s.dot && (!e.dot || s.dot / s.dotC >= e.dot.n / e.dot.c)) e.dot = { n: s.dot, c: s.dotC, t: s.dotT, p: e.dot?.p ?? s.dotC, duro: !!s.dotDuro, q: quien.id }
   }
   pegaYdeja(e, s, quien, vis) { const ok = this.pega(e, s.dano, s, quien, vis); if (!e.muerta && (ok || s.dotDuro)) this.efectos(e, s, quien); return ok }
@@ -204,7 +206,7 @@ export class Partida {
   // ---------- un paso ----------
   paso(dt = PASO) {
     if (this.fin) return
-    this.t += dt; if (this.ohlala > 0) this.ohlala -= dt
+    this.t += dt; this.turno = (this.turno + 1) % 3 || 0; if (this.ohlala > 0) this.ohlala -= dt
     if (this.viva) { this.tOla += dt; while (this.cola.length && this.cola[0].t <= this.tOla) { const q = this.cola.shift(); this.suelta(q.k, q.via, 0, q) } }
     this.mueve(dt); this.ataca(dt); this.vuela(dt); this.camina(dt)
     if (this.pinatas.some((e) => e.muerta)) this.pinatas = this.pinatas.filter((e) => !e.muerta)
@@ -224,8 +226,8 @@ export class Partida {
         if (e.dot.p <= 0) { const d = e.dot; d.p += d.c; if (!e.K.duro || d.duro) this.pega(e, e.K.grande && !d.duro ? d.n * 0.6 : d.n, { fuerte: d.duro }, this.equipo.find((c) => c.id === d.q)); if (e.muerta) continue }
         if (e.dot.t <= 0) e.dot = null
       }
-      let k = 1 - e.lento, tedio = null
-      for (const c of charlas) if (dentro(c.z, e.x, e.y, e.K.r * 0.5)) { k = min(k, 1 - c.s.charla * (e.K.grande ? 0.5 : 1)); if (c.s.tedio) tedio = c }
+      if (!e.oye || e.id % 3 === this.turno) { e.oye = 1; e.aburre = null; for (const c of charlas) if (dentro(c.z, e.x, e.y, e.K.r * 0.5)) { e.oye = min(e.oye, 1 - c.s.charla * (e.K.grande ? 0.5 : 1)); if (c.s.tedio) e.aburre = c } } // se mira uno de cada tres pasos, que no se nota
+      let k = min(1 - e.lento, e.oye); const tedio = e.aburre
       if (!e.K.vuela) for (const c of pol) if (c.t > 0 && hypot(c.x - e.x, c.y - e.y) < COSAS.polvoron.r) k = min(k, 1 - COSAS.polvoron.lento * (e.K.grande ? 0.5 : 1))
       for (const z of zam) if (z !== e && !e.K.grande && !e.K.prisa && hypot(z.x - e.x, z.y - e.y) < PRISA) { k *= 1 + z.K.prisa; break }
       if (tedio) { e.ted = (e.ted || 0) + dt; if (e.ted > 0.9) { e.ted = 0; this.pega(e, tedio.s.tedio * (1 + 0.15 * tedio.cafes), { fuerte: 1 }, tedio); if (e.muerta) continue } }
@@ -290,7 +292,7 @@ export class Partida {
       if (s.tipo === 'chorro') { this.chorro(c, s, dt * v); continue }
       if (c.cd > 0) continue
       if (s.tipo === 'caja') { if (c.cd < -60) c.cd = 0; continue }
-      const e = this.elige(c); if (!e) { c.cd = 0; continue }
+      const e = this.elige(c); if (!e) { c.cd = 0.05; continue } // sin nadie a tiro, no hace falta mirar en cada paso
       c.cd += s.cad; if (c.cd < -0.2) c.cd = 0
       this[s.tipo](c, e, s)
     }
@@ -319,7 +321,8 @@ export class Partida {
   gas(c, e, s) { const l = this.enZona(c).sort((a, b) => (a.para > 0) - (b.para > 0) || (b.K.peso - a.K.peso)).slice(0, s.perf); this.tira(c, this.hacia(c, l[0])); this.avisa('gas', { c, l: l.slice(0, 12) }); for (const o of l) this.pegaYdeja(o, s, c) }
   // La manguera gira hacia la que toca y moja todo lo que pilla el chorro
   chorro(c, s, dt) {
-    const e = this.elige(c); if (!e) { if (c.cd < 0) c.cd = 0; return }
+    c.tE = (c.tE || 0) - dt; if (!(c.tE > 0) || c.riega?.muerta) { c.tE = 0.05; c.riega = this.elige(c) }
+    const e = c.riega; if (!e) { if (c.cd < 0) c.cd = 0; return }
     const q = norma(this.hacia(c, e) - c.ang), g = s.giro * dt; c.ang = norma(c.ang + max(-g, min(g, q))); c.moja = min(1, c.moja + dt * 11); this.tira(c, c.ang)
     if (c.cd > 0) return
     c.cd += s.cad; if (c.cd < -0.2) c.cd = 0

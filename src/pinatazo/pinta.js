@@ -21,16 +21,19 @@ const SIN_MANO = ['voz', 'agua', 'acido'] // lo que no se lleva en la mano
 export const pomo = (q) => { const g = q.z[0]?.g ?? q.dir, l = 78 + 40 * max(0, -sin(g)); return { g, l, x: q.x + cos(g) * l, y: q.y - ALZA + sin(g) * l } }
 const AGUA = { agua: ['rgba(70,180,255,.35)', '#4fc0ff', '#dff5ff'], acido: ['rgba(150,220,40,.35)', '#a6e02a', '#f4ffc8'] }
 
+const rayos = (c, l, a, col) => { c.fillStyle = col; for (let i = 0; i < 8; i++) { c.rotate(TAU / 8); c.beginPath(); c.moveTo(0, 0); c.lineTo(-a, -l); c.lineTo(a, -l); c.closePath(); c.fill() } }
+
 export class Pintor extends Efectos {
-  constructor(l) { super(l); this.figs = {}; this.cartel = null; this.capa = document.createElement('canvas'); this.zonas = new Map() }
+  constructor(l) { super(l); this.figs = {}; this.cartel = null; this.capa = document.createElement('canvas'); this.piso = document.createElement('canvas'); this.zonas = new Map(); this.vPieza = {} }
   // ancho y alto en píxeles de CSS. caja: el trozo de pantalla libre de paneles, donde tiene que caber el tablero
   mide(w, h, dpr, mapa, caja = { x: 0, y: 0, w, h }) {
     const clave = [w, h, dpr, mapa, caja.x, caja.y, caja.w, caja.h].join(); if (clave === this.clave) return
-    this.clave = clave; this.agua = null; this.caja = caja; this.vetoK = this.nocheK = null; this.dpr = dpr; this.W = round(w * dpr); this.H = round(h * dpr); this.l.width = this.W; this.l.height = this.H; this.l.style.width = `${w}px`; this.l.style.height = `${h}px`
+    this.clave = clave; this.agua = null; this.caja = caja; this.vetoK = this.nocheK = null; this.dpr = dpr
+    this.W = min(round(w * dpr), ceil((caja.x + caja.w + 4) * dpr)); this.H = min(round(h * dpr), ceil((caja.y + caja.h + 4) * dpr)); this.l.width = this.W; this.l.height = this.H; this.l.style.width = `${this.W / dpr}px`; this.l.style.height = `${this.H / dpr}px` // lo que tapa el panel no se dibuja
     const k = min(caja.w / ANCHO, caja.h / ALTO), S = k * dpr
     this.ox = (caja.x + (caja.w - ANCHO * k) / 2) / k; this.oy = (caja.y + (caja.h - ALTO * k) / 2) / k
     if (abs(S - (this.S || 0)) > 0.001) { this.S = S; this.sellos.clear(); this.figuras() }
-    this.mapa = mapa; this.estrena(pintaFondo(mapa, this.W, this.H, S, this.ox, this.oy, true)); this.capa.width = this.W; this.capa.height = this.H; this.capaK = null
+    this.mapa = mapa; this.estrena(pintaFondo(mapa, this.W, this.H, S, this.ox, this.oy, true)); this.capa.width = this.W; this.capa.height = this.H; this.capaK = null; this.piso.width = this.W; this.piso.height = this.H; this.cp = this.piso.getContext('2d', { alpha: false }); this.pisoK = null
     this.senda = camino(mapa).map((v) => { const p = new Path2D(); v.xs.forEach((x, i) => i % 2 || p[i ? 'lineTo' : 'moveTo'](x, v.ys[i])); return p })
     this.vuelo = aire(mapa).map((v) => { const p = new Path2D(); v.xs.forEach((x, i) => i % 4 || p[i ? 'lineTo' : 'moveTo'](x, v.ys[i])); return p })
   }
@@ -101,16 +104,16 @@ export class Pintor extends Efectos {
     const c = this.c, S = this.S; if (!this.fondo) return
     this.t += dt; this.eventos(p); p.ev.length = 0; this.barre(dt)
     this.tiembla = max(0, this.tiembla - dt * 14); const tx = this.tiembla ? sin(this.t * 71) * this.tiembla * S * 0.5 : 0, ty = this.tiembla ? cos(this.t * 83) * this.tiembla * S * 0.5 : 0
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.fondo, round(tx), round(ty)); c.setTransform(S, 0, 0, S, this.ox * S + tx, this.oy * S + ty); cad(c)
+    this.asienta(p); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.piso, round(tx), round(ty)); c.setTransform(S, 0, 0, S, this.ox * S + tx, this.oy * S + ty); cad(c)
     const sel = ui.elegido, M = MAPAS[p.mapa]
-    ambiente(this, p.mapa, 'bajo'); this.marcas(p); this.ruta(p)
+    ambiente(this, p.mapa, 'bajo'); this.ruta(p)
     for (const q of p.cosas) this.cosaCamino(q)
     for (const q of p.charcos) this.charco(q)
-    if (sel) this.verZona(sel.z, true, `${sel.id}${sel.dir}${sel.a}${sel.b}`)
+    if (sel) this.verZona(sel.z, true, `${sel.id}${sel.dir}${sel.a}${sel.b}`, sel)
     if (sel && sel.z[0]?.t === 'todo') this.radar(sel.x, sel.y, this.dicen.some((q) => q.c === sel))
     if (ui.sombra || ui.veto) this.veto(p, ui.sombra || ui.veto)
     const s = ui.sombra, E = s && EQUIPO[s.k] && (s.de?.s || EQUIPO[s.k].s); if (E) { s.z = zona(p.mapa, E, s.x, s.y, s.dir); this.verZona(s.z, s.vale, `s${s.k}${s.x | 0},${s.y | 0},${s.dir}`) }
-    this.suelos(p, sel)
+    this.brillos(p, sel)
     // de arriba abajo, para que lo de delante tape a lo de detrás
     const todo = []
     for (const e of p.pinatas) todo.push([e.y + (e.K.grande ? 12 : e.K.vuela ? 60 : 0), e, 0]); for (const q of p.equipo) todo.push([q.y + 6, q, 1]); for (const a of p.aliados) todo.push([a.y, a, 2]); todo.push([M.arbol[1] + 20, null, 3]); ambiente(this, p.mapa, 'medio', todo)
@@ -139,7 +142,7 @@ export class Pintor extends Efectos {
 
   // ---------- zonas ----------
   // La zona y el trozo de camino que pilla, en su propia capa: se rehace solo cuando cambia
-  verZona(z, vale, clave) {
+  verZona(z, vale, clave, q) {
     if (!z?.length) return
     clave = (z[0].t === 'todo' ? 'todo' : clave) + vale; const c = this.c, k = this.capa.getContext('2d'), S = this.S
     if (clave !== this.capaK) {
@@ -155,7 +158,9 @@ export class Pintor extends Efectos {
       const sil = todo || tramo ? null : pintaZona(k, z, vale ? '#fff' : '#ff4a5e', vale ? 0.24 : 0.34)
       if (tramo) pintaZona(k, z, vale ? '#ffe27a' : '#ff4a5e', 0.42); else if (vale && !todo) { k.save(); if (sil) k.clip(sil); k.lineCap = 'butt'; k.lineJoin = 'round'; k.strokeStyle = 'rgba(255,205,40,.4)'; k.lineWidth = CAMINO * 2; for (const q of this.senda) k.stroke(q); k.restore() }
     }
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.capa, 0, 0); c.restore()
+    let x = 0, y = 0, w = this.W, h = this.H
+    if (q && z[0].t !== 'todo') { const R = (max(q.s.rango || 0, q.s.largo || 0) * 1.25 + 110) * S, X = (q.x + this.ox) * S, Y = (q.y + this.oy) * S; x = max(0, round(X - R)); y = max(0, round(Y - R)); w = min(w, round(X + R)) - x; h = min(h, round(Y + R)) - y }
+    if (w > 0 && h > 0) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.capa, x, y, w, h, x, y, w, h); c.restore() }
   }
   // Quien llega a todas partes: una onda que cruza el mapa entero
   radar(x, y, calla) { const c = this.c; for (const q of quieto ? [0.35] : [0, 0.5]) { const u = (this.t * 0.45 + q) % 1; c.globalAlpha = (1 - u) * 0.75; c.strokeStyle = '#fff'; c.lineWidth = 6; el(c, x, y - ALZA, 40 + u * 950); c.stroke() } c.globalAlpha = 1; if (!calla) this.rotulo('Llega a todo el mapa', x, y - 122, '#ffe27a', INK) }
@@ -201,6 +206,14 @@ export class Pintor extends Efectos {
   }
 
   // ---------- en el suelo ----------
+  // El suelo con todo lo que no se mueve: el fondo, lo que cada uno deja en el mapa y lo que tiene debajo. Se rehace solo cuando cambia algo
+  asienta(p) {
+    let k = p.viva ? 7 : 3; const mas = (n) => { k = (Math.imul(k, 31) + (n | 0)) | 0 }
+    for (const q of p.equipo) { mas(q.id); mas(q.x * 8); mas(q.y * 8); mas(q.dir * 500); mas(q.a * 4 + q.b); mas(q.s.rango); mas(q.s.largo); mas(q.pareja ? q.pareja.length : 0) }
+    if (k === this.pisoK && this.vFondo === this.pisoV) return
+    this.pisoK = k; this.pisoV = this.vFondo; const c = this.cp, S = this.S, antes = this.c; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.fondo, 0, 0); c.setTransform(S, 0, 0, S, this.ox * S, this.oy * S); cad(c)
+    this.c = c; this.marcas(p); this.suelos(p); this.c = antes
+  }
   trazo(q) { let t = this.zonas.get(q.id); if (!t || t.z !== q.z) { const p = new Path2D(); for (const r of q.z) if (r.ps) r.ps.forEach(([x, y], i) => p[i ? 'lineTo' : 'moveTo'](x, y)); t = { z: q.z, p }; this.zonas.set(q.id, t) } return t.p }
   // Lo que cada uno deja puesto en el mapa: la puerta de Pablo, la vía de Andrea y los cables de Alvarito
   marcas(p) {
@@ -211,8 +224,8 @@ export class Pintor extends Efectos {
       const t = this.trazo(q); c.lineCap = 'butt'
       if (q.k === 'pablo') {
         c.strokeStyle = 'rgba(122,16,32,.5)'; c.lineWidth = CAMINO * 1.5; c.stroke(t); c.strokeStyle = 'rgba(255,214,90,.75)'; c.lineWidth = CAMINO * 1.5 - 5; c.stroke(t); c.strokeStyle = 'rgba(200,36,56,.8)'; c.lineWidth = CAMINO * 1.5 - 9; c.stroke(t)
-      } else { // la nube, que respira despacio
-        const a = p.viva ? 0.3 + sin(this.t * 1.6) * 0.06 : 0.17; c.lineCap = 'round'; c.strokeStyle = `rgba(120,235,220,${a})`; c.lineWidth = CAMINO * 1.9; c.stroke(t); c.lineWidth = CAMINO * 1.1; c.stroke(t)
+      } else { // la nube
+        const a = p.viva ? 0.3 : 0.17; c.lineCap = 'round'; c.strokeStyle = `rgba(120,235,220,${a})`; c.lineWidth = CAMINO * 1.9; c.stroke(t); c.lineWidth = CAMINO * 1.1; c.stroke(t)
         let m = z.ps[0], l = 1e9; for (const w of z.ps) { const d = hypot(w[0] - q.x, w[1] - q.y); if (d < l) { l = d; m = w } } c.beginPath(); c.moveTo(q.x - 20 * q.gira, q.y - 6); c.quadraticCurveTo((q.x + m[0]) / 2 - 12, (q.y + m[1]) / 2 + 14, m[0], m[1]); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); c.strokeStyle = '#8ff5e6'; c.lineWidth = 2.400; c.stroke(); el(c, m[0], m[1], 7); ll(c, '#35d0c0', INK, 2)
       }
       c.lineCap = 'round'
@@ -222,8 +235,8 @@ export class Pintor extends Efectos {
   ruta(p) {
     const n = p.viva ? p.ola : p.ola + 1; if (this.rutaDe !== n) { this.rutaDe = n; this.vuelan = oleada(n).some((g) => PINATAS[g.k].vuela) }
     if (!this.vuelan || !p.equipo.length || (p.viva && p.tOla > 6)) return
-    const c = this.c; c.save(); c.globalAlpha = p.viva ? max(0, 1 - p.tOla / 6) : 1; c.setLineDash([3, 17]); c.lineDashOffset = -this.t * 26
-    for (const v of this.vuelo) for (const [w, q] of [[9, 'rgba(30,60,110,.55)'], [5.500, '#bfe8ff']]) { c.lineWidth = w; c.strokeStyle = q; c.stroke(v) } c.restore()
+    const s = this.sello('paso', 8, (c) => { el(c, 0, 0, 5.2); ll(c, 'rgba(30,60,110,.55)'); el(c, 0, 0, 3.3); ll(c, '#bfe8ff') }), o = {}; this.c.globalAlpha = p.viva ? max(0, 1 - p.tOla / 6) : 1
+    for (const v of aire(p.mapa)) for (let d = (this.t * 26) % 20; d < v.largo; d += 20) { punto(v, d, o); this.estampa(s, o.x, o.y) } this.c.globalAlpha = 1
   }
   charco(q) {
     const c = this.c, u = q.t / q.dura, a = min(1, u * 4), k = (q.r / 50) * (0.9 + 0.1 * min(1, (1 - u) * 8)), oro = q.s.dotDuro ? 1 : 0
@@ -233,15 +246,16 @@ export class Pintor extends Efectos {
   cosaCamino(q) { const c = this.c; if (q.k === 'polvoron') { const a = min(1, q.t / 4); c.globalAlpha = 0.35 + 0.65 * a; this.estampa(this.cosa('polvoron'), q.x, q.y); c.globalAlpha = 1 } else { const k = 0.6 + 0.4 * min(1, q.perf / COSAS.petardos.perf); this.estampa(this.cosa('petardos'), q.x, q.y, 0, k) } }
 
   // ---------- las piñatas ----------
+  sombra() { return this.sello('sombra', 32, (q) => { el(q, 0, 0, 30, 11); ll(q, 'rgba(20,10,40,.26)') }) }
   deCuerpo(e, f, roto, reves) { const k = e.k; return this.sello(`p${k}${k === 'roscon' ? 0 : f}${e.inc ? 1 : 0}${roto}${reves ? 'r' : ''}`, MARCO[k], (q) => { if (k === 'roscon') { q.save(); pinata(q, k, 0, false, roto); q.restore() } else pinata(q, k, f, e.inc, roto, reves) }) }
   pinata(e) {
     const c = this.c, k = e.k, K = e.K, g = K.grande, va = e.para > 0 && !g ? 0 : 1, f = va ? ((this.t * (e.v / (g ? 13 : K.vuela ? 9 : 15)) * (1 - e.lento) + e.id * 0.7) % 4) | 0 : 0, roto = g ? (e.vida < e.tope * 0.34 ? 2 : e.vida < e.tope * 0.67 ? 1 : 0) : 0
     if (abs(cos(e.a)) > 0.25) e.mira = cos(e.a) < 0 ? -1 : 1; const mira = (e.mira || 1) * (e.atras > 0 ? -1 : 1)
     const bota = K.vuela ? sin(this.t * 2.2 + e.id) * 4 : va ? abs(sin(this.t * e.v * 0.1 + e.id)) * (g ? 2 : 3.4) : 0 // pequeño bote al andar
     const sale = e.d < 70 ? max(0.02, min(1, (e.d - 22) / 44)) : 1; if (sale < 1) c.globalAlpha = sale
-    c.fillStyle = 'rgba(20,10,40,.26)'; el(c, e.x + 2, e.y + (K.vuela ? 46 : K.r * 0.92), K.r * (K.vuela ? 0.75 : 0.95), K.r * (K.vuela ? 0.25 : 0.34)); c.fill()
+    { const o = this.sombra(), w = K.r * (K.vuela ? 1.5 : 1.9), h = K.r * (K.vuela ? 0.5 : 0.68); c.drawImage(o.l, e.x + 2 - w / 2, e.y + (K.vuela ? 46 : K.r * 0.92) - h / 2, w, h) }
     if (e.bajo) { c.globalAlpha = 1; this.estampa(this.sello('monton', 30, (q) => { tr(q, 'M-26 12Q-22 -6 -8 -9Q0 -14 9 -8Q22 -5 26 12Q0 19 -26 12z', '#8a6450', INK, 2.4); tr(q, 'M-12 2L-5 -3L1 3M8 7L14 1M-18 9L-12 7', null, '#5f4232', 2.2); tr(q, 'M-9 -7Q-8 -17 0 -17Q9 -17 10 -7Q0 -11 -9 -7z', '#ffc93a', INK, 2) }), e.x, e.y + 8, 0, 1 + sin(this.t * 16) * 0.04, 1 - sin(this.t * 16) * 0.06); return }
-    if (K.premio && !quieto) { c.save(); c.translate(e.x, e.y - 4); c.rotate(this.t * 1.1); c.fillStyle = 'rgba(255,222,90,.5)'; for (let i = 0; i < 8; i++) { c.rotate(TAU / 8); c.beginPath(); c.moveTo(0, 0); c.lineTo(-7, -46); c.lineTo(7, -46); c.closePath(); c.fill() } c.restore() }
+    if (K.premio && !quieto) this.estampa(this.sello('destello', 48, (q) => rayos(q, 46, 7, 'rgba(255,222,90,.5)')), e.x, e.y - 4, this.t * 1.1)
     if (K.prisa && va) { const u = (this.t * 1.5 + e.id * 0.3) % 1; c.globalAlpha = (1 - u) * 0.6; c.strokeStyle = '#ffb35a'; c.lineWidth = 4; el(c, e.x, e.y, 22 + u * 88); c.stroke(); c.globalAlpha = 1 }
     const s = this.deCuerpo(e, f, roto, k === 'turron' && mira < 0), gp = e.golpe > -5 ? max(0, 1 - ((e.gv === e.golpe ? (e.gt += 0.016) : ((e.gv = e.golpe), (e.gt = 0))) / 0.12)) : 0, z = 1 + gp * (g ? 0.035 : 0.14)
     if (k === 'roscon') { this.estampa(s, e.x, e.y - bota, (e.d / 63) * (e.mira || 1), z); this.estampa(this.sello(`cr${e.inc ? 1 : 0}`, 32, (q) => caraRoscon(q, e.inc)), e.x, e.y - bota, 0, mira, 1) } else this.estampa(s, e.x, e.y - bota, K.vuela ? sin(this.t * 1.7 + e.id) * 0.07 : e.para > 0 && !g ? 0.16 * mira : 0, mira * z * (1 - gp * 0.06), z)
@@ -249,45 +263,66 @@ export class Pintor extends Efectos {
     if (e.celo > 0) this.estampa(this.sello('celo', 26, (q) => { for (const a of [0.7, -0.7]) { q.save(); q.rotate(a); q.beginPath(); q.roundRect(-24, -5, 48, 10, 1.5); ll(q, 'rgba(250,226,150,.85)', 'rgba(150,110,30,.7)', 1.2); q.restore() } }), e.x, e.y - 4, 0, K.r / 22)
     if (e.para > 0) for (let i = 0; i < 2; i++) { const u = (this.t * 0.8 + i * 0.5 + e.id * 0.13) % 1; this.letra('z', e.x + K.r * 0.5 + u * 12, e.y - K.r - u * 20, 13 + i * 4, '#fff', 1 - u) }
     if (e.dot) { const u = (this.t * 1.4 + e.id * 0.37) % 1; c.fillStyle = e.dot.duro || e.dot.c < 0.75 ? `rgba(150,220,40,${1 - u})` : `rgba(230,74,107,${1 - u})`; el(c, e.x - K.r * 0.4 + sin(e.id) * 8, e.y - u * 16, 3.6 * (1 - u * 0.4)); c.fill() }
-    if (e.marcaT > 0) { c.strokeStyle = '#ffe27a'; c.lineWidth = 2.2; el(c, e.x, e.y, K.r + 5); c.setLineDash([6, 6]); c.stroke(); c.setLineDash([]) }
-    if (e.lento > 0.3) { c.fillStyle = 'rgba(150,220,255,.3)'; el(c, e.x, e.y, K.r * 0.95); c.fill() }
+    if (e.marcaT > 0) this.estampa(this.sello(`marca${K.r}`, K.r + 9, (q) => { q.strokeStyle = '#ffe27a'; q.lineWidth = 2.2; q.lineCap = 'butt'; el(q, 0, 0, K.r + 5); q.setLineDash([6, 6]); q.stroke() }), e.x, e.y)
+    if (e.lento > 0.3) this.estampa(this.sello('hielo', 31, (q) => { el(q, 0, 0, 30); ll(q, 'rgba(150,220,255,.3)') }), e.x, e.y, 0, (K.r * 0.95) / 30)
     if (g || (K.elfo && e.vida < e.tope)) { const w = g ? K.r * 1.7 : 34, y = e.y - K.r - (k === 'reno' ? 42 : k === 'malo' ? 24 : 18); c.fillStyle = INK; c.beginPath(); c.roundRect(e.x - w / 2 - 2, y - 2, w + 4, 10, 5); c.fill(); c.fillStyle = '#5a2236'; c.fillRect(e.x - w / 2, y, w, 6); c.fillStyle = e.vida > e.tope * 0.5 ? '#63d66f' : e.vida > e.tope * 0.25 ? '#ffc93a' : '#ff5266'; c.fillRect(e.x - w / 2, y, max(2, (w * e.vida) / e.tope), 6) }
   }
-  aliado(a) { const c = this.c, f = (a.t * 9) % 4 | 0, m = cos(a.a) > 0.1 ? -1 : 1; c.fillStyle = 'rgba(20,10,40,.24)'; el(c, a.x, a.y + (a.k === 'paso' ? 34 : 18), a.k === 'paso' ? 46 : 17, a.k === 'paso' ? 12 : 6); c.fill(); this.estampa(this.cosa(a.k, f), a.x, a.y - (a.k === 'elfo' ? abs(sin(a.t * 9)) * 4 : 0), 0, m, 1) }
+  aliado(a) { const c = this.c, f = (a.t * 9) % 4 | 0, m = cos(a.a) > 0.1 ? -1 : 1; const o = this.sombra(), w = a.k === 'paso' ? 92 : 34, h = a.k === 'paso' ? 24 : 12; c.drawImage(o.l, a.x - w / 2, a.y + (a.k === 'paso' ? 34 : 18) - h / 2, w, h); this.estampa(this.cosa(a.k, f), a.x, a.y - (a.k === 'elfo' ? abs(sin(a.t * 9)) * 4 : 0), 0, m, 1) }
   arbol(p, M, dt) { const n = p.vidas <= 0 ? 0 : min(4, ceil((p.vidas / p.D.vidas) * 4)), [x, y] = M.arbol; this.sustoArbol = max(0, (this.sustoArbol || 0) - dt); const g = quieto ? 0 : sin(this.t * 34) * this.sustoArbol * 0.12; this.estampa(this.sello(`a${n}`, 100, (q) => { q.translate(0, 20); arbol(q, n) }), x, y - 20, g) }
 
   // ---------- el equipo ----------
   puesto(k, n, que) { return this.sello(`t${k}${n}${que}`, que === 'suelo' ? 48 : 106, (c) => PUESTO[k][que]?.(c, n)) }
   nivel(q) { return q.a === 3 || q.b === 3 ? 2 : q.a + q.b > 1 ? 1 : 0 }
-  suelos(p, sel) {
+  suelos(p) {
     const c = this.c
     for (const q of p.equipo) {
-      const n = this.nivel(q)
-      if (n === 2 && !quieto) { c.save(); c.translate(q.x, q.y); c.scale(1, 0.62); c.rotate(this.t * 0.5); c.fillStyle = 'rgba(255,214,80,.3)'; for (let i = 0; i < 8; i++) { c.rotate(TAU / 8); c.beginPath(); c.moveTo(0, 0); c.lineTo(-10, -58); c.lineTo(10, -58); c.closePath(); c.fill() } c.restore() }
+      this.estampa(this.puesto(q.k, this.nivel(q), 'suelo'), q.x, q.y)
+      const o = q.pareja && p.esta(q.pareja); if (o && q.id < o.id) { c.strokeStyle = 'rgba(255,111,160,.75)'; c.lineWidth = 3; c.setLineDash([3, 9]); c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(o.x, o.y); c.stroke(); c.setLineDash([]) }
+    }
+  }
+  // Lo que se mueve a sus pies: los rayos de quien está a tope, el corazón de las parejas y el aro del elegido
+  brillos(p, sel) {
+    const c = this.c
+    for (const q of p.equipo) {
+      if (this.nivel(q) === 2 && !quieto) { const r = this.sello('rayos', 60, (g) => rayos(g, 58, 10, 'rgba(255,214,80,.3)')); c.save(); c.translate(q.x, q.y); c.scale(1, 0.62); c.rotate(this.t * 0.5); c.drawImage(r.l, r.x, r.y, r.w, r.h); c.restore() }
       if (q === sel) { el(c, q.x, q.y + 3, 44, 25); c.strokeStyle = '#fff'; c.lineWidth = 4; c.stroke() }
-      this.estampa(this.puesto(q.k, n, 'suelo'), q.x, q.y)
-      if (q.pareja) { const o = p.esta(q.pareja); if (o && q.id < o.id) { c.strokeStyle = 'rgba(255,111,160,.75)'; c.lineWidth = 3; c.setLineDash([3, 9]); c.lineDashOffset = -this.t * 14; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(o.x, o.y); c.stroke(); c.setLineDash([]); this.estampa(this.sello('cora', 12, (g) => tr(g, 'M0 9Q-12 0 -9 -6Q-5 -11 0 -5Q5 -11 9 -6Q12 0 0 9z', '#ff5f92', INK, 1.800)), (q.x + o.x) / 2, (q.y + o.y) / 2, 0, 1 + sin(this.t * 4) * 0.08) } }
+      const o = q.pareja && p.esta(q.pareja); if (o && q.id < o.id) this.estampa(this.sello('cora', 12, (g) => tr(g, 'M0 9Q-12 0 -9 -6Q-5 -11 0 -5Q5 -11 9 -6Q12 0 0 9z', '#ff5f92', INK, 1.800)), (q.x + o.x) / 2, (q.y + o.y) / 2, 0, 1 + sin(this.t * 4) * 0.08)
     }
   }
   figura(k, pose, x, y, mira = 1, z = 1, alto = 1) {
     const f = this.figs[k], c = this.c; if (!f) { el(c, x, y - 34, 17); ll(c, EQUIPO[k].color, INK, 2); return }
     const i = max(0, f.ks.indexOf(pose)), e = FIG / f.q * z; c.save(); c.translate(x, y); c.scale(mira * (2 - alto), alto); c.drawImage(f.hoja, i * f.w, 0, f.w, f.h, -f.px * e, -f.py * e, f.w * e, f.h * e); c.restore()
   }
+  corona() { return this.sello('corona', 14, (g) => tr(g, 'M-10 6L-12 -7L-5 -1L0 -10L5 -1L12 -7L10 6z', '#ffd23f', INK, 2)) }
+  // El compañero con su puesto en un solo dibujo, que es como está casi siempre. que: 'todo', o 'tras' y 'del' (lo de detrás y lo de delante) para cuando ataca y la figura se mueve suelta
+  pieza(q, n, que, pose) {
+    const { k, gira: g } = q, z = n === 2 ? 1.06 : 1, todo = que === 'todo', b = todo && COSA[q.s.bala]?.[0] > 2 && !SIN_MANO.includes(q.s.bala) ? q.s.bala : ''
+    const v = `${n}${q.a}${q.b}${this.figs[k] ? 1 : 0}`; if (this.vPieza[k] !== v) { this.vPieza[k] = v; for (const i of this.sellos.keys()) if (i.startsWith(`m-${k}-`)) this.sellos.delete(i) } // al mejorar, los dibujos de antes sobran
+    return this.sello(`m-${k}-${que}${todo ? `${pose}${g}${b}` : ''}`, 118, (c) => {
+      const antes = this.c, puesto = (l) => { c.save(); c.scale(z, z); PUESTO[k][l]?.(c, n); c.restore() }; this.c = c
+      if (que !== 'del') puesto('detras')
+      if (todo) { this.figura(k, pose, 0, 1, g, z); if (b) { const e = min(1, 15 / COSA[b][0]); this.estampa(this.cosa(b), g * 23 * z, -18 * z, g < 0 ? 0.5 : -0.5, e * g, e) } }
+      if (que !== 'tras') {
+        puesto('delante'); if (todo && n === 2) this.estampa(this.corona(), g, -91 * z)
+        const m = q.a + q.b; for (let i = 0; i < m; i++) { el(c, (i - (m - 1) / 2) * 9.5, 20, 3.4); ll(c, null, INK, 2.4); c.fillStyle = i < q.a ? '#ffe27a' : '#8fe3ff'; c.fill() } // un punto por mejora
+      }
+      this.c = antes
+    }, 1.4)
+  }
   companero(q, p, sel, muda) {
-    if (q.fuera || muda) { const c = this.c, n = this.nivel(q); c.globalAlpha = 0.34; this.estampa(this.puesto(q.k, n, 'detras'), q.x, q.y); this.figura(q.k, 'quieto', q.x, q.y + 1, q.gira); this.estampa(this.puesto(q.k, n, 'delante'), q.x, q.y); c.globalAlpha = 1; if (q.fuera) this.rotulo(`📞 ${EXCUSA[q.k][0].toUpperCase()}${EXCUSA[q.k].slice(1)}`, q.x, q.y - 104, '#fff6df', INK); return }
+    if (q.fuera || muda) { const c = this.c, n = this.nivel(q); c.globalAlpha = 0.34; this.estampa(this.pieza(q, n, 'todo', 'quieto'), q.x, q.y); c.globalAlpha = 1; if (q.fuera) this.rotulo(`📞 ${EXCUSA[q.k][0].toUpperCase()}${EXCUSA[q.k].slice(1)}`, q.x, q.y - 104, '#fff6df', INK); return }
     const c = this.c, s = q.s, d = p.t - q.tira, pega = q.pegado > 0, fiesta = q.fiesta > this.t || p.fin === 'ganada', tiro = d >= 0 && d < 0.18, n = this.nivel(q), oro = n === 2, cae = this.t - (q.cae ?? -9)
     const pose = pega ? 'golpe' : fiesta ? 'gana' : tiro ? ATACA[q.k] || 'lanza' : ESPERA[q.k] || 'quieto', z = oro ? 1.06 : 1
     const aire = sin(this.t * 2.6 + q.id) * 0.012, salto = cae < 0.3 ? 1 + sin((cae / 0.3) * PI) * 0.16 - (cae < 0.1 ? 0.1 : 0) : 1, alto = salto * (tiro ? 1.05 - d * 0.5 : 1 + aire)
-    this.estampa(this.puesto(q.k, n, 'detras'), q.x, q.y, 0, z)
-    this.figura(q.k, pose, q.x, q.y + 1, q.gira, z, alto)
-    if (!pega && !fiesta && !tiro && COSA[s.bala]?.[0] > 2 && !SIN_MANO.includes(s.bala)) { const b = this.cosa(s.bala), e = min(1, 15 / COSA[s.bala][0]); this.estampa(b, q.x + q.gira * 23 * z, q.y - 18 * z, q.gira < 0 ? 0.5 : -0.5, e * q.gira, e) }
-    this.estampa(this.puesto(q.k, n, 'delante'), q.x, q.y, 0, z)
-    if (oro) this.estampa(this.sello('corona', 14, (g) => tr(g, 'M-10 6L-12 -7L-5 -1L0 -10L5 -1L12 -7L10 6z', '#ffd23f', INK, 2)), q.x + q.gira, q.y - 91 * z * alto)
+    if (!pega && !fiesta && !tiro && cae >= 0.3) this.estampa(this.pieza(q, n, 'todo', pose), q.x, q.y, 0, 1, 1 + aire)
+    else {
+      this.estampa(this.pieza(q, n, 'tras'), q.x, q.y); this.figura(q.k, pose, q.x, q.y + 1, q.gira, z, alto); this.estampa(this.pieza(q, n, 'del'), q.x, q.y)
+      if (oro) this.estampa(this.corona(), q.x + q.gira, q.y - 91 * z * alto)
+    }
     if (pega && q.como === 'hollin') { this.estampa(this.sello('hollin', 34, (g) => { for (const [a, b, r] of [[-12, -26, 9], [10, -31, 8], [0, -10, 10], [14, -8, 7], [-15, -4, 7]]) { const h = g.createRadialGradient(a, b, 1, a, b, r); h.addColorStop(0, 'rgba(30,22,40,.85)'); h.addColorStop(1, 'rgba(30,22,40,0)'); el(g, a, b, r); ll(g, h) } }), q.x, q.y - 24); if (random() < 0.12) this.humo(q.x, q.y - 50, 1, 8, '#4a4157', 24, 0.7) }
     else if (pega && q.como === 'baba') this.estampa(this.sello('baba', 36, (g) => { tr(g, 'M-20 -26Q-22 -38 -6 -36Q4 -42 14 -34Q25 -32 20 -20Q22 -8 16 -6Q14 4 10 -6Q6 -12 4 -2Q1 12 -3 0Q-6 -10 -11 -4Q-16 2 -16 -10Q-24 -14 -20 -26z', 'rgba(170,225,90,.88)', '#4f7a1c', 2.2); el(g, -8, -26, 5, 3, -0.4); ll(g, 'rgba(255,255,255,.75)') }), q.x, q.y - 22)
     else if (pega) this.estampa(this.sello('celo2', 30, (g) => { for (const [a, y] of [[0.3, -4], [-0.35, 6]]) { g.save(); g.translate(0, y); g.rotate(a); g.beginPath(); g.roundRect(-26, -5, 52, 10, 1.5); ll(g, 'rgba(250,226,150,.9)', 'rgba(150,110,30,.8)', 1.4); g.restore() } }), q.x, q.y - 24)
     if (p.ohlala > 0) { c.fillStyle = '#ffe27a'; for (let i = 0; i < 3; i++) { const u = (this.t * 1.3 + i / 3) % 1; c.globalAlpha = 1 - u; c.save(); c.translate(q.x + sin(i * 2.4) * 24, q.y - 20 - u * 50); c.fill(ESTRELLA); c.restore() } c.globalAlpha = 1 }
-    const m = q.a + q.b; for (let i = 0; i < m; i++) { el(c, q.x + (i - (m - 1) / 2) * 9.5, q.y + 20, 3.400); ll(c, null, INK, 2.400); c.fillStyle = i < q.a ? '#ffe27a' : '#8fe3ff'; c.fill() }
     if (sel && (s.anima || s.chiva)) for (const o of p.equipo) if (o !== q && hypot(o.x - q.x, o.y - q.y) < CERCA) this.letra(s.anima ? '▲' : '👁', o.x + 26, o.y - 84 + sin(this.t * 4) * 2, 19, '#8dff9a')
   }
 

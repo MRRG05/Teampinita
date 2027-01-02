@@ -116,12 +116,16 @@ function caseta(c, x, y, q, n, k = 1) {
 }
 const LUCES = []
 // La noria. g: cuánto ha girado
-function noria(c, x, y, g) {
-  c.save(); c.translate(x, y); cad(c); tr(c, 'M0 0L-31 58M0 0L31 58', null, INK, 9); tr(c, 'M0 0L-31 58M0 0L31 58', null, '#e9eef5', 5); c.beginPath()
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + g; c.moveTo(0, 0); c.lineTo(cos(a) * 50, sin(a) * 50) } c.strokeStyle = INK; c.lineWidth = 4.400; c.stroke(); c.strokeStyle = '#fff3da'; c.lineWidth = 2.200; c.stroke(); el(c, 0, 0, 50); ll(c, null, INK, 7.500); el(c, 0, 0, 50); ll(c, null, '#ff86c0', 4); el(c, 0, 0, 28); ll(c, null, INK, 4.400); el(c, 0, 0, 28); ll(c, null, '#ffd23f', 2.200)
-  for (let i = 0; i < 16; i++) { const a = ((i + 0.5) / 16) * TAU + g; el(c, cos(a) * 50, sin(a) * 50, 2); ll(c, i % 2 ? '#fff6c8' : '#ffd23f') }
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + g, u = cos(a) * 50, v = sin(a) * 50; c.beginPath(); c.roundRect(u - 9, v - 2, 18, 14, 5); ll(c, ['#ff5d5d', '#ffc93a', '#4fc46a', '#4fa5ff'][i % 4], INK, 2); tr(c, `M${u - 10} ${v - 2}Q${u} ${v - 14} ${u + 10} ${v - 2}z`, '#fff3da', INK, 1.800) }
-  el(c, 0, 0, 8); ll(c, '#ffc93a', INK, 2.400); c.restore()
+// La noria, por piezas: las patas, la rueda (que es lo que gira) y las cabinas, siempre derechas
+const patas = (c) => { tr(c, 'M0 0L-31 58M0 0L31 58', null, INK, 9); tr(c, 'M0 0L-31 58M0 0L31 58', null, '#e9eef5', 5) }
+function rueda(c) {
+  c.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; c.moveTo(0, 0); c.lineTo(cos(a) * 50, sin(a) * 50) } c.strokeStyle = INK; c.lineWidth = 4.400; c.stroke(); c.strokeStyle = '#fff3da'; c.lineWidth = 2.200; c.stroke(); el(c, 0, 0, 50); ll(c, null, INK, 7.500); el(c, 0, 0, 50); ll(c, null, '#ff86c0', 4); el(c, 0, 0, 28); ll(c, null, INK, 4.400); el(c, 0, 0, 28); ll(c, null, '#ffd23f', 2.200)
+  for (let i = 0; i < 16; i++) { const a = ((i + 0.5) / 16) * TAU; el(c, cos(a) * 50, sin(a) * 50, 2); ll(c, i % 2 ? '#fff6c8' : '#ffd23f') }
+  el(c, 0, 0, 8); ll(c, '#ffc93a', INK, 2.400)
+}
+const cabina = (i) => (c) => { c.beginPath(); c.roundRect(-9, -2, 18, 14, 5); ll(c, ['#ff5d5d', '#ffc93a', '#4fc46a', '#4fa5ff'][i % 4], INK, 2); tr(c, 'M-10 -2Q0 -14 10 -2z', '#fff3da', INK, 1.800) }
+function noria(c, x, y, g, pon = (k, m, f, a, b, r) => { c.save(); c.translate(a, b); c.rotate(r); f(c); c.restore() }) {
+  c.save(); cad(c); pon('patas', 70, patas, x, y, 0); pon('rueda', 60, rueda, x, y, g); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + g; pon(`cabina${i % 4}`, 20, cabina(i), x + cos(a) * 50, y + sin(a) * 50, 0) } c.restore()
 }
 function feriaEncima(c, r, vivo) {
   LUCES.length = 0
@@ -178,7 +182,7 @@ export function ambiente(P, mapa, capa, todo) {
     return
   }
   if (capa === 'medio') {
-    if (mapa === 'feria') todo.push([604, () => noria(c, 360, 548, t * 0.22)])
+    if (mapa === 'feria') todo.push([604, () => noria(c, 360, 548, t * 0.22, (k, m, f, a, b, r) => P.estampa(P.sello(k, m, f), a, b, r))])
     if (mapa === 'pinos') todo.push([70, () => { for (let i = 0; i < 3; i++) { const u = (t * 0.28 + i / 3) % 1, [x, y, k] = CASTANAS; c.globalAlpha = (1 - u) * 0.6; el(c, x + 20 * k + sin(u * 5 + i) * 5 + u * 9, y - 96 * k - u * 46, 4 + u * 9); c.fillStyle = '#fff'; c.fill() } c.globalAlpha = 1 }])
     return
   }
@@ -192,6 +196,8 @@ export function ambiente(P, mapa, capa, todo) {
   } else { // las luces respiran y suben pavesas
     LUCES.forEach(([x, y, q, k], i) => { if (q > 62 || x < x0 - 40 || x > x0 + w + 40 || y < y0 - 40 || y > y0 + h + 40) return; const a = 0.1 + 0.1 * sin(t * 1.3 + i * 1.7); if (a < 0.03) return; c.globalAlpha = a; P.estampa(P.sello('luz', 50, (g) => mancha(g, 0, 0, 50, 50, k, 1)), x, y) }); c.globalAlpha = 1
     if (quieto) return
-    for (let i = 0; i < 22; i++) { const u = (t * (0.05 + (i % 4) * 0.012) + i * 0.137) % 1; el(c, x0 + ((i * 211) % w) + sin(t * 0.8 + i) * 16, y0 + h * (1 - u), 1.600 + (i % 3) * 0.6); c.fillStyle = `rgba(255,214,130,${0.75 * min(1, u * 6, (1 - u) * 4)})`; c.fill() }
+    const brasa = P.sello('brasa', 4, (g) => { el(g, 0, 0, 3); ll(g, 'rgb(255,214,130)') })
+    for (let i = 0; i < 22; i++) { const u = (t * (0.05 + (i % 4) * 0.012) + i * 0.137) % 1; c.globalAlpha = 0.75 * min(1, u * 6, (1 - u) * 4); P.estampa(brasa, x0 + ((i * 211) % w) + sin(t * 0.8 + i) * 16, y0 + h * (1 - u), 0, (1.6 + (i % 3) * 0.6) / 3) }
+    c.globalAlpha = 1
   }
 }
