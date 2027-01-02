@@ -37,19 +37,21 @@ export function compra(p, nivel = 'normal', orden = nivel === 'torpe' ? QUIEN : 
     if (!m || m[2] > p.$ || !m[1]()) return
   }
 }
-export function juega(p, { nivel = 'normal', tope = 40, orden } = {}) {
+// extra: caramelos de más por oleada, en tanto por uno, para que se parezca a alguien que juega muy bien
+export function juega(p, { nivel = 'normal', tope = 40, orden, extra = 0 } = {}) {
   const olas = []
   while (!p.fin && p.ola < tope) {
-    compra(p, nivel, orden); p.empieza(); const v = p.vidas, t = p.t
-    let lejos = 0
+    compra(p, nivel, orden); p.empieza(); const v = p.vidas, t = p.t; p.$ += Math.round(extra * (90 + 12 * Math.min(p.ola, 60) + p.ola * 14))
+    let lejos = 0, juntas = 0; const jefes = {}
     while (p.viva && !p.fin && p.t - t < 400) {
       for (let i = 0; i < 60 && p.viva; i++) p.paso(PASO)
-      for (const e of p.pinatas) if (!e.K.vuela) lejos = Math.max(lejos, e.d / p.vias[e.via].largo)
+      for (const e of p.pinatas) { const q = e.d / p.vias[e.via].largo; if (!e.K.vuela) lejos = Math.max(lejos, q); if (e.j) jefes[e.j] = Math.round(q * 100) }
+      juntas = Math.max(juntas, p.pinatas.length); for (const e of p.ev) if (e.k === 'escapa' && e.e.j) jefes[e.e.j] = 999
       p.ev.length = 0; if (nivel !== 'torpe') compra(p, nivel, orden)
       if (p.pinatas.length > 25 || p.pinatas.some((e) => e.K.grande)) { for (const c of p.activas()) p.activa(c); p.foto() }
     }
     if (p.viva && !p.fin) { p.atasco = true; olas.push({ n: p.ola, atasco: 1 }); break }
-    olas.push({ n: p.ola, vidas: p.vidas, pierde: v - p.vidas, $: p.$, s: Math.round(p.t - t), lejos: Math.round(lejos * 100) })
+    olas.push({ n: p.ola, vidas: p.vidas, pierde: v - p.vidas, $: p.$, s: Math.round(p.t - t), lejos: Math.round(lejos * 100), juntas, jefes })
   }
   return { olas }
 }

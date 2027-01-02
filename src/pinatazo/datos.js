@@ -23,6 +23,13 @@ export const PINATAS = {
   trineo: { n: 'Trineo', t: 'De las grandes: ni se duerme del todo ni se la puede echar. Dentro, cuatro burros.', vida: 105, v: 46, r: 44, dentro: [['burro', 4]], roba: 14, peso: 7, grande: 1, papel: ['#d3283f', '#ffe27a', '#7a1020'] },
   reno: { n: 'Renazo', t: 'Un reno de tres pisos con tres trineos dentro.', vida: 300, v: 35, r: 56, dentro: [['trineo', 3]], roba: 30, peso: 8, grande: 1, papel: ['#a8642c', '#ffd9a0', '#6b3a16'] },
   roscon: { n: 'Rosconazo', t: 'Rueda despacio y lo arrasa todo. Dentro lleva dos renazos.', vida: 820, v: 27, r: 66, dentro: [['reno', 2]], roba: 60, peso: 9, grande: 1, papel: ['#e0953c', '#ffe0a3', '#a85a16'] },
+  // Estas solo salen como jefes (más abajo), que es donde tienen la vida
+  bombo: { n: 'El Bombo', t: 'Un bombo de la lotería con patas.', vida: 95, v: 33, r: 45, dentro: [['bola', 18]], roba: 20, peso: 8, grande: 1, papel: ['#ffc93a', '#fff3b0', '#d3283f'] },
+  pavo: { n: 'El Pavo', t: 'Un pavo de tres palmos de cola.', vida: 200, v: 40, r: 45, dentro: [['estrella', 6]], roba: 25, peso: 8, grande: 1, papel: ['#a8561f', '#ffb347', '#d3283f'] },
+  cunado: { n: 'El Cuñado', t: 'Viene a cenar. Y se queda.', vida: 420, v: 34, r: 44, dentro: [['elfo', 3], ['burro', 3]], roba: 30, peso: 8, grande: 1, papel: ['#3f9bff', '#eaf4ff', '#d3283f'] },
+  zepelin: { n: 'El Zepelín', t: 'Reparte piñatas a domicilio.', vida: 1500, v: 13, r: 58, dentro: [['globo', 6]], roba: 45, peso: 9, grande: 1, vuela: 1, papel: ['#7a4bd0', '#ffd23f', '#5a2fb0'] },
+  nieve: { n: 'La Bola de Nieve', t: 'Crece según rueda.', vida: 900, v: 30, r: 58, dentro: [['turron', 6]], roba: 70, peso: 9, grande: 1, papel: ['#ffffff', '#dff1ff', '#b5dbfa'] },
+  turronazo: { n: 'El Turronazo', t: 'Del duro, del que rompe muelas.', vida: 1800, v: 25, r: 60, dentro: [['turron', 8]], roba: 80, peso: 9, grande: 1, duro: 1, papel: ['#c98a4b', '#f3dcb4', '#8a5526'] },
   malo: { n: '??? en persona', t: 'Ha venido a por los regalos que quedan. Les pega las manos con celo a los tuyos.', vida: 1500, v: 23, r: 74, dentro: [['reno', 1], ['trineo', 4]], roba: 999, peso: 9, grande: 1, papel: ['#ffc93a', '#fff3b0', '#b97a06'] },
 }
 export const ORDEN = ['bola', 'pez', 'cactus', 'estrella', 'carbon', 'burro', 'topo', 'globo', 'zambomba', 'espejo', 'saco', 'turron', 'elfo', 'celo', 'hucha', 'trineo', 'camello', 'reno', 'roscon', 'malo']
@@ -271,6 +278,58 @@ export const AVISOS = { // al empezar la oleada
   20: 'Esa no cabe por la puerta…', 30: '¿Eso es un reno?', 38: 'Algo muy grande viene rodando.', 40: '??? ha venido en persona.',
 }
 
+// ---------- jefes ----------
+// Uno cada cinco oleadas, con su cartel, su barra de vida arriba y lo suyo que hacer (jefe() en motor.js). lema: lo que pone su cartel al entrar; adios: al caer. k: qué dibujo usa, si no es el de su nombre.
+// x: su vida respecto a la que toca en esa oleada (vidaJefe). Lo demás que ponga aquí manda sobre lo de PINATAS
+export const JEFES_DESDE = Date.parse('2027-01-02T22:00:00+01:00') // hasta esa hora salen las oleadas de siempre; en el ensayo, jefes desde el principio
+export const JEFES = {
+  bombo: { n: 'El Bombo', lema: '¡Y la siguiente bola… para ti!', adios: '¡Ha salido el Gordo!', t: 'Cada poco suelta tres bolas. Pon cerca a alguien que pegue a muchas a la vez.', x: 1 },
+  pavo: { n: 'El Pavo', lema: 'Nadie le había avisado de la cena', adios: '¡Pavo al horno!', t: 'A media vida se entera del menú y echa a correr. Que te pille con gente cerca del árbol.', x: 0.9 },
+  cunado: { n: 'El Cuñado', lema: '«Eso te lo arreglo yo en dos minutos»', adios: '¡El cuñado, a su casa!', t: 'Los que tiene cerca se quedan escuchándole y atacan a la mitad de velocidad.', x: 1 },
+  camello: { n: 'El Camello Real', lema: 'Viene de Oriente y con mucha saliva', adios: '¡Camello desinflado!', t: 'Escupe a dos a la vez y va soltando sacos por el camino.', x: 1, v: 38, r: 56, z: 1.12, dentro: [['saco', 3]] },
+  reno: { n: 'El Renazo', lema: 'Cuando escarba, es que va a embestir', adios: '¡Renazo, al Polo!', t: 'Se para, escarba y embiste. Si alguien lo duerme mientras escarba, se le olvida.', x: 1, v: 29, r: 62, z: 1.12, dentro: [['trineo', 2], ['burro', 4]] },
+  roscon: { n: 'El Rosconazo', lema: 'Cuanto más rueda, más corre', adios: '¡Nos lo comemos!', t: 'Coge carrerilla él solo. Si alguien lo frena, lo duerme o lo empuja, la pierde.', x: 1, v: 29, dentro: [['reno', 1], ['trineo', 2]] },
+  malo: { n: '???', lema: 'Ha venido en persona', adios: '¡??? sale por patas!', t: 'Os pega las manos con celo y, cuando le va mal, tira una bomba de humo y aparece más adelante.', x: 1 },
+  zepelin: { n: 'El Zepelín de ???', lema: 'Reparto a domicilio', adios: '¡Zepelín pinchado!', t: 'Vuela derecho al árbol y va dejando caer piñatas encima del camino.', x: 1 },
+  nieve: { n: 'La Bola de Nieve', lema: 'Ahora es pequeña. Ahora', adios: '¡Derretida!', t: 'Crece según rueda, y su vida también. A por ella en cuanto asome.', x: 1, crece: 1 },
+  turronazo: { n: 'El Turronazo', lema: 'Del duro, del que rompe muelas', adios: '¡Turrón partido!', t: 'Solo le hacen daño los que pueden con el turrón 🔨, y se le van cayendo trozos con patas.', x: 1 },
+  revancha: { k: 'malo', n: '??? otra vez', lema: 'Y esta vez ha traído un saco', adios: '¡Y no vuelvas!', t: 'Mete en el saco a quien tenga más cerca. Para que lo suelte hay que darle fuerte.', x: 1, v: 24 },
+}
+// A quién le toca. Pasada la 60 vuelven de dos en dos, y ??? cada veinte
+const TURNOS = { 10: 'bombo', 15: 'pavo', 20: 'cunado', 25: 'camello', 30: 'reno', 35: 'roscon', 40: 'malo', 45: 'zepelin', 50: 'nieve', 55: 'turronazo', 60: 'revancha' }, VUELVEN = ['pavo', 'zepelin', 'cunado', 'turronazo', 'bombo', 'roscon', 'camello', 'nieve', 'reno']
+export const ULTIMO = 60 // el último jefe nuevo
+export const jefesDe = (n) => { if (n % 5 || n < 10) return []; if (n <= ULTIMO) return [TURNOS[n]]; const i = (n - ULTIMO) / 5, q = VUELVEN[(i * 2) % 9]; return [q, i % 4 ? VUELVEN[(i * 2 + 1) % 9] : 'revancha'] }
+// Las oleadas con jefe van en lugar de las de arriba. Con menos gente alrededor, para que la dificultad sea la misma. El jefe se pone solo
+export const CON_JEFE = {
+  10: 'carbon*8/1.1@4 estrella*16/.55@6 pez*26/.26@10',
+  15: 'burro*14/.8@4 topo*8/1.1@6 estrella*22/.3@9',
+  20: 'trineo*1/1@9 burro*26/.35@5 estrella*40/.22@12',
+  25: 'espejo*14/.7@6 ~burro*36/.28@5',
+  30: 'trineo*3/4@10 burro*56/.2@6',
+  35: 'celo*5/2.2@4 zambomba*8/1.3@6 burro*64/.18@9',
+  38: 'burro*260/.06 elfo*44/.2@3 globo*10/1@6', // la estampida de la 35, que ahora tiene jefe
+  40: 'trineo*5/3.6@12 ~burro*60/.28@8 globo*24/.6@15',
+}
+// Pasada la 40, cada oleada sin jefe es de un tema. Dan la vuelta cada vez más duras, pero con poca gente de más: cientos de piñatas a la vez no caben en un móvil
+export const TEMAS = [
+  ['La zambombada', 'reno*4/3@1 camello*3/4@3 burro*36/.24@6 zambomba*6/1.6@4'],
+  ['Nubes y globos', 'globo*36/.4@1 trineo*12/1.1@5 zambomba*5/2@3 ~burro*20/.3@8'],
+  ['La turronería', 'turron*40/.32@1 celo*6/1.7@3 reno*3/5@5 ~turron*12/.5@10'],
+  ['La discoteca', 'espejo*30/.42@1 ~estrella*60/.14@5 reno*4/3.4@3 celo*5/2@6'],
+  ['Calle en obras', 'topo*44/.28@1 reno*4/3.6@3 elfo*22/.35@6 turron*16/.6@8'],
+  ['La mudanza', 'saco*16/.55@1 trineo*14/.9@4 elfo*18/.4@6 camello*3/5@8'],
+  ['Cuesta abajo', 'roscon*1/1@1 reno*2/5@6 celo*6/1.8@4 burro*40/.2@7 zambomba*5/2@5'],
+  ['La mina', 'carbon*54/.22@1 topo*22/.45@4 reno*4/3.4@5 ~burro*30/.25@9'],
+]
+export const temaDe = (n) => { const i = n - FINAL - 1; return (i - Math.floor(i / 5)) % TEMAS.length }
+const ESCOLTA = ['burro*34/.28@6 trineo*5/2.4@10', 'estrella*50/.18@5 turron*16/.7@9 celo*4/3@4', '~burro*30/.3@6 globo*14/.9@9', 'espejo*16/.7@6 elfo*18/.5@5 saco*6/1.8@9']
+export const escoltaDe = (n) => ESCOLTA[(n / 5) % ESCOLTA.length]
+const VIDA_JEFE = { 10: 85, 15: 115, 20: 180, 25: 320, 30: 800, 35: 1600, 40: 3800, 45: 3000, 50: 7200, 55: 15000, 60: 20000 }
+export const vidaJefe = (n) => VIDA_JEFE[n] ?? VIDA_JEFE[ULTIMO] * 0.7 * 1.1 ** (n - ULTIMO)
+export const PREMIO_JEFE = { base: 120, ola: 12, cura: 5 } // lo que deja al caer: caramelos y regalos que se recuperan
+// Lo que va diciendo el cuñado
+export const ROLLO = ['Eso te lo arreglo yo en dos minutos.', '¿Cuánto te ha costado? Te han engañado.', 'Yo conozco a uno que te lo deja a mitad de precio.', 'El jamón bueno es el que compro yo.', 'Así no. Trae, que te enseño.', 'En mis tiempos esto se hacía con una cuerda.', 'Lo tuyo tiene salida, pero en el extranjero.']
+
 // ---------- eventos ----------
 // Cosas que pasan en algunas oleadas. Se avisan en la pausa de antes y son las mismas para todos, que hay ranking. bueno: a favor
 export const EVENTOS = {
@@ -302,7 +361,7 @@ export const MAPAS = {
     arbol: [560, 890], estorbo: [[330, 240, 52], [60, 260, 34], [680, 440, 30], [330, 455, 30], [60, 660, 32], [385, 655, 36], [690, 60, 34], [250, 50, 30], [460, 62, 30], [60, 40, 30], [690, 800, 28], [40, 970, 30]],
   },
   playa: {
-    n: 'Matalascañas', t: 'Por la pasarela de madera, que se cruza consigo misma.', nivel: 'Medio', musica: 'jingle', vida: 1.1, v: 1.05,
+    n: 'Matalascañas', t: 'Por la pasarela de madera, que se cruza consigo misma.', nivel: 'Medio', musica: 'jingle', vida: 1.1, v: 1.05, tarde: 1.6, // tarde: lo que se multiplica la vida de los jefes pasada la 40, que aquí el camino se cruza y reciben el doble
     vias: [[[160, -50], [165, 90], [230, 210], [390, 255], [510, 320], [530, 440], [420, 530], [285, 490], [245, 350], [330, 200], [490, 105], [640, 165], [665, 400], [645, 620], [500, 690], [300, 660], [170, 720], [200, 850], [380, 890]]],
     aire: [[[-60, 330], [140, 420], [400, 520], [430, 730], [480, 872]]],
     arbol: [480, 890], estorbo: [[40, 100, 80], [20, 260, 80], [20, 430, 80], [30, 600, 80], [20, 770, 80], [40, 930, 80], [388, 400, 44], [620, 820, 36], [350, 60, 28], [330, 790, 26]],

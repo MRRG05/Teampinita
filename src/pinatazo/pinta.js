@@ -3,13 +3,13 @@
 import { faceKey } from '../caras'
 import { todosLooks } from '../looks'
 import { mini } from '../zonas/figuras'
-import { COSA, INK, MARCO, arbol, cad, caraRoscon, el, ll, pinata, tr } from './arte'
+import { COSA, DE_GALA, INK, MARCO, arbol, cad, caraNieve, caraRoscon, el, ll, pinata, retrato, tr } from './arte'
 import { ALTO, ANCHO, CAMINO, CUERPO, aire, camino, punto } from './camino'
-import { ACTIVAS, CERCA, COSAS, EQUIPO, EXCUSA, MAPAS, PINATAS, QUIEN } from './datos'
+import { ACTIVAS, CERCA, COSAS, EQUIPO, EXCUSA, MAPAS, PINATAS, QUIEN, ROLLO } from './datos'
 import { CONFETI, ESTRELLA, Efectos, quieto } from './efectos'
 import { ambiente, pintaFondo } from './fondo'
 import { ALZA, FORMAS, PEGADO, pintaZona, zona } from './formas'
-import { oleada } from './motor'
+import { JEFE, fichaDe } from './motor'
 import { PUESTO } from './puestos'
 import { son } from './son'
 
@@ -17,6 +17,7 @@ const { PI, sin, cos, min, max, ceil, round, hypot, abs, random } = Math, TAU = 
 // Cómo se pone cada uno al atacar, y cómo espera
 const ATACA = { cristina: 'gana', antonio: 'usa', andrea: 'usa', paula: 'reta', mario: 'usa', alvarito: 'gana', claudia: 'gana', pablo: 'reta' }, ESPERA = { antonio: 'usa', claudia: 'usa', pablo: 'reta' }
 const SIN_MANO = ['voz', 'agua', 'acido'] // lo que no se lleva en la mano
+const RUEDA = { roscon: 63, nieve: 58 }, AL_DERECHO = ['turron', 'malo', 'bombo', 'zepelin', 'turronazo'] // las que ruedan, con su radio, y las que llevan algo escrito, que no se puede ver en espejo
 // Dónde queda el mando de girar: en el primer brazo de la zona, y más lejos si mira hacia arriba, para no taparle la cara
 export const pomo = (q) => { const g = q.z[0]?.g ?? q.dir, l = 78 + 40 * max(0, -sin(g)); return { g, l, x: q.x + cos(g) * l, y: q.y - ALZA + sin(g) * l } }
 const AGUA = { agua: ['rgba(70,180,255,.35)', '#4fc0ff', '#dff5ff'], acido: ['rgba(150,220,40,.35)', '#a6e02a', '#f4ffc8'] }
@@ -24,7 +25,7 @@ const AGUA = { agua: ['rgba(70,180,255,.35)', '#4fc0ff', '#dff5ff'], acido: ['rg
 const rayos = (c, l, a, col) => { c.fillStyle = col; for (let i = 0; i < 8; i++) { c.rotate(TAU / 8); c.beginPath(); c.moveTo(0, 0); c.lineTo(-a, -l); c.lineTo(a, -l); c.closePath(); c.fill() } }
 
 export class Pintor extends Efectos {
-  constructor(l) { super(l); this.figs = {}; this.cartel = null; this.capa = document.createElement('canvas'); this.piso = document.createElement('canvas'); this.zonas = new Map(); this.vPieza = {} }
+  constructor(l) { super(l); this.figs = {}; this.cartel = this.sale = null; this.techo = -999; this.caen = []; this.lenta = 0; this.capa = document.createElement('canvas'); this.piso = document.createElement('canvas'); this.zonas = new Map(); this.vPieza = {} }
   // ancho y alto en píxeles de CSS. caja: el trozo de pantalla libre de paneles, donde tiene que caber el tablero
   mide(w, h, dpr, mapa, caja = { x: 0, y: 0, w, h }) {
     const clave = [w, h, dpr, mapa, caja.x, caja.y, caja.w, caja.h].join(); if (clave === this.clave) return
@@ -80,6 +81,21 @@ export class Pintor extends Efectos {
         case 'premio': this.confeti(x, y, ['#ffd23f', '#fff3b0', '#ff9ec4', '#ffffff'], 46, 260, 1.4, y + 20); this.texto(x, y - 40, `+${e.n} caramelos`, '#ffe27a', 34, 2); this.onda(x, y, 110, '#ffd23f', 0.6, 8); son.moneda(); son.mejora(true); break
         case 'huye': this.texto(x, y - 40, 'Se ha escapado', '#ffc2da', 24, 1.6); break
         case 'muda': this.humo(e.c.x, e.c.y + 6, 9, 14, '#fff6e4', 90, 0.5); this.onda(e.c.x, e.c.y - 10, 70, '#8fe3ff', 0.5, 6); this.dice(e.c, 'Aquí mejor.', 1.8); e.c.cae = this.t; son.pon(); break
+        // los jefes
+        case 'ola': if (e.jefes?.length) { this.sale = { l: e.jefes, t: 0, d: e.jefes.length > 1 ? 3.4 : 3 }; son.jefe() } break
+        case 'reparte': this.pum(e.e.x + 30 * (e.e.mira || 1), e.e.y - 10, 34, '#fff', '#ffe27a', 0.16); this.confeti(e.e.x, e.e.y - 20, CONFETI, 8, 190, 1, e.e.y + 40); son.reparte(); break
+        case 'enfada': this.onda(e.e.x, e.e.y, 130, '#ff4f4a', 0.5, 12); this.confeti(e.e.x, e.e.y, ['#a8561f', '#ffb347', '#d3283f', '#2f9a55'], 34, 260, 1.5, e.e.y + 44); this.texto(e.e.x, e.e.y - 90, '¿¡Al horno yo!?', '#ffd23f', 30, 1.8); if (!quieto) this.tiembla = max(this.tiembla, 6); son.pavo(); break
+        case 'rollo': this.dicen = this.dicen.filter((q) => !q.c.sigue); this.dice({ x: e.e.x, y: e.e.y - 2, sigue: e.e }, ROLLO[e.n % ROLLO.length], 3); son.rollo(); break
+        case 'escarba': this.texto(e.e.x, e.e.y - 120, '¡Que embiste!', '#ffe27a', 28, 1.2); son.escarba(); break
+        case 'embiste': this.onda(e.e.x, e.e.y + 30, 90, '#fff6df', 0.4, 9); this.humo(e.e.x - 40 * cos(e.e.a), e.e.y + 40, 9, 18, '#efe0c4', 90, 0.6); if (!quieto) this.tiembla = max(this.tiembla, 5); son.embiste(); break
+        case 'olvida': this.texto(e.e.x, e.e.y - 110, '¿Por dónde iba?', '#bff5ec', 26, 1.6); break
+        case 'esfuma': this.humo(e.e.x, e.e.y, 18, 34, '#6a4a86', 130, 1.1); this.humo(e.e.x, e.e.y + 20, 12, 26, '#a58bc0', 90, 0.9); this.texto(e.e.x, e.e.y - 90, '¡Puf!', '#fff', 40, 1.1); son.puf(); break
+        case 'reaparece': this.humo(e.e.x, e.e.y, 16, 32, '#6a4a86', 120, 0.9); this.pum(e.e.x, e.e.y, 90, '#fff', '#c9a7f0', 0.22); this.texto(e.e.x, e.e.y - 100, '¡Sorpresa!', '#ffe27a', 30, 1.3); son.puf(); break
+        case 'paquete': { const k = this.sello('caja', 24, (g) => { g.beginPath(); g.roundRect(-16, -14, 32, 28, 4); ll(g, '#a45cf0', INK, 2.6); g.fillStyle = '#ffe27a'; g.fillRect(-4, -13, 8, 26); g.fillRect(-15, -4, 30, 7); tr(g, 'M0 -14Q-12 -24 -4 -25Q2 -22 0 -14Q-2 -22 4 -25Q12 -24 0 -14z', '#ffe27a', INK, 1.8) }); this.caen.push({ s: k, x0: x, y0: y + 74, x1: e.a.x, y1: e.a.y, t: 0, d: 0.75 }); son.paquete(); break }
+        case 'trozo': this.confeti(e.e.x, e.e.y, ['#c98a4b', '#f3dcb4', '#fff6e2', '#8a5526'], 20, 220, 1.5, e.e.y + 50); this.pum(e.e.x, e.e.y, 60, '#fff', '#f3dcb4', 0.18); if (!quieto) this.tiembla = max(this.tiembla, 4); son.trozo(); break
+        case 'rapta': this.rayos.push({ l: [[e.e.x, e.e.y - 20], [e.c.x, e.c.y - 40]], t: -0.25, d: 0.16, celo: 1 }); this.humo(e.c.x, e.c.y - 20, 10, 20, '#d8ac70', 80, 0.6); this.texto(e.c.x, e.c.y - 104, '¡Al saco!', '#ffe27a', 30, 1.6); son.grande(); break
+        case 'libre': this.onda(e.c.x, e.c.y - 20, 70, '#8dff9a', 0.5, 7); this.dice(e.c, ['¡Ya era hora!', 'Ahí dentro huele a turrón.', '¡Libre!', 'De esta te acuerdas.'][e.c.id % 4], 2); e.c.cae = this.t; son.pon(); break
+        case 'cae': { const q = e.e.K; this.confeti(x, y, CONFETI, 90, 380, 1.7, y + q.r); this.confeti(x, y, q.papel, 40, 260, 2, y + q.r); this.onda(x, y, q.r * 3.4, '#ffe27a', 0.7, 16); this.onda(x, y, q.r * 2.2, '#fff', 0.5, 9); this.texto(x, y - 46, `+${e.n} caramelos`, '#ffe27a', 36, 2.4); if (e.cura) this.texto(x, y - 4, `+${e.cura} regalos`, '#8dff9a', 30, 2.4); this.lenta = quieto ? 0 : 0.75; this.sale = null; if (e.q) this.cartel = { s: q.adios, k: e.q, t: -0.35, d: 2 }; son.caeJefe(); break }
         default: break
       }
     }
@@ -94,7 +110,7 @@ export class Pintor extends Efectos {
     if (e.q === 'alumbrado') for (const q of p.pinatas.slice(0, 40)) this.rayos.push({ l: [[q.x + (random() - 0.5) * 60, q.y - 260], [q.x, q.y]], t: 0 })
   }
   revienta(e) { // e: aviso 'rompe'
-    const k = e.e.k, K = PINATAS[k], g = K.grande, n = this.part.length; this.confeti(e.x, e.y, K.papel, g ? 46 : n > 260 ? 3 : n > 140 ? 6 : 10, g ? 300 : 165, g ? 1.7 : 1, e.y + K.r * 0.8); this.pum(e.x, e.y, K.r * (g ? 1.9 : 1.3), '#fff', K.papel[1], g ? 0.26 : 0.13)
+    const k = e.e.k, K = e.e.K, g = K.grande, n = this.part.length; this.confeti(e.x, e.y, K.papel, g ? 46 : n > 260 ? 3 : n > 140 ? 6 : 10, g ? 300 : 165, g ? 1.7 : 1, e.y + K.r * 0.8); this.pum(e.x, e.y, K.r * (g ? 1.9 : 1.3), '#fff', K.papel[1], g ? 0.26 : 0.13)
     if (g) { this.tiembla = quieto ? 0 : max(this.tiembla, k === 'trineo' ? 4 : 9); this.confeti(e.x, e.y, CONFETI, 30, 220, 1.5, e.y + K.r); this.humo(e.x, e.y, 8, K.r * 0.5, '#fff3da', 110, 0.6) } son.rompe(k)
   }
 
@@ -102,10 +118,10 @@ export class Pintor extends Efectos {
   // ui: { elegido, sombra: { k, x, y, dir, vale }, guia }
   dibuja(p, ui, dt) {
     const c = this.c, S = this.S; if (!this.fondo) return
-    this.t += dt; this.eventos(p); p.ev.length = 0; this.barre(dt)
+    this.t += dt; this.lenta = max(0, this.lenta - dt); this.eventos(p); p.ev.length = 0; this.barre(dt)
     this.tiembla = max(0, this.tiembla - dt * 14); const tx = this.tiembla ? sin(this.t * 71) * this.tiembla * S * 0.5 : 0, ty = this.tiembla ? cos(this.t * 83) * this.tiembla * S * 0.5 : 0
     this.asienta(p); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.piso, round(tx), round(ty)); c.setTransform(S, 0, 0, S, this.ox * S + tx, this.oy * S + ty); cad(c)
-    const sel = ui.elegido, M = MAPAS[p.mapa]
+    const sel = ui.elegido, M = MAPAS[p.mapa]; this.presos = null; for (const q of p.equipo) if (q.preso) (this.presos ||= {})[q.k] = q.preso
     ambiente(this, p.mapa, 'bajo'); this.ruta(p)
     for (const q of p.cosas) this.cosaCamino(q)
     for (const q of p.charcos) this.charco(q)
@@ -121,10 +137,11 @@ export class Pintor extends Efectos {
     if (p.suceso) this.suceso(p, dt)
     for (const q of p.equipo) if (q.moja > 0.05) this.chorro(q, p)
     for (const b of p.balas) this.bala(b)
+    if (this.caen.length) this.paquetes(dt)
     if (s) this.fantasma(s, E)
     this.encima(dt); if (this.avion) this.pasaAvion(dt)
     ambiente(this, p.mapa, 'alto'); if (sel && FORMAS[sel.s.forma].gira) this.mando(sel, ui.girando)
-    this.carteles(dt, p)
+    this.vidas(p, dt); this.carteles(dt, p)
   }
 
   // ---------- lo que pasa en la oleada ----------
@@ -233,7 +250,7 @@ export class Pintor extends Efectos {
   }
   // Por dónde van a venir volando: se marca antes de que salgan
   ruta(p) {
-    const n = p.viva ? p.ola : p.ola + 1; if (this.rutaDe !== n) { this.rutaDe = n; this.vuelan = oleada(n).some((g) => PINATAS[g.k].vuela) }
+    const n = p.viva ? p.ola : p.ola + 1; if (this.rutaDe !== n) { this.rutaDe = n; this.vuelan = p.oleada(n).some((g) => fichaDe(g).vuela) }
     if (!this.vuelan || !p.equipo.length || (p.viva && p.tOla > 6)) return
     const s = this.sello('paso', 8, (c) => { el(c, 0, 0, 5.2); ll(c, 'rgba(30,60,110,.55)'); el(c, 0, 0, 3.3); ll(c, '#bfe8ff') }), o = {}; this.c.globalAlpha = p.viva ? max(0, 1 - p.tOla / 6) : 1
     for (const v of aire(p.mapa)) for (let d = (this.t * 26) % 20; d < v.largo; d += 20) { punto(v, d, o); this.estampa(s, o.x, o.y) } this.c.globalAlpha = 1
@@ -247,25 +264,53 @@ export class Pintor extends Efectos {
 
   // ---------- las piñatas ----------
   sombra() { return this.sello('sombra', 32, (q) => { el(q, 0, 0, 30, 11); ll(q, 'rgba(20,10,40,.26)') }) }
-  deCuerpo(e, f, roto, reves) { const k = e.k; return this.sello(`p${k}${k === 'roscon' ? 0 : f}${e.inc ? 1 : 0}${roto}${reves ? 'r' : ''}`, MARCO[k], (q) => { if (k === 'roscon') { q.save(); pinata(q, k, 0, false, roto); q.restore() } else pinata(q, k, f, e.inc, roto, reves) }) }
+  deCuerpo(e, f, roto, reves) { const k = e.k, rueda = RUEDA[k], v = k === 'pavo' ? e.fase || 0 : DE_GALA.includes(e.j) ? 1 : 0; return this.sello(`p${k}${rueda ? 0 : f}${e.inc ? 1 : 0}${roto}${reves ? 'r' : ''}${v ? 'v' : ''}`, MARCO[k], (q) => { if (rueda) { q.save(); pinata(q, k, 0, false, roto); q.restore() } else pinata(q, k, f, e.inc, roto, reves, v) }, e.K.z || (k === 'nieve' ? 1.3 : 1)) }
   pinata(e) {
-    const c = this.c, k = e.k, K = e.K, g = K.grande, va = e.para > 0 && !g ? 0 : 1, f = va ? ((this.t * (e.v / (g ? 13 : K.vuela ? 9 : 15)) * (1 - e.lento) + e.id * 0.7) % 4) | 0 : 0, roto = g ? (e.vida < e.tope * 0.34 ? 2 : e.vida < e.tope * 0.67 ? 1 : 0) : 0
+    const c = this.c, k = e.k, K = e.K, g = K.grande, j = e.j, va = e.para > 0 && !g ? 0 : 1, f = j ? ((k === 'zepelin' ? this.t * 9 : e.d / (K.r * 0.3)) % 4) | 0 : va ? ((this.t * (e.v / (g ? 13 : K.vuela ? 9 : 15)) * (1 - e.lento) + e.id * 0.7) % 4) | 0 : 0, roto = g ? (e.vida < e.tope * 0.34 ? 2 : e.vida < e.tope * 0.67 ? 1 : 0) : 0
     if (abs(cos(e.a)) > 0.25) e.mira = cos(e.a) < 0 ? -1 : 1; const mira = (e.mira || 1) * (e.atras > 0 ? -1 : 1)
-    const bota = K.vuela ? sin(this.t * 2.2 + e.id) * 4 : va ? abs(sin(this.t * e.v * 0.1 + e.id)) * (g ? 2 : 3.4) : 0 // pequeño bote al andar
+    if (k === 'malo' && e.bajo) { if (random() < 0.5) this.humo(e.x + (random() - 0.5) * 60, e.y + 20, 1, 24, '#6a4a86', 30, 0.8); return }
+    const bota = j ? (K.vuela ? sin(this.t * 1.5) * 6 : abs(sin(e.d / (K.r * 0.19))) * 2.4) : K.vuela ? sin(this.t * 2.2 + e.id) * 4 : va ? abs(sin(this.t * e.v * 0.1 + e.id)) * (g ? 2 : 3.4) : 0 // pequeño bote al andar
     const sale = e.d < 70 ? max(0.02, min(1, (e.d - 22) / 44)) : 1; if (sale < 1) c.globalAlpha = sale
     { const o = this.sombra(), w = K.r * (K.vuela ? 1.5 : 1.9), h = K.r * (K.vuela ? 0.5 : 0.68); c.drawImage(o.l, e.x + 2 - w / 2, e.y + (K.vuela ? 46 : K.r * 0.92) - h / 2, w, h) }
+    if (j) this.deJefe(e, mira)
     if (e.bajo) { c.globalAlpha = 1; this.estampa(this.sello('monton', 30, (q) => { tr(q, 'M-26 12Q-22 -6 -8 -9Q0 -14 9 -8Q22 -5 26 12Q0 19 -26 12z', '#8a6450', INK, 2.4); tr(q, 'M-12 2L-5 -3L1 3M8 7L14 1M-18 9L-12 7', null, '#5f4232', 2.2); tr(q, 'M-9 -7Q-8 -17 0 -17Q9 -17 10 -7Q0 -11 -9 -7z', '#ffc93a', INK, 2) }), e.x, e.y + 8, 0, 1 + sin(this.t * 16) * 0.04, 1 - sin(this.t * 16) * 0.06); return }
     if (K.premio && !quieto) this.estampa(this.sello('destello', 48, (q) => rayos(q, 46, 7, 'rgba(255,222,90,.5)')), e.x, e.y - 4, this.t * 1.1)
     if (K.prisa && va) { const u = (this.t * 1.5 + e.id * 0.3) % 1; c.globalAlpha = (1 - u) * 0.6; c.strokeStyle = '#ffb35a'; c.lineWidth = 4; el(c, e.x, e.y, 22 + u * 88); c.stroke(); c.globalAlpha = 1 }
-    const s = this.deCuerpo(e, f, roto, k === 'turron' && mira < 0), gp = e.golpe > -5 ? max(0, 1 - ((e.gv === e.golpe ? (e.gt += 0.016) : ((e.gv = e.golpe), (e.gt = 0))) / 0.12)) : 0, z = 1 + gp * (g ? 0.035 : 0.14)
-    if (k === 'roscon') { this.estampa(s, e.x, e.y - bota, (e.d / 63) * (e.mira || 1), z); this.estampa(this.sello(`cr${e.inc ? 1 : 0}`, 32, (q) => caraRoscon(q, e.inc)), e.x, e.y - bota, 0, mira, 1) } else this.estampa(s, e.x, e.y - bota, K.vuela ? sin(this.t * 1.7 + e.id) * 0.07 : e.para > 0 && !g ? 0.16 * mira : 0, mira * z * (1 - gp * 0.06), z)
+    const s = this.deCuerpo(e, f, roto, AL_DERECHO.includes(k) && mira < 0), gp = e.golpe > -5 ? max(0, 1 - ((e.gv === e.golpe ? (e.gt += 0.016) : ((e.gv = e.golpe), (e.gt = 0))) / 0.12)) : 0, z = (1 + gp * (g ? 0.035 : 0.14)) * (e.tam || 1) * (K.z || 1)
+    if (RUEDA[k]) { this.estampa(s, e.x, e.y - bota, (e.d / (RUEDA[k] * (e.tam || 1))) * (e.mira || 1), z); this.estampa(k === 'nieve' ? this.sello('cn', 40, caraNieve, 1.3) : this.sello(`cr${e.inc ? 1 : 0}`, 32, (q) => caraRoscon(q, e.inc)), e.x, e.y - bota, 0, mira * (e.tam || 1), e.tam || 1) } else if (e.fase === 1 && k === 'reno') this.estampa(s, e.x + sin(this.t * 40) * 2, e.y - abs(sin(this.t * 9)) * 7, -0.1 * mira, mira * z, z); else if (e.fase === 2) this.estampa(s, e.x, e.y - bota, 0.14 * mira, mira * z * 1.05, z * 0.97); else this.estampa(s, e.x, e.y - bota, K.vuela ? sin(this.t * 1.7 + e.id) * 0.07 : e.para > 0 && !g ? 0.16 * mira : 0, mira * z * (1 - gp * 0.06), z)
     if (sale < 1) c.globalAlpha = 1
     if (e.celo > 0) this.estampa(this.sello('celo', 26, (q) => { for (const a of [0.7, -0.7]) { q.save(); q.rotate(a); q.beginPath(); q.roundRect(-24, -5, 48, 10, 1.5); ll(q, 'rgba(250,226,150,.85)', 'rgba(150,110,30,.7)', 1.2); q.restore() } }), e.x, e.y - 4, 0, K.r / 22)
     if (e.para > 0) for (let i = 0; i < 2; i++) { const u = (this.t * 0.8 + i * 0.5 + e.id * 0.13) % 1; this.letra('z', e.x + K.r * 0.5 + u * 12, e.y - K.r - u * 20, 13 + i * 4, '#fff', 1 - u) }
     if (e.dot) { const u = (this.t * 1.4 + e.id * 0.37) % 1; c.fillStyle = e.dot.duro || e.dot.c < 0.75 ? `rgba(150,220,40,${1 - u})` : `rgba(230,74,107,${1 - u})`; el(c, e.x - K.r * 0.4 + sin(e.id) * 8, e.y - u * 16, 3.6 * (1 - u * 0.4)); c.fill() }
     if (e.marcaT > 0) this.estampa(this.sello(`marca${K.r}`, K.r + 9, (q) => { q.strokeStyle = '#ffe27a'; q.lineWidth = 2.2; q.lineCap = 'butt'; el(q, 0, 0, K.r + 5); q.setLineDash([6, 6]); q.stroke() }), e.x, e.y)
     if (e.lento > 0.3) this.estampa(this.sello('hielo', 31, (q) => { el(q, 0, 0, 30); ll(q, 'rgba(150,220,255,.3)') }), e.x, e.y, 0, (K.r * 0.95) / 30)
+    if (j) { if (j === 'revancha') this.saco(e, mira); return }
     if (g || (K.elfo && e.vida < e.tope)) { const w = g ? K.r * 1.7 : 34, y = e.y - K.r - (k === 'reno' ? 42 : k === 'malo' ? 24 : 18); c.fillStyle = INK; c.beginPath(); c.roundRect(e.x - w / 2 - 2, y - 2, w + 4, 10, 5); c.fill(); c.fillStyle = '#5a2236'; c.fillRect(e.x - w / 2, y, w, 6); c.fillStyle = e.vida > e.tope * 0.5 ? '#63d66f' : e.vida > e.tope * 0.25 ? '#ffc93a' : '#ff5266'; c.fillRect(e.x - w / 2, y, max(2, (w * e.vida) / e.tope), 6) }
+  }
+  // Lo que llevan los jefes alrededor: su aro en el suelo y la señal de lo que están haciendo
+  deJefe(e, mira) {
+    const c = this.c, K = e.K, r = (K.r * 1.25) / 56, y = e.y + (K.vuela ? 46 : K.r * 0.92), a = this.sello('aroJ', 62, (q) => { q.lineCap = 'butt'; for (const [w, k] of [[11, 'rgba(42,20,32,.55)'], [6, '#ffd23f']]) { q.strokeStyle = k; q.lineWidth = w; q.setLineDash([24, 11.2]); el(q, 0, 0, 56); q.stroke() } q.setLineDash([]) })
+    c.save(); c.translate(e.x, y); c.scale(r, r * 0.36); c.rotate(quieto ? 0 : this.t * 0.8); c.drawImage(a.l, a.x, a.y, a.w, a.h); c.restore()
+    if (e.j === 'cunado') { const R = K.r + 130; this.estampa(this.sello('rollo', R + 4, (q) => { el(q, 0, 0, R); q.fillStyle = 'rgba(63,155,255,.13)'; q.fill(); q.setLineDash([14, 12]); q.lineCap = 'butt'; q.strokeStyle = 'rgba(255,255,255,.75)'; q.lineWidth = 3.4; q.stroke(); q.setLineDash([]) }, 0.6), e.x, e.y, quieto ? 0 : this.t * 0.12) }
+    if (quieto) return
+    if (e.fase === 1 && e.k === 'reno') { if (random() < 0.5) this.humo(e.x - mira * 44, e.y + 52, 1, 14, '#efe0c4', 50, 0.5); this.estampa(this.sello('exclama', 26, (q) => { q.font = '400 50px Lilita, system-ui'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineWidth = 9; q.strokeStyle = INK; q.strokeText('!', 0, 0); q.fillStyle = '#ff4a5e'; q.fillText('!', 0, 0) }), e.x - mira * 6, e.y - 122, 0, 1 + sin(this.t * 18) * 0.14) }
+    if ((e.fase === 2 && e.k === 'reno') || e.carrera > 1.7 || (e.k === 'pavo' && e.fase)) { if (this.humos.length < 70 && random() < 0.6) this.humo(e.x - cos(e.a) * K.r * 0.7, e.y + K.r * 0.7, 1, 13, '#f3e6cc', 26, 0.5) }
+  }
+  // Quien va en el saco de ???
+  saco(e, mira) { let i = 0; for (const k in this.figs) if (this.presos?.[k] === e.id) { this.figura(k, 'golpe', e.x - mira * (70 - i * 30), e.y + 4 - i * 14 + sin(this.t * 9 + i) * 2, mira, 0.72); i++ } }
+  // Lo que va soltando el zepelín
+  paquetes(dt) { this.caen = this.caen.filter((q) => (q.t += dt) < q.d); for (const q of this.caen) { const u = q.t / q.d, v = u * u, x = q.x0 + (q.x1 - q.x0) * u, y = q.y0 + (q.y1 - q.y0) * v - sin(u * PI) * 20, o = this.sombra(); this.c.drawImage(o.l, q.x1 - 22 * u, q.y1 - 7 * u, 44 * u, 14 * u); this.estampa(q.s, x, y, sin(u * 9) * 0.3) } }
+  // La vida de los jefes, arriba del todo
+  vidas(p, dt) {
+    const c = this.c, px = this.dpr / this.S, z = max(1, px * 0.52), arriba = this.caja.y * px - this.oy + 9 * z; let n = 0 // justo debajo de los marcadores. z: que el nombre se lea aunque el mapa sea muy pequeño
+    for (const e of p.pinatas) {
+      if (!e.j || n > 1) continue
+      const w = 400, x = ANCHO / 2 + 18, y = arriba + n * 46 * z, u = e.vida / e.tope, K = e.K, X = x - (w / 2 - 3) * z, L = (w - 6) * z; n++; e.luz = e.luz == null ? u : max(u, e.luz - dt * 0.35)
+      this.estampa(this.sello('marcoJ', 250, (q) => { q.beginPath(); q.roundRect(-w / 2 - 6, -6, w + 12, 42, 14); ll(q, '#ffd23f', INK, 4); q.beginPath(); q.roundRect(-w / 2, 0, w, 30, 9); ll(q, '#3d1022', INK, 3) }), x, y, 0, z)
+      c.fillStyle = '#fff3b0'; c.fillRect(X, y + 3 * z, L * e.luz, 24 * z); c.fillStyle = '#e0303f'; c.fillRect(X, y + 3 * z, L * u, 24 * z); c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(X, y + 5 * z, L * u, 6 * z)
+      this.estampa(this.sello(`nombreJ${e.j}`, 250, (q) => { let k = 25; q.font = `400 ${k}px Lilita, system-ui`; const a = q.measureText(K.n).width; if (a > w - 60) { k *= (w - 60) / a; q.font = `400 ${k}px Lilita, system-ui` } q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineWidth = 6; q.strokeStyle = INK; q.strokeText(K.n, 0, 16); q.fillStyle = '#fff'; q.fillText(K.n, 0, 16); const m = 31 / MARCO[K.k]; q.translate(-w / 2 - 12, 14); el(q, 0, 0, 29); ll(q, '#fff6df', INK, 4); q.save(); el(q, 0, 0, 27); q.clip(); q.scale(m, m); retrato(q, e.j); q.restore() }), x, y, 0, z)
+    }
+    this.techo = n ? arriba + n * 46 * z : -999
   }
   aliado(a) { const c = this.c, f = (a.t * 9) % 4 | 0, m = cos(a.a) > 0.1 ? -1 : 1; const o = this.sombra(), w = a.k === 'paso' ? 92 : 34, h = a.k === 'paso' ? 24 : 12; c.drawImage(o.l, a.x - w / 2, a.y + (a.k === 'paso' ? 34 : 18) - h / 2, w, h); this.estampa(this.cosa(a.k, f), a.x, a.y - (a.k === 'elfo' ? abs(sin(a.t * 9)) * 4 : 0), 0, m, 1) }
   arbol(p, M, dt) { const n = p.vidas <= 0 ? 0 : min(4, ceil((p.vidas / p.D.vidas) * 4)), [x, y] = M.arbol; this.sustoArbol = max(0, (this.sustoArbol || 0) - dt); const g = quieto ? 0 : sin(this.t * 34) * this.sustoArbol * 0.12; this.estampa(this.sello(`a${n}`, 100, (q) => { q.translate(0, 20); arbol(q, n) }), x, y - 20, g) }
@@ -310,7 +355,7 @@ export class Pintor extends Efectos {
     }, 1.4)
   }
   companero(q, p, sel, muda) {
-    if (q.fuera || muda) { const c = this.c, n = this.nivel(q); c.globalAlpha = 0.34; this.estampa(this.pieza(q, n, 'todo', 'quieto'), q.x, q.y); c.globalAlpha = 1; if (q.fuera) this.rotulo(`📞 ${EXCUSA[q.k][0].toUpperCase()}${EXCUSA[q.k].slice(1)}`, q.x, q.y - 104, '#fff6df', INK); return }
+    if (q.fuera || q.preso || muda) { const c = this.c, n = this.nivel(q); c.globalAlpha = 0.34; this.estampa(q.preso ? this.pieza(q, n, 'tras') : this.pieza(q, n, 'todo', 'quieto'), q.x, q.y); if (q.preso) this.estampa(this.pieza(q, n, 'del'), q.x, q.y); c.globalAlpha = 1; if (q.preso) this.rotulo('En el saco', q.x, q.y - 84, '#fff6df', INK); if (q.fuera) this.rotulo(`📞 ${EXCUSA[q.k][0].toUpperCase()}${EXCUSA[q.k].slice(1)}`, q.x, q.y - 104, '#fff6df', INK); return }
     const c = this.c, s = q.s, d = p.t - q.tira, pega = q.pegado > 0, fiesta = q.fiesta > this.t || p.fin === 'ganada', tiro = d >= 0 && d < 0.18, n = this.nivel(q), oro = n === 2, cae = this.t - (q.cae ?? -9)
     const pose = pega ? 'golpe' : fiesta ? 'gana' : tiro ? ATACA[q.k] || 'lanza' : ESPERA[q.k] || 'quieto', z = oro ? 1.06 : 1
     const aire = sin(this.t * 2.6 + q.id) * 0.012, salto = cae < 0.3 ? 1 + sin((cae / 0.3) * PI) * 0.16 - (cae < 0.1 ? 0.1 : 0) : 1, alto = salto * (tiro ? 1.05 - d * 0.5 : 1 + aire)
@@ -322,6 +367,7 @@ export class Pintor extends Efectos {
     if (pega && q.como === 'hollin') { this.estampa(this.sello('hollin', 34, (g) => { for (const [a, b, r] of [[-12, -26, 9], [10, -31, 8], [0, -10, 10], [14, -8, 7], [-15, -4, 7]]) { const h = g.createRadialGradient(a, b, 1, a, b, r); h.addColorStop(0, 'rgba(30,22,40,.85)'); h.addColorStop(1, 'rgba(30,22,40,0)'); el(g, a, b, r); ll(g, h) } }), q.x, q.y - 24); if (random() < 0.12) this.humo(q.x, q.y - 50, 1, 8, '#4a4157', 24, 0.7) }
     else if (pega && q.como === 'baba') this.estampa(this.sello('baba', 36, (g) => { tr(g, 'M-20 -26Q-22 -38 -6 -36Q4 -42 14 -34Q25 -32 20 -20Q22 -8 16 -6Q14 4 10 -6Q6 -12 4 -2Q1 12 -3 0Q-6 -10 -11 -4Q-16 2 -16 -10Q-24 -14 -20 -26z', 'rgba(170,225,90,.88)', '#4f7a1c', 2.2); el(g, -8, -26, 5, 3, -0.4); ll(g, 'rgba(255,255,255,.75)') }), q.x, q.y - 22)
     else if (pega) this.estampa(this.sello('celo2', 30, (g) => { for (const [a, y] of [[0.3, -4], [-0.35, 6]]) { g.save(); g.translate(0, y); g.rotate(a); g.beginPath(); g.roundRect(-26, -5, 52, 10, 1.5); ll(g, 'rgba(250,226,150,.9)', 'rgba(150,110,30,.8)', 1.4); g.restore() } }), q.x, q.y - 24)
+    if (q.rollo > p.t && !pega) { const u = (this.t * 0.9 + q.id * 0.37) % 1; c.globalAlpha = min(1, u * 5, (1 - u) * 3); this.estampa(this.sello('bla', 26, (g) => { g.beginPath(); g.roundRect(-22, -12, 44, 21, 9); ll(g, '#fff', INK, 2.2); tr(g, 'M-8 8L-11 17L2 9', '#fff', INK, 2.2); g.fillStyle = '#fff'; g.fillRect(-8, 4, 10, 5); g.fillStyle = INK; g.font = '700 14px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('bla, bla', 0, -1, 38) }), q.x + 20, q.y - 92 - u * 10); c.globalAlpha = 1 }
     if (p.ohlala > 0) { c.fillStyle = '#ffe27a'; for (let i = 0; i < 3; i++) { const u = (this.t * 1.3 + i / 3) % 1; c.globalAlpha = 1 - u; c.save(); c.translate(q.x + sin(i * 2.4) * 24, q.y - 20 - u * 50); c.fill(ESTRELLA); c.restore() } c.globalAlpha = 1 }
     if (sel && (s.anima || s.chiva)) for (const o of p.equipo) if (o !== q && hypot(o.x - q.x, o.y - q.y) < CERCA) this.letra(s.anima ? '▲' : '👁', o.x + 26, o.y - 84 + sin(this.t * 4) * 2, 19, '#8dff9a')
   }
@@ -353,10 +399,19 @@ export class Pintor extends Efectos {
     const v = camino(this.mapa), x = -160 + (a.t / 1.3) * 1040; c.save(); c.translate(x, 300 + sin(a.t * 3) * 20); c.scale(2.4, 2.4); cad(c); tr(c, 'M-4 2L-16 -26H-8L10 -3M-4 2L-16 28H-8L10 5', '#4f6b34', INK, 2); tr(c, 'M34 1Q26 -8 8 -7H-26L-36 -18H-40L-35 1L-40 20H-36L-26 9H8Q26 10 34 1z', '#6f8c4c', INK, 2.2); tr(c, 'M20 -4Q26 -4 29 1Q26 5 20 5z', '#bfe8ff', INK, 1.400); c.restore()
     if (random() < 0.5) { const q = v[(random() * v.length) | 0], o = punto(q, q.largo * random()); this.pum(o.x, o.y, 54, '#fff3b0', '#ff9a2b', 0.2); this.humo(o.x, o.y, 3, 20, '#6b5a52', 60, 0.5); this.confeti(o.x, o.y, ['#ffb02e', '#ff6a2b', '#5a4a44'], 5, 180); son.bum() }
   }
+  // El cartel con el que entra un jefe, o dos
+  entra(dt) {
+    const c = this.c, q = this.sale; q.t += dt; if (q.t > q.d) { this.sale = null; return }
+    const e = 1 - (1 - min(1, q.t * 3.4)) ** 3, s = min(1, (q.d - q.t) * 5), y = 400, l = q.l.map((j) => JEFE[j]), dos = l.length > 1; c.save(); c.globalAlpha = s; c.translate((1 - e) * ANCHO * 1.3, 0)
+    tr(c, `M-1500 ${y - 68}L2220 ${y - 128}V${y + 68}L-1500 ${y + 128}z`, '#3d1022', '#ffd23f', 8); tr(c, `M-1500 ${y - 54}L2220 ${y - 114}M-1500 ${y + 114}L2220 ${y + 54}`, null, 'rgba(255,79,106,.65)', 4)
+    l.forEach((K, i) => this.estampa(this.sello(`gran${q.l[i]}`, MARCO[K.k], (g) => retrato(g, q.l[i], true), 1.7), dos ? 520 + i * 118 : 588, y - 6 + (dos ? (i ? 22 : -22) : 0) + sin(q.t * 5 + i) * 4, 0, -(dos ? 82 : 118) / MARCO[K.k], (dos ? 82 : 118) / MARCO[K.k])); c.restore()
+    const x = 250 - (1 - e) * ANCHO * 1.3, cabe = (t, k, w) => { c.font = `400 ${k}px Lilita, system-ui`; const a = c.measureText(t).width; return a > w ? (k * w) / a : k }, t = dos ? 'Dos a la vez' : l[0].n, u = dos ? `${l[0].n} y ${l[1].n.replace(/^(El|La) /, (m) => m.toLowerCase())}` : l[0].lema
+    this.letra(dos ? '¡JEFES!' : '¡JEFE!', x, y - 56, 27, '#ffd23f', s, 5); this.letra(t, x, y - 6, cabe(t, 62, 430), '#fff', s, 10); this.letra(u, x, y + 48, cabe(u, 27, 436), '#ffc2da', s, 5)
+  }
   carteles(dt, p) {
-    const c = this.c
+    const c = this.c; if (this.sale) this.entra(dt)
     if (this.rebobina > 0) { this.rebobina -= dt; this.letra('⏪', ANCHO / 2, ALTO / 2 - 110, 90, '#fff', min(1, this.rebobina * 2), 0) }
-    if (this.cartel) { const q = this.cartel; q.t += dt; if (q.t > q.d) this.cartel = null; else { const e = min(1, q.t * 7), s = min(1, (q.d - q.t) * 5), x = (1 - e) * -ANCHO, y = 400; c.save(); c.globalAlpha = s; c.translate(x, 0); tr(c, `M-400 ${y - 52}L1120 ${y - 70}V${y + 52}L-400 ${y + 70}z`, EQUIPO[q.k].color, '#fff', 6); this.figura(q.k, 'gana', 130, y + 62, 1, 2.05); c.restore(); let k = 46; c.font = `400 ${k}px Lilita, system-ui`; const w = c.measureText(q.s).width; if (w > 430) k *= 430 / w; this.letra(q.s, x + 450, y, k, '#fff', s, 8) } }
+    if (this.cartel) { const q = this.cartel; q.t += dt; if (q.t > q.d) this.cartel = null; else if (q.t > 0) { const e = min(1, q.t * 7), s = min(1, (q.d - q.t) * 5), x = (1 - e) * -ANCHO, y = 400; c.save(); c.globalAlpha = s; c.translate(x, 0); tr(c, `M-1500 ${y - 39}L2220 ${y - 83}V${y + 39}L-1500 ${y + 83}z`, EQUIPO[q.k].color, '#fff', 6); this.figura(q.k, 'gana', 130, y + 62, 1, 2.05); c.restore(); let k = 46; c.font = `400 ${k}px Lilita, system-ui`; const w = c.measureText(q.s).width; if (w > 430) k *= 430 / w; this.letra(q.s, x + 450, y, k, '#fff', s, 8) } }
     if (this.foto) { const f = this.foto; f.t += dt; const d = 2.6; if (f.t > d) this.foto = null; else { const s = min(1, (d - f.t) * 3), y = 470; c.save(); c.globalAlpha = s; tr(c, `M-400 ${y - 120}L1120 ${y - 150}V${y + 110}L-400 ${y + 140}z`, '#d3283f', '#ffe27a', 9); QUIEN.forEach((k, i) => { const e = min(1, max(0, f.t * 3.2 - i * 0.09)); this.figura(k, 'gana', 62 + (i % 7) * 99, y + (i < 7 ? 6 : 96) + (1 - e) * 500, 1, 1.12) }); c.restore(); this.letra('¡TEAM PIÑITA!', ANCHO / 2, y - 128, 74 * min(1, f.t * 5), '#ffe27a', s, 12); if (random() < 0.6) this.confeti(random() * ANCHO, 200 + random() * 600, CONFETI, 12, 260, 1.6) } }
   }
 }
