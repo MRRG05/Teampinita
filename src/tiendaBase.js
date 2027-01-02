@@ -1,6 +1,9 @@
 // Ayudas de los dibujos de la tienda, que comparten tiendaArt.js y anyoArt.js
 const cache = {}
 export const uri = (k, make) => (cache[k] ||= `data:image/svg+xml,${encodeURIComponent(make())}`)
+// El mismo dibujo sin que se mueva: un SVG con animación se vuelve a pintar 60 veces por segundo mientras está a la vista, y eso calienta el móvil
+const quietas = new Map()
+export const quieta = (u) => { if (!u?.includes('prefers-reduced-motion')) return u; let q = quietas.get(u); if (!q) { if (quietas.size > 200) quietas.clear(); q = u.replaceAll('(prefers-reduced-motion%3Areduce)', '%20all'); quietas.set(u, q) } return q }
 export const svg = (box, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${body}</svg>`
 export const N = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('')
 export const INK = 'stroke="#3a2418" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round"'

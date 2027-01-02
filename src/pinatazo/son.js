@@ -16,13 +16,13 @@ const NOTAS = { bola: 1, pez: 1.12, cactus: 0.9, estrella: 1.34, burro: 0.8, tur
 export const son = {
   rompe(k) { // papel que revienta y un «pop»
     if (k === 'camello' || k === 'trineo' || k === 'reno' || k === 'roscon' || k === 'malo') { if (pon('grande', 90)) { golpe(1800, 120, 0.5, 0.5, 0.6, 'lowpass'); tone(150, 0.4, 'sine', 0.26, 46); [784, 988, 1175].forEach((f, i) => tone(f, 0.14, 'triangle', 0.06, null, 0.05 + i * 0.05)) } return }
-    if (!pon('rompe', 34)) return
+    if (!pon('rompe', 50)) return
     const n = (NOTAS[k] || 1) * al(0.93, 1.08); golpe(3200 * n, 900, 0.07, 0.3, 0.8); tone(520 * n, 0.07, 'triangle', 0.1, 190 * n)
   },
   toca() { if (pon('toca', 70)) golpe(900, 400, 0.05, 0.16, 1.2) },
   clonc() { if (pon('clonc', 110)) { tone(al(1500, 1700), 0.05, 'square', 0.022, 1100); tone(420, 0.06, 'triangle', 0.05, 300) } },
   tiro(b) {
-    if (!pon(b, 60) || !pon('tiros', 26)) return
+    if (!pon(b, 70) || !pon('tiros', 40)) return
     if (b === 'agua' || b === 'acido') golpe(2600, 1500, 0.09, 0.05, 0.7); else if (b === 'bomba') { tone(140, 0.16, 'sine', 0.13, 60); golpe(700, 200, 0.12, 0.12, 0.7, 'lowpass') } else if (b === 'voz') tone(al(520, 580), 0.12, 'triangle', 0.035, 660)
     else if (b === 'avion') golpe(1500, 3200, 0.14, 0.05, 2); else if (b === 'jeringa') tone(1900, 0.04, 'sine', 0.03, 1200)
     else if (b === 'libro') { golpe(420, 120, 0.3, 0.2, 0.7, 'lowpass'); tone(110, 0.16, 'sine', 0.1, 70) } else if (b === 'baguette') golpe(500, 1700, 0.3, 0.09, 2.5); else if (b === 'jarabe') tone(620, 0.1, 'sine', 0.05, 1100); else if (b === 'tiza') golpe(3600, 2200, 0.045, 0.07, 1.4); else golpe(1400, 700, 0.06, 0.06, 1)

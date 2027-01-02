@@ -2,6 +2,7 @@ import { bromaDe, lookDe, useLook } from './looks'
 import { cambiado, munecoSrc } from './muneco'
 import { bromaSrc, gorroSrc, marcoSrc, tronoSrc } from './tiendaArt'
 import { ANYO, tituloDe } from './casino'
+import { quieta } from './tiendaBase'
 
 // Los muñecos del grupo en la app (los dibuja scripts/caras.mjs a partir de los de los juegos)
 const FILES = import.meta.glob('./assets/caras/*.svg', { eager: true, query: '?url', import: 'default' })
@@ -23,15 +24,15 @@ export const honorees = (txt) => (txt || '').split(/\s+y\s+|,/).map((s) => s.tri
 
 const TONE = { mabel: '#ffd3d6', cristina: '#ffdcea', antonio: '#ffd9b0', claudia: '#ffe0cf', esther: '#d5e4ff', andrea: '#cdf1ec', michel: '#f1ddc6', camille: '#dbe3fb', mario: '#dfe9c8', paula: '#fff0b8', alvarito: '#ecd8f5', carmen: '#ffe3bd', pablo: '#d8e6ee', miguel: '#cfe6ff' }
 // Cara redonda de alguien del grupo; con badge, su icono elegido va en una esquina. Quien no tenga muñeco sale con su icono.
-// Sale con lo que lleve puesto de la tienda (look sirve para probar otra cosa sin comprarla).
-export function Avatar({ name, emoji, size = 34, mood = 'idle', badge = false, look }) {
-  const worn = useLook(name), l = look || worn, src = faceSrc(name, mood, l || {}), broma = bromaDe(l)
+// Sale con lo que lleve puesto de la tienda (look sirve para probar otra cosa sin comprarla). quieto: sin brillos en marcha, para no gastar batería en los juegos
+export function Avatar({ name, emoji, size = 34, mood = 'idle', badge = false, look, quieto }) {
+  const worn = useLook(name), l = look || worn, va = quieto ? quieta : (u) => u, src = va(faceSrc(name, mood, l || {})), broma = bromaDe(l)
   return (
     <span className="av" style={{ width: size, height: size, fontSize: size * 0.58, background: TONE[faceKey(name)] || '#f3e7d8' }} aria-hidden="true">
       {src ? <span className="av-in"><img src={src} alt="" draggable={false} /></span> : emoji}
-      {marcoSrc(l?.marco) && <img className="av-mk" src={marcoSrc(l.marco)} alt="" draggable={false} />}
-      {src && gorroSrc(l?.gorro) && <img className="av-gr" src={gorroSrc(l.gorro)} alt="" draggable={false} />}
-      {src && broma && <img className="av-gr" src={bromaSrc(broma.item)} alt="" draggable={false} />}
+      {marcoSrc(l?.marco) && <img className="av-mk" src={va(marcoSrc(l.marco))} alt="" draggable={false} />}
+      {src && gorroSrc(l?.gorro) && <img className="av-gr" src={va(gorroSrc(l.gorro))} alt="" draggable={false} />}
+      {src && broma && <img className="av-gr" src={va(bromaSrc(broma.item))} alt="" draggable={false} />}
       {src && badge && emoji && <i style={{ fontSize: Math.max(11, size * 0.36) }}>{emoji}</i>}
     </span>
   )

@@ -8,19 +8,40 @@ const { PI, sin, cos, min, max, ceil, round, hypot, abs, random } = Math, TAU = 
 export const CONFETI = ['#ff4f97', '#ffd23f', '#3fbf6a', '#3f9bff', '#a45cf0', '#ffffff']
 export const quieto = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const lienzo = (w, h) => { const l = document.createElement('canvas'); l.width = w; l.height = h; return l }
+// Quita los bordes vacíos de un dibujo: lo que no se ve también cuesta pintarlo. l: un cuadrado; q: píxeles por unidad. null si no hay nada
+function recorta(l, c, q) {
+  const n = l.width, d = new Uint32Array(c.getImageData(0, 0, n, n).data.buffer), fila = (y) => { for (let i = y * n, f = i + n; i < f; i++) if (d[i]) return true; return false }
+  let a = 0, b = n - 1; while (a < n && !fila(a)) a++; if (a === n) return null
+  while (!fila(b)) b--
+  const columna = (x) => { for (let i = a * n + x, f = b * n + x; i <= f; i += n) if (d[i]) return true; return false }
+  let e = 0, g = n - 1; while (!columna(e)) e++; while (!columna(g)) g--
+  a = max(0, a - 1); e = max(0, e - 1); b = min(n - 1, b + 1); g = min(n - 1, g + 1) // un punto de margen, para que el borde quede suave al girarlo
+  const w = g - e + 1, h = b - a + 1, r = lienzo(w, h); r.getContext('2d').drawImage(l, -e, -a); return { l: r, x: (e - n / 2) / q, y: (a - n / 2) / q, w: w / q, h: h / q }
+}
+
+const NADA = { l: null, x: 0, y: 0, w: 0, h: 0 }
 
 export class Efectos {
   constructor(l) { this.l = l; this.c = l.getContext('2d', { alpha: false }); this.sellos = new Map(); this.part = []; this.textos = []; this.ondas = []; this.rayos = []; this.manchas = []; this.dicen = []; this.humos = []; this.fuera = []; this.tiembla = 0; this.t = 0; this.posan = 0 }
-  // Un dibujo ya pintado a su tamaño. m: medio lado, en unidades
-  sello(id, m, f) { let s = this.sellos.get(id); if (!s) { const q = this.S, l = lienzo(ceil(m * 2 * q) + 2, ceil(m * 2 * q) + 2), c = l.getContext('2d'); c.translate(l.width / 2, l.height / 2); c.scale(q, q); cad(c); f(c); s = { l, r: l.width / q / 2 }; this.sellos.set(id, s) } return s }
-  estampa(s, x, y, a = 0, sx = 1, sy = sx) { const c = this.c; if (!a && sx === 1 && sy === 1) { c.drawImage(s.l, x - s.r, y - s.r, s.r * 2, s.r * 2); return } c.save(); c.translate(x, y); if (a) c.rotate(a); c.scale(sx, sy); c.drawImage(s.l, -s.r, -s.r, s.r * 2, s.r * 2); c.restore() }
+  // Un dibujo ya pintado a su tamaño y recortado a lo que ocupa. m: medio lado, en unidades; k: cuántas veces más nítido
+  sello(id, m, f, k = 1) { let s = this.sellos.get(id); if (!s) { const q = this.S * k, l = lienzo(ceil(m * 2 * q) + 2, ceil(m * 2 * q) + 2), c = l.getContext('2d', { willReadFrequently: true }); c.translate(l.width / 2, l.height / 2); c.scale(q, q); cad(c); f(c); s = recorta(l, c, q) || NADA; this.sellos.set(id, s) } return s }
+  estampa(s, x, y, a = 0, sx = 1, sy = sx) { if (!s.l) return; const c = this.c; if (!a && sx === 1 && sy === 1) { c.drawImage(s.l, x + s.x, y + s.y, s.w, s.h); return } c.save(); c.translate(x, y); if (a) c.rotate(a); c.scale(sx, sy); c.drawImage(s.l, s.x, s.y, s.w, s.h); c.restore() }
   letra(s, x, y, k, col, a = 1, borde = 4) { const c = this.c; c.globalAlpha = max(0, min(1, a)); c.font = `400 ${k}px Lilita, system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = borde; c.strokeStyle = INK; if (borde) c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); c.globalAlpha = 1 }
 
   // ---------- el suelo, que guarda las huellas ----------
   // fondo es la copia que se ve y se ensucia; limpio, el original. De vez en cuando se repasa con el limpio y las huellas se van borrando
-  estrena(limpio) { this.limpio = limpio; this.fondo = lienzo(limpio.width, limpio.height); this.cf = this.fondo.getContext('2d', { alpha: false }); this.cf.drawImage(limpio, 0, 0); this.tFondo = 0 }
-  huella(x, y, f) { const c = this.cf; c.setTransform(this.S, 0, 0, this.S, (x + this.ox) * this.S, (y + this.oy) * this.S); f(c); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1 }
-  barre(dt) { this.tFondo += dt; if (this.tFondo > 3) { this.tFondo = 0; this.cf.globalAlpha = 0.24; this.cf.drawImage(this.limpio, 0, 0); this.cf.globalAlpha = 1 } }
+  estrena(limpio) { this.limpio = limpio; this.fondo = lienzo(limpio.width, limpio.height); this.cf = this.fondo.getContext('2d', { alpha: false }); this.cf.drawImage(limpio, 0, 0); this.tFondo = this.tHuella = this.sucio = 0; this.pend = []; this.vFondo = (this.vFondo || 0) + 1 }
+  // Tocar el fondo obliga a copiarlo entero, así que las huellas esperan y se pintan todas juntas, dos veces por segundo
+  huella(x, y, f) { if (this.pend.length < 120) this.pend.push([x, y, f]) }
+  barre(dt) {
+    this.tFondo += dt; this.tHuella += dt; if (this.tHuella < 0.5) return
+    this.tHuella = 0; const c = this.cf, nuevas = this.pend.length + this.posan, repasa = this.tFondo > 3 && this.sucio > 0; if (!repasa && !nuevas) return
+    if (repasa) { this.tFondo = 0; this.sucio--; c.globalAlpha = 0.24; c.drawImage(this.limpio, 0, 0); c.globalAlpha = 1 }
+    const pinta = (x, y, f) => { c.setTransform(this.S, 0, 0, this.S, (x + this.ox) * this.S, (y + this.oy) * this.S); f(c); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1 }
+    for (const q of this.pend) pinta(...q)
+    if (this.posan) { this.part = this.part.filter((q) => { if (q.quieta) pinta(q.x, q.y, (k) => { k.rotate(q.a); k.globalAlpha = 0.85; papelillo(k, q) }); return !q.quieta }); this.posan = 0 }
+    if (nuevas) this.sucio = 16; this.pend = []; this.vFondo++
+  }
 
   // ---------- lo que salta ----------
   // suelo: a qué altura cae. Lo que llega al suelo se queda ahí un rato
@@ -55,14 +76,13 @@ export class Efectos {
     this.manchas = vive(this.manchas)
     for (const m of this.manchas) { const u = m.t / m.d, z = m.k * (u < 0.15 ? 2.2 - u * 8 : 1); c.save(); c.translate(m.x, m.y); c.rotate(-0.24); c.scale(z, z); c.globalAlpha = min(1, (1 - u) * 2); c.beginPath(); c.roundRect(-46, -15, 92, 30, 5); c.fillStyle = 'rgba(255,255,255,.9)'; c.fill(); c.strokeStyle = '#d3182f'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#d3182f'; c.font = '400 17px Lilita, system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(m.k > 1 ? 'AVISADA' : 'EXPULSADA', 0, 1); c.restore() } c.globalAlpha = 1
     // papelillos y caramelos: caen, rebotan y se quedan en el suelo
-    this.posan = 0; const sigue = []
+    const sigue = []
     for (const q of this.part) {
+      if (q.quieta) { pon(q.x, q.y, q.a); papelillo(c, q); sigue.push(q); continue }
       q.t += dt; q.vy += 520 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.a += q.g * dt
       if (q.vy > 0 && q.y > q.y1) { q.y = q.y1; if (q.bota) { q.vx = q.vy = q.g = 0 } else { q.bota = 1; q.vy *= -0.32; q.vx *= 0.4; q.g *= 0.4 } }
-      const fin = q.t > q.d; if (fin && (!q.bota || this.posan > 7)) continue
-      const f = (k) => { k.fillStyle = q.col; if (q.dulce) { k.beginPath(); k.arc(0, 0, q.w * 0.72, 0, TAU); k.fill(); k.strokeStyle = 'rgba(40,10,30,.6)'; k.lineWidth = 1.200; k.stroke(); k.fillStyle = 'rgba(255,255,255,.8)'; k.fillRect(-q.w * 0.35, -q.w * 0.45, q.w * 0.3, q.w * 0.3) } else { const g = q.bota ? 0.8 : 0.4 + abs(sin(q.t * 14 + q.w)); k.fillRect(-q.w / 2, -q.w * 0.28, q.w, q.w * 0.56 * g) } }
-      if (fin) { this.posan++; this.huella(q.x, q.y, (k) => { k.rotate(q.a); k.globalAlpha = 0.85; f(k) }); continue }
-      pon(q.x, q.y, q.a); f(c); sigue.push(q)
+      if (q.t > q.d) { if (!q.bota || this.posan > 40) continue; q.quieta = 1; this.posan++ } // se queda en el suelo: pasa al fondo en el siguiente repaso
+      pon(q.x, q.y, q.a); papelillo(c, q); sigue.push(q)
     }
     this.part = sigue; quita()
     this.textos = vive(this.textos); for (const t of this.textos) { const u = t.t / t.d; this.letra(t.s, min(max(t.x, 70), ANCHO - 70), max(20, t.y - u * 34), t.k * (u < 0.12 ? 0.6 + u * 3.3 : 1), t.col, (1 - u) * 2.2) }
@@ -72,6 +92,10 @@ export class Efectos {
     const c = this.c, u = q.t / q.d, a = min(1, q.t * 9, (1 - u) * 7), x0 = q.c.x, y0 = max(24, q.c.y - 106); c.font = '700 19px system-ui'; const w = c.measureText(q.s).width + 24, x = min(max(x0, w / 2 + 8), ANCHO - w / 2 - 8)
     c.globalAlpha = max(0, a); c.beginPath(); c.roundRect(x - w / 2, y0 - 17, w, 34, 13); c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 2.4; c.fill(); c.stroke(); tr(c, `M${x0 - 7} ${y0 + 16}L${x0} ${y0 + 27}L${x0 + 7} ${y0 + 16}`, '#fff', INK, 2.400); c.fillStyle = '#fff'; c.fillRect(x0 - 6, y0 + 12, 12, 4.400); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(q.s, x, y0 + 1); c.globalAlpha = 1
   }
+}
+function papelillo(k, q) {
+  k.fillStyle = q.col
+  if (q.dulce) { k.beginPath(); k.arc(0, 0, q.w * 0.72, 0, TAU); k.fill(); k.strokeStyle = 'rgba(40,10,30,.6)'; k.lineWidth = 1.2; k.stroke(); k.fillStyle = 'rgba(255,255,255,.8)'; k.fillRect(-q.w * 0.35, -q.w * 0.45, q.w * 0.3, q.w * 0.3) } else k.fillRect(-q.w / 2, -q.w * 0.28, q.w, q.w * 0.56 * (q.bota ? 0.8 : 0.4 + abs(sin(q.t * 14 + q.w))))
 }
 const PUM = typeof Path2D === 'undefined' ? null : (() => { const p = new Path2D(); for (let i = 0; i < 20; i++) { const a = (i / 20) * TAU, r = i % 2 ? 5.800 : 9 + ((i * 7) % 5) * 0.5; p[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r) } p.closePath(); return p })()
 export const ESTRELLA = typeof Path2D === 'undefined' ? null : estrella(5, 5, 2.3)

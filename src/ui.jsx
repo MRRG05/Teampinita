@@ -41,16 +41,17 @@ export const hayAlgoAbierto = () => playing > 0 || ocupado > 0
 
 // Mantiene la pantalla encendida mientras se juega (si el navegador lo permite).
 // iOS/Android sueltan el bloqueo al salir de la app, así que se vuelve a pedir al volver.
-export function useWakeLock(active) {
+// pantalla: false si solo hay que avisar de que se está jugando y la pantalla se puede apagar sola
+export function useWakeLock(active, pantalla = true) {
   useEffect(() => { if (!active) return; setPlaying(1); return () => setPlaying(-1) }, [active])
   useEffect(() => {
-    if (!active || !('wakeLock' in navigator)) return
+    if (!active || !pantalla || !('wakeLock' in navigator)) return
     let lock = null, alive = true
     const get = () => { if (alive && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(l => { if (alive) lock = l; else l.release() }).catch(() => {}) }
     get()
     document.addEventListener('visibilitychange', get)
     return () => { alive = false; document.removeEventListener('visibilitychange', get); lock?.release().catch(() => {}) }
-  }, [active])
+  }, [active, pantalla])
 }
 
 // Mientras se juega, «atrás» no hace nada. En Android basta con deslizar el dedo desde el borde, algo fácil al barrer la pantalla,
