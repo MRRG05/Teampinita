@@ -96,7 +96,7 @@ function Maquina({ d, me, stake, id, rank, mejor, bote, taller, trucos, en2d, al
     const marca = () => { // a quién se va pasando, cuándo se empieza a cobrar…
       visto = m.puntos; if (mio.current) mio.current.textContent = miles(visto); setDelante(otros.filter((r) => r.puntos > visto).length)
       const n = ESCALONES.filter((e) => visto >= e.p).length, a = n ? ESCALONES[n - 1].p : 0, b = ESCALONES[n]?.p, sube = n > tier; tier = n; if (sube) setNivel(n)
-      if (regla.current) { const q = b ? (n + (visto - a) / (b - a)) / 5 : 1; regla.current.style.clipPath = `inset(0 ${(100 - q * 100).toFixed(2)}% 0 0)` }
+      if (regla.current) { const q = b ? (n + (visto - a) / (b - a)) / ESCALONES.length : 1; regla.current.style.clipPath = `inset(0 ${(100 - q * 100).toFixed(2)}% 0 0)` }
       let paso = null, tuyo = false; while (porPasar.length && visto > porPasar[0].puntos) { const p = porPasar.shift(); if (p.bote) tuyo = true; else paso = p }
       if (paso && !porPasar.length) avisa('lider', { yo }); else if (tuyo) avisa('bote', { yo }); else if (paso) avisa('adelanta', { quien: gente.findIndex((p) => p.id === paso.id), yo }); else if (!batido && visto > mejor) avisa('record'); else if (sube) avisa('cobra', { paga: cobro(visto, stake) })
       if (paso || tuyo) taller.p?.cohete?.(3); if (visto > mejor) batido = true
